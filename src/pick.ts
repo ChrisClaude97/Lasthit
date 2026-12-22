@@ -60,5 +60,5 @@ export type Blocks = ReturnType<typeof blocks>;
 export function oldTabs(b: Blocks): boolean[] {
   const lane = b.lane?.v[0][0], foe = b.lane ? b.lane.v.some(([p]) => b.foes(p).old.length) : false;
   const plan = !!b.plan?.old, tal = b.tal.some((t) => t.old);
-  return [plan || !!b.builds?.old || !!b.pos?.old, !!b.builds?.old || tal, plan, !!b.dmg?.old, !!lane && (!!b.lane?.old || foe), plan || !!b.farm?.old, !!b.obj?.old || !!b.sight?.old || b.wards.some((w) => w.old), false];
+  return [plan || !!b.builds?.old || !!b.pos?.old, !!b.builds?.old || tal, plan, !!b.dmg?.old, !!lane && (!!b.lane?.old || foe), plan || !!b.farm?.old, !!b.obj?.old || !!b.sight?.old || b.wards.some((w) => w.old), false, false];
 }

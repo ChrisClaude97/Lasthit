@@ -1,0 +1,21 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+import { useStore } from '../store';
+import { Card, Chip, Tx } from '../ui';
+import { useServer } from './api';
+import { Button, Fail, useSend } from './parts';
+
+/** Reports a guide, a comment or a person. Always a person who decides. */
+export default function Report({ kind, id }: { kind: 'guide' | 'comment' | 'user'; id: number | string }) {
+  const { t } = useStore(), { call } = useServer(), { run, busy, fail } = useSend(), [open, setOpen] = useState(false), [done, setDone] = useState(false);
+  if (done) return <Tx size={14} bold>{t.cr.reportThanks}</Tx>;
+  if (!open) return <Button tone="plain" label={t.cr.report} onPress={() => setOpen(true)} />;
+  const send = async (reason: string) => { if (await run(() => call('POST', '/api/report', { kind, ref: id, reason }))) setDone(true); };
+  return (
+    <Card style={{ gap: 10 }}>
+      <Tx bold>{t.cr.reportWhy}</Tx>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, opacity: busy ? 0.6 : 1 }}>{Object.entries(t.cr.reasons).map(([k, label]) => <Chip key={k} label={label} onPress={() => { if (!busy) send(k); }} />)}</View>
+      <Fail text={fail?.text} /><Button tone="plain" label={t.cr.cancel} onPress={() => setOpen(false)} />
+    </Card>
+  );
+}

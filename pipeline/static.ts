@@ -28,7 +28,7 @@ const heroes = base.heroes.map((h: any) => ({
     seen.add(code);
     const field = (key: string) => x.attrib?.find((t: any) => t.key === key)?.value;
     const kind = list(x.behavior);
-    const out: any = { ...a, cd: x.cd ?? null, mc: x.mc ?? null };
+    const out: any = { ...a, code, cd: x.cd ?? null, mc: x.mc ?? null };
     out.t = kind.includes('Passive') ? 'passive' : kind.includes('Unit Target') ? 'unit' : kind.includes('Point Target') ? 'point' : 'none';
     if (list(x.target_team).includes('Enemy')) out.foe = true;
     if (kind.includes('Channeled')) out.ch = true;
@@ -52,6 +52,7 @@ const heroes = base.heroes.map((h: any) => ({
     }
     return out;
   }),
+  tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) problems.push(`${h.key}: talent ${t.id} is gone`); return { ...t, code: ids[t.id] }; })),
 }));
 for (const code of [...Object.keys(CONTROL), ...INVISIBLE, ...EVASION]) if (!seen.has(code)) problems.push(`${code}: not among the heroes' abilities`);
 

@@ -1,0 +1,39 @@
+/** Starts the creators server. Settings come from the environment; none of them is written in the code. */
+import { randomBytes } from 'node:crypto';
+import { path, readJson } from '../pipeline/files';
+import { SNAPSHOT_URL } from '../src/config';
+import type { StaticData } from '../src/types';
+import { createApp } from './app';
+import { postgres } from './db';
+import { files, shares } from './share';
+import { web } from './web';
+
+const env = process.env, facts: StaticData = readJson('src/data/static.json');
+if (!env.DATABASE_URL) { console.error('DATABASE_URL is missing.'); process.exit(1); }
+let patch: string = readJson('src/data/snapshot.json').patch.id;
+/** The daily job decides what the current patch is. The server only reads it. */
+const readPatch = async () => { try { const r = await fetch(SNAPSHOT_URL, { signal: AbortSignal.timeout(20_000) }); const s: any = r.ok ? await r.json() : null; if (typeof s?.patch?.id === 'string' && s.patch.id !== patch) { console.log(`Current patch: ${s.patch.id}`); patch = s.patch.id; } } catch { /* Next hour. */ } };
+
+let twitchKeys: { until: number; keys: Record<string, string> } | null = null;
+/** Optional. Without these two settings Twitch videos are read from their public page. */
+const twitch = async () => {
+  if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return null;
+  if (!twitchKeys || twitchKeys.until < Date.now()) {
+    const r = await fetch('https://id.twitch.tv/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, client_secret: env.TWITCH_CLIENT_SECRET, grant_type: 'client_credentials' }), signal: AbortSignal.timeout(6000) }).catch(() => null);
+    const x: any = r?.ok ? await r.json() : null; if (!x?.access_token) return null;
+    twitchKeys = { until: Date.now() + 1000 * (x.expires_in - 3600), keys: { 'client-id': env.TWITCH_CLIENT_ID, authorization: `Bearer ${x.access_token}` } };
+  }
+  return twitchKeys.keys;
+};
+
+async function main(url: string) {
+  const db = await postgres(url), origin = (env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+  const app = createApp({ db, facts: () => facts, patch: () => patch, signups: env.SIGNUPS === 'open', ownerCode: env.OWNER_CODE, twitch });
+  const server = web({ app, dist: path('dist'), origin, ipHeader: env.IP_HEADER, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? randomBytes(16).toString('hex') });
+  const port = Number(env.PORT ?? 8080);
+  server.listen(port, () => console.log(`LastHit on port ${port}. Sign-ups: ${env.SIGNUPS === 'open' ? 'open' : 'closed'}. Patch ${patch}.`));
+  void readPatch(); void app.tidyUp().catch((e) => console.error('tidy up:', e.message));
+  setInterval(readPatch, 3_600_000); setInterval(() => app.tidyUp().catch((e) => console.error('tidy up:', e.message)), 6 * 3_600_000);
+  process.on('SIGTERM', () => { server.close(() => db.close().then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });
+}
+main(env.DATABASE_URL).catch((e) => { console.error('could not start:', e.message); process.exit(1); });

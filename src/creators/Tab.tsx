@@ -1,0 +1,62 @@
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { find, HeroLine, SearchBox } from '../heroList';
+import LangSwitch from '../LangSwitch';
+import { useNav, useShown } from '../nav';
+import { useStore } from '../store';
+import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
+import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
+import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
+
+type Ranking = { top: Person[]; week: GuideCard[]; fresh: Person[] };
+/** Bell and account, on top of the section. */
+function Corner() {
+  const { t } = useStore(), { me, unread } = useServer(), { go } = useNav();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      {me ? <Pressable accessibilityRole="button" accessibilityLabel={`${t.cr.notices}${unread ? `: ${unread}` : ''}`} onPress={() => go({ k: 'notices' })} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+        <Icon d={PATHS.bell} size={26} />{unread ? <View style={{ position: 'absolute', top: 6, right: 5, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Tx size={12} bold color="#2A0B04" style={{ lineHeight: 16 }}>{unread > 99 ? '99' : unread}</Tx></View> : null}
+      </Pressable> : null}
+      <Pressable accessibilityRole="button" accessibilityLabel={t.cr.account} onPress={() => go({ k: 'account' })} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>{me ? <Avatar by={me} size={36} /> : <Icon d={PATHS.person} size={28} />}</Pressable>
+    </View>
+  );
+}
+function Found({ q }: { q: string }) {
+  const { t } = useStore(), { go } = useNav(), [asked, setAsked] = useState(q), hero = find(q).slice(0, 5);
+  useEffect(() => { const x = setTimeout(() => setAsked(q), 300); return () => clearTimeout(x); }, [q]);
+  const { data, error, load } = useLoad<{ list: Person[] }>(asked.trim().length > 1 ? `/api/search?q=${encodeURIComponent(asked.trim())}` : null);
+  return (
+    <>
+      {hero.length ? <Section title={t.cr.heroesFound}><View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
+      {asked.trim().length > 1 ? <Section title={t.cr.peopleFound}>{data ? (data.list.length ? <View>{data.list.map((p) => <PersonRow key={p.name} p={p} />)}</View> : <Tx color={c.dim}>{t.cr.nobody}</Tx>) : <Status error={error} retry={load} />}</Section> : null}
+    </>
+  );
+}
+export default function CreatorsTab() {
+  const shown = useShown();
+  const { t } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useState(''), [by, setBy] = useState<keyof Ranking>('top'), [seen, setSeen] = useState(shown);
+  useEffect(() => { if (shown) setSeen(true); }, [shown]);
+  const { data: rank, error, load } = useLoad<Ranking>(seen ? '/api/ranking' : null), home = useLoad<{ featured: GuideCard | null }>(seen ? '/api/home' : null);
+  const list = rank?.[by] ?? [];
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
+      <View style={{ gap: 12 }}>
+        <View style={s.between}><Head size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}<LangSwitch /></View>
+        <Tx size={15} color={c.dim}>{t.cr.intro}</Tx>
+        <SearchBox id="creator-search" value={q} onChange={setQ} placeholder={t.cr.search} />
+      </View>
+      {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
+        <>
+          {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
+          <View style={{ gap: 10 }}><Button label={t.cr.publish} onPress={() => go(me ? { k: 'write' } : { k: 'account' })} />{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.cr.owner} onPress={() => go({ k: 'owner' })} /> : null}</View>
+          <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
+            <Row>{(['top', 'week', 'fresh'] as const).map((k) => <Chip key={k} label={t.cr[k]} on={by === k} onPress={() => setBy(k)} />)}</Row>
+            {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>
+              : <Card style={{ gap: 0, paddingVertical: 6 }}>{(list as Person[]).map((p) => <PersonRow key={p.name} p={p} />)}</Card>}
+          </Section>
+        </>
+      )}
+      <Tx size={13} color={c.dim}>{t.legal}</Tx>
+    </ScrollView>
+  );
+}

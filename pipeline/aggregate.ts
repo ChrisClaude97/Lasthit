@@ -1,4 +1,5 @@
 import type { Farm, GameData, HeroData, Lane, Spot, StaticData, Tally } from '../src/types';
+import { fitsLevels, lettersOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
 /** Skills the game logs under their second form. Same skill, same points. */
@@ -88,28 +89,29 @@ export function rows(pro: Pro): Row[] {
 
 /** `retired`: talents Valve has replaced since. They keep their place in the order as code 0, "a talent". */
 function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, retired: Set<number>) {
-  const LEVEL_OF = hero.key === 'invoker' ? INVOKER : LEVEL, main = hero.ab.map((a) => a.id), legal = new Set([...main, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
+  const LEVEL_OF = hero.key === 'invoker' ? INVOKER : LEVEL, main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
   const games = list.filter((p) => p.ab && p.ab.length >= 9).map((p) => ({ won: p.won, ab: p.ab!.map((a) => { const x = same.get(a) ?? a; return legal.has(x) || !retired.has(x) ? x : 0; }) }));
   const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
   const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
   /** A build is how many points each basic skill has at level 9. */
   const builds = [...group(games, (g) => main.slice(0, 3).map((id) => points(g.ab.slice(0, 9), id)).join('/')).values()].sort((a, b) => b.length - a.length);
   return builds.slice(0, 2).filter((g) => g.length >= KEEP.min).map((g) => {
+    const aligned = g.filter((x) => fitsLevels(hero, x.ab.slice(0, LEVEL_OF.length).map(letter).join('')));
     const seen = LEVEL_OF.map((_, i) => {
       const c = new Map<number, number>();
-      for (const x of g) if (x.ab[i] != null) c.set(x.ab[i], (c.get(x.ab[i]) ?? 0) + 1);
+      for (const x of aligned) if (x.ab[i] != null) c.set(x.ab[i], (c.get(x.ab[i]) ?? 0) + 1);
       return c;
     });
     const enough = (i: number) => { const got = [...seen[i].values()].reduce((a, b) => a + b, 0); return got >= 15 || (got >= 3 && got >= g.length * 0.2); };
     const short = LEVEL_OF.findIndex((_, i) => !enough(i)), last = LEVEL_OF.indexOf(25) + 1, depth = short < 0 ? last : Math.min(last, short);
-    const ok = (order: number[]) => order.every((id, i) => legal.has(id)
+    const ok = (order: number[]) => fitsLevels(hero, order.map(letter).join('')) && order.every((id, i) => legal.has(id)
       && (!id || points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1))
       && (id !== main[3] || LEVEL_OF[i] >= ((ULTIMATE[hero.key] ?? [6, 12, 18])[points(order.slice(0, i + 1), id) - 1] ?? 0)));
     const favorite = seen.slice(0, depth).map((c) => [...c].sort((a, b) => b[1] - a[1])[0][0]);
     /** Favorites level by level can add up to something nobody can do. Then show the real game closest to the rest. */
     const closest = () => {
       const score = (ab: number[]) => ab.slice(0, depth).reduce((a, id, i) => a + (seen[i].get(id) ?? 0), 0);
-      return g.map((x) => x.ab.slice(0, depth)).filter(ok).sort((a, b) => score(b) - score(a))[0];
+      return aligned.map((x) => x.ab.slice(0, depth)).filter(ok).sort((a, b) => score(b) - score(a))[0];
     };
     const order = ok(favorite) ? favorite : closest();
     if (!order) return null;
@@ -229,7 +231,7 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
 export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = new Map(Object.entries(SAME_SKILL).flatMap(([from, to]) => { const a = code.get(from), b = code.get(to); return a !== undefined && b !== undefined ? [[a, b] as const] : []; }));
-  const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus')).map(([, id]) => id) : []);
+  const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus') && k !== 'special_bonus_attributes').map(([, id]) => id) : []);
   const all = rows(pro), byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m), length = new Map(pro.matches.map((m) => [m.m, m.d]));
   const heroes: Record<number, Partial<HeroData>> = {};
   for (const hero of facts.heroes) {

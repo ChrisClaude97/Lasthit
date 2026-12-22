@@ -3,45 +3,82 @@ import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import Account, { Following, MyGuides } from './src/creators/Account';
+import { ApiProvider, CONNECTED } from './src/creators/api';
+import GuidePage from './src/creators/GuidePage';
+import HeroGuides from './src/creators/HeroGuides';
+import { Page as CreatorPage } from './src/creators/parts';
+import { Notices, OwnerPage, UserPage } from './src/creators/People';
+import CreatorsTab from './src/creators/Tab';
+import Write from './src/creators/Write';
+import { NavContext, pageOf, ShownContext, useNav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
 import Heroes from './src/screens/Heroes';
 import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
-import { StoreProvider, useStore } from './src/store';
+import { heroById, StoreProvider, useStore } from './src/store';
 import { c, Tx } from './src/ui';
 
+const Screen = ({ p }: { p: Page }) => {
+  const { go, back } = useNav();
+  switch (p.k) {
+    case 'hero': return <HeroScreen id={p.id} back={back} open={(id) => go({ k: 'hero', id })} />;
+    case 'guides': { const h = heroById.get(p.hero)!; return <CreatorPage title={h.name}><HeroGuides hero={h} /></CreatorPage>; }
+    case 'guide': return <GuidePage id={p.id} />;
+    case 'user': return <UserPage name={p.name} />;
+    case 'write': return <Write id={p.id} hero={p.hero} />;
+    case 'account': return <Account />;
+    case 'mine': return <MyGuides />;
+    case 'notices': return <Notices />;
+    case 'owner': return <OwnerPage />;
+    case 'following': return <Following />;
+  }
+};
 function Shell() {
-  const { t } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<number[]>([]);
-  const open = (id: number) => setStack((s) => (s[s.length - 1] === id ? s : [...s, id])), back = () => setStack((s) => s.slice(0, -1));
+  const { t } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const nav = useMemo(() => ({
+    go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => setStack((s) => s.slice(0, -1)), replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
+  }), []);
+  const open = (id: number) => nav.go({ k: 'hero', id });
   useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => (stack.length ? (back(), true) : tab ? (setTab(0), true) : false));
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => (stack.length ? (nav.back(), true) : tab ? (setTab(0), true) : false));
     return () => sub.remove();
-  }, [stack, tab]);
-  const hero = stack[stack.length - 1];
-  const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <Draft key="r" open={open} />, <MapScreen key="m" />, <Data key="d" />];
+  }, [stack, tab, nav]);
+  // A shared link opens its guide or its creator.
+  useEffect(() => {
+    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && CONNECTED) nav.go(p); };
+    Linking.getInitialURL().then(follow).catch(() => {});
+    const sub = Linking.addEventListener('url', (e) => follow(e.url));
+    return () => sub.remove();
+  }, [nav]);
+  const deep = stack.length > 0;
+  const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Draft key="r" open={open} />, <MapScreen key="m" />, <Data key="d" />];
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-        {pages.map((p, i) => <View key={i} style={{ flex: 1, display: hero || tab !== i ? 'none' : 'flex' }}>{p}</View>)}
-        {hero ? <View style={{ flex: 1 }}><HeroScreen id={hero} back={back} open={open} /></View> : null}
-        <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line }}>
-          {[t.home, t.heroes, t.draft, t.map, t.data].map((label, i) => (
-            <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setStack([]); setTab(i); }} style={{ flex: 1, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: tab === i ? c.hot : 'transparent' }} />
-              <Tx bold color={tab === i ? c.ink : c.dim}>{label}</Tx>
-            </Pressable>
-          ))}
+    <NavContext.Provider value={nav}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {pages.map((p, i) => <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}>{p}</View></ShownContext.Provider>)}
+          {/* Pages underneath stay as they were, so going back finds the same place. */}
+          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Screen p={p} /></View></ShownContext.Provider>)}
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4 }}>
+            {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
+              <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: tab === i ? c.hot : 'transparent' }} />
+                <Tx bold size={14} color={tab === i ? c.ink : c.dim}>{label}</Tx>
+              </Pressable>
+            ))}
+          </View>
         </View>
-      </View>
-    </SafeAreaView>
+      </SafeAreaView>
+    </NavContext.Provider>
   );
 }
 export default function App() {
   const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <SafeAreaProvider><StoreProvider><StatusBar style="light" /><Shell /></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><StatusBar style="light" /><Shell /></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

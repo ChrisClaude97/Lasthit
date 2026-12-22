@@ -8,13 +8,14 @@ import Lane from '../hero/Lane';
 import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
 import Skills from '../hero/Skills';
-import { OldNote } from '../hero/shared';
+import { OldNote, type TabProps } from '../hero/shared';
+import HeroGuides from '../creators/HeroGuides';
 import { blocks, oldTabs } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
 import { c, day, Emblem, Head, Tx } from '../ui';
 
 /** Same order as `tabs` in i18n. */
-const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters];
+const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
   const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);

@@ -1,3 +1,4 @@
+import { STATS } from '../creators';
 import { View } from 'react-native';
 import { MIN } from '../config';
 import { inBracket, rate, total, trend } from '../stats';
@@ -18,7 +19,7 @@ export default function Overview({ hero }: TabProps) {
             <View style={{ gap: 6 }}>
               <Tx size={14} color={c.dim}>{t.first5}</Tx>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {build.order.slice(0, 5).map(([, id], i) => <KeyCap key={i} k={hero.ab.find((a) => a.id === id)?.key ?? 'T'} size={42} />)}
+                {build.order.slice(0, 5).map(([, id], i) => <KeyCap key={i} k={hero.ab.find((a) => a.id === id)?.key ?? (id === STATS ? '+' : 'T')} size={42} />)}
               </View>
               {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
               <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0))}.`}</Tx>

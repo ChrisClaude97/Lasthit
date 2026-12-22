@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { MIN } from '../config';
+import { STATS } from '../creators';
 import { Bar, c, Card, Chip, Head, KeyCap, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, Pending, useHero, type TabProps } from './shared';
 
@@ -8,6 +9,7 @@ export default function Skills({ hero }: TabProps) {
   const { b: all, t, lang, few, sample, snap, oldPatch } = useHero(hero), [pick, setPick] = useState(0);
   const builds = all.builds?.v ?? [], old = !!all.builds?.old, b = builds[pick] ?? builds[0], tal = all.tal;
   const keyOf = (id: number) => hero.ab.find((a) => a.id === id)?.key;
+  const mark = (id: number) => (id === STATS ? '+' : keyOf(id) ?? 'T');
   return (
     <>
       <Section title={t.build} note={b ? t.buildNote : undefined}>
@@ -17,9 +19,9 @@ export default function Skills({ hero }: TabProps) {
             <Tx color={c.dim}>{`${t.patch} ${old ? oldPatch : snap.patch.id}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0))}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {b.order.map(([lvl, id, took, got], i) => (
-                <View key={i} accessibilityLabel={`${t.level} ${lvl}: ${keyOf(id) ?? t.talents}`} style={{ width: 46, alignItems: 'center', gap: 2 }}>
+                <View key={i} accessibilityLabel={`${t.level} ${lvl}: ${id === STATS ? t.stats : keyOf(id) ?? t.talents}`} style={{ width: 46, alignItems: 'center', gap: 2 }}>
                   <Tx size={13} color={c.dim}>{lvl}</Tx>
-                  <KeyCap k={keyOf(id) ?? 'T'} size={46} />
+                  <KeyCap k={mark(id)} size={46} />
                   <Tx size={13} color={c.dim}>{got ? `${Math.round((100 * took) / got)}%` : ''}</Tx>
                 </View>
               ))}
@@ -36,6 +38,7 @@ export default function Skills({ hero }: TabProps) {
                 </View>
               ))}
             </Card>
+            {b.order.some((o) => o[1] === STATS) ? <Tx size={14} color={c.dim}>{t.statsNote}</Tx> : null}
             {builds.length > 1 ? <Pending title={t.whenAlt} /> : null}
           </From>
         ) : <NoData title={t.noData} why={few(MIN.build)} />}

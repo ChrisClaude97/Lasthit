@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
+import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
+import { GuideRow } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
@@ -8,6 +10,11 @@ import { heroById, useStore } from '../store';
 import { c, Chip, day, Emblem, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 
 export const BRACKETS = ['all', '1', '2', '3', '4', '5', '6', '7'];
+/** The guide the owner picked. Nothing at all when there is none or no connection. */
+function Featured() {
+  const { t } = useStore(), { data } = useLoad<{ featured: GuideCard | null }>('/api/home');
+  return data?.featured ? <Section title={t.cr.featured} note={t.cr.featuredNote}><GuideRow g={data.featured} /></Section> : null;
+}
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   const { snap, t, lang, fav, recent, newPatch } = useStore(), [q, setQ] = useQuery(), [b, setB] = useState('all'), m = meta(snap, b);
   const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
@@ -62,6 +69,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
         <>
           <Shelf title={t.fav} ids={fav} />
           <Shelf title={t.recent} ids={recent} />
+          {CONNECTED ? <Featured /> : null}
           <Section title={t.meta} note={`${t.sample(num(bracketMatches(snap, b), lang))}. ${t.rankedSrc}.`}>
             <Row>{BRACKETS.map((x) => <Chip key={x} label={x === 'all' ? t.all : t.brackets[Number(x)]} on={x === b} onPress={() => setB(x)} />)}</Row>
             <View style={[s.card, { gap: 20 }]}>

@@ -6,7 +6,7 @@ export type Purpose =
   | 'immune' | 'dispel' | 'strongDispel' | 'reflect' | 'sight' | 'magicShield' | 'physImmune' | 'antiHeal' | 'pierce' | 'noPassives' | 'silence' | 'lock' | 'purge';
 
 export interface Ability {
-  key: 'Q' | 'W' | 'E' | 'R'; id: number; en: string; es: string;
+  key: 'Q' | 'W' | 'E' | 'R'; id: number; /** The game's own name for it. */ code: string; en: string; es: string;
   cd: string | string[] | null; mc: string | string[] | null;
   /** How it is cast. */ t: 'passive' | 'unit' | 'point' | 'none';
   foe?: boolean; ch?: boolean; dt?: 'Magical' | 'Physical' | 'Pure';
@@ -18,7 +18,7 @@ export interface Ability {
 }
 export interface Hero {
   id: number; key: string; name: string; attr: 'str' | 'agi' | 'int' | 'all'; range: number; melee: boolean; cx: 1 | 2 | 3;
-  roles: [string, number][]; ab: Ability[]; tal: { id: number; en: string; es: string }[][];
+  roles: [string, number][]; ab: Ability[]; tal: { id: number; code: string; en: string; es: string }[][];
 }
 export interface Item { en: string; es: string; c: number; of: string[]; k: 'b' | 'i' | 'c'; cd?: number }
 export interface StaticData { patch: string; heroes: Hero[]; items: Record<string, Item>; purposes: Record<Purpose, string[]> }

@@ -1,3 +1,5 @@
+import * as creators from './creators/text';
+
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
     home: 'Inicio',
@@ -75,7 +77,7 @@ const es = {
     buildNote: 'Lo que eligieron en cada nivel las partidas con esta build. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
     whenAlt: 'Cuándo elegir la alternativa',
     level: 'Nivel',
-    levels: 'Niveles', notSkilled: 'No se sube en esta build.',
+    levels: 'Niveles', notSkilled: 'No se sube en esta build.', stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
     talents: 'Talentos',
     itemsStart: 'Inicio',
     itemsEarly: 'Primeros 12 minutos',
@@ -114,7 +116,7 @@ const es = {
     lang: 'Idioma',
     legal: 'Guía no oficial hecha por fans. No está afiliada a Valve ni cuenta con su respaldo. Dota 2 es una marca de Valve Corporation.',
     credit: 'Estadísticas: OpenDota. Nombres y textos cortos del juego: Valve.',
-    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Counters'],
+    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Counters', 'Creadores'],
     draft: 'Draft', map: 'Mapa', samplePro: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales`,
     few: (n: number, min: number, p: string) => `Los profesionales lo eligieron ${n} ${n === 1 ? 'vez' : 'veces'} en el parche ${p}. Hacen falta al menos ${min} partidas.`,
     fewBoth: (n: number, m: number, min: number, p: string, q: string) => `Partidas profesionales: ${n} en el Parche ${p} y ${m} en el Parche ${q}. Hacen falta al menos ${min} de un mismo parche.`,
@@ -162,6 +164,7 @@ const es = {
     yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar', cross: (a: number, b: number) => `${a} de ${b} cruces con datos`, vsShort: 'contra', alShort: 'con', baseShort: 'base',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística de partidas clasificatorias, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
+    cr: creators.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -240,7 +243,7 @@ const en: Strings = {
     buildNote: 'What games with this build chose at each level. The percentage says how many did exactly that at that level.',
     whenAlt: 'When to choose the alternative',
     level: 'Level',
-    levels: 'Levels', notSkilled: 'Not skilled in this build.',
+    levels: 'Levels', notSkilled: 'Not skilled in this build.', stats: 'Attributes', statsNote: 'The + sign is a point in attributes instead of a skill.',
     talents: 'Talents',
     itemsStart: 'Start',
     itemsEarly: 'First 12 minutes',
@@ -279,7 +282,7 @@ const en: Strings = {
     lang: 'Language',
     legal: 'Unofficial fan guide. Not affiliated with or endorsed by Valve. Dota 2 is a trademark of Valve Corporation.',
     credit: 'Statistics: OpenDota. Names and short in-game text: Valve.',
-    tabs: ['Overview', 'Skills', 'Items', 'Combos', 'Lane', 'Farm', 'Map', 'Counters'],
+    tabs: ['Overview', 'Skills', 'Items', 'Combos', 'Lane', 'Farm', 'Map', 'Counters', 'Creators'],
     draft: 'Draft', map: 'Map', samplePro: (n: string, p: string) => `Patch ${p}. Sample: ${n} pro games`,
     few: (n: number, min: number, p: string) => `Pros picked it ${n} ${n === 1 ? 'time' : 'times'} on patch ${p}. We need at least ${min} games.`,
     fewBoth: (n: number, m: number, min: number, p: string, q: string) => `Pro games: ${n} on Patch ${p} and ${m} on Patch ${q}. We need at least ${min} from the same patch.`,
@@ -327,5 +330,6 @@ const en: Strings = {
     yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided', cross: (a: number, b: number) => `${a} of ${b} pairings with data`, vsShort: 'against', alShort: 'with', baseShort: 'base',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide from ranked matches, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
+    cr: creators.en,
 };
 export const strings = { es, en };

@@ -1,5 +1,5 @@
 {
   "extends": "expo/tsconfig.base",
   "compilerOptions": { "strict": true, "resolveJsonModule": true, "types": ["node"] },
-  "include": ["App.tsx", "index.ts", "src", "pipeline", "test"]
+  "include": ["App.tsx", "index.ts", "src", "pipeline", "server", "test"]
 }

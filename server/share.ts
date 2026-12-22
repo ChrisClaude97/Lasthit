@@ -1,0 +1,25 @@
+import { buildFile, hasBuild } from '../src/creators';
+import type { StaticData } from '../src/types';
+import type { App } from './app';
+import type { Share } from './web';
+
+const POS = { es: ['', 'Carry', 'Medio', 'Offlane', 'Soporte 4', 'Soporte 5'], en: ['', 'Carry', 'Mid', 'Offlane', 'Support 4', 'Support 5'] };
+/** Title and picture of a shared guide or creator. Only what anybody can see. */
+export const shares = (app: App, facts: () => StaticData) => async (path: string): Promise<Share | null> => {
+  const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path);
+  if (g) {
+    const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return null;
+    const lang: 'es' | 'en' = x.lang, hero = facts().heroes.find((h) => h.id === x.hero)?.name ?? '';
+    return { title: `${x.title} | LastHit`, about: lang === 'es' ? `Guía de ${hero} (${POS.es[x.pos]}) de ${x.by.name}, Parche ${x.patch}.` : `${hero} guide (${POS.en[x.pos]}) by ${x.by.name}, Patch ${x.patch}.`, image: x.videos.find((v: any) => v.thumb)?.thumb ?? null };
+  }
+  if (u) {
+    const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return null;
+    return { title: `${x.name} | LastHit`, about: `Dota 2. Guías / guides: ${x.guides}. Likes: ${x.likes}.`, image: x.photo };
+  }
+  return null;
+};
+/** The .build file of a guide that anybody can read. */
+export const files = (app: App, facts: () => StaticData, origin: string) => async (id: number) => {
+  const a = await app.handle({ method: 'GET', path: `/api/guides/${id}` }), x: any = a.body, hero = a.status === 200 ? facts().heroes.find((h) => h.id === x.hero) : null;
+  return hero && hasBuild(x.build) ? buildFile({ hero, title: x.title, pos: x.pos, patch: x.patch, by: x.by.name, url: `${origin}/g/${id}`, at: x.upd, build: x.build }) : null;
+};

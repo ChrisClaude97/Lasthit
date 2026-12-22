@@ -1,3 +1,4 @@
+import { fitsLevels, lettersOf, STATS } from '../src/creators';
 import type { HeroData, Previous, Snapshot, StaticData, Tally } from '../src/types';
 
 /** How many things were checked so far. */
@@ -5,10 +6,11 @@ export let checks = 0;
 type Must = (ok: unknown, text: string) => void;
 /** The parts that come from pro matches. `old`: code 0 stands for a talent Valve has replaced since. */
 function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must, old = false) {
-  const legal = new Set([...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id), ...(old ? [0] : [])]);
+  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id), ...(old ? [0] : [])]);
   for (const b of h.skills ?? []) {
     must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
     must(b.order.every((o, i) => legal.has(o[1]) && (!i || o[0] > b.order[i - 1][0] || (hero.key === 'invoker' && o[0] === b.order[i - 1][0])) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
+    must(fitsLevels(hero, b.order.map((o) => letter(o[1])).join('')), `${hero.name}: nobody can level skills in this order`);
     const ult = b.order.find((o) => o[1] === hero.ab[3].id);
     must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
   }

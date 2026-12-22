@@ -3,6 +3,8 @@ export const APP_NAME = 'LastHit';
 export const flags = { ads: false, affiliates: false };
 /** Where the daily job leaves the new data. Phones download it from here, with no app update. Empty = bundled data only. */
 export const SNAPSHOT_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit/main/src/data/snapshot.json';
+/** Address of the creators server (server/). Empty = the section says it is not open yet. "/" = the same address the app is served from. */
+export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 /** Data younger than this is never downloaded again. */
 export const REFRESH_HOURS = 20;
 export const STALE_DAYS = 3;
