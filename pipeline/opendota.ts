@@ -1,13 +1,16 @@
 /** The only place that talks to OpenDota. One request at a time, spaced out, and it waits when told to. */
 const HOST = 'https://api.opendota.com/api/explorer';
-const GAP = 1200, TRIES = 4;
+/** The free limit is per minute and per address. GitHub's machines share theirs with other projects, so it can run out through no fault of ours. */
+const GAP = 1200, TRIES = 4, MINUTE = 61_000, MAX_WAITS = 25;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let last = 0;
 export let calls = 0;
+/** How many times it waited a minute because the limit was used up. */
+export let waits = 0;
 
 export async function sql<T>(query: string): Promise<T[]> {
   let why = '';
-  for (let i = 0; i < TRIES; i++) {
+  for (let i = 0; i < TRIES;) {
     await sleep(Math.max(0, last + GAP - Date.now()));
     last = Date.now(); calls++;
     try {
@@ -18,9 +21,10 @@ export async function sql<T>(query: string): Promise<T[]> {
         if (!body.err && Array.isArray(body.rows)) return body.rows;
         why = String(body.err ?? 'no rows');
       } else why = `HTTP ${res.status} ${text.slice(0, 200)}`;
-      if (res.status === 400) break;
+      if (res.status === 429 && /minute/.test(text) && waits < MAX_WAITS) { waits++; await sleep(MINUTE); continue; }
+      if (res.status === 400 || res.status === 429) break;
     } catch (e) { why = String(e instanceof Error && e.cause ? e.cause : e); }
-    if (i < TRIES - 1) await sleep(5000 * 2 ** i);
+    if (++i < TRIES) await sleep(2500 * 2 ** i);
   }
   throw new Error(`OpenDota: ${why}`);
 }

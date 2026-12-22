@@ -1,7 +1,8 @@
 name: Daily data refresh
 on:
   schedule:
-    - cron: '20 9 * * *'
+    # The first run of the day does the work. The other two only act if it failed.
+    - cron: '20 9,13,17 * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -9,16 +10,26 @@ concurrency: refresh
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - run: npm ci
+      - name: Is today's data already here?
+        id: today
+        run: |
+          age=$(( $(date +%s) - $(node -p "require('./src/data/snapshot.json').generatedAt") ))
+          echo "The saved data is $((age / 3600)) hours old."
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$age" -lt 43200 ]; then echo "done=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.today.outputs.done != 'true'
+        run: npm ci
       - name: Get today's data (keeps yesterday's if anything looks wrong)
+        if: steps.today.outputs.done != 'true'
         run: npm run refresh
-      - run: npm test
+      - if: steps.today.outputs.done != 'true'
+        run: npm test
       - name: Save it
+        if: steps.today.outputs.done != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

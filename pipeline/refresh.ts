@@ -4,7 +4,7 @@ import type { Snapshot, StaticData } from '../src/types';
 import { assemble } from './assemble';
 import { fetchPro, fetchRanked } from './fetch';
 import { readJson, writeJson } from './files';
-import { calls, sql } from './opendota';
+import { calls, sql, waits } from './opendota';
 import { check, checks } from './validate';
 
 const RANKED = 600_000, SNAPSHOT = 'src/data/snapshot.json';
@@ -23,7 +23,7 @@ async function main() {
   if (problems.length) { console.error(`Kept the old data. ${problems.length} problems:\n${problems.slice(0, 40).join('\n')}`); process.exit(1); }
   writeJson(SNAPSHOT, next);
   const rows = [['Patch', patch.latest], ['Ranked matches', next.sources.ranked.matches], ['Pro matches', next.sources.pro.matches], ['Pro matches in the previous data', old.sources.pro.matches],
-    ['Data checks passed', `${checks} of ${checks}`], ['OpenDota requests', calls], ['Data time (UTC)', new Date(next.generatedAt * 1000).toISOString()]];
+    ['Data checks passed', `${checks} of ${checks}`], ['OpenDota requests', calls], ['Minutes waited for OpenDota', waits], ['Data time (UTC)', new Date(next.generatedAt * 1000).toISOString()]];
   console.log(rows.map((r) => r.join(': ')).join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `| Data refresh | |\n|---|---|\n${rows.map((r) => `| ${r[0]} | ${r[1]} |`).join('\n')}\n`);
 }

@@ -13,7 +13,7 @@ You need Node 22.
 npm install
 npm start          # scan the code with the Expo Go app on your phone
 npm run web        # or open it in the browser
-npm test           # 42 checks on the data, the math and both languages
+npm test           # 44 checks on the data, the math and both languages
 ```
 
 ## Where every number comes from
@@ -46,6 +46,7 @@ Rules the code follows:
 It writes `src/data/snapshot.json` only if every check in `pipeline/validate.ts` passes. If not, yesterday's data stays.
 
 `.github/workflows/refresh.yml` runs it every day at 09:20 UTC, tests the result and saves it here. No keys are needed.
+If that run fails, it tries again at 13:20 and 17:20.
 To run it by hand: Actions, Daily data refresh, Run workflow. Each run shows its numbers on its page.
 
 Phones download `src/data/snapshot.json` straight from this repository (`SNAPSHOT_URL` in `src/config.ts`), with no app
