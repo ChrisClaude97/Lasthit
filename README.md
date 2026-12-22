@@ -13,7 +13,7 @@ You need Node 22.
 npm install
 npm start          # scan the code with the Expo Go app on your phone
 npm run web        # or open it in the browser
-npm test           # 44 checks on the data, the math and both languages
+npm test           # checks the data, the math, the server, patch changes and both languages
 ```
 
 ## Where every number comes from
@@ -29,7 +29,7 @@ Rules the code follows:
 
 - Below a minimum sample the app says "No hay datos suficientes" and why. The minimums are in `src/config.ts`.
 - Patch 7.41 numbers appear only where 7.42 has too few pro games for that block. They sit in a purple frame labelled
-  "Parche 7.41". They are never added to or averaged with 7.42. The rule is `first()` in `src/pick.ts`, and it runs on the
+  "Parche 7.41: posiblemente desactualizado". They are never added to or averaged with 7.42. The rule is `first()` in `src/pick.ts`, and it runs on the
   phone: as soon as the daily data reaches the minimum, 7.42 takes over with no other change.
 - Talent levels where Valve replaced a talent in 7.42 never show 7.41 picks.
 - Every build shows its exact game count, for example "350 de 904 partidas profesionales".
@@ -40,29 +40,36 @@ Rules the code follows:
 - Editorial advice stays marked "not reviewed" until a person reviews it.
 - `data/2026-12-22-proof.json` is the first verified data set. Never edit it.
 
-## Daily refresh
+## The update job
 
-`npm run refresh` makes about 50 OpenDota requests, well under the free daily limit, and takes about two minutes.
-It writes `src/data/snapshot.json` only if every check in `pipeline/validate.ts` passes. If not, yesterday's data stays.
+`.github/workflows/refresh.yml` runs every hour. The rules are in `pipeline/update.ts`, the entry is `npm run refresh`.
 
-`.github/workflows/refresh.yml` runs it every day at 09:20 UTC, tests the result and saves it here. No keys are needed.
-If that run fails, it tries again at 13:20 and 17:20.
-To run it by hand: Actions, Daily data refresh, Run workflow. Each run shows its numbers on its page.
+- Most hours it only looks for a new patch (three small requests) and writes nothing.
+- Once a day, from 9:00 UTC, it builds the data again: about 50 OpenDota requests, two to four minutes.
+- Nothing is published unless every check in `pipeline/validate.ts` and every test passes. If something fails, the last good
+  data stays, the job tries again every three hours, and the owner gets a GitHub issue that closes when it is fixed.
+- To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed.
 
-Phones download `src/data/snapshot.json` straight from this repository (`SNAPSHOT_URL` in `src/config.ts`), with no app
-update. This needs the repository to stay public, with the same name and the `main` branch. A phone asks once its data is
-20 hours old, at most once an hour until the new data is there, and keeps it for when it is offline. The web preview made
-by `npm run preview` never downloads: it shows the data it was built with.
+Phones read `src/data/status.json` from this repository (`DATA_URL` in `src/config.ts`), at most once an hour and only while
+the app is open. They download the big files when there is something new, use them only when all of them fit together, and
+keep them for when there is no connection. No app update is needed, not even for a new patch. The repository must stay
+public, with the same name and the `main` branch. The web preview made by `npm run preview` never downloads.
 
 ## When a new patch comes out
 
-Phones never take data of a patch their app doesn't know: they keep the last data of their own patch and ask for an app
-update. The refresh stops and says so. Then run, in this order: `npm install dotaconstants@latest`, `npm run static`,
-`npm run refresh`, `npm run previous`, `npm test`.
-`npm run static` stops and names every ability or item that Valve changed, so nothing outdated is shown as current.
-New heroes, items and Spanish names go in `pipeline/valve-base.json`.
-`npm run previous` is needed once per patch (about 90 requests, 4 minutes). It rebuilds `src/data/previous.json` from the
-patch that just ended. Until then the app shows no older numbers at all.
+It needs no work from anyone:
+
+1. **Seen.** From Valve's patch notes, dotaconstants or the first pro match on OpenDota, whichever is first. The date and
+   time go to the log, the owner gets an issue, and phones label all data and all creator guides of the patch before as
+   "posiblemente desactualizado". Valve's own list of changes per hero can be read right away.
+2. **Waiting.** For Valve's game files, and for 150,000 ranked matches (about half a day). The last good data stays on
+   screen, with the counts so far. New heroes are listed with "No hay datos suficientes".
+3. **Switch.** Win rates and counters move together. Skills, items, lane, farm, objectives and vision move one by one, hero
+   by hero, each when it reaches its minimum number of pro games. Until then they show the patch before in its own frame.
+
+New and removed heroes and items, new talents and their Spanish names are read from Valve's files. What can't be read with
+certainty is left out and listed for a person in the issue. If a hero we already have can't be read, nothing changes at all.
+Written advice and creator guides are never rewritten, only labelled until a person updates them.
 
 ## Before the app stores
 

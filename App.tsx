@@ -21,6 +21,7 @@ import HeroScreen from './src/screens/Hero';
 import Heroes from './src/screens/Heroes';
 import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
+import PatchPage from './src/screens/Patch';
 import { heroById, StoreProvider, useStore } from './src/store';
 import { c, Tx } from './src/ui';
 
@@ -37,10 +38,11 @@ const Screen = ({ p }: { p: Page }) => {
     case 'notices': return <Notices />;
     case 'owner': return <OwnerPage />;
     case 'following': return <Following />;
+    case 'patch': return <PatchPage />;
   }
 };
 function Shell() {
-  const { t } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, late, status, snap } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => setStack((s) => s.slice(0, -1)), replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
   }), []);
@@ -51,7 +53,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && CONNECTED) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || p.k === 'patch')) nav.go(p); };
     Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     return () => sub.remove();
@@ -62,6 +64,11 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {late && stack[stack.length - 1]?.k !== 'patch' ? (
+            <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
+              <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>
+            </Pressable>
+          ) : null}
           {pages.map((p, i) => <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}>{p}</View></ShownContext.Provider>)}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Screen p={p} /></View></ShownContext.Provider>)}

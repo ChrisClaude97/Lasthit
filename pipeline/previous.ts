@@ -1,16 +1,13 @@
 /**
  * Builds src/data/previous.json: every pro match of the patch before the current one.
  * It is a separate file on purpose. The app shows it only where the current patch has too few games, always with its own label.
- * Run it once per patch: npm run previous
+ * The daily job builds it by itself when a new patch takes over (pipeline/update.ts).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { MIN } from '../src/config';
+import { STATS as STATS_ID } from '../src/creators';
 import type { Changes, OldHero, Previous, StaticData } from '../src/types';
 import { pros, SAME_SKILL } from './aggregate';
-import { fetchPro, type Pro } from './fetch';
-import { path, readJson, writeJson } from './files';
-import { calls } from './opendota';
-import { checkPrevious } from './validate';
+import type { Pro } from './fetch';
 
 const SPOTS = 60;
 /** Lines of Valve's notes about a hero's own numbers. */
@@ -65,16 +62,16 @@ export function build(o: { pro: Pro; facts: StaticData; ids: Record<string, stri
   return { schema: 1, patch: o.patch, fills: o.fills, source: { matches: o.pro.matches.length, from: t[0], to: t[t.length - 1] }, heroes: out, changed: chg.items, gone: o.gone };
 }
 
-async function main() {
-  const dc = (f: string) => readJson(`node_modules/dotaconstants/build/${f}.json`), facts: StaticData = readJson('src/data/static.json');
-  const list: { name: string }[] = dc('patch'), fills = readJson('src/data/snapshot.json').patch.id, patch = list[list.findIndex((p) => p.name === fills) - 1].name;
-  const dir = path('cache/prev'), file = (i: number) => `${dir}/${patch}-${i}.json`;
-  mkdirSync(dir, { recursive: true });
-  const pro = await fetchPro(patch, { get: (i) => (existsSync(file(i)) ? JSON.parse(readFileSync(file(i), 'utf8')) : null), set: (i, p) => writeFileSync(file(i), JSON.stringify(p)) });
-  const next = build({ pro, facts, ids: dc('ability_ids'), notes: dc('patchnotes'), gone: readJson('pipeline/valve-base.json').gone, patch, fills });
-  const problems = checkPrevious(next, facts);
-  if (problems.length) throw new Error(`${problems.length} problems:\n${problems.slice(0, 40).join('\n')}`);
-  writeJson('src/data/previous.json', next);
-  console.log(`Patch ${patch}: ${next.source.matches} pro matches for the gaps in ${fills}, ${calls} requests.`);
+/** Valve changed something again inside the same patch: the old games stay, what no longer exists goes. */
+export function refit(prev: Previous, facts: StaticData, notes: Notes, ids: Record<string, string>, gone: Previous['gone']): Previous {
+  const chg = changes(facts, notes, ids, prev.fills), heroes: Previous['heroes'] = {};
+  for (const h of facts.heroes) {
+    const d = prev.heroes[h.id]; if (!d) continue;
+    const c = chg.heroes[h.id], alive = new Set(h.tal.flatMap((t, i) => (c.tal[10 + 5 * i] === 'r' ? [] : t.map((x) => x.id)))), legal = new Set([0, STATS_ID, ...h.ab.map((a) => a.id), ...h.tal.flat().map((t) => t.id)]);
+    heroes[h.id] = {
+      ...d, chg: c, skills: d.skills?.filter((b) => b.order.every((o) => legal.has(o[1]))), tal: Object.fromEntries(Object.entries(d.tal ?? {}).filter(([id]) => alive.has(Number(id)))),
+      ...(d.items ? { items: { ...d.items, list: d.items.list.filter((e) => facts.items[e[0]]) } } : {}),
+    };
+  }
+  return { ...prev, heroes, changed: chg.items, gone };
 }
-if (process.argv[1]?.endsWith('previous.ts')) main().catch((e) => { console.error(e instanceof Error ? e.message : e); process.exit(1); });

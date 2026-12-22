@@ -4,6 +4,7 @@ import { MIN } from '../config';
 import { inBracket, rate, total, trend } from '../stats';
 import { items } from '../store';
 import { Bar, c, Card, clock, day, Fact, Head, KeyCap, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
+import { ChangesCard } from './Changes';
 import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
 
 export default function Overview({ hero }: TabProps) {
@@ -82,6 +83,7 @@ export default function Overview({ hero }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
+      <ChangesCard hero={hero} />
       <Section title={t.profile} note={t.profileNote}>
         <View style={{ gap: 8 }}>
           <Fact label={t.attribute} value={t.attr[hero.attr]} />

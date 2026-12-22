@@ -6,6 +6,7 @@ import { GuideRow } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
+import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Emblem, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 
@@ -16,7 +17,7 @@ function Featured() {
   return data?.featured ? <Section title={t.cr.featured} note={t.cr.featuredNote}><GuideRow g={data.featured} /></Section> : null;
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
-  const { snap, t, lang, fav, recent, newPatch } = useStore(), [q, setQ] = useQuery(), [b, setB] = useState('all'), m = meta(snap, b);
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [b, setB] = useState('all'), m = meta(snap, b);
   const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
     <Section title={title}>
       <Row>
@@ -59,10 +60,11 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           <View>
             <Head size={42}>{APP_NAME}</Head>
             <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}`}</Tx>
+            <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
           </View>
           <LangSwitch />
         </View>
-        {newPatch ? <Tx size={14} bold>{t.newPatch(newPatch, snap.patch.id)}</Tx> : null}
+        {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.search} />
       </View>
       {q ? <Results q={q} onOpen={open} /> : (

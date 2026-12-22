@@ -14,13 +14,13 @@ export function useHero(hero: Hero) {
   const few = (min: number) => (Math.max(games, was) >= min ? st.t.fewSplit(games, st.snap.patch.id, was, previous.patch)
     : was ? st.t.fewBoth(games, was, min, st.snap.patch.id, previous.patch) : st.t.few(games, min, st.snap.patch.id));
   /** The sample line under every block of pro numbers: which patch, and how many games. */
-  const sample = (n: number, old: boolean) => `${st.t.samplePro(num(n, st.lang), old ? previous.patch : st.snap.patch.id)}.`;
+  const sample = (n: number, old: boolean) => `${st.t.samplePro(num(n, st.lang), old ? previous.patch : st.snap.patch.id)}${st.late && !old ? `, ${st.t.maybe}` : ''}.`;
   return { ...st, d, b, few, sample, oldPatch: previous.patch, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
 /** Wrap any block that came from `blocks()`: older numbers get their own labelled frame. */
 export function From({ old, children }: { old?: boolean; children: ReactNode }) {
   const { t } = useStore();
-  return <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}`}>{children}</Frame>;
+  return <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}: ${t.maybe}`}>{children}</Frame>;
 }
 /** What Valve changed on this hero since the older games were played. */
 export function OldNote({ hero, full }: { hero: Hero; full: boolean }) {

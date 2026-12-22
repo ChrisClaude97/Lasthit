@@ -14,7 +14,7 @@
     "test": "node --import tsx --test test/*.test.ts",
     "static": "tsx pipeline/static.ts",
     "refresh": "tsx pipeline/refresh.ts",
-    "previous": "tsx pipeline/previous.ts"
+    "notify": "tsx pipeline/notify.ts"
   },
   "dependencies": {
     "@expo-google-fonts/sofia-sans": "^0.4.3",

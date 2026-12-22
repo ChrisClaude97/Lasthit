@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { buildProblem, emptyBuild, hasBuild, PHASES, type Build } from '../src/creators';
+import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build } from '../src/creators';
 import type { StaticData } from '../src/types';
 import { fits, hash, recoveryCode, same, seal, tidyCode, token } from './auth';
 import type { Db, Q } from './db';
@@ -102,7 +102,7 @@ export function createApp(o: Options) {
       // A video title is somebody else's text: it is only shown when it is clean.
       return judge(v.title) === 'ok' ? v : { ...v, title: '' };
     }));
-    return { hero, pos, title, body, build: hasBuild(build) ? build : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
+    return { hero, pos, title, body, build: hasBuild(build) ? withNames(hero, build, o.facts().items) : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
   }
 
   type Handler = (r: Request, u: User | null, m: string[]) => Promise<unknown>;

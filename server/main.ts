@@ -1,18 +1,26 @@
 /** Starts the creators server. Settings come from the environment; none of them is written in the code. */
 import { randomBytes } from 'node:crypto';
 import { path, readJson } from '../pipeline/files';
-import { SNAPSHOT_URL } from '../src/config';
-import type { StaticData } from '../src/types';
+import { DATA_URL } from '../src/config';
+import type { StaticData, Status } from '../src/types';
 import { createApp } from './app';
 import { postgres } from './db';
 import { files, shares } from './share';
 import { web } from './web';
 
-const env = process.env, facts: StaticData = readJson('src/data/static.json');
+const env = process.env;
+let facts: StaticData = readJson('src/data/static.json');
 if (!env.DATABASE_URL) { console.error('DATABASE_URL is missing.'); process.exit(1); }
-let patch: string = readJson('src/data/snapshot.json').patch.id;
-/** The daily job decides what the current patch is. The server only reads it. */
-const readPatch = async () => { try { const r = await fetch(SNAPSHOT_URL, { signal: AbortSignal.timeout(20_000) }); const s: any = r.ok ? await r.json() : null; if (typeof s?.patch?.id === 'string' && s.patch.id !== patch) { console.log(`Current patch: ${s.patch.id}`); patch = s.patch.id; } } catch { /* Next hour. */ } };
+let patch: string = readJson('src/data/status.json').live.id;
+const read = async <T>(name: string): Promise<T | null> => { const r = await fetch(`${DATA_URL}${name}.json`, { signal: AbortSignal.timeout(20_000) }); return r.ok ? (await r.json()) as T : null; };
+/** The update job decides what the newest patch is, and which skills and items exist. The server only reads it. */
+const readPatch = async () => {
+  try {
+    const st = await read<Status>('status'), now = st?.live?.id;
+    if (typeof now === 'string' && now !== patch) { console.log(`Newest patch: ${now}`); patch = now; }
+    if (st && st.at > 0) { const f = await read<StaticData>('static'); if (f?.v && f.v !== facts.v && f.heroes.length > 100) { console.log(`Game facts of ${f.patch}`); facts = f; } }
+  } catch { /* Next hour. */ }
+};
 
 let twitchKeys: { until: number; keys: Record<string, string> } | null = null;
 /** Optional. Without these two settings Twitch videos are read from their public page. */

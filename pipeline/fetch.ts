@@ -52,8 +52,8 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
 export interface RankedMatch { t: number; rw: boolean; rank: number; d: number; r: number[]; e: number[] }
 const PUBLIC_CHUNK = 100_000, MAX_CHUNKS = 60;
 
-/** The newest `want` ranked matches since `since`, newest first. */
-export async function fetchRanked(want: number, since: number): Promise<RankedMatch[]> {
+/** The newest `want` ranked matches that started from `since` on and before `until`, newest first. */
+export async function fetchRanked(want: number, since: number, until = Infinity): Promise<RankedMatch[]> {
   const out: RankedMatch[] = [];
   let below = Number((await sql<{ b: string }>('select max(match_id) + 1 b from public_matches'))[0].b);
   for (let i = 0; i < MAX_CHUNKS && out.length < want; i++) {
@@ -66,7 +66,7 @@ export async function fetchRanked(want: number, since: number): Promise<RankedMa
       const [t, w, rank, d, r, e] = line.split(' ');
       const match = { t: Number(t), rw: w === '1', rank: Number(rank), d: Number(d), r: r.split(',').map(Number), e: e.split(',').map(Number) };
       if (match.t < since) { done = true; continue; }
-      if (out.length < want) out.push(match);
+      if (match.t < until && out.length < want) out.push(match);
     }
     if (done) break;
     below = Number(row.lo);

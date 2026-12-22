@@ -224,7 +224,9 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
     return [hits.length, ...[0.25, 0.5, 0.75].map((p) => Math.round(quantile(t, p))), hits.filter((h) => h.won).length] as [number, number, number, number, number];
   };
   const roshan = (k: string) => k === 'CHAT_MESSAGE_ROSHAN_KILL';
-  return { tower: nth((k) => k.includes('_tower')), roshan: nth(roshan), roshan2: nth(roshan, 1), tormentor: nth((k) => k === 'CHAT_MESSAGE_MINIBOSS_KILL'), barracks: nth((k) => k.includes('_rax_')) };
+  const all = { tower: nth((k) => k.includes('_tower')), roshan: nth(roshan), roshan2: nth(roshan, 1), tormentor: nth((k) => k === 'CHAT_MESSAGE_MINIBOSS_KILL'), barracks: nth((k) => k.includes('_rax_')) };
+  // On the first day of a patch some of these haven't happened in any match yet.
+  return Object.fromEntries(Object.entries(all).filter(([, x]) => x[0] > 0));
 }
 
 /** `old`: the games come from an earlier patch than the hero facts. */

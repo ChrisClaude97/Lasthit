@@ -1,11 +1,16 @@
 name: Daily data refresh
+# Every hour it looks for a new patch (three small requests). Once a day, from 9:00 UTC, it builds the data again.
+# While a new patch settles it tries every three hours. The rules are in pipeline/update.ts.
 on:
   schedule:
-    # The first run of the day does the work. The other two only act if it failed.
-    - cron: '20 9,13,17 * * *'
+    - cron: '20 * * * *'
   workflow_dispatch:
+    inputs:
+      force: { description: Build the data again now, type: boolean, default: true }
+      notice_test: { description: Send one test notice to the owner, type: boolean, default: false }
 permissions:
   contents: write
+  issues: write
 concurrency: refresh
 jobs:
   refresh:
@@ -15,24 +20,32 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
-      - name: Is today's data already here?
-        id: today
+      - run: npm ci
+      # Valve's files, as dotaconstants reads them. New patches arrive in new versions of it. It is data: no script of it runs.
+      - run: npm install --ignore-scripts --no-audit --no-fund --save-dev dotaconstants@latest || echo "Kept the installed game files"
+      - name: Look for a new patch, and build the data if it is due
+        run: npm run refresh -- ${{ github.event_name == 'workflow_dispatch' && inputs.force && '--force' || '' }}
+      - name: Test the new data. If a test fails, the last good data stays
         run: |
-          age=$(( $(date +%s) - $(node -p "require('./src/data/snapshot.json').generatedAt") ))
-          echo "The saved data is $((age / 3600)) hours old."
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$age" -lt 43200 ]; then echo "done=true" >> "$GITHUB_OUTPUT"; fi
-      - if: steps.today.outputs.done != 'true'
-        run: npm ci
-      - name: Get today's data (keeps yesterday's if anything looks wrong)
-        if: steps.today.outputs.done != 'true'
-        run: npm run refresh
-      - if: steps.today.outputs.done != 'true'
-        run: npm test
+          if [ "$(node -p "require('./cache/round.json').data")" = true ] && ! npm test > cache/test.log 2>&1; then
+            grep -E '^not ok|error:' cache/test.log | head -40
+            npm run refresh -- --undo "Tests failed: $(grep -E '^not ok' cache/test.log | head -3 | sed 's/^not ok [0-9]* - //' | paste -sd ';' -)"
+          fi
       - name: Save it
-        if: steps.today.outputs.done != 'true'
         run: |
+          files=$(node -p "require('./cache/round.json').changed.join(' ')")
+          if [ -z "$files" ]; then echo "Nothing to save."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/data/snapshot.json
-          git diff --cached --quiet || git commit -m "Data refresh $(date -u +%F)"
-          git push
+          git add $files
+          git diff --cached --quiet && exit 0
+          git commit -m "Data update $(date -u '+%F %H:%M') UTC"
+          git checkout -- . && git pull --rebase && git push
+      - name: Tell the owner about patches and failures
+        if: ${{ !cancelled() && hashFiles('cache/round.json') != '' }}
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: npm run notify
+      - name: Send one test notice
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.notice_test }}
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: npm run notify -- --test

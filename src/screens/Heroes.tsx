@@ -11,7 +11,7 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number) => void }) {
-  const { snap, t } = useStore(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
+  const { snap, t, status } = useStore(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
   const [b, setB] = useState('all'), [sort, setSort] = useState<'wr' | 'pick' | 'name'>('wr'), [more, setMore] = useState(false);
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (b !== 'all' ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
   const { list, hidden } = useMemo(() => {
@@ -42,6 +42,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
               <Group label={t.complexity}>{[0, 1, 2, 3].map((x) => <Chip key={x} label={x ? t.cx[x] : t.all} on={cx === x} onPress={() => setCx(x)} />)}</Group>
             </View>
           ) : null}
+          {status.soon?.map((h) => <View key={h.id} style={[s.card, { gap: 2 }]}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.id}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View>)}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>
       }

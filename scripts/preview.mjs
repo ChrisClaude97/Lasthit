@@ -11,7 +11,7 @@ for (const f of files.filter((x) => x.endsWith('.ttf'))) {
   js = js.replaceAll(`/${f}`, flat);
 }
 // The preview page may not reach other sites, so it always shows the data it was built with.
-const url = readFileSync('src/config.ts', 'utf8').match(/SNAPSHOT_URL = '(.*)'/)[1];
+const url = readFileSync('src/config.ts', 'utf8').match(/DATA_URL = '(.*)'/)[1];
 if (url && !js.includes(url)) throw new Error('download address not found in the bundle');
 if (url) js = js.replaceAll(url, '');
 writeFileSync('preview/app.js', js);

@@ -108,6 +108,8 @@ export const day = (sec: number, lang: Lang) => {
   const d = new Date(1000 * sec);
   return lang === 'es' ? `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}` : `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 };
+/** Day and time on this phone's clock. */
+export const moment = (sec: number, lang: Lang) => { const d = new Date(1000 * sec); return `${day(sec, lang)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 export const wrColor = (v: number) => (v >= 0.51 ? c.good : v <= 0.49 ? c.bad : c.ink);
 export const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 

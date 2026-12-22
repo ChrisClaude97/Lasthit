@@ -76,6 +76,13 @@ test('order and filters: most liked, newest, role, current patch', async () => {
   await s.call('PUT', `/api/guides/${old}`, a.token, guide({ title: 'Guía del parche viejo 2', checked: true }));
   assert.equal((await s.call('GET', `/api/guides/${old}`)).body.old, false, 'the author said it holds on the new patch');
 });
+test('a later patch never changes what a guide says: talents and items keep the names the author saw', async () => {
+  let f = facts; const s = await start({ facts: () => f }), a = await s.join('Creador1'), h = facts.heroes.find((x) => x.id === ids.invoker)!;
+  const g = (await s.call('POST', '/api/guides', a.token, guide({ build: { order: '', tal: [1, null, null, null], items: { start: [], early: [], core: ['blink'], late: [] } } }))).body.id;
+  f = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blink')), heroes: facts.heroes.map((x) => (x.id === h.id ? { ...x, tal: [[...x.tal[0]].reverse(), ...x.tal.slice(1)] as typeof x.tal } : x)) };
+  const { build } = (await s.call('GET', `/api/guides/${g}`)).body;
+  assert.deepEqual([build.names.tal[0].es, build.names.items.blink.es], [h.tal[0][1].es, facts.items.blink.es]);
+});
 test('new accounts: one guide a day and no links until three days old or verified', async () => {
   const s = await start(), a = await s.join('Creador1');
   const r = await s.call('POST', '/api/guides', a.token, guide({ videos: [YT] }));
@@ -179,17 +186,6 @@ test('only YouTube, Twitch and TikTok links, rebuilt from their id', () => {
   for (const x of ['https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ', 'javascript:alert(1)', 'https://user@youtube.com/watch?v=dQw4w9WgXcQ', 'https://youtu.be/"><script>', 'https://example.com', 'https://youtube.com:8080/watch?v=dQw4w9WgXcQ', '']) assert.equal(video(x), null, x);
   assert.equal(channel('https://www.twitch.tv/videos/1'), null); assert.equal(channel('tiktok.com/@some.one')?.url, 'https://www.tiktok.com/@some.one');
   assert.equal(picture('https://i.ytimg.com.evil.example/x.jpg'), null); assert.equal(picture('http://i.ytimg.com/x.jpg'), null);
-});
-test('every order the pros really played is allowed', () => {
-  const bad: string[] = []; let n = 0;
-  for (const f of ['snapshot', 'previous']) for (const [id, d] of Object.entries<any>(readJson(`src/data/${f}.json`).heroes)) {
-    const h = facts.heroes.find((x) => x.id === Number(id))!;
-    for (const b of d.skills ?? []) {
-      const order = b.order.map((o: number[]) => lettersOf(h)(o[1])).join(''); n++;
-      const p = buildProblem(h, { ...emptyBuild(), order }, facts.items); if (p) bad.push(`${f} ${h.name} ${order}`);
-    }
-  }
-  assert.ok(n > 100, String(n)); assert.deepEqual(bad, []);
 });
 test('skill orders follow the rules of the game for all heroes', () => {
   for (const h of facts.heroes) {

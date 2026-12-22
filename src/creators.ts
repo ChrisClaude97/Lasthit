@@ -9,7 +9,15 @@ export type Phase = (typeof PHASES)[number];
 /** The point that gives attributes instead of a skill. */
 export const STATS = 730;
 /** `order`: one letter per point (Q W E R, T for a talent, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
-export interface Build { order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]> }
+export interface Build {
+  order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]>;
+  /** What the picks were called when the author chose them. A later patch must not change what a guide says. */
+  names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }> };
+}
+export const withNames = (h: Hero, b: Build, items: Record<string, Item>): Build => ({ ...b, names: {
+  tal: b.tal.map((side, i) => { if (side === null) return null; const { code, en, es } = h.tal[i][side]; return { code, en, es }; }),
+  items: Object.fromEntries(PHASES.flatMap((p) => b.items[p]).map((k) => [k, { en: items[k].en, es: items[k].es }])),
+} });
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
 export const MAX_ITEMS = 9;
 
@@ -54,7 +62,7 @@ export function buildFile(o: { hero: Hero; title: string; pos: number; patch: st
   const at = levelsOf(o.hero), kv = (k: string, v: string, n: number) => `${'\t'.repeat(n)}"${k}"\t\t"${v}"`, box = (k: string, rows: string[], n: number) => [`${'\t'.repeat(n)}"${k}"`, `${'\t'.repeat(n)}{`, ...rows, `${'\t'.repeat(n)}}`];
   const code = (k: string) => o.hero.ab.find((a) => a.key === k)!.code;
   const order = [...o.build.order].flatMap((k, i) => (k === 'T' ? [] : [kv(String(at[i]), code(k), 3)]));
-  const tal = o.build.tal.flatMap((side, i) => (side === null ? [] : [kv(String(27 + i), o.hero.tal[i][side].code, 3)]));
+  const tal = o.build.tal.flatMap((side, i) => (side === null ? [] : [kv(String(27 + i), o.build.names?.tal[i]?.code ?? o.hero.tal[i][side].code, 3)]));
   const body = [
     '"guidedata"', '{', kv('Hero', o.hero.key, 1), kv('Title', text(o.title), 1), kv('Role', `#DOTA_HeroGuide_Role_${ROLE[o.pos]}`, 1), kv('GameplayVersion', o.patch, 1),
     kv('Overview', text(`LastHit: ${o.by}. ${o.url}`), 1), kv('GuideRevision', '1', 1), kv('AssociatedWorkshopItemID', hex(0), 1), kv('OriginalCreatorID', hex(0), 1),

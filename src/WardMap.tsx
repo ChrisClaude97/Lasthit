@@ -22,7 +22,7 @@ export function WardMap({ phases, label }: { phases: Phase[]; label: string }) {
         {t.phases.map((p, i) => <Chip key={p} label={p} old={phases[i].old} on={i === phase} onPress={() => setPhase(i)} />)}
       </View>
       {n < MIN.wards ? <NoData title={t.noData} /> : (
-        <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}`}>
+        <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}: ${t.maybe}`}>
           <View accessibilityRole="image" accessibilityLabel={`${label}, ${t.phases[phase]}`} style={{ aspectRatio: 1, width: '100%', borderRadius: 16, overflow: 'hidden', backgroundColor: c.card }}>
             <Svg width="100%" height="100%" viewBox="0 0 100 100">
               <Path d="M0 0L100 100" stroke={c.int} strokeWidth={7} opacity={0.22} />

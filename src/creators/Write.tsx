@@ -45,9 +45,9 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
   );
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
-  const { t, lang, snap } = useStore(), { call, me } = useServer(), { back, replace } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
+  const { t, lang, status: live } = useStore(), { call, me } = useServer(), { back, replace } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
   const [heroId, setHero] = useState(start ?? 0), [q, setQ] = useState(''), [pos, setPos] = useState(0), [title, setTitle] = useState(''), [body, setBody] = useState(''), [videos, setVideos] = useState(['']), [build, setBuild] = useState(emptyBuild), [guideLang, setLang] = useState<Lang>(lang), [checked, setChecked] = useState(false), [ready, setReady] = useState(!id);
-  useEffect(() => { if (old && !ready) { setHero(old.hero); setPos(old.pos); setTitle(old.title); setBody(old.body); setVideos([...old.videos.map((v) => v.url), ...(old.videos.length ? [] : [''])]); setBuild(old.build ?? emptyBuild()); setLang(old.lang); setReady(true); } }, [old, ready]);
+  useEffect(() => { if (old && !ready) { setHero(old.hero); setPos(old.pos); setTitle(old.title); setBody(old.body); setVideos([...old.videos.map((v) => v.url), ...(old.videos.length ? [] : [''])]); setBuild(old.build ? { ...old.build, names: undefined, items: Object.fromEntries(PHASES.map((p) => [p, old.build!.items[p].filter((k) => items[k])])) as Build['items'] } : emptyBuild()); setLang(old.lang); setReady(true); } }, [old, ready]);
   // What you were writing survives leaving the page or closing the app.
   useEffect(() => { if (id) return; AsyncStorage.getItem(DRAFT).then((x) => { const d = x ? JSON.parse(x) : null; if (!d || (start && d.heroId !== start)) return; setHero(d.heroId); setPos(d.pos); setTitle(d.title); setBody(d.body); setVideos(d.videos); setBuild(d.build); setLang(d.guideLang); }).catch(() => {}); }, [id, start]);
   useEffect(() => { if (id || !(title || body)) return; const x = setTimeout(() => { AsyncStorage.setItem(DRAFT, JSON.stringify({ heroId, pos, title, body, videos, build, guideLang })).catch(() => {}); }, 500); return () => clearTimeout(x); }, [id, heroId, pos, title, body, videos, build, guideLang]);
@@ -97,7 +97,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
         </Section>
       ) : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => setLang('es')} /><Chip label="English" on={guideLang === 'en'} onPress={() => setLang('en')} /></View></Section>
-      {old?.old ? <Check label={t.cr.checked(snap.patch.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
+      {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
       <Fail text={fail?.text} />
       <Button label={busy ? t.cr.sending : id ? t.cr.saveChanges : t.cr.publishNow} busy={busy} onPress={send} />

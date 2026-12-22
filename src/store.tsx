@@ -1,20 +1,26 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { SNAPSHOT_URL } from './config';
+import { DATA_URL } from './config';
+import rawNotes from './data/notes.json';
 import rawPrevious from './data/previous.json';
 import rawSnapshot from './data/snapshot.json';
 import rawStatic from './data/static.json';
-import { download, due, keep, kept } from './download';
+import rawStatus from './data/status.json';
+import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
-import type { Hero, Lang, Previous, Snapshot, StaticData } from './types';
+import type { Data, Hero, Lang, Previous, StaticData } from './types';
 
-const facts = rawStatic as unknown as StaticData;
-const bundled = rawSnapshot as unknown as Snapshot;
+const bundled = { snapshot: rawSnapshot, static: rawStatic, previous: rawPrevious, notes: rawNotes, status: rawStatus } as unknown as Data;
 /** Pro games of the patch before. Read it only through pick.ts. */
-export const previous = rawPrevious as unknown as Previous;
-export const heroes = facts.heroes, items = facts.items, purposes = facts.purposes;
-export const heroById = new Map<number, Hero>(heroes.map((h) => [h.id, h]));
+export let previous: Previous = bundled.previous;
+export let heroes: Hero[] = [], items: StaticData['items'] = {}, purposes: StaticData['purposes'] = bundled.static.purposes, heroById = new Map<number, Hero>();
+/** A new patch can bring new heroes and items, so these change with the numbers, never apart from them. */
+function use(d: Data) {
+  previous = d.previous; heroes = d.static.heroes; items = d.static.items; purposes = d.static.purposes;
+  heroById = new Map(heroes.map((h) => [h.id, h]));
+}
+use(bundled);
 
 interface Prefs { lang: Lang; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number }
 const PREFS = 'lh.prefs';
@@ -22,47 +28,50 @@ const save = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.str
 const load = async (key: string) => { try { return JSON.parse((await AsyncStorage.getItem(key)) ?? 'null'); } catch { return null; } };
 
 function useApp() {
-  const [snap, setSnap] = useState(bundled);
+  const [data, setData] = useState(bundled);
   const [origin, setOrigin] = useState<'bundled' | 'saved' | 'fresh'>('bundled');
   const [offline, setOffline] = useState(false);
-  /** A patch this version of the app doesn't know yet. */
-  const [newPatch, setNewPatch] = useState<string | null>(null), lastTry = useRef(0);
+  /** The published data needs a newer version of the app. */
+  const [oldApp, setOldApp] = useState(false), lastTry = useRef(0);
   const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', fav: [], recent: [], foes: [], mates: [], pos: 0 });
   const change = useCallback((fn: (p: Prefs) => Prefs) => setPrefs((p) => { const next = fn(p); save(PREFS, next); return next; }), []);
 
-  const refresh = useCallback(async (current: Snapshot) => {
+  const put = useCallback((d: Data, from: 'saved' | 'fresh', numbers: boolean) => { use(d); setData(d); if (numbers) setOrigin(from); }, []);
+  const refresh = useCallback(async (current: Data) => {
     const now = Date.now() / 1000;
-    if (!SNAPSHOT_URL || !due(current, now, lastTry.current)) return;
+    if (!DATA_URL || !due(now, lastTry.current)) return;
     lastTry.current = now;
     try {
-      const { next, patch } = await download(SNAPSHOT_URL, current);
-      setOffline(false); setNewPatch(patch ?? null);
-      if (next) { setSnap(next); setOrigin('fresh'); keep(AsyncStorage, next).catch(() => {}); }
+      const { next, app } = await download(DATA_URL, current);
+      setOffline(false); setOldApp(!!app);
+      if (next) { put(next, 'fresh', next.snapshot !== current.snapshot); keep(AsyncStorage, next).catch(() => {}); }
     } catch { lastTry.current = 0; setOffline(true); }
-  }, []);
+  }, [put]);
 
   useEffect(() => {
     (async () => {
       const p = await load(PREFS);
       if (p) setPrefs((old) => ({ ...old, ...p }));
-      let current = bundled;
-      const stored = await kept(AsyncStorage, bundled);
-      if (stored) { current = stored; setSnap(stored); setOrigin('saved'); }
-      refresh(current);
+      const stored = await kept(AsyncStorage, bundled).catch(() => null);
+      if (stored) put(stored, 'saved', stored.snapshot !== bundled.snapshot);
+      refresh(stored ?? bundled);
     })();
-  }, [refresh]);
+  }, [refresh, put]);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(snap); });
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(data); });
     return () => sub.remove();
-  }, [refresh, snap]);
+  }, [refresh, data]);
 
+  const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
-    ...prefs, snap, origin, offline, newPatch, t: strings[prefs.lang],
+    ...prefs, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
+    /** A newer patch is out, and these numbers are from the one before. */
+    late: newer(status.live.id, snap.patch.id),
     setLang: (lang: Lang) => change((p) => ({ ...p, lang })),
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, snap, origin, offline, newPatch, change]);
+  }), [prefs, snap, status, notes, origin, offline, oldApp, change]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

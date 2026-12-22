@@ -21,13 +21,13 @@ export default function BuildView({ hero, build }: { hero: Hero; build: Build })
         {build.tal.some((x) => x !== null) ? (
           <View style={{ gap: 6 }}>
             <Tx bold color={c.dim}>{t.cr.talents}</Tx>
-            {build.tal.map((side, i) => (side === null ? null : <Tx key={i}><Tx bold>{`${10 + 5 * i}: `}</Tx>{hero.tal[i][side][lang]}</Tx>))}
+            {build.tal.map((side, i) => (side === null ? null : <Tx key={i}><Tx bold>{`${10 + 5 * i}: `}</Tx>{(build.names?.tal[i] ?? hero.tal[i][side])[lang]}</Tx>))}
           </View>
         ) : null}
         {phases.map((p) => (
           <View key={p} style={{ gap: 6 }}>
             <Tx bold color={c.dim}>{t.cr.phase[p]}</Tx>
-            <Tx>{build.items[p].map((k) => items[k]?.[lang] ?? k).join(', ')}</Tx>
+            <Tx>{build.items[p].map((k) => (build.names?.items[k] ?? items[k])?.[lang] ?? k).join(', ')}</Tx>
           </View>
         ))}
       </Card>

@@ -21,7 +21,7 @@ export interface Hero {
   roles: [string, number][]; ab: Ability[]; tal: { id: number; code: string; en: string; es: string }[][];
 }
 export interface Item { en: string; es: string; c: number; of: string[]; k: 'b' | 'i' | 'c'; cd?: number }
-export interface StaticData { patch: string; heroes: Hero[]; items: Record<string, Item>; purposes: Record<Purpose, string[]> }
+export interface StaticData { /** Fingerprint of the file. */ v?: string; patch: string; heroes: Hero[]; items: Record<string, Item>; purposes: Record<Purpose, string[]> }
 
 export interface Lane {
   n: number; won: number;
@@ -62,7 +62,7 @@ export type OldHero = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane'
 };
 /** Pro games from the patch before. Only used where the current patch has too few, always labelled, never added together. */
 export interface Previous {
-  schema: 1; patch: string; /** The patch whose gaps it fills. */ fills: string; source: Source;
+  v?: string; schema: 1; patch: string; /** The patch whose gaps it fills. */ fills: string; source: Source;
   heroes: Record<string, OldHero>;
   /** Items Valve changed since, and the ones it removed. */ changed: string[]; gone: Record<string, { en: string; es: string }>;
 }
@@ -73,7 +73,32 @@ export interface GameData {
   wards: { r: Spot[]; d: Spot[]; n: number };
 }
 export interface Source { matches: number; from: number; to: number }
+/** One line of Valve's patch notes. `on`: which skill, the talents, the base values or something else. */
+export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string } }
+export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]> }
+/** What happened and when, newest first. Times in seconds. */
+export type Entry = { at: number } & (
+  | { k: 'patch'; id: string; /** Start of its first pro match, 0 if none yet. */ first: number }
+  | { k: 'letter'; id: string }
+  | { k: 'switch'; id: string; from: string; pro: number; ranked: number }
+  | { k: 'data'; id: string; pro: number; ranked: number; checks: number }
+  | { k: 'heroes'; id: string; list: string[] } | { k: 'items'; id: string; list: string[]; gone: string[] }
+  | { k: 'fail'; what: string } | { k: 'fixed'; since: number });
+/** A small file the daily job keeps, even when new data was refused. Phones read it first. */
+export interface Status {
+  schema: 1; checkedAt: number; ok: boolean;
+  /** When the published numbers were made, their patch, and the version of the patch notes. */ at: number; patch: string; notes: string;
+  /** The newest patch seen. `seen`: when the job found it. The counts are its matches so far. */
+  live: { id: string; latest: string; first: number; seen: number; pro: number; ranked?: number };
+  /** The new patch waits for Valve's game files, or for enough ranked matches. */ wait?: 'facts' | 'matches';
+  /** Heroes that are out but have no page with numbers yet. */ soon?: { id: number; key: string; name: string }[];
+  /** Since when the update fails, and why. */ fail?: { since: number; what: string; /** The owner was told. */ told?: true };
+  log: Entry[];
+}
+/** Everything the guide shows, from one round of the daily job. */
+export interface Data { snapshot: Snapshot; static: StaticData; previous: Previous; notes: Notes; status: Status }
 export interface Snapshot {
+  /** Versions of the other files these numbers were made with. */ set?: { static: string; previous: string };
   schema: 2; patch: { id: string; latest: string; since: number }; generatedAt: number;
   sources: { ranked: Source; pro: Source };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
