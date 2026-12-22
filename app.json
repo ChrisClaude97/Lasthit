@@ -1,0 +1,14 @@
+{
+  "expo": {
+    "name": "LastHit",
+    "slug": "lasthit",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#082226",
+    "icon": "./assets/icon.png",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "app.lasthit.guide" },
+    "android": { "package": "app.lasthit.guide", "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#082226" } },
+    "web": { "bundler": "metro", "output": "single" }
+  }
+}

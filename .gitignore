@@ -1,0 +1,8 @@
+node_modules/
+dist/
+preview/
+cache/
+.expo/
+.env*
+*.log
+.DS_Store

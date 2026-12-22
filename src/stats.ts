@@ -1,0 +1,153 @@
+import { MIN } from './config';
+import type { Ability, Hero, HeroData, Item, Purpose, Snapshot, Tally } from './types';
+
+export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
+export const total = (br?: Record<string, Tally>): Tally =>
+  Object.values(br ?? {}).reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);
+export const inBracket = (h: HeroData | undefined, b: string): Tally => (b === 'all' ? total(h?.br) : h?.br?.[b] ?? [0, 0]);
+/** Ten heroes per match, so every pick counts a tenth of one. */
+export const bracketMatches = (s: Snapshot, b: string) => Object.values(s.heroes).reduce((a, h) => a + inBracket(h, b)[0], 0) / 10;
+
+export function positions(h?: HeroData) {
+  const rows = h?.pos ?? [], n = rows.reduce((a, r) => a + r[1], 0);
+  return n < MIN.position ? null : rows.filter((r) => r[1] / n >= 0.1).sort((a, b) => b[1] - a[1])
+    .map(([pos, g, w]) => ({ pos, share: g / n, n: g, wr: rate([g, w], MIN.position) }));
+}
+
+export interface Edge { id: number; n: number; wr: number; lift: number; solid: boolean }
+/** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error. */
+export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {
+  if (t[0] < MIN.matchup || !a[0] || !b[0]) return null;
+  const wr = t[1] / t[0], wa = a[1] / a[0], wb = b[1] / b[0];
+  const lift = kind === 'vs' ? wr - (0.5 + wa - wb) : wr - (wa + wb - 0.5);
+  return { id: 0, n: t[0], wr, lift, solid: Math.abs(lift) > 1.96 * Math.sqrt(0.25 / t[0]) };
+}
+export function edges(s: Snapshot, id: number, kind: 'vs' | 'al'): Edge[] {
+  const h = s.heroes[id], mine = total(h?.br), out: Edge[] = [];
+  for (const [other, t] of Object.entries(h?.[kind] ?? {})) {
+    const e = edge(mine, total(s.heroes[other]?.br), t, kind);
+    if (e) out.push({ ...e, id: Number(other) });
+  }
+  return out.sort((a, b) => a.lift - b.lift);
+}
+/** A pair counted from either hero's side: B's games against A are A's games against B with the result flipped. */
+export function pair(s: Snapshot, a: number, b: number, kind: 'vs' | 'al'): Edge | null {
+  const own = s.heroes[a]?.[kind]?.[b], theirs = s.heroes[b]?.[kind]?.[a];
+  const t: Tally | undefined = own ?? (theirs && (kind === 'vs' ? [theirs[0], theirs[0] - theirs[1]] : theirs));
+  const e = t && edge(total(s.heroes[a]?.br), total(s.heroes[b]?.br), t, kind);
+  return e ? { ...e, id: b } : null;
+}
+
+const starters = new Set(['boots', 'circlet', 'slippers', 'mantle', 'gauntlets', 'branches', 'quelling_blade']);
+export function itemPlan(h: HeroData | undefined, items: Record<string, Item>) {
+  const src = h?.items;
+  if (!src || src.n < MIN.proGames) return null;
+  type Row = (typeof src.list)[number];
+  const row = ([k, n, w, at]: Row) => ({ k, share: n / src.n, n, wr: rate([n, w], MIN.item), at });
+  const by = new Map(src.list.map((e) => [e[0], e]));
+  /** A part bought late mostly because something bigger is built from it. */
+  const isPart = (e: Row) => e[3] > 720 && src.list.some((t) => items[t[0]]?.of.includes(e[0]) && t[1] >= 0.5 * e[1]);
+  const start = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n }));
+  const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && !isPart(e));
+  const early = pool.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2).sort((a, b) => a[3] - b[3]).map(row);
+  const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= 0.3).sort((a, b) => a[3] - b[3]).map(row);
+  const rest = pool.filter((e) => e[1] >= MIN.item && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < 0.3)).sort((a, b) => b[1] - a[1]).map(row);
+  const spike = pool.filter((e) => items[e[0]].c >= 1700 && e[1] / src.n >= 0.4).sort((a, b) => a[3] - b[3])[0];
+  return { n: src.n, start, early, core, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), spike: spike ? row(spike) : null, by };
+}
+export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
+
+/** Items pros really bought on this hero, grouped by what Valve's text says they do. */
+export function situational(h: HeroData | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
+  const plan = itemPlan(h, items);
+  if (!plan) return null;
+  return (Object.keys(purposes) as Purpose[]).map((purpose) => ({
+    purpose,
+    rows: purposes[purpose].map((k) => plan.by.get(k)).filter((e) => e && e[1] >= MIN.item)
+      .map((e) => ({ k: e![0], n: e![1], share: e![1] / plan.n, at: e![3] })).sort((a, b) => b.n - a.n),
+  })).filter((g) => g.rows.length);
+}
+
+export const talents = (hero: Hero, h?: HeroData) => hero.tal.map((side, i) => {
+  const t = side.map((x) => h?.tal?.[x.id] ?? ([0, 0] as Tally)), n = t[0][0] + t[1][0];
+  return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };
+});
+
+export function trend(s: Snapshot, id: number) {
+  const days = s.history.filter((d) => d.patch === s.patch.id && d.h[id]);
+  if (days.length < 2) return null;
+  const a = days[0], b = days[days.length - 1];
+  const [n0, w0] = a.h[id], [n1, w1] = b.h[id], delta = w1 / n1 - w0 / n0;
+  return { from: a.day, days: days.length, delta, solid: Math.abs(delta) > 1.96 * Math.sqrt(0.25 / n0 + 0.25 / n1) };
+}
+export function meta(s: Snapshot, b: string) {
+  const matches = bracketMatches(s, b);
+  const rows = Object.entries(s.heroes).map(([id, h]) => {
+    const t = inBracket(h, b);
+    return { id: Number(id), n: t[0], pick: matches ? t[0] / matches : 0, wr: rate(t, MIN.bracket) };
+  });
+  return {
+    matches,
+    winners: rows.filter((r) => r.wr !== null && r.pick >= MIN.metaPickRate).sort((a, b2) => b2.wr! - a.wr!),
+    picked: [...rows].sort((a, b2) => b2.n - a.n),
+  };
+}
+
+/** Longest control at max level. Passive procs are left out: you can't start a combo with them. */
+export const controls = (hero: Hero) => hero.ab.filter((a) => a.ctl && a.t !== 'passive')
+  .map((a) => ({ a, secs: a.ctl!.s[a.ctl!.s.length - 1] })).sort((x, y) => y.secs - x.secs);
+
+/** What Valve's data says about a group of heroes. Counts only, no opinion. */
+export function readTeam(team: Hero[]) {
+  const all = team.flatMap((h) => h.ab.map((a) => ({ h, a })));
+  const ctl = all.filter((x) => x.a.ctl && x.a.t !== 'passive');
+  const dmg = (kind: Ability['dt']) => all.filter((x) => x.a.dt === kind).length;
+  return {
+    ctl, blocked: ctl.filter((x) => x.a.bkb === false), pierce: ctl.filter((x) => x.a.bkb === true),
+    basic: ctl.filter((x) => x.a.dis === 'y'), strong: ctl.filter((x) => x.a.dis === 's'),
+    targeted: all.filter((x) => x.a.t === 'unit' && x.a.foe && x.a.ctl),
+    inv: all.filter((x) => x.a.inv), eva: all.filter((x) => x.a.eva),
+    magical: dmg('Magical'), physical: dmg('Physical'), pure: dmg('Pure'),
+  };
+}
+/** Which item purposes answer that team, each tied to the abilities that call for it. */
+export function answers(team: Hero[]): { purpose: Purpose; why: { h: Hero; a: Ability }[] }[] {
+  const r = readTeam(team);
+  const list: [Purpose, { h: Hero; a: Ability }[]][] = [
+    ['immune', r.blocked], ['dispel', r.basic], ['strongDispel', r.strong], ['reflect', r.targeted], ['sight', r.inv], ['pierce', r.eva],
+  ];
+  return list.filter(([, why]) => why.length).map(([purpose, why]) => ({ purpose, why }));
+}
+
+/** Small samples pull towards zero: a 300-game gap counts about a third, a 6,000-game gap almost whole. */
+export const shrink = (e: Edge) => e.lift * (e.n / (e.n + 600));
+export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
+export function suggest(s: Snapshot, foes: number[], mates: number[], pos: number, roles = (id: number) => positions(s.heroes[id])): Suggestion[] {
+  const taken = new Set([...foes, ...mates]), asked = foes.length + mates.length;
+  if (!asked) return [];
+  return Object.keys(s.heroes).map(Number).filter((id) => !taken.has(id)).filter((id) => {
+    if (!pos) return true;
+    return roles(id)?.some((p) => p.pos === pos) ?? false;
+  }).map((id) => {
+    const parts = [
+      ...foes.map((f) => ({ id: f, kind: 'vs' as const, e: pair(s, id, f, 'vs') })),
+      ...mates.map((m) => ({ id: m, kind: 'al' as const, e: pair(s, id, m, 'al') })),
+    ];
+    const base = (rate(total(s.heroes[id]?.br), MIN.bracket) ?? 0.5) - 0.5;
+    const known = parts.filter((p) => p.e);
+    return { id, base, known: known.length, asked, parts, score: base + known.reduce((a, p) => a + shrink(p.e!), 0) };
+  }).filter((r) => r.known > 0).sort((a, b) => b.known - a.known || b.score - a.score);
+}
+
+/** One line per thing that happens, ordered by the median minute pros did it. */
+export function timeline(hero: Hero, h: HeroData | undefined, items: Record<string, Item>) {
+  const plan = itemPlan(h, items);
+  if (!plan) return null;
+  const rows: { at: number; kind: 'item' | 'lh' | 'ward'; k?: string; n?: number }[] = [
+    ...plan.early.filter((e) => e.share >= 0.4), ...plan.core,
+  ].map((e) => ({ at: e.at, kind: 'item' as const, k: e.k }));
+  const top = positions(h)?.[0]?.pos, farm = top ? h?.farm?.[top] : undefined;
+  if (farm && farm.n >= MIN.farm) [5, 10, 15, 20].forEach((m, i) => { if (farm.lh[i] != null) rows.push({ at: m * 60, kind: 'lh', n: farm.lh[i]! }); });
+  if (h?.sight?.first != null && h.sight.n >= MIN.farm && h.sight.obs >= 3) rows.push({ at: Math.max(0, h.sight.first), kind: 'ward' });
+  return rows.sort((a, b) => a.at - b.at);
+}

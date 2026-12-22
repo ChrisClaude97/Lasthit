@@ -1,0 +1,66 @@
+import type { HeroData, Previous, Snapshot, StaticData, Tally } from '../src/types';
+
+/** How many things were checked so far. */
+export let checks = 0;
+type Must = (ok: unknown, text: string) => void;
+/** The parts that come from pro matches. `old`: code 0 stands for a talent Valve has replaced since. */
+function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must, old = false) {
+  const legal = new Set([...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id), ...(old ? [0] : [])]);
+  for (const b of h.skills ?? []) {
+    must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
+    must(b.order.every((o, i) => legal.has(o[1]) && (!i || o[0] > b.order[i - 1][0] || (hero.key === 'invoker' && o[0] === b.order[i - 1][0])) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
+    const ult = b.order.find((o) => o[1] === hero.ab[3].id);
+    must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
+  }
+  for (const e of h.items?.list ?? []) must(e[1] <= h.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${hero.name}: item ${e[0]} does not add up`);
+  for (const l of Object.values(h.lane ?? {})) {
+    must(l.won <= l.n && l.lh[0] <= l.lh[1], `${hero.name}: lane does not add up`);
+    for (const v of Object.values(l.vs)) must(v[1] <= v[0], `${hero.name}: lane matchup does not add up`);
+  }
+  for (const f of Object.values(h.farm ?? {})) {
+    const lh = f.lh.filter((x) => x !== null) as number[], share = Object.values(f.src).reduce((a, b) => a + b, 0);
+    must(lh.every((x, i) => !i || x >= lh[i - 1]), `${hero.name}: last hits go down over time`);
+    must(Math.abs(share - 1) < 0.02, `${hero.name}: gold sources add up to ${share}`);
+  }
+  for (const sp of h.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${hero.name}: ward off the map`);
+}
+
+/** Everything that must add up before a snapshot may replace the last good one. Returns the problems found. */
+export function check(s: Snapshot, facts: StaticData): string[] {
+  const bad: string[] = [], ids = facts.heroes.map((h) => h.id), sum = (t: Tally[]) => t.reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);
+  const must = (ok: unknown, text: string) => { checks++; if (!ok) bad.push(text); };
+  must(s.schema === 2, 'wrong schema');
+  must(ids.every((id) => s.heroes[id]), 'a hero is missing');
+  const [n, w] = sum(Object.values(s.heroes).flatMap((h) => Object.values(h.br)));
+  must(n === 10 * s.sources.ranked.matches, `picks ${n} are not ten per match`);
+  must(w === 5 * s.sources.ranked.matches, `wins ${w} are not five per match`);
+  const tally = (t: Tally | undefined, text: string) => must(!t || (t[1] >= 0 && t[1] <= t[0]), text);
+  for (const [id, h] of Object.entries(s.heroes)) {
+    const hero = facts.heroes.find((x) => x.id === Number(id));
+    if (!hero) { bad.push(`unknown hero ${id}`); continue; }
+    for (const kind of ['vs', 'al'] as const) for (const [o, t] of Object.entries(h[kind] ?? {})) {
+      tally(t, `${hero.name} ${kind} ${o}: more wins than games`);
+      const back = s.heroes[o]?.[kind]?.[id];
+      if (back) must(back[0] === t[0] && back[1] === (kind === 'vs' ? t[0] - t[1] : t[1]), `${hero.name} ${kind} ${o} does not match its mirror`);
+    }
+    proParts(hero, h, facts, must);
+    if (h.len) must(sum(h.len.map((x) => [x[1], x[2]] as Tally))[0] === sum(Object.values(h.br))[0], `${hero.name}: match lengths do not add up`);
+  }
+  for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
+  return bad;
+}
+
+export function checkPrevious(p: Previous, facts: StaticData): string[] {
+  const bad: string[] = [], must: Must = (ok, text) => { checks++; if (!ok) bad.push(text); };
+  must(p.schema === 1 && p.patch !== p.fills, 'wrong schema or patch');
+  must(facts.patch.startsWith(p.fills), `fills ${p.fills}, but the hero facts are from ${facts.patch}`);
+  must(Object.values(p.heroes).reduce((a, h) => a + h.n, 0) === 10 * p.source.matches, 'games are not ten per match');
+  for (const [id, h] of Object.entries(p.heroes)) {
+    const hero = facts.heroes.find((x) => x.id === Number(id));
+    if (!hero) { bad.push(`unknown hero ${id}`); continue; }
+    proParts(hero, h, facts, must, true);
+    must((h.pos ?? []).reduce((a, r) => a + r[1], 0) <= h.n && (h.items?.n ?? 0) <= h.n && (h.dmg?.n ?? 0) <= h.n, `${hero.name}: more games than played`);
+    hero.tal.forEach((t, i) => must(h.chg.tal[10 + 5 * i] !== 'r' || t.every((x) => !h.tal?.[x.id]), `${hero.name}: a replaced talent has numbers`));
+  }
+  return bad;
+}

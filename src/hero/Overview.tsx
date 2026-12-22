@@ -1,0 +1,109 @@
+import { View } from 'react-native';
+import { MIN } from '../config';
+import { inBracket, rate, total, trend } from '../stats';
+import { items } from '../store';
+import { Bar, c, Card, clock, day, Fact, Head, KeyCap, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
+import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
+
+export default function Overview({ hero }: TabProps) {
+  const { d, b, t, lang, snap, few, iname, sample, oldPatch } = useHero(hero);
+  const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
+  const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
+  return (
+    <>
+      <Card style={{ backgroundColor: c.raised, gap: 14 }}>
+        <Head size={25}>{t.glance}</Head>
+        {build ? (
+          <From old={b.builds!.old}>
+            <View style={{ gap: 6 }}>
+              <Tx size={14} color={c.dim}>{t.first5}</Tx>
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                {build.order.slice(0, 5).map(([, id], i) => <KeyCap key={i} k={hero.ab.find((a) => a.id === id)?.key ?? 'T'} size={42} />)}
+              </View>
+              {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
+              <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0))}.`}</Tx>
+            </View>
+          </From>
+        ) : <NoData title={`${t.build}: ${t.noData.toLowerCase()}`} why={few(MIN.build)} />}
+        {plan ? (
+          <From old={b.plan!.old}>
+            <View style={{ gap: 2 }}>
+              <Tx size={14} color={c.dim}>{t.startWith}</Tx>
+              <Tx bold>{plan.start.slice(0, 5).map((e) => iname(e.k)).join(', ')}</Tx>
+            </View>
+            {plan.spike ? <View style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.spike}</Tx><Tx bold>{t.itemAt(iname(plan.spike.k), clock(plan.spike.at))}</Tx></View> : null}
+            <Tx size={13} color={c.dim}>{sample(plan.n, b.plan!.old)}</Tx>
+          </From>
+        ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
+      </Card>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        {([[t.wr, wr, true], [t.pr, all[0] / snap.sources.ranked.matches, false]] as const).map(([label, v, tone]) => (
+          <Card key={label} style={{ flex: 1, gap: 2 }}>
+            <Tx size={14} color={c.dim}>{label}</Tx>
+            {v === null ? <Tx bold color={c.dim}>{t.noData}</Tx> : <Head size={36} color={tone ? wrColor(v) : c.ink}>{pct(v, lang)}</Head>}
+            <Tx size={13} color={c.dim}>{t.sample(num(all[0], lang))}</Tx>
+          </Card>
+        ))}
+      </View>
+      {steps?.length ? (
+        <Section title={t.plan} note={t.planNote}>
+          <From old={b.steps!.old}><Card style={{ gap: 12 }}>
+            {steps.map((r, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 14, alignItems: 'baseline' }}>
+                <Head size={24} style={{ width: 34, textAlign: 'right' }}>{clock(r.at)}</Head>
+                <View style={{ flex: 1 }}>
+                  <Tx>{r.kind === 'item' ? iname(r.k!) : r.kind === 'lh' ? t.planLh(num(r.n!, lang)) : t.planWard}</Tx>
+                  {r.kind === 'item' && lang === 'es' && items[r.k!].en !== items[r.k!].es ? <Tx size={13} color={c.dim}>{items[r.k!].en}</Tx> : null}
+                </View>
+              </View>
+            ))}
+            <Tx size={13} color={c.dim}>{sample(plan!.n, b.steps!.old)}</Tx>
+          </Card></From>
+        </Section>
+      ) : null}
+      <Section title={t.byRank} note={t.byRankNote}>
+        <HalfBars rows={[1, 2, 3, 4, 5, 6, 7].map((b) => ({ label: t.brackets[b], wr: rate(inBracket(d, String(b)), MIN.bracket) }))} />
+      </Section>
+      <Section title={t.byPos} note={t.posNote}>
+        {pos ? (
+          <From old={b.pos!.old}><View style={{ gap: 10 }}>
+            {pos.map((p) => (
+              <View key={p.pos} style={{ gap: 4 }}>
+                <View style={s.between}>
+                  <Tx bold>{t.posName[p.pos]}</Tx>
+                  <Tx size={14} color={c.dim}>{`${pct(p.share, lang, 0)}, ${num(p.n, lang)} ${t.games}${p.wr === null ? '' : `, ${t.wr.toLowerCase()} ${pct(p.wr, lang)}`}`}</Tx>
+                </View>
+                <Bar v={p.share} back={c.card} />
+              </View>
+            ))}
+            <Tx size={13} color={c.dim}>{sample(b.pos!.old ? b.was!.n : d!.ban![1], b.pos!.old)}</Tx>
+          </View></From>
+        ) : <NoData title={t.noData} why={few(MIN.position)} />}
+        {d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
+      </Section>
+      <Section title={t.profile} note={t.profileNote}>
+        <View style={{ gap: 8 }}>
+          <Fact label={t.attribute} value={t.attr[hero.attr]} />
+          <Fact label={t.complexity} value={t.cx[hero.cx]} />
+          {[...hero.roles].sort((a, b) => b[1] - a[1]).map(([role, n]) => (
+            <View key={role} style={s.between}>
+              <Tx>{(t.roles as Record<string, string>)[role] ?? role}</Tx>
+              <View accessibilityLabel={`${n}/3`} style={{ flexDirection: 'row', gap: 5 }}>
+                {[1, 2, 3].map((i) => <View key={i} style={{ width: 30, height: 10, borderRadius: 3, backgroundColor: i <= n ? c.ink : c.card }} />)}
+              </View>
+            </View>
+          ))}
+        </View>
+      </Section>
+      <Section title={t.trend}>
+        {tr ? (
+          <View style={{ gap: 2 }}>
+            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${day(Date.parse(`${tr.from}T12:00:00`) / 1000, lang)}`}</Head>
+            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(tr.days)}`}</Tx>
+          </View>
+        ) : <NoData title={t.noData} why={t.trendNo} />}
+      </Section>
+      <Pending title={t.editorial} />
+    </>
+  );
+}

@@ -1,0 +1,252 @@
+import type { Farm, GameData, HeroData, Lane, Spot, StaticData, Tally } from '../src/types';
+import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
+
+/** Skills the game logs under their second form. Same skill, same points. */
+export const SAME_SKILL: Record<string, string> = {
+  kez_falcon_rush: 'kez_echo_slash', kez_talon_toss: 'kez_grappling_claw', kez_shodo_sai: 'kez_kazurai_katana', kez_ravens_veil: 'kez_raptor_dance',
+  tiny_toss_tree: 'tiny_tree_grab', dark_willow_bedlam: 'dark_willow_terrorize', phoenix_launch_fire_spirit: 'phoenix_fire_spirits',
+  morphling_morph_str: 'morphling_morph_agi', wisp_tether_break: 'wisp_tether', troll_warlord_whirling_axes_melee: 'troll_warlord_whirling_axes_ranged',
+  alchemist_unstable_concoction_throw: 'alchemist_unstable_concoction', kunkka_return: 'kunkka_x_marks_the_spot',
+  nevermore_shadowraze2: 'nevermore_shadowraze1', nevermore_shadowraze3: 'nevermore_shadowraze1',
+};
+/** The level at which each skill point is spent. */
+const LEVEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 25, 26, 27, 28, 29, 30];
+/** Invoke is never skilled; Valve gives him a second orb point at levels 6, 12 and 18 instead. */
+const INVOKER = LEVEL.flatMap((l) => (l === 6 || l === 12 || l === 18 ? [l, l] : [l]));
+/** Meepo learns his ultimate at 3, 10 and 17; everybody else at 6, 12 and 18. */
+export const ULTIMATE: Record<string, number[]> = { meepo: [3, 10, 17] };
+/** Position 1 meets 3 in the lane, 2 meets 2, 4 meets 5. */
+const RIVAL = [0, 3, 2, 1, 5, 4];
+/** OpenDota's gold log codes. What the log leaves out is the passive gold every hero gets. */
+const GOLD: Record<string, string> = { 11: 'building', 12: 'hero', 13: 'lane', 14: 'neutral', 15: 'roshan', 17: 'bounty', 20: 'ward' };
+const NOT_INCOME = new Set(['0', '1', '2', '5', '6']);
+const HIDDEN_ITEMS = new Set(['ward_dispenser', 'tpscroll']);
+export const LENGTHS = [0, 25, 35, 45, 55];
+const KEEP = { min: 5, itemShare: 0.05, laneVs: 4 };
+
+export const quantile = (v: number[], p: number) => {
+  const a = [...v].sort((x, y) => x - y), k = (a.length - 1) * p, i = Math.floor(k);
+  return a[i] + (a[Math.ceil(k)] - a[i]) * (k - i);
+};
+const median = (v: number[]) => Math.round(quantile(v, 0.5));
+const mean = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0);
+const round = (x: number, d = 2) => Number(x.toFixed(d));
+const has = (v: (number | null | undefined)[]) => v.filter((x): x is number => x != null);
+const add = (o: Record<string, Tally>, k: string | number, won: boolean) => { const t = (o[k] ??= [0, 0]); t[0]++; if (won) t[1]++; };
+const group = <T, K>(rows: T[], key: (r: T) => K) => {
+  const m = new Map<K, T[]>();
+  for (const r of rows) { const k = key(r), g = m.get(k); if (g) g.push(r); else m.set(k, [r]); }
+  return m;
+};
+
+// ---------- ranked matches
+
+export const usable = (m: RankedMatch, known: Set<number>) => {
+  const all = [...m.r, ...m.e];
+  return m.r.length === 5 && m.e.length === 5 && new Set(all).size === 10 && all.every((h) => known.has(h));
+};
+export function ranked(matches: RankedMatch[], ids: number[]) {
+  const at = new Map(ids.map((id, i) => [id, i])), n = ids.length;
+  const grid = () => [new Int32Array(n * n), new Int32Array(n * n)] as const;
+  const vs = grid(), al = grid(), heroes: Record<number, HeroData> = Object.fromEntries(ids.map((id) => [id, { br: {} }]));
+  const len = ids.map(() => LENGTHS.map(() => [0, 0] as Tally)), days: Record<string, Record<string, Tally>> = {};
+  for (const m of matches) {
+    const br = Math.floor(m.rank / 10), slot = LENGTHS.findLastIndex((x) => m.d >= x * 60);
+    const day = (days[new Date(m.t * 1000).toISOString().slice(0, 10)] ??= {});
+    for (const [team, foes, won] of [[m.r, m.e, m.rw], [m.e, m.r, !m.rw]] as const) for (const id of team) {
+      const i = at.get(id)!, l = len[i][slot];
+      add(heroes[id].br, br, won); add(day, id, won); l[0]++; if (won) l[1]++;
+      for (const f of foes) { const k = i * n + at.get(f)!; vs[0][k]++; if (won) vs[1][k]++; }
+      for (const f of team) if (f !== id) { const k = i * n + at.get(f)!; al[0][k]++; if (won) al[1][k]++; }
+    }
+  }
+  const row = (g: readonly [Int32Array, Int32Array], i: number) =>
+    Object.fromEntries(ids.map((id, j) => [id, [g[0][i * n + j], g[1][i * n + j]] as Tally]).filter(([, t]) => (t as Tally)[0] > 0));
+  ids.forEach((id, i) => {
+    heroes[id].vs = row(vs, i); heroes[id].al = row(al, i);
+    heroes[id].len = LENGTHS.map((from, j) => [from, ...len[i][j]]);
+  });
+  return { heroes, days };
+}
+
+// ---------- pro matches
+
+export type Row = ProPlayer & { won: boolean; pos: number };
+const goldBetter = (team: ProPlayer[], p: ProPlayer) => team.filter((q) => (q.gpm ?? 0) > (p.gpm ?? 0)).length;
+/** Lane plus gold rank: the three highest earners are the cores of their lanes, the other two the supports. 0 = unknown. */
+export function position(team: ProPlayer[], p: ProPlayer) {
+  const core = goldBetter(team, p) < 3;
+  if (p.role === 1) return core ? 1 : 5;
+  if (p.role === 2) return core ? 2 : 4;
+  return p.role === 3 || p.role === 4 ? (core ? 3 : 4) : 0;
+}
+export function rows(pro: Pro): Row[] {
+  const matches = new Map(pro.matches.map((m) => [m.m, m]));
+  return [...group(pro.players, (p) => `${p.m}${p.s < 128 ? 'r' : 'd'}`).values()].flatMap((team) =>
+    team.map((p) => ({ ...p, won: matches.get(p.m)!.rw === p.s < 128, pos: position(team, p) })));
+}
+
+/** `retired`: talents Valve has replaced since. They keep their place in the order as code 0, "a talent". */
+function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, retired: Set<number>) {
+  const LEVEL_OF = hero.key === 'invoker' ? INVOKER : LEVEL, main = hero.ab.map((a) => a.id), legal = new Set([...main, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
+  const games = list.filter((p) => p.ab && p.ab.length >= 9).map((p) => ({ won: p.won, ab: p.ab!.map((a) => { const x = same.get(a) ?? a; return legal.has(x) || !retired.has(x) ? x : 0; }) }));
+  const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
+  const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
+  /** A build is how many points each basic skill has at level 9. */
+  const builds = [...group(games, (g) => main.slice(0, 3).map((id) => points(g.ab.slice(0, 9), id)).join('/')).values()].sort((a, b) => b.length - a.length);
+  return builds.slice(0, 2).filter((g) => g.length >= KEEP.min).map((g) => {
+    const seen = LEVEL_OF.map((_, i) => {
+      const c = new Map<number, number>();
+      for (const x of g) if (x.ab[i] != null) c.set(x.ab[i], (c.get(x.ab[i]) ?? 0) + 1);
+      return c;
+    });
+    const enough = (i: number) => { const got = [...seen[i].values()].reduce((a, b) => a + b, 0); return got >= 15 || (got >= 3 && got >= g.length * 0.2); };
+    const short = LEVEL_OF.findIndex((_, i) => !enough(i)), last = LEVEL_OF.indexOf(25) + 1, depth = short < 0 ? last : Math.min(last, short);
+    const ok = (order: number[]) => order.every((id, i) => legal.has(id)
+      && (!id || points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1))
+      && (id !== main[3] || LEVEL_OF[i] >= ((ULTIMATE[hero.key] ?? [6, 12, 18])[points(order.slice(0, i + 1), id) - 1] ?? 0)));
+    const favorite = seen.slice(0, depth).map((c) => [...c].sort((a, b) => b[1] - a[1])[0][0]);
+    /** Favorites level by level can add up to something nobody can do. Then show the real game closest to the rest. */
+    const closest = () => {
+      const score = (ab: number[]) => ab.slice(0, depth).reduce((a, id, i) => a + (seen[i].get(id) ?? 0), 0);
+      return g.map((x) => x.ab.slice(0, depth)).filter(ok).sort((a, b) => score(b) - score(a))[0];
+    };
+    const order = ok(favorite) ? favorite : closest();
+    if (!order) return null;
+    return {
+      n: g.length, w: g.filter((x) => x.won).length, tot: games.length,
+      order: order.map((id, i) => [LEVEL_OF[i], id, seen[i].get(id) ?? 0, [...seen[i].values()].reduce((a, b) => a + b, 0)] as [number, number, number, number]),
+    };
+  }).filter((b) => b !== null);
+}
+
+function bought(list: Row[], items: StaticData['items']) {
+  const games = list.filter((p) => p.buy), out: Record<string, { n: number; w: number; at: number[]; start: number }> = {};
+  for (const p of games) {
+    const first = new Map<string, number>();
+    for (const x of p.buy!.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); }
+    for (const [k, t] of first) {
+      if (!items[k] || HIDDEN_ITEMS.has(k)) continue;
+      const e = (out[k] ??= { n: 0, w: 0, at: [], start: 0 });
+      e.n++; if (p.won) e.w++; if (t <= 0) e.start++; e.at.push(t);
+    }
+  }
+  return {
+    n: games.length, w: games.filter((p) => p.won).length,
+    list: Object.entries(out).filter(([, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length)).sort((a, b) => b[1].n - a[1].n)
+      .map(([k, e]) => [k, e.n, e.w, median(e.at), e.start] as [string, number, number, number, number]),
+  };
+}
+
+function lanes(list: Row[], match: Map<number, Row[]>): Record<string, Lane> {
+  const duels = list.flatMap((p) => {
+    if (!p.pos || p.g?.[10] == null || p.xp?.[10] == null) return [];
+    const met = match.get(p.m)!.filter((q) => q.s < 128 !== p.s < 128 && q.pos === RIVAL[p.pos] && q.lane === p.lane && q.g?.[10] != null && q.xp?.[10] != null);
+    return met.length === 1 ? [{ p, q: met[0], gold: p.g[10] - met[0].g![10], xp: p.xp[10] - met[0].xp![10] }] : [];
+  });
+  return Object.fromEntries([...group(duels, (d) => d.p.pos)].filter(([, g]) => g.length >= KEEP.min).map(([pos, g]) => [pos, {
+    n: g.length, won: g.filter((d) => d.gold > 0).length,
+    lh: [median(has(g.map((d) => d.p.lh?.[5]))), median(has(g.map((d) => d.p.lh?.[10])))],
+    dn: [median(has(g.map((d) => d.p.dn?.[5]))), median(has(g.map((d) => d.p.dn?.[10])))],
+    gold10: median(g.map((d) => d.p.g![10])), xp10: median(g.map((d) => d.p.xp![10])),
+    vs: Object.fromEntries([...group(g, (d) => d.q.h)].filter(([, v]) => v.length >= KEEP.laneVs)
+      .map(([id, v]) => [id, [v.length, v.filter((d) => d.gold > 0).length, Math.round(mean(v.map((d) => d.gold))), Math.round(mean(v.map((d) => d.xp)))]])),
+  } satisfies Lane]));
+}
+
+function farm(list: Row[], length: Map<number, number>): Record<string, Farm> {
+  const marks = [5, 10, 15, 20, 25, 30];
+  return Object.fromEntries([...group(list.filter((p) => p.pos && p.g && p.lh && p.gpm && p.gr), (p) => p.pos)].filter(([, g]) => g.length >= KEEP.min).map(([pos, g]) => {
+    /** Fewer games reach each later minute. When that alone makes the median fall, leave the mark out. */
+    const at = (key: 'lh' | 'g') => {
+      let top = 0;
+      return marks.map((m) => {
+        const v = has(g.map((p) => p[key]![m])), x = v.length >= Math.max(KEEP.min, g.length * 0.6) ? median(v) : null;
+        if (x === null || x < top) return null;
+        return (top = x);
+      });
+    };
+    const src: Record<string, number> = {};
+    let all = 0;
+    for (const p of g) {
+      const income = (p.gpm! * length.get(p.m)!) / 60;
+      let logged = 0;
+      for (const [code, v] of Object.entries(p.gr!)) if (!NOT_INCOME.has(code)) { src[GOLD[code] ?? 'other'] = (src[GOLD[code] ?? 'other'] ?? 0) + v; logged += v; }
+      src.passive = (src.passive ?? 0) + Math.max(0, income - logged);
+      all += Math.max(income, logged);
+    }
+    return [pos, {
+      n: g.length, lh: at('lh'), gold: at('g'), gpm: median(has(g.map((p) => p.gpm))), xpm: median(has(g.map((p) => p.xpm))),
+      stacks: round(mean(has(g.map((p) => p.stacks))), 1), neutrals: median(has(g.map((p) => p.neutrals))),
+      src: Object.fromEntries(Object.entries(src).map(([k, v]) => [k, round(v / all, 4)])),
+    } satisfies Farm];
+  }));
+}
+
+/**
+ * Ward logs use map cells of 128 units around a center at 128. Everything a hero can reach fits within 70 cells of it.
+ * Dots are averaged inside 3% squares.
+ */
+export function spots(wards: { t: number; x: number; y: number }[], keep = Infinity): Spot[] {
+  const to = (v: number) => Math.min(100, Math.max(0, 50 + ((v - 128) / 140) * 100));
+  const cells = group(wards.map((w) => ({ ph: w.t < 600 ? 0 : w.t < 1500 ? 1 : 2, x: to(w.x), y: to(w.y) })), (w) => `${w.ph}|${Math.floor(w.x / 3)}|${Math.floor(w.y / 3)}`);
+  const all = [...cells.values()].map((g) => [g[0].ph, round(mean(g.map((w) => w.x)), 1), round(mean(g.map((w) => w.y)), 1), g.length] as Spot).sort((a, b) => b[3] - a[3]);
+  return [0, 1, 2].flatMap((ph) => all.filter((s) => s[0] === ph).slice(0, keep));
+}
+const wardsOf = (p: ProPlayer) => (p.wards ?? '').split(',').filter(Boolean).map((w) => { const [t, x, y] = w.split(':').map(Number); return { t, x, y }; });
+
+function sight(list: Row[]) {
+  const games = list.filter((p) => p.obs != null && p.sen != null), firsts = games.map((p) => wardsOf(p).map((w) => w.t)).filter((t) => t.length).map((t) => Math.min(...t));
+  return { n: games.length, obs: round(mean(games.map((p) => p.obs!)), 1), sen: round(mean(games.map((p) => p.sen!)), 1), first: firsts.length >= KEEP.min ? median(firsts) : null, spots: spots(games.flatMap(wardsOf)) };
+}
+
+function damage(list: Row[], hero: StaticData['heroes'][number], items: StaticData['items'], code: Map<string, number>) {
+  const games = list.filter((p) => p.dmg), main = new Set(hero.ab.map((a) => a.id)), sum: Record<string, number> = {};
+  for (const p of games) for (const [k, v] of Object.entries(p.dmg!)) {
+    const id = code.get(SAME_SKILL[k] ?? k);
+    const key = k === 'null' ? 'attack' : id !== undefined && main.has(id) ? String(id) : items[k] ? k : 'other';
+    sum[key] = (sum[key] ?? 0) + v;
+  }
+  const all = Object.values(sum).reduce((a, b) => a + b, 0);
+  const by = Object.entries(sum).map(([k, v]) => [k, round(v / all, 4)] as [string, number]);
+  const big = by.filter(([k, v]) => v >= 0.01 && k !== 'other').sort((a, b) => b[1] - a[1]);
+  return { n: games.length, by: [...big, ['other', round(Math.max(0, 1 - big.reduce((a, x) => a + x[1], 0)), 4)] as [string, number]] };
+}
+
+/** Which team made it happen: 2 Radiant, 3 Dire. A building falls to the other side. */
+const takenBy = (k: string, team: number | null) => (team === 2 || team === 3 ? team : k.includes('badguys') ? 2 : k.includes('goodguys') ? 3 : 0);
+export function objectives(matches: ProMatch[]): GameData['first'] {
+  const nth = (test: (k: string) => boolean, i = 0) => {
+    const hits = matches.flatMap((m) => { const o = (m.obj ?? []).filter((x) => test(x.k))[i]; const by = o && takenBy(o.k, o.team); return by ? [{ t: o.t, won: (by === 2) === m.rw }] : []; });
+    const t = hits.map((h) => h.t);
+    return [hits.length, ...[0.25, 0.5, 0.75].map((p) => Math.round(quantile(t, p))), hits.filter((h) => h.won).length] as [number, number, number, number, number];
+  };
+  const roshan = (k: string) => k === 'CHAT_MESSAGE_ROSHAN_KILL';
+  return { tower: nth((k) => k.includes('_tower')), roshan: nth(roshan), roshan2: nth(roshan, 1), tormentor: nth((k) => k === 'CHAT_MESSAGE_MINIBOSS_KILL'), barracks: nth((k) => k.includes('_rax_')) };
+}
+
+/** `old`: the games come from an earlier patch than the hero facts. */
+export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
+  const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
+  const same = new Map(Object.entries(SAME_SKILL).flatMap(([from, to]) => { const a = code.get(from), b = code.get(to); return a !== undefined && b !== undefined ? [[a, b] as const] : []; }));
+  const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus')).map(([, id]) => id) : []);
+  const all = rows(pro), byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m), length = new Map(pro.matches.map((m) => [m.m, m.d]));
+  const heroes: Record<number, Partial<HeroData>> = {};
+  for (const hero of facts.heroes) {
+    const list = byHero.get(hero.id) ?? [], played = list.filter((p) => p.pos), tal: Record<string, Tally> = {};
+    const ids = new Set(hero.tal.flat().map((t) => t.id));
+    for (const p of list) for (const a of new Set(p.ab ?? [])) if (ids.has(a)) add(tal, a, p.won);
+    heroes[hero.id] = {
+      pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
+      ban: [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, list.length],
+      ...(list.length ? {
+        items: bought(list, facts.items), skills: skills(list, hero, same, retired), tal, lane: lanes(list, byMatch), farm: farm(list, length),
+        obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
+        sight: sight(list), dmg: damage(list, hero, facts.items, code),
+      } : {}),
+    };
+  }
+  const wards = (radiant: boolean) => all.filter((p) => p.s < 128 === radiant).flatMap(wardsOf);
+  const r = wards(true), d = wards(false);
+  return { heroes, game: { n: pro.matches.length, first: objectives(pro.matches), wards: { r: spots(r), d: spots(d), n: r.length + d.length } } satisfies GameData };
+}

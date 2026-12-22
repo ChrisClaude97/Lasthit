@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
+import { APP_NAME } from '../config';
+import LangSwitch from '../LangSwitch';
+import { Results, SearchBox, useQuery } from '../heroList';
+import { bracketMatches, meta } from '../stats';
+import { heroById, useStore } from '../store';
+import { c, Chip, day, Emblem, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
+
+export const BRACKETS = ['all', '1', '2', '3', '4', '5', '6', '7'];
+export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
+  const { snap, t, lang, fav, recent, newPatch } = useStore(), [q, setQ] = useQuery(), [b, setB] = useState('all'), m = meta(snap, b);
+  const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
+    <Section title={title}>
+      <Row>
+        {ids.map((id) => {
+          const h = heroById.get(id);
+          return h ? (
+            <Pressable key={id} accessibilityRole="button" onPress={() => open(id)} style={{ width: 80, alignItems: 'center', gap: 6 }}>
+              <Emblem hero={h} size={56} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
+            </Pressable>
+          ) : null;
+        })}
+      </Row>
+    </Section>
+  ) : null;
+  const Top = ({ title, rows, show }: { title: string; rows: typeof m.picked; show: 'wr' | 'pick' }) => {
+    const five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
+    return (
+      <View style={{ gap: 4 }}>
+        <Tx bold color={c.dim}>{title}</Tx>
+        {five.map((r) => {
+          const h = heroById.get(r.id)!;
+          return (
+            <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+              <Emblem hero={h} size={38} />
+              <View style={{ flex: 1, gap: 5 }}>
+                <Tx bold numberOfLines={1}>{h.name}</Tx>
+                {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
+              </View>
+              <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  };
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
+      <View style={{ gap: 14 }}>
+        <View style={[s.between, { alignItems: 'flex-end' }]}>
+          <View>
+            <Head size={42}>{APP_NAME}</Head>
+            <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}`}</Tx>
+          </View>
+          <LangSwitch />
+        </View>
+        {newPatch ? <Tx size={14} bold>{t.newPatch(newPatch, snap.patch.id)}</Tx> : null}
+        <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.search} />
+      </View>
+      {q ? <Results q={q} onOpen={open} /> : (
+        <>
+          <Shelf title={t.fav} ids={fav} />
+          <Shelf title={t.recent} ids={recent} />
+          <Section title={t.meta} note={`${t.sample(num(bracketMatches(snap, b), lang))}. ${t.rankedSrc}.`}>
+            <Row>{BRACKETS.map((x) => <Chip key={x} label={x === 'all' ? t.all : t.brackets[Number(x)]} on={x === b} onPress={() => setB(x)} />)}</Row>
+            <View style={[s.card, { gap: 20 }]}>
+              <Top title={t.best} rows={m.winners} show="wr" />
+              <Top title={t.picked} rows={m.picked} show="pick" />
+              <Tx size={13} color={c.dim}>{t.bestNote}</Tx>
+            </View>
+            <Pressable accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
+            </Pressable>
+          </Section>
+          <Tx size={13} color={c.dim}>{t.legal}</Tx>
+        </>
+      )}
+    </ScrollView>
+  );
+}

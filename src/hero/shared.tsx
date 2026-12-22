@@ -1,0 +1,85 @@
+import { useMemo, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { blocks } from '../pick';
+import type { Edge } from '../stats';
+import { heroById, items, previous, useStore } from '../store';
+import type { Hero } from '../types';
+import { c, Card, Emblem, Frame, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+
+export type TabProps = { hero: Hero; open: (id: number) => void };
+export function useHero(hero: Hero) {
+  const st = useStore(), d = st.snap.heroes[hero.id];
+  const games = d?.ban?.[1] ?? 0, b = useMemo(() => blocks(hero, st.snap, previous, items), [hero, st.snap]), was = b.was?.n ?? 0;
+  /** Why a pro number is missing on both patches: too few games, or enough games split too thin. */
+  const few = (min: number) => (Math.max(games, was) >= min ? st.t.fewSplit(games, st.snap.patch.id, was, previous.patch)
+    : was ? st.t.fewBoth(games, was, min, st.snap.patch.id, previous.patch) : st.t.few(games, min, st.snap.patch.id));
+  /** The sample line under every block of pro numbers: which patch, and how many games. */
+  const sample = (n: number, old: boolean) => `${st.t.samplePro(num(n, st.lang), old ? previous.patch : st.snap.patch.id)}.`;
+  return { ...st, d, b, few, sample, oldPatch: previous.patch, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
+}
+/** Wrap any block that came from `blocks()`: older numbers get their own labelled frame. */
+export function From({ old, children }: { old?: boolean; children: ReactNode }) {
+  const { t } = useStore();
+  return <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}`}>{children}</Frame>;
+}
+/** What Valve changed on this hero since the older games were played. */
+export function OldNote({ hero, full }: { hero: Hero; full: boolean }) {
+  const { t, snap, d, b, lang } = useHero(hero), chg = b.was?.chg;
+  if (!b.was || !chg) return null;
+  const tal = Object.keys(chg.tal), join = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ${t.and} ${x[x.length - 1]}` : x[0]);
+  const what = [...chg.ab.map((k) => `${hero.ab.find((a) => a.key === k)![lang]} (${k})`), ...(tal.length ? [t.chgTal(join(tal))] : []), ...(chg.base ? [t.chgBase] : []), ...(chg.other ? [t.chgOther] : [])];
+  return (
+    <View testID="old-note" style={{ borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12, gap: 4 }}>
+      {full ? <Tx size={14} color={c.dim}>{t.oldWhy(num(d?.ban?.[1] ?? 0, lang), snap.patch.id, num(b.was.n, lang), previous.patch)}</Tx> : null}
+      <Tx size={14} color={c.dim}>{what.length ? <><Tx size={14} bold>{`${t.changedIn(snap.patch.id)}: `}</Tx>{`${join(what)}.`}</> : t.noChange(snap.patch.id)}</Tx>
+    </View>
+  );
+}
+export const Pending = ({ title }: { title: string }) => {
+  const { t, snap } = useStore();
+  return <NoData title={title} why={t.pending(snap.patch.latest)} />;
+};
+export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: string }) {
+  const { t, lang } = useStore(), h = heroById.get(e.id)!;
+  return (
+    <Pressable accessibilityRole="button" onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+      <Emblem hero={h} size={42} />
+      <View style={{ flex: 1 }}>
+        <Tx bold numberOfLines={1}>{h.name}</Tx>
+        <Tx size={13} color={c.dim}>{`${t.wr} ${pct(e.wr, lang)}, ${num(e.n, lang)} ${t.games}`}</Tx>
+        {extra ? <Tx size={13} color={c.dim}>{extra}</Tx> : null}
+      </View>
+      <Head size={26} color={e.solid ? (e.lift > 0 ? c.good : c.bad) : c.dim}>{pts(e.lift, lang)}</Head>
+    </Pressable>
+  );
+}
+export function EdgeList({ title, rows, onOpen }: { title: string; rows: Edge[]; onOpen: (id: number) => void }) {
+  const { t } = useStore();
+  return (
+    <Section title={title}>
+      {rows.length ? <Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card>
+        : <NoData title={t.noData} />}
+    </Section>
+  );
+}
+/** Bars that grow left or right from 50%. */
+export function HalfBars({ rows }: { rows: { label: string; wr: number | null }[] }) {
+  const { t, lang } = useStore();
+  return (
+    <View style={{ gap: 8 }}>
+      {rows.map(({ label, wr }) => {
+        const w = wr === null ? 0 : (Math.min(0.08, Math.abs(wr - 0.5)) / 0.08) * 50;
+        return (
+          <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Tx size={14} style={{ width: 78 }}>{label}</Tx>
+            <View style={{ flex: 1, height: 18, borderRadius: 4, backgroundColor: c.card, overflow: 'hidden' }}>
+              {wr !== null ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${wr >= 0.5 ? 50 : 50 - w}%`, width: `${w}%`, backgroundColor: wr >= 0.5 ? c.good : c.bad }} /> : null}
+              <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: c.dim }} />
+            </View>
+            <Tx size={14} bold color={wr === null ? c.dim : c.ink} style={{ width: wr === null ? 96 : 56, textAlign: 'right' }}>{wr === null ? t.noData : pct(wr, lang)}</Tx>
+          </View>
+        );
+      })}
+    </View>
+  );
+}

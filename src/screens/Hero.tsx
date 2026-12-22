@@ -1,0 +1,58 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import Combos from '../hero/Combos';
+import Counters from '../hero/Counters';
+import Farm from '../hero/Farm';
+import Items from '../hero/Items';
+import Lane from '../hero/Lane';
+import MapTab from '../hero/MapTab';
+import Overview from '../hero/Overview';
+import Skills from '../hero/Skills';
+import { OldNote } from '../hero/shared';
+import { blocks, oldTabs } from '../pick';
+import { heroById, items, previous, useStore } from '../store';
+import { c, day, Emblem, Head, Tx } from '../ui';
+
+/** Same order as `tabs` in i18n. */
+const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters];
+export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
+  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
+  const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
+  const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab];
+  const old = useMemo(() => oldTabs(blocks(hero, snap, previous, items)), [hero, snap]);
+  useEffect(() => { visit(id); setTab(0); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
+  useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
+  const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ paddingTop: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+            <Tx size={34} style={{ lineHeight: 38 }}>‹</Tx>
+          </Pressable>
+          <Emblem hero={hero} size={46} />
+          <View style={{ flex: 1 }}>
+            <Head size={28} numberOfLines={1}>{hero.name}</Head>
+            <Tx size={13} color={c.dim} numberOfLines={1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => toggleFav(id)}
+            style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+            <Tx size={28} color={on ? c.hot : c.dim} style={{ lineHeight: 32 }}>{on ? '\u2605' : '\u2606'}</Tx>
+          </Pressable>
+        </View>
+        <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
+          <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+            {t.tabs.map((label, i) => (
+              <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; }}
+                style={{ minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: i === tab ? c.hot : 'transparent' }}>
+                <Tx size={16} bold color={i === tab ? c.ink : c.dim}>{label}</Tx>
+              </Pressable>
+            ))}
+          </View>
+        </ScrollView>
+        {old[tab] ? <View testID="old-bar" style={{ backgroundColor: c.old, paddingHorizontal: 16, paddingVertical: 4 }}><Tx size={14} bold color="#1B1238">{t.oldBar(previous.patch)}</Tx></View> : null}
+      </View>
+      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>{old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} /></ScrollView>
+    </View>
+  );
+}
