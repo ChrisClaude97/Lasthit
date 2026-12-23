@@ -10,7 +10,7 @@ import { brotliCompress, constants } from 'node:zlib';
 import { BIG, lighten } from '../src/whole.ts';
 
 const dist = new URL('../dist/', import.meta.url).pathname, small = promisify(brotliCompress);
-const data = Object.fromEntries(['snapshot', 'static', 'previous', 'notes', 'status'].map((n) => [n, JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'))]));
+const data = Object.fromEntries(['snapshot', 'static', 'notes', 'status'].map((n) => [n, JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'))]));
 mkdirSync(`${dist}data`, { recursive: true });
 const put = (name, x) => { const text = JSON.stringify(x), f = `data/${name}-${createHash('sha256').update(text).digest('hex').slice(0, 16)}.json`; writeFileSync(dist + f, text); return `/${f}`; };
 const names = [put('core', lighten(data)), ...BIG.map((n) => put(n, data[n]))], page = readFileSync(`${dist}index.html`, 'utf8'), head = `<meta name="lasthit-data" content="${names.join(' ')}"><link rel="preload" href="${names[0]}" as="fetch" crossorigin="anonymous">`;

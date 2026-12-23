@@ -16,13 +16,13 @@ test('the win rate against a team is exactly the games against each of them, add
   assert.ok(Math.abs(x.wr * x.n - each.reduce((a, e) => a + e.wr * e.n, 0)) < 1e-6); assert.equal(against(now, me, []), null);
   assert.ok(Math.abs(pair(now, me, 44, 'vs')!.wr + pair(now, 44, me, 'vs')!.wr - 1) < 1e-9, 'both sides of a pairing tell the same story');
 });
-test('a counter rises only with a proven edge, a proven rise and two days of the same patch', () => {
-  const lose: [number, number] = [5000, 2200], up: [string, string, [number, number]][] = [['2026-01-01', '9.1', [20000, 9800]], ['2026-01-02', '9.1', [20000, 10400]]];
-  const r = rising(made(up, lose), [1])!; assert.equal(r.length, 1); assert.equal(r[0].id, 2); assert.equal(r[0].on[0].id, 1); assert.equal(r[0].on[0].n, 5000); assert.deepEqual([r[0].tr.a, r[0].tr.b], [[20000, 9800], [20000, 10400]]);
-  assert.equal(rising(made(up.slice(1), lose), [1]), null, 'one day says nothing');
-  assert.equal(rising(made([['2025-12-31', '9.0', [20000, 9000]], up[1]], lose), [1]), null, 'a day of the older patch never counts');
-  assert.deepEqual(rising(made(up, [5000, 2490]), [1]), [], 'no edge, no counter');
-  assert.deepEqual(rising(made([up[0], ['2026-01-02', '9.1', [20000, 9850]]], lose), [1]), [], 'noise is not a rise');
+test('a counter rises only with a proven edge, a proven rise in the last seven days and two weeks of the same patch', () => {
+  const days = (was: number, now: number, n = 14, old = '9.1'): [string, string, [number, number]][] => Array.from({ length: n }, (_, i) => [`2026-01-${String(i + 1).padStart(2, '0')}`, i < n - 7 ? old : '9.1', [2000, i < n - 7 ? was : now]]), lose: [number, number] = [5000, 2200];
+  const r = rising(made(days(980, 1040), lose), [1])!; assert.equal(r.length, 1); assert.equal(r[0].id, 2); assert.equal(r[0].on[0].id, 1); assert.equal(r[0].on[0].n, 5000); assert.deepEqual([r[0].tr.a, r[0].tr.b, r[0].tr.from, r[0].tr.cut], [[14000, 6860], [14000, 7280], '2026-01-01', '2026-01-08']);
+  assert.equal(rising(made(days(980, 1040, 13), lose), [1]), null, 'less than two weeks say nothing');
+  assert.equal(rising(made(days(900, 1040, 14, '9.0'), lose), [1]), null, 'days of the older patch never count');
+  assert.deepEqual(rising(made(days(980, 1040), [5000, 2490]), [1]), [], 'no edge, no counter');
+  assert.deepEqual(rising(made(days(980, 985), lose), [1]), [], 'noise is not a rise');
 });
 test('real data: every rising counter really beats one of mine more than expected, and its days are of this patch', () => {
   const mine = facts.heroes.slice(0, 40).map((h) => h.id), r = rising(now, mine) ?? [];

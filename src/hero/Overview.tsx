@@ -1,47 +1,46 @@
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { inBracket, rate, total, trend } from '../stats';
+import { rate, total, trend } from '../stats';
 import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
 import { useNav } from '../nav';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
-import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
-import { Stamp } from '../Stamp';
+import { Pending, useHero, type TabProps } from './shared';
 
 export default function Overview({ hero, to }: TabProps) {
-  const { d, b, side, who, t, lang, snap, few, iname, sample, oldPatch, late } = useHero(hero), { go } = useNav();
-  const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
-  const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
+  const { d, b, side, who, t, lang, snap, few, iname, sample, late } = useHero(hero), { go } = useNav();
+  const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
+  const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
-  const known = ((b.pos?.old ? b.was : b.now)?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = (b.pos?.old ? b.was!.n : b.n) - known;
+  const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.n - known;
   return (
     <>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
       <Card style={{ backgroundColor: c.raised, gap: 14 }}>
         <Head size={25}>{t.glance}</Head>
         {build ? (
-          <From old={b.builds!.old}>
+          <>
             <View style={{ gap: 6 }}>
               <Tx size={14} color={c.dim}>{t.first5}</Tx>
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {build.order.slice(0, 5).map(([, id], i) => <Point key={i} hero={hero} k={letterOf(hero, id)} size={48} />)}
               </View>
               {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
-              <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.`}</Tx>
+              <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.`}</Tx>
             </View>
-          </From>
+          </>
         ) : <NoData title={`${t.build}: ${t.noData.toLowerCase()}`} why={few(MIN.build)} />}
         {plan ? (
-          <From old={b.plan!.old}>
+          <>
             <View style={{ gap: 2 }}>
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
               <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
             {plan.spike ? <View style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.spike}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={plan.spike.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(plan.spike.k), clock(plan.spike.at))}</Tx></View></View> : null}
-            <Tx size={13} color={c.dim}>{sample(plan.n, b.plan!.old)}</Tx>
-          </From>
+            <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
+          </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
       <SituationalCard hero={hero} to={to} />
@@ -56,7 +55,7 @@ export default function Overview({ hero, to }: TabProps) {
       </View>
       {steps?.length ? (
         <Section title={t.plan} note={t.planNote}>
-          <From old={b.steps!.old}><Card style={{ gap: 12 }}>
+          <Card style={{ gap: 12 }}>
             {steps.map((r, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                 <Head size={24} style={{ width: 30, textAlign: 'right' }}>{clock(r.at)}</Head>
@@ -67,16 +66,13 @@ export default function Overview({ hero, to }: TabProps) {
                 </View>
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{sample(plan!.n, b.steps!.old)}</Tx>
-          </Card></From>
+            <Tx size={13} color={c.dim}>{sample(plan!.n)}</Tx>
+          </Card>
         </Section>
       ) : null}
-      <Section title={t.byRank} note={t.byRankNote} stamp={<Stamp n={all[0]} of={t.stampOf(hero.name)} />}>
-        <HalfBars rows={[1, 2, 3, 4, 5, 6, 7].map((b) => ({ label: t.brackets[b], wr: rate(inBracket(d, String(b)), MIN.bracket), n: inBracket(d, String(b))[0] }))} />
-      </Section>
       <Section title={t.byPos(who)} note={t.posNote}>
         {pos ? (
-          <From old={b.pos!.old}><View style={{ gap: 10 }}>
+          <View style={{ gap: 10 }}>
             {pos.map((p) => (
               <View key={p.pos} style={{ gap: 4 }}>
                 <View style={s.between}>
@@ -86,8 +82,8 @@ export default function Overview({ hero, to }: TabProps) {
                 <Bar v={p.share} back={c.card} />
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{`${sample(known, b.pos!.old)}${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
-          </View></From>
+            <Tx size={13} color={c.dim}>{`${sample(known)}${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
+          </View>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
@@ -109,8 +105,8 @@ export default function Overview({ hero, to }: TabProps) {
       <Section title={t.trend}>
         {tr ? (
           <View style={{ gap: 2 }}>
-            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${day(Date.parse(`${tr.from}T12:00:00`) / 1000, lang)}`}</Head>
-            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(snap.patch.id, tr.days)} ${t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), day(Date.parse(`${tr.from}T12:00:00`) / 1000, lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(Date.parse(`${tr.to}T12:00:00`) / 1000, lang))}`}</Tx>
+            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${day(Date.parse(`${tr.cut}T12:00:00`) / 1000, lang)}`}</Head>
+            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(snap.patch.id)} ${t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(Date.parse(`${tr.cut}T12:00:00`) / 1000, lang))}`}</Tx>
           </View>
         ) : <NoData title={t.noData} why={t.trendNo} />}
       </Section>

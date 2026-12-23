@@ -86,15 +86,8 @@ export function variants(hero: Hero, mine: Play[], facts: StaticData, same: Map<
   return { n: list.length, met: [met(lane), met(team)], first: { n: started.length, l: first }, order: { n: deep.length, l: order }, items: { n: shop.length, l: items }, tal };
 }
 
-/** Every hero's variants in one sample. `dead`: the talents of a hero that Valve has replaced since. */
-export function every(all: Play[], facts: StaticData, abilityIds: Record<string, string>, dead: (h: Hero) => Set<number> = () => new Set()): Record<string, Variants> {
+/** Every hero's variants in one sample. */
+export function every(all: Play[], facts: StaticData, abilityIds: Record<string, string>): Record<string, Variants> {
   const same = sameSkills(abilityIds), kind = kinds(all), by = new Map<number, Play[]>(); for (const p of all) { const g = by.get(p.h); if (g) g.push(p); else by.set(p.h, [p]); }
-  return Object.fromEntries(facts.heroes.flatMap((h) => { const v = variants(h, by.get(h.id) ?? [], facts, same, kind, dead(h)); return v ? [[h.id, v]] : []; }));
-}
-/** Leaves only what still exists after Valve changed something. */
-export function prune(v: Variants, hero: Hero, facts: StaticData, dead: Set<number>): Variants {
-  const legal = new Set([STATS, ...hero.ab.map((a) => a.id)]), known = new Set(facts.heroes.map((h) => h.id));
-  const vs = <T extends Variant>({ vs: list, ...x }: T) => { const l = list?.filter((w) => typeof w[0] !== 'number' || known.has(w[0])); return { ...x, ...(l?.length ? { vs: l } : {}) } as unknown as T; };
-  return { n: v.n, met: v.met, first: { n: v.first.n, l: v.first.l.filter((x) => legal.has(x.id)).map(vs) }, order: { n: v.order.n, l: v.order.l.map(vs) }, items: { n: v.items.n, l: v.items.l.filter((x) => facts.items[x.id]).map(vs) },
-    tal: v.tal.map((t, i) => { const ids = hero.tal[i].map((x) => x.id); return t.l.some((x) => !ids.includes(x.id)) || ids.some((x) => dead.has(x)) ? { n: 0, l: [] } : { n: t.n, l: t.l.map(vs) }; }) };
+  return Object.fromEntries(facts.heroes.flatMap((h) => { const v = variants(h, by.get(h.id) ?? [], facts, same, kind); return v ? [[h.id, v]] : []; }));
 }

@@ -103,5 +103,5 @@ test('skill orders: Invoker has two points at 6, 12 and 18, and the talents of L
   const bear = run(play('lone_druid', 'QWQWQERWQTWEREETRT', (ab) => [...ab.slice(0, 9), 5917, ...ab.slice(9), 1690]))[0]; assert.equal(bear.n, 20); assert.ok(bear.order.length >= 16 && bear.order.every((o) => o[1] !== 5917 && o[1] !== 1690));
 });
 test('no hero shows an empty skill order', () => {
-  for (const file of ['snapshot', 'previous']) for (const [id, h] of Object.entries((readJson(`src/data/${file}.json`) as Snapshot).heroes as Record<string, HeroData>)) for (const b of h.skills ?? []) assert.ok(b.order.length >= 9, `${file} ${id}: ${b.order.length} points`);
+  for (const [id, h] of Object.entries((readJson('src/data/snapshot.json') as Snapshot).heroes as Record<string, HeroData>)) for (const b of [...(h.skills ?? []), ...(h.rk?.skills ?? [])]) assert.ok(b.order.length >= 9, `${id}: ${b.order.length} points`);
 });

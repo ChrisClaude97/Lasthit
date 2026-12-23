@@ -45,7 +45,7 @@ import { keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
-import { heroById, heroes, items, previous, StoreProvider, useStore } from './src/store';
+import { heroById, heroes, items, StoreProvider, useStore } from './src/store';
 import { Toasts } from './src/toast';
 import { c, day, Tx } from './src/ui';
 
@@ -111,7 +111,7 @@ function Shell() {
     return () => { sub.remove(); off?.(); };
   }, [nav]);
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
-  useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
+  useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []);
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];

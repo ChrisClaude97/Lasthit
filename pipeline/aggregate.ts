@@ -53,13 +53,6 @@ export const usable = (m: RankedMatch, known: Set<number>) => {
   const all = [...m.r, ...m.e];
   return m.r.length === 5 && m.e.length === 5 && new Set(all).size === 10 && all.every((h) => known.has(h));
 };
-/** Games and wins of each hero, nothing else. */
-export function tally(matches: RankedMatch[], ids: number[]) {
-  const known = new Set(ids), ok = matches.filter((m) => usable(m, known)), h: Record<string, Tally> = Object.fromEntries(ids.map((id) => [id, [0, 0]]));
-  let from = Infinity, to = 0;
-  for (const m of ok) { from = Math.min(from, m.t); to = Math.max(to, m.t); for (const id of m.r) { h[id][0]++; if (m.rw) h[id][1]++; } for (const id of m.e) { h[id][0]++; if (!m.rw) h[id][1]++; } }
-  return { matches: ok.length, from, to, h };
-}
 export function ranked(matches: RankedMatch[], ids: number[]) {
   const at = new Map(ids.map((id, i) => [id, i])), n = ids.length;
   const grid = () => [new Int32Array(n * n), new Int32Array(n * n)] as const;
@@ -94,7 +87,7 @@ const spread = (rows: [value: number, weight: number][], ps: number[]) => {
 };
 /**
  * What is normal in each position: last hits at 10, gold a minute, deaths and wards, for each medal and for all of them together.
- * The reader looks for rare heroes on purpose, so each game weighs what its hero is really picked (`picks`). Without it every game weighs the same.
+ * The reader looks for rare heroes on purpose, so each game weighs what its hero is really picked at 7,000 MMR or more (`picks`). Without it every game weighs the same.
  */
 export function norms(all: Row[], picks?: Record<string, number>): Record<string, Record<string, Norm>> {
   const seen = new Map<number, number>(); for (const p of all) seen.set(p.h, (seen.get(p.h) ?? 0) + 1);
@@ -118,11 +111,10 @@ export function rows(pro: Pro): Row[] {
     team.map((p) => ({ ...p, won: matches.get(p.m)!.rw === p.s < 128, pos: position(team, p) })));
 }
 
-/** `retired`: talents Valve has replaced since. They keep their place in the order as code 0, "a talent". */
-function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, retired: Set<number>, extra: Set<number>) {
-  const LEVEL_OF = levelsOf(hero), main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
+function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, extra: Set<number>) {
+  const LEVEL_OF = levelsOf(hero), main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id)]);
   const own = (ab: number[]) => (hero.key === 'lone_druid' ? ab.filter((a) => legal.has(a) || !extra.has(a)) : ab);
-  const games = list.filter((p) => p.ab).map((p) => ({ won: p.won, ab: own(p.ab!).map((a) => { const x = same.get(a) ?? a; return legal.has(x) || !retired.has(x) ? x : 0; }) })).filter((g) => g.ab.length >= 9);
+  const games = list.filter((p) => p.ab).map((p) => ({ won: p.won, ab: own(p.ab!).map((a) => same.get(a) ?? a) })).filter((g) => g.ab.length >= 9);
   const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
   const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
   /** A build is how many points each basic skill has at level 9. */
@@ -138,7 +130,7 @@ function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<numbe
     const short = LEVEL_OF.findIndex((_, i) => !enough(i)), depth = short < 0 ? LEVEL_OF.length : short;
     if (depth < SHORTEST) return null;
     const ok = (order: number[]) => fitsLevels(hero, order.map(letter).join('')) && order.every((id, i) => legal.has(id)
-      && (!id || points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1))
+      && points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1)
       && (id !== main[3] || LEVEL_OF[i] >= ((ULTIMATE[hero.key] ?? [6, 12, 18])[points(order.slice(0, i + 1), id) - 1] ?? 0)));
     const favorite = seen.slice(0, depth).map((c) => [...c].sort((a, b) => b[1] - a[1])[0][0]);
     /** Favorites level by level can add up to something nobody can do. Then show the real game closest to the rest. */
@@ -279,12 +271,11 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
   return Object.fromEntries(Object.entries(all).filter(([, x]) => x[0] > 0));
 }
 
-/** Everything a hero's page says, from the games in `all`: one source at a time, pro or ranked, never both. `old`: they come from an earlier patch than the hero facts. */
-export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>, old = false) {
+/** Everything a hero's page says, from the games in `all`: one source at a time, pro or ranked, never both. */
+export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = sameSkills(abilityIds);
   const bear = new Set([...code].filter(([k]) => BEAR.test(k)).map(([, id]) => id));
-  const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus') && k !== 'special_bonus_attributes').map(([, id]) => id) : []);
   const byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m);
   const heroes: Record<number, Partial<HeroData>> = {};
   for (const hero of facts.heroes) {
@@ -294,7 +285,7 @@ export function perHero(all: Row[], length: Map<number, number>, facts: StaticDa
     heroes[hero.id] = {
       pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
       ...(list.length ? {
-        items: bought(list, facts.items), skills: skills(list, hero, same, retired, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length), ...(old ? {} : { big: bigs(list, facts.items) }),
+        items: bought(list, facts.items), skills: skills(list, hero, same, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length), big: bigs(list, facts.items),
         obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
         sight: sight(list), dmg: damage(list, hero, facts.items, code),
       } : {}),
@@ -302,8 +293,8 @@ export function perHero(all: Row[], length: Map<number, number>, facts: StaticDa
   }
   return heroes;
 }
-export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
-  const all = rows(pro), heroes = perHero(all, new Map(pro.matches.map((m) => [m.m, m.d])), facts, abilityIds, old), games = group(all, (p) => p.h);
+export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>) {
+  const all = rows(pro), heroes = perHero(all, new Map(pro.matches.map((m) => [m.m, m.d])), facts, abilityIds), games = group(all, (p) => p.h);
   for (const hero of facts.heroes) heroes[hero.id].ban = [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, games.get(hero.id)?.length ?? 0];
   const wards = (radiant: boolean) => all.filter((p) => p.s < 128 === radiant).flatMap(wardsOf);
   const r = wards(true), d = wards(false);

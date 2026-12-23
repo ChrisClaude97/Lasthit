@@ -59,46 +59,4 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
 
 /** [radiant won, average rank tier or 0, seconds, five radiant heroes, five dire heroes] */
 export interface RankedMatch { t: number; rw: boolean; rank: number; d: number; r: number[]; e: number[] }
-const PUBLIC_CHUNK = 100_000, MAX_CHUNKS = 60;
 
-/**
- * The newest `want` ranked matches that started from `since` on and before `until`, newest first.
- * Every answer says how many rows it has. An answer that comes empty or cut short is an error, never a shorter list.
- */
-export async function fetchRanked(want: number, since: number, until = Infinity, ask = sql): Promise<RankedMatch[]> {
-  const out: RankedMatch[] = [];
-  let below = Number((await ask<{ b: string }>('select max(match_id) + 1 b from public_matches'))[0].b);
-  // Matches of an older patch: jump to the first one after `until` instead of reading everything since.
-  if (until < Date.now() / 1000 - 3 * 86400) {
-    let lo = Number((await ask<{ b: string }>('select min(match_id) b from public_matches'))[0].b), hi = below;
-    while (hi - lo > 50_000) {
-      const mid = Math.floor((lo + hi) / 2), [x] = await ask<{ m: string; t: string }>(`select match_id m, start_time t from public_matches where match_id >= ${mid} order by match_id limit 1`);
-      if (x && Number(x.t) < until) lo = Math.max(mid, Number(x.m)); else hi = mid;
-    }
-    below = hi + 1;
-  }
-  if (!(below > 0)) throw new Error('OpenDota: the list of ranked matches came empty');
-  for (let i = 0; i < MAX_CHUNKS && out.length < want; i++) {
-    const [row] = await ask<{ lo: string; n: number; k: number; s: string | null }>(`
-      select min(match_id) lo, count(*)::int n, (count(*) filter (where lobby_type = 7))::int k,
-        string_agg(concat_ws(' ', start_time, radiant_win::int, coalesce(avg_rank_tier, 0), duration, array_to_string(radiant_team, ','), array_to_string(dire_team, ',')), '|' order by match_id desc) filter (where lobby_type = 7) s
-      from (select * from public_matches where match_id < ${below} order by match_id desc limit ${PUBLIC_CHUNK}) t`);
-    const lines = row?.s?.split('|') ?? []; let done = false;
-    if (!row || lines.length !== row.k) throw new Error(`OpenDota: a part of the ranked matches came cut, ${lines.length} of ${row?.k ?? '?'}`);
-    for (const line of lines) {
-      const [t, w, rank, d, r, e] = line.split(' ');
-      const match = { t: Number(t), rw: w === '1', rank: Number(rank), d: Number(d), r: r.split(',').map(Number), e: e.split(',').map(Number) };
-      if (match.t < since) { done = true; continue; }
-      if (match.t < until && out.length < want) out.push(match);
-    }
-    if (done) break;
-    // Fewer rows than asked is right only where OpenDota's list really ends.
-    if (row.n < PUBLIC_CHUNK) {
-      const end = Number((await ask<{ b: string }>('select min(match_id) b from public_matches'))[0]?.b);
-      if (!(end > 0) || (row.n ? Number(row.lo) : below) > end) throw new Error(`OpenDota: the ranked matches stopped early, with ${out.length} of ${want}`);
-      break;
-    }
-    below = Number(row.lo);
-  }
-  return out;
-}

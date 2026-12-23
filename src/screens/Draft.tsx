@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { find, SearchBox, useQuery } from '../heroList';
 import { pickPos } from '../pick';
-import { against, answers, inBracket, margin, readTeam, suggest, thin, type Suggestion } from '../stats';
-import { heroById, items, previous, purposes, useStore } from '../store';
+import { against, answers, margin, readTeam, suggest, thin, total, type Suggestion } from '../stats';
+import { heroById, items, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
 import { c, Card, Chip, Fact, Head, NoData, num, pct, pts, Row, s, Section, Tx } from '../ui';
@@ -56,7 +56,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     );
   };
   const Pick = ({ r }: { r: Suggestion }) => {
-    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), all = inBracket(snap.heroes[r.id], 'all');
+    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), all = total(snap.heroes[r.id].br);
     return (
       <View testID="pick" style={{ paddingVertical: 10, gap: 6 }}>
         <Pressable accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>

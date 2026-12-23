@@ -4,7 +4,7 @@ import type { Data } from '../types';
 import type { Big } from '../whole';
 
 export let bundled: Data;
-const NAMES = ['snapshot', 'static', 'previous', 'notes', 'status'] as const;
+const NAMES = ['snapshot', 'static', 'notes', 'status'] as const;
 let files: string[] = [];
 const read = async (url: string) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); };
 export function begin(): Promise<void> | null {

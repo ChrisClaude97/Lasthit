@@ -4,39 +4,38 @@
  *
  * A new patch goes through three steps:
  *  1. Seen: logged with date and time, the owner is told, and phones label everything as possibly outdated.
- *  2. Waiting: for Valve's game files, then for enough ranked matches. The last good data stays.
- *  3. Switch: win rates and counters move together. Each block of pro numbers moves on the phone, alone, when it has enough
- *     pro games on the new patch (src/pick.ts). Until then it shows the patch before, in its own labelled frame.
+ *  2. Waiting: for Valve's game files, then for enough ranked matches of 7,000 MMR or more read whole. The last good data stays.
+ *  3. Switch: everything moves together. Nothing of the patch before stays: a block without enough games says so.
  */
-import { ENOUGH_RANKED } from '../src/config';
-import type { Entry, Notes, Previous, Snapshot, StaticData, Status } from '../src/types';
+import { ENOUGH_RANKED, WINDOW } from '../src/config';
+import type { Entry, Notes, Snapshot, StaticData, Status } from '../src/types';
 import { broken } from '../src/timings';
 import { heroOfTheWeek } from '../src/weekly';
-import { tally, usable } from './aggregate';
 import { assemble } from './assemble';
 import { renew, type Base, type Dc, type News } from './base';
 import { whole, type Pro, type RankedMatch } from './fetch';
 import { stamp } from './files';
 import { main, newest, noted, order, patchNotes } from './notes';
 import { pictures } from './pictures';
-import { build, refit } from './previous';
 import { facts as makeFacts, versionOf } from './static';
-import { check, checkPrevious, checks, COMPLETE, LEAST, minimums } from './validate';
+import { check, checks, COMPLETE, LEAST, minimums } from './validate';
 import type { Parsed } from './parsed';
 import type { Valve } from './valve';
 
-export const RANKED = 600_000, ENOUGH = ENOUGH_RANKED;
+export const ENOUGH = ENOUGH_RANKED;
 const HOUR = 3600, /** While it waits or fails. */ AGAIN = 3 * HOUR, /** A new round of data is due from 9:00 UTC on. */ START = 9 * HOUR;
 export const due = (made: number, now: number) => Math.floor((now - START) / (24 * HOUR)) > Math.floor((made - START) / (24 * HOUR));
-export const FILES = { snapshot: 'src/data/snapshot.json', static: 'src/data/static.json', previous: 'src/data/previous.json', notes: 'src/data/notes.json', status: 'src/data/status.json', base: 'pipeline/valve-base.json' } as const;
+export const FILES = { snapshot: 'src/data/snapshot.json', static: 'src/data/static.json', notes: 'src/data/notes.json', status: 'src/data/status.json', base: 'pipeline/valve-base.json' } as const;
 type Name = keyof typeof FILES;
-export interface Files { snapshot: Snapshot; static: StaticData; previous: Previous; notes: Notes; status: Status; base: Base }
+export interface Files { snapshot: Snapshot; static: StaticData; notes: Notes; status: Status; base: Base }
 export interface World {
   now: number; /** Do the full round even if today's is done. */ force?: boolean; /** Only for tests: a smaller minimum of ranked matches. */ least?: number;
   dc: Dc; valve(): Promise<Valve>; files: Files;
   /** Newest patches with their pro matches, as OpenDota labels them. */ patches(): Promise<{ patch: string; n: number; first: number }[]>;
-  pro(patch: string): Promise<Pro>; ranked(want: number, since: number, until?: number): Promise<RankedMatch[]>;
-  /** Ranked matches of a patch read whole (pipeline/gather.ts), or null if the pile isn't at hand. */ pile?(patch: string): Parsed[] | null;
+  pro(patch: string): Promise<Pro>;
+  /** What pipeline/gather.ts left, or null if it isn't at hand: every ranked match of 7,000 MMR or more from a second on and before another, the ones of a
+   * patch read whole, and the ones of any medal that only say what is normal at each one. */
+  high(from: number, until?: number): RankedMatch[] | null; pile(patch: string, from: number): Parsed[] | null; normal(patch: string, from: number): Parsed[] | null;
   /** Which of these official pictures don't exist. Throws if Valve's server doesn't answer. */ missing(paths: string[]): Promise<string[]>;
 }
 export interface Result {
@@ -78,7 +77,7 @@ export async function update(w: World): Promise<Result> {
     if (v) {
       const f = good?.facts ?? facts, raw = patchNotes(id, f, good?.base ?? base, codes, v, w.dc('items'));
       // Pictures never stop an update. If Valve's server doesn't answer, the notes we have stay, unless they are from the patch before.
-      const art = await pictures(f, raw, w.dc, (list) => w.missing(list), (good?.base ?? base).gone).catch(() => null), n = stamp(raw);
+      const art = await pictures(f, raw, w.dc, (list) => w.missing(list)).catch(() => null), n = stamp(raw);
       if (art) review.push(...art); else rows.push(['Pictures', "not checked, Valve's server did not answer"]);
       if (n.v !== w.files.notes.v && Object.keys(n.heroes).length && (art || w.files.notes.patch !== id)) { files.notes = n; next.notes = n.v; }
     }
@@ -93,21 +92,20 @@ export async function update(w: World): Promise<Result> {
     const release = Math.floor(Date.parse(w.dc('patch').find((p: { name: string }) => p.name === id)?.date ?? '') / 1000) || 0;
     const abilityIds = w.dc('ability_ids'), notes = w.dc('patchnotes');
     /** `cut`: the same patch on purpose with fewer matches, without the ones of the next patch. */
-    const publish = (s: Snapshot, f: StaticData, p: Previous, cut = false) => {
-      const problems = [...minimums(s, cut ? null : snap, RANKED, w.least ?? LEAST), ...check(s, f), ...checkPrevious(p, f)];
+    const publish = (s: Snapshot, f: StaticData, cut = false) => {
+      const problems = [...minimums(s, cut ? null : snap, w.least ?? LEAST), ...check(s, f)];
       if (problems.length) throw new Error(`${problems.length} checks failed: ${problems.slice(0, 5).join('; ')}`);
-      files.snapshot = { ...s, set: { static: f.v!, previous: p.v! } };
+      files.snapshot = { ...s, set: { static: f.v! } };
       if (f.v !== facts.v) { files.static = f; files.base = good!.base; }
-      if (p.v !== w.files.previous.v) files.previous = p;
       next.at = s.generatedAt; next.patch = s.patch.id;
-      rows.push(['Ranked matches', s.sources.ranked.matches], ['Pro matches', s.sources.pro.matches], ['Data checks passed', `${checks - start} of ${checks - start}`]);
+      rows.push(['Ranked matches of 7k or more', s.sources.ranked.matches], ['Of them read whole', s.sources.parsed!.matches], ['For the normal of each medal', s.sources.normal?.matches ?? 0], ['Pro matches', s.sources.pro.matches], ['Data checks passed', `${checks - start} of ${checks - start}`]);
     };
     rows.push(['Patch', latest]);
     /** Heroes people already play that Valve's files don't explain yet. Their matches can't be counted. */
     const strange = (m: RankedMatch[], f: StaticData) => {
       const ids = new Set(f.heroes.map((h) => h.id)), seen = new Map<number, number>();
       for (const x of m) for (const h of [...x.r, ...x.e]) if (h && !ids.has(h)) seen.set(h, (seen.get(h) ?? 0) + 1);
-      for (const [h, n] of seen) if (n >= 100) review.push(`El héroe número ${h} sale en ${n} partidas clasificatorias, pero todavía no está en los archivos del juego. Esas partidas no se cuentan.`);
+      for (const [h, n] of seen) if (n >= 20) review.push(`El héroe número ${h} sale en ${n} partidas de 7k o más, pero todavía no está en los archivos del juego. Esas partidas no se cuentan.`);
     };
 
     /** Every pro match counts only with its ten players, and nearly all that OpenDota lists must arrive like that. */
@@ -117,58 +115,51 @@ export async function update(w: World): Promise<Result> {
       if (p.matches.length < n) review.push(`${n - p.matches.length} de ${n} partidas profesionales del Parche ${patch} llegaron incompletas y no se cuentan.`);
       return p;
     };
-    /** Ranked games of the patch before, to say how each hero moved. Without them there is just no hero of the week. */
-    const older = async (p: Previous, f: StaticData, end: number): Promise<Previous> => {
-      const t = tally(await w.ranked(RANKED, p.source.from, end).catch(() => []), f.heroes.map((h) => h.id));
-      return t.matches >= ENOUGH ? stamp({ ...p, ranked: t }) : p;
+    /** The three piles of a patch, whole matches of it only and none older than the window. Without them nothing new is published. */
+    const read = (patch: string, since: number, until = Infinity) => {
+      const from = Math.max(since, now - WINDOW * 86400), mine = (m: Parsed) => m[1] < until, list = w.high(from, until), pile = w.pile(patch, from)?.filter(mine), normal = w.normal(patch, from)?.filter(mine);
+      if (!list) throw new Error('The ranked matches of 7,000 MMR or more are not at hand'); return { from, matches: list, pile: pile ?? [], normal };
     };
     /** Choices that need the numbers just published. */
-    const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, files.previous ?? w.files.previous, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); };
+    const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); };
 
     if (!hold) {
       if (stop.length) review.push(...stop, 'Se mantienen los datos del juego que ya teníamos.');
-      const f = good?.facts ?? facts, since = snap.patch.since, inside = (t: number) => t >= since;
-      let prev: Previous = f.v !== facts.v ? stamp(refit(w.files.previous, f, notes, abilityIds, good!.base.gone)) : w.files.previous;
-      if (!prev.ranked) prev = await older(prev, f, since);
-      const pro = only(await pros(id), inside), matches = await w.ranked(RANKED, since);
-      strange(matches, f);
-      publish(assemble({ pro, matches, facts: f, abilityIds, patch: { id, latest: f.patch, since }, history: snap.history, now, pile: w.pile?.(id), had: snap }), f, prev);
+      const f = good?.facts ?? facts, { from, ...mine } = read(id, snap.patch.since), pro = only(await pros(id), (t) => t >= from);
+      strange(mine.matches, f);
+      publish(assemble({ ...mine, pro, facts: f, abilityIds, patch: { id, latest: f.patch, since: snap.patch.since }, now }), f);
       if (known && good) tell(known.news);
       live.pro = pro.matches.length; live.ranked = files.snapshot!.sources.ranked.matches; next.ok = true;
       after(pro);
-      say({ at: now, k: 'data', id, pro: live.pro, ranked: live.ranked, checks: checks - start });
+      say({ at: now, k: 'data', id, pro: live.pro, ranked: live.ranked, checks: checks - start, high: true });
       return done();
     }
 
     // 3. A new patch. Everything the phones show is from the one before until all of this works.
     if (stop.length) throw new Error(`Patch ${id}: ${stop.slice(0, 5).join('; ')}`);
     if (!good || !release) { next.wait = 'facts'; next.ok = true; rows.push(['Waiting for', "Valve's game files"]); return done(); }
-    const matches = await w.ranked(RANKED, release), heroes = new Set(good.facts.heroes.map((h) => h.id));
-    strange(matches, good.facts);
-    live.ranked = matches.filter((m) => usable(m, heroes)).length;
+    const mine = read(id, release); strange(mine.matches, good.facts);
+    live.ranked = Math.min(mine.matches.length, mine.pile.length);
     if (live.ranked < ENOUGH) {
-      next.wait = 'matches'; next.ok = true; rows.push(['Waiting for', `${ENOUGH} ranked matches, ${live.ranked} so far`]);
+      next.wait = 'matches'; next.ok = true; rows.push(['Waiting for', `${ENOUGH} ranked matches of 7k or more, ${live.ranked} so far`]);
       next.soon = [...known!.news.heroes.map((x) => good.facts.heroes.find((h) => h.id === x)!).map(({ id: i, key, name }) => ({ id: i, key, name })), ...known!.news.later];
       if (!next.soon.length) delete next.soon;
       tell(known!.news);
       // The job may have run in the hours between Valve's release and the day we saw it. Take those matches out again.
       if (snap.sources.ranked.to >= release || snap.sources.pro.to >= release) {
-        const day = new Date(release * 1000).toISOString().slice(0, 10), mine = (t: number) => t >= snap.patch.since && t < release;
-        publish(assemble({ pro: only(await pros(had), mine), matches: await w.ranked(RANKED, snap.patch.since, release), facts, abilityIds, patch: snap.patch, history: snap.history.filter((d) => d.day < day), now, had: snap }), facts, w.files.previous, true);
+        const { from, ...before } = read(had, snap.patch.since, release);
+        publish(assemble({ ...before, pro: only(await pros(had), (t) => t >= from && t < release), facts, abilityIds, patch: snap.patch, now }), facts, true);
         rows.push([`Patch ${had} rebuilt without matches of ${id}`, 'yes']);
       }
       return done();
     }
-    const old = only(await pros(had), (t) => t >= snap.patch.since && t < release), pro = only(await pros(id), (t) => t >= release);
-    let prev: Previous = stamp(build({ pro: old, facts: good.facts, ids: abilityIds, notes, gone: good.base.gone, patch: had, fills: id }));
-    if (snap.sources.ranked.to >= release) prev = await older(prev, good.facts, release);
-    else prev = stamp({ ...prev, ranked: { ...snap.sources.ranked, h: Object.fromEntries(Object.entries(snap.heroes).map(([k, h]) => [k, Object.values(h.br).reduce<[number, number]>((x, y) => [x[0] + y[0], x[1] + y[1]], [0, 0])])) } });
-    publish(assemble({ pro, matches, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, history: [], now }), good.facts, prev);
+    const { from, ...piles } = mine, pro = only(await pros(id), (t) => t >= from);
+    publish(assemble({ ...piles, pro, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, now }), good.facts);
     tell(known!.news);
     if (known!.news.later.length) next.soon = known!.news.later;
     live.pro = pro.matches.length; next.ok = true;
     after(pro);
-    say({ at: now, k: 'switch', id, from: had, pro: live.pro, ranked: live.ranked });
+    say({ at: now, k: 'switch', id, from: had, pro: live.pro, ranked: live.ranked, high: true });
     return done();
   } catch (e) {
     // Keep the last good data. Only the small status file and Valve's notes may still go out.

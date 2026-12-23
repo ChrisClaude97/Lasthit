@@ -1,20 +1,18 @@
-import type { Data, Notes, Previous, Snapshot, StaticData, Status } from './types';
+import type { Data, Notes, Snapshot, StaticData, Status } from './types';
 import { BIG, isLight, markOf } from './whole';
 
 /** The daily data on the phone: when to ask for it, what to accept, and how to keep it. No React here, so tests can run it. */
 export interface Storage { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> }
 const KEY = 'lh.data', PART = 500_000, HOUR = 3600, SCHEMA = 2;
-const NAMES = ['static', 'previous', 'notes', 'snapshot', 'status'] as const;
+const NAMES = ['static', 'notes', 'snapshot', 'status'] as const;
 type Name = keyof Data;
 
 /** 7.42 < 7.43. The letter doesn't matter: 7.42a is the same patch. */
 const rank = (id: string) => { const [a, b] = id.split('.').map((x) => parseInt(x, 10)); return a * 1000 + b; };
 export const newer = (a: string, b: string) => rank(a) > rank(b);
 
-/** The four files must have been made together. Anything else is refused, so the numbers of two patches never meet. */
-export const coherent = (d: Omit<Data, 'status'>) => d.snapshot?.schema === SCHEMA && d.snapshot.generatedAt > 0 && !!d.static?.v && !!d.previous?.v
-  && d.snapshot.set?.static === d.static.v && d.snapshot.set.previous === d.previous.v
-  && d.static.patch === d.snapshot.patch.latest && d.previous.fills === d.snapshot.patch.id && d.previous.patch !== d.snapshot.patch.id
+/** The files must have been made together. Anything else is refused, so the numbers of two patches never meet. */
+export const coherent = (d: Omit<Data, 'status'>) => d.snapshot?.schema === SCHEMA && d.snapshot.generatedAt > 0 && !!d.static?.v && d.snapshot.set?.static === d.static.v && d.static.patch === d.snapshot.patch.latest
   && d.static.heroes.length > 100 && d.static.heroes.every((h) => d.snapshot.heroes[h.id]);
 const goodStatus = (s: any): s is Status => s?.schema === 1 && s.checkedAt > 0 && !!s.live?.id && Array.isArray(s.log);
 
@@ -35,8 +33,7 @@ export async function download(base: string, now: Data, get: typeof fetch = fetc
   if (status.at > now.snapshot.generatedAt) {
     const snapshot = await read<Snapshot>('snapshot');
     if ((snapshot.schema as number) > SCHEMA) return { next, app: true };
-    const same = <T extends { v?: string }>(mine: T, name: 'static' | 'previous') => (mine.v === snapshot.set?.[name] ? mine : read<T>(name));
-    const all = { ...next, snapshot, static: await same<StaticData>(now.static, 'static'), previous: await same<Previous>(now.previous, 'previous') };
+    const all = { ...next, snapshot, static: now.static.v === snapshot.set?.static ? now.static : await read<StaticData>('static') };
     // Right after an update the server may still hand out one old file. The label is already right; the numbers come next time.
     if (coherent(all) && snapshot.generatedAt > now.snapshot.generatedAt) next = all;
   }
@@ -66,10 +63,10 @@ export async function kept(db: Storage, bundled: Data): Promise<Data | null> {
     const x = at[name]; if (!x) return null; if (x.id === mark(bundled, name) && !isLight(bundled[name])) return bundled[name];
     try { return JSON.parse((await Promise.all(Array.from({ length: x.n }, (_, i) => db.getItem(`${KEY}.${name}.${x.id}.${i}`)))).join('')); } catch { return null; }
   };
-  const [facts, previous, notes, snapshot, status] = await Promise.all(NAMES.map(read)), out: Data = { ...bundled };
+  const [facts, notes, snapshot, status] = await Promise.all(NAMES.map(read)), out: Data = { ...bundled };
   if (goodStatus(status) && status.checkedAt > bundled.status.checkedAt) { out.status = status; if (notes?.v && notes.v === status.notes) out.notes = notes; }
-  if (snapshot && facts && previous && snapshot.generatedAt > bundled.snapshot.generatedAt && coherent({ snapshot, static: facts, previous, notes: out.notes })) Object.assign(out, { snapshot, static: facts, previous });
+  if (snapshot && facts && snapshot.generatedAt > bundled.snapshot.generatedAt && coherent({ snapshot, static: facts, notes: out.notes })) Object.assign(out, { snapshot, static: facts });
   // The website opens with a part of the data. What this browser already saved of the same version completes it.
-  const saved = { snapshot, previous, notes }; for (const n of BIG) if (isLight(out[n]) && saved[n] && markOf(n, saved[n]) === markOf(n, out[n])) Object.assign(out, { [n]: saved[n] });
+  const saved = { snapshot, notes }; for (const n of BIG) if (isLight(out[n]) && saved[n] && markOf(n, saved[n]) === markOf(n, out[n])) Object.assign(out, { [n]: saved[n] });
   return out.status === bundled.status && !BIG.some((n) => out[n] !== bundled[n]) ? null : out;
 }

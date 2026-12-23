@@ -8,8 +8,8 @@ export const DATA_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit
 /** Address of the creators server (server/). Empty = the section says it is not open yet. "/" = the same address the app is served from. */
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 export const STALE_DAYS = 3;
-/** A new patch takes over the ranked numbers with this many matches: about half a day. */
-export const ENOUGH_RANKED = 150_000;
+/** A new patch takes over with this many ranked matches of 7,000 MMR or more read whole: a day or two. */
+export const ENOUGH_RANKED = 3000;
 /** The least average MMR of a ranked match in the guide. Below it nothing counts, however few games a hero has. */
 export const FLOOR = 7000;
 /** Days a match counts. What is older goes. */
@@ -23,7 +23,7 @@ export const MIN = {
 };
 /** An item from this price on is an expensive one: when it comes says how the game went. */
 export const BIG = 2000;
-/** With this many games a sample can say against almost any enemy whether something changes. The daily reading goes on until every hero has them. */
+/** With this many games a sample can say against almost any enemy whether something changes. The reading goes on until every hero has them. */
 export const DEEP = 600;
 /** Above the minimum but still few: the number is shown with a warning, and never above the ones with more games. `draft`: ranked games per enemy or ally. `lane`: pro games in the lane. */
 export const THIN = { draft: 1000, lane: 30 };

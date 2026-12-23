@@ -47,3 +47,8 @@ jobs:
         env: { NODE_OPTIONS: '--max-old-space-size=8000' }
       - if: ${{ !cancelled() }}
         run: bash scripts/pile.sh keep
+      # Not for a handful: the daily job takes those.
+      - name: Build the data again with them
+        if: ${{ steps.gather.outputs.more >= 1500 }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run refresh.yml --ref main --repo "$GITHUB_REPOSITORY" -f force=true

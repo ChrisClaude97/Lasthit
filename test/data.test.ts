@@ -2,16 +2,17 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTROL } from '../pipeline/control';
 import { readJson } from '../pipeline/files';
-import { check, checkPrevious, LEAST, minimums } from '../pipeline/validate';
+import { check, LEAST, minimums } from '../pipeline/validate';
 import { main } from '../pipeline/notes';
 import { buildProblem, emptyBuild, lettersOf } from '../src/creators';
 import { coherent } from '../src/download';
+import { ENOUGH_RANKED, FLOOR, WINDOW } from '../src/config';
 import { itemPlan, positions, total } from '../src/stats';
-import type { Notes, Previous, Snapshot, StaticData, Status } from '../src/types';
+import type { Notes, Snapshot, StaticData, Status } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json');
 const live: Snapshot = readJson('src/data/snapshot.json');
-const prev: Previous = readJson('src/data/previous.json'), notes: Notes = readJson('src/data/notes.json'), status: Status = readJson('src/data/status.json');
+const notes: Notes = readJson('src/data/notes.json'), status: Status = readJson('src/data/status.json');
 const proof: Snapshot = readJson('data/2026-12-22-proof.json');
 const PROOF = [16, 21, 30, 114, 126];
 
@@ -22,8 +23,12 @@ test('the Dec 22 proof data is kept exactly: 300,000 matches, 3,000,000 picks, 1
   assert.deepEqual(proof.patch, { id: '7.42', latest: '7.42a', since: 1795037287 });
   for (const id of PROOF) for (const k of ['items', 'skills', 'tal', 'vs', 'al'] as const) assert.ok(proof.heroes[id][k], `${id} ${k}`);
 });
-test('the bundled snapshot passes every check the daily refresh uses', () => assert.deepEqual([...check(live, facts), ...minimums(live, live, 600_000)], []));
-test('the published data is never below the minimum of ranked matches', () => { assert.equal(LEAST, 150_000); assert.ok(live.sources.ranked.matches >= LEAST); });
+test('the bundled snapshot passes every check the daily refresh uses', () => assert.deepEqual([...check(live, facts), ...minimums(live, live)], []));
+test('the guide is made of matches of 7,000 MMR or more and pro ones, of this patch and at most a month old', () => {
+  assert.deepEqual([FLOOR, WINDOW, LEAST, live.base], [7000, 30, ENOUGH_RANKED, FLOOR]); assert.ok(live.sources.ranked.matches >= LEAST);
+  for (const k of ['ranked', 'pro', 'parsed'] as const) { const s = live.sources[k]!; assert.ok(s.matches && s.from >= live.patch.since && s.from >= live.generatedAt - (WINDOW + 1) * 86400, k); }
+  assert.equal(live.patch.id, main(facts.patch)); assert.ok(live.history.every((d) => d.patch === live.patch.id));
+});
 test('each proof pair agrees from both sides', () => {
   for (const a of PROOF) for (const b of PROOF) if (a < b) {
     const x = proof.heroes[a].vs![b], y = proof.heroes[b].vs![a];
@@ -31,8 +36,7 @@ test('each proof pair agrees from both sides', () => {
   }
 });
 test('the published files were made together, and the status file tells the truth about them', () => {
-  assert.ok(coherent({ snapshot: live, static: facts, previous: prev, notes }));
-  assert.deepEqual(checkPrevious(prev, facts), []);
+  assert.ok(coherent({ snapshot: live, static: facts, notes }));
   assert.deepEqual([status.at, status.patch, status.notes], [live.generatedAt, live.patch.id, notes.v]);
   assert.equal(main(status.live.latest), status.live.id);
   if (status.ok && !status.wait) assert.equal(status.live.id, live.patch.id, 'a finished update shows the newest patch');
@@ -69,11 +73,11 @@ test('no build spends more points than a skill has', () => {
     assert.ok(n <= (most[h.key] ?? 4), `${h.name} ${a.en} ${n}`);
   });
 });
-test('every skill order the pros played follows the rules of the game', () => {
+test('every skill order played follows the rules of the game', () => {
   const bad: string[] = []; let n = 0;
-  for (const d of [live, prev]) for (const [id, x] of Object.entries(d.heroes)) {
+  for (const [id, x] of Object.entries(live.heroes)) {
     const h = facts.heroes.find((y) => y.id === Number(id))!;
-    for (const b of x.skills ?? []) { const order = b.order.map((o: number[]) => lettersOf(h)(o[1])).join(''); n++; if (buildProblem(h, { ...emptyBuild(), order }, facts.items)) bad.push(`${h.name} ${order}`); }
+    for (const b of [...(x.skills ?? []), ...(x.rk?.skills ?? [])]) { const order = b.order.map((o: number[]) => lettersOf(h)(o[1])).join(''); n++; if (buildProblem(h, { ...emptyBuild(), order }, facts.items)) bad.push(`${h.name} ${order}`); }
   }
   assert.ok(n > 100, String(n)); assert.deepEqual(bad, []);
 });

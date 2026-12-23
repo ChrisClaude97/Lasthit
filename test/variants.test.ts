@@ -7,14 +7,14 @@ import { readJson } from '../pipeline/files';
 import { choose, collect, damageTypes, fair, given, GOAL, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
-import { BAR, every, fromParsed, prune } from '../pipeline/variants';
-import { MIN } from '../src/config';
+import { BAR, every, fromParsed } from '../pipeline/variants';
+import { FLOOR, MIN } from '../src/config';
 import { strings } from '../src/i18n';
-import { cues, power, samples, split, type Side } from '../src/pick';
+import { cues, power, split, variantsOf, type Side } from '../src/pick';
 import { norms, openers, type Row } from '../pipeline/aggregate';
-import type { Previous, Snapshot, StaticData, Variants } from '../src/types';
+import type { Snapshot, StaticData, Variants } from '../src/types';
 
-const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json'), prev: Previous = readJson('src/data/previous.json');
+const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json');
 const hero = (key: string) => facts.heroes.find((h) => h.key === key)!, axe = hero('axe'), ogre = hero('ogre_magi'), [Q, W, E, R] = axe.ab.map((a) => a.id);
 const names = Object.keys(facts.items).filter((k) => facts.items[k].c > 1000), others = facts.heroes.filter((h) => h.id !== axe.id && h.id !== ogre.id);
 /** Axe in the offlane against `rival`. The rest are others, each time different ones. */
@@ -23,6 +23,8 @@ function game(m: number, rival: number, first: number, bought: string[], won: bo
   const p = (h: number, pos: number, lane: number, ab = [1], b = 'tango:0'): Played => [h, pos, lane, ab.join(','), b, 100, 50, 0];
   return [m, snap.patch.since + m, 2000, won ? 1 : 0, 50, [p(rest[0], 1, 1), p(rest[1], 2, 2), p(axe.id, 3, 3, nine, buy), p(rest[2], 4, 3), p(rest[3], 5, 1), p(rival, 1, 3), p(rest[4], 2, 2), p(rest[5], 3, 1), p(rest[6], 4, 1), p(rest[7], 5, 3)]];
 }
+/** As many matches in the list as were read whole. */
+const known = (l: Parsed[]) => l.map((m) => ({ t: m[1], rw: m[3] === 1, rank: m[4], d: m[2], r: facts.heroes.slice(0, 5).map((h) => h.id), e: facts.heroes.slice(5, 10).map((h) => h.id) }));
 /** 400 games: against Ogre Magi (80) they start with E in half of them and buy `x` in three of four; otherwise in one of ten. */
 const [x, y, z0] = names, list = Array.from({ length: 400 }, (_, i) => { const o = i % 5 === 0, j = Math.floor(i / 5); return game(i + 1, o ? ogre.id : others[i % others.length].id, (o ? j % 2 : i % 10) === 0 ? E : W, [...((o ? j % 4 > 0 : i % 10 === 1) ? [x] : []), ...(i % 3 ? [y] : []), z0], i % 2 === 0); });
 const seen = every(fromParsed(list, facts), facts, ids), v = seen[axe.id];
@@ -49,7 +51,7 @@ test('the first expensive item: only the first one counts, only from 20 games, a
 });
 test('a match where somebody has more gold by minute 5 than a normal one gives is left out, and it is said', () => {
   const rich = (at: number) => { const m = structuredClone(list[0]); m[0] = 77; m[5][3][4] = `boots:150,claymore:${at},mithril_hammer:${at},desolator:${at}`; return m; }; assert.equal(fair(rich(200)), true, 'some gold early is just a good start'); const odd = rich(200); odd[5][3][4] += ',relic:290'; assert.equal(fair(odd), false); const late = rich(1200); late[5][3][4] += ',relic:1290'; assert.equal(fair(late), true); assert.ok(list.every(fair));
-  const a = assemble({ pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5, pile: [...list, odd] }); assert.deepEqual([a.sources.parsed!.matches, a.sources.parsed!.odd], [list.length, 1]); assert.deepEqual(check(a, facts).filter((x) => /add up/.test(x)), []);
+  const a = assemble({ pro: { matches: [], players: [] }, matches: known(list), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...list, odd] }); assert.deepEqual([a.sources.parsed!.matches, a.sources.parsed!.odd], [list.length, 1]); assert.deepEqual(check(a, facts).filter((x) => /add up/.test(x)), []);
 });
 test('below the minimum there is no line, however large the difference looks', () => {
   assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];
@@ -62,44 +64,34 @@ test('a longer game is not taken for an enemy: items are compared with games jus
   const l = list.map((g, i): Parsed => { const long = i % 5 === 0 || i % 4 === 0, b = [...g[5]]; b[2] = [...b[2]] as Played; b[2][4] = long ? `${x}:2400` : `${y}:600`; return [g[0], g[1], long ? 3000 : 1200, g[3], g[4], b]; });
   assert.ok(!every(fromParsed(l, facts), facts, ids)[axe.id].items.l.some((i) => i.vs?.some((z) => z[0] === ogre.id)));
 });
-test('the ranked sample goes into the snapshot by itself, passes every check, and stays when the pile is not there', () => {
-  const pro = { matches: [], players: [] }, o = { pro, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5 }, a = assemble({ ...o, pile: [...list, [9e9, 1, 2000, 1, 50, list[0][5]] as Parsed] });
-  assert.equal(a.heroes[axe.id].var!.n, 400, 'a match from before the patch is not counted'); assert.equal(a.sources.parsed!.matches, 400); assert.equal(a.heroes[axe.id].pvar, undefined);
-  const b = assemble({ ...o, had: a, pile: null }); assert.deepEqual(b.heroes[axe.id].var, a.heroes[axe.id].var); assert.deepEqual(b.sources.parsed, a.sources.parsed);
-  assert.equal(assemble({ ...o, had: a, patch: { ...snap.patch, id: '9.99' } }).heroes[axe.id].var, undefined, 'a new patch starts from zero');
-  const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== x)) }; assert.ok(!assemble({ ...o, facts: gone, had: a }).heroes[axe.id].var!.items.l.some((i) => i.id === x));
+test('the ranked sample goes into the snapshot by itself, passes every check, and nothing takes its place when there is none', () => {
+  const o = { pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5 }, a = assemble({ ...o, pile: list });
+  assert.deepEqual([a.base, a.heroes[axe.id].var!.n, a.sources.parsed!.matches, a.heroes[axe.id].pvar], [FLOOR, 400, 400, undefined]);
+  const b = assemble({ ...o, pile: [] }); assert.deepEqual([b.heroes[axe.id].var, b.heroes[axe.id].rk, b.sources.parsed], [undefined, undefined, { matches: 0, from: 0, to: 0, full: 0 }]);
 });
-test('every block of a hero comes from the ranked matches read whole, with exact counts, and stays when the pile is not there', () => {
-  const g = Array.from({ length: 34 }, (_, i) => i * 400), whole = Array.from({ length: 130 }, (_, i) => slim(raw(i + 1, { radiant_win: i % 2 === 0 }, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, k) => k * 6), dn_t: g.map((_, k) => k), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: {}, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.5, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100, y: 90 }] }) as never, 74, damageTypes(facts))!);
-  const o = { pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5 }, s = assemble({ ...o, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
-  assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full], [130, 130, 130, 530, 130]); assert.deepEqual(s.sources.parsed!.rank, { 5: 400, 7: 130 }); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
-  const norm = s.norms!.ranked!; assert.equal(Object.values(norm).reduce((x, r) => x + (r.all?.n ?? 0), 0), 1300, 'ten players a match, each in one position'); assert.deepEqual([norm[d.pos![0][0]].all.lh10, norm[d.pos![0][0]].all.dead], [[60, 60, 60], undefined], 'no deaths known: none said'); assert.deepEqual(s.norms!.pro, {});
+test('every block of a hero comes from the 7k matches read whole, with exact counts, and lower medals only say what is normal at each one', () => {
+  const g = Array.from({ length: 34 }, (_, i) => i * 400), make = (n: number, from: number, lh: number, tier: number) => Array.from({ length: n }, (_, i) => slim(raw(from + i, { radiant_win: i % 2 === 0 }, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, k) => k * lh), dn_t: g.map((_, k) => k), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: {}, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.5, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100, y: 90 }], deaths_log: [{ time: 95 }], rank_tier: tier }) as never, tier, damageTypes(facts))!), whole = make(130, 1, 6, 80), low = make(60, 5000, 3, 54);
+  const o = { pro: { matches: [], players: [] }, matches: known([...whole, ...list]), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }, s = assemble({ ...o, normal: low }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
+  assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full, s.sources.normal!.matches], [130, 130, 130, 530, 130, 60]); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
+  const { normal: _, ...src } = s.sources, alone = assemble(o); assert.deepEqual([alone.heroes, alone.sources], [s.heroes, src], 'the matches of lower medals change no hero');
+  const norm = s.norms!.ranked![d.pos![0][0]]; assert.deepEqual([norm.all.lh10, norm['5'].lh10, norm['8'].lh10, norm['5'].dead!.slice(1)], [[30, 30, 30], [30, 30, 30], [60, 60, 60], [1, 0, 0]], 'the eighth medal is the guide itself'); assert.deepEqual(s.norms!.pro, {});
   const issues = (z: Snapshot) => check(z, facts).filter((x) => /ranked games|read whole/.test(x)); assert.deepEqual(issues(s), []); const bad = structuredClone(s); bad.heroes[h.id].rk!.n = 500; assert.ok(issues(bad).length);
-  const b = assemble({ ...o, had: s, pile: null }); assert.deepEqual(b.heroes[h.id].rk!.items, d.items); assert.deepEqual(b.sources.parsed, s.sources.parsed); assert.equal(assemble({ ...o, had: s, patch: { ...snap.patch, id: '9.99' } }).heroes[h.id].rk, undefined, 'a new patch starts from zero');
-  const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blink')) }; assert.ok(!assemble({ ...o, facts: gone, had: s }).heroes[h.id].rk!.items!.list.some((i) => i[0] === 'blink'));
 });
 test('the published variants pass the checks, and a wrong one is caught', () => {
   const issues = (s: Snapshot) => check(s, facts); assert.deepEqual(issues(snap), []);
   const bad = (f: (z: Variants) => void) => { const s: Snapshot = structuredClone(snap); s.heroes[axe.id].var = structuredClone(v); f(s.heroes[axe.id].var!); return issues(s).join(); };
   assert.equal(bad(() => {}), ''); assert.match(bad((z) => { z.first.l[0].k = 999; }), /more games than were played/); assert.match(bad((z) => { z.items.l[0].id = 'nothing'; }), /does not exist/); assert.match(bad((z) => { z.first.l[1].vs![0][0] = 9999; }), /unknown hero/);
 });
-test('a talent Valve replaced loses its numbers, and nothing takes their place', () => {
-  const old = prev.heroes[axe.id].var!, i = old.tal.findIndex((t) => t.l.length), t = prune(old, axe, facts, new Set([axe.tal[i][0].id])).tal[i]; assert.deepEqual(t, { n: 0, l: [] });
-});
-const as = (n: number, z = v): Variants => ({ ...z, n }), some = (ranked: number, pro: number, old: number, side: Side = 'ranked') => {
-  const h = { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined }; return samples({ ...snap, heroes: { ...snap.heroes, [axe.id]: h } }, { ...prev, heroes: { ...prev.heroes, [axe.id]: { ...prev.heroes[axe.id], var: as(old) } } }, axe.id, side);
-};
-test('samples are never mixed: ranked ones of this patch from 100 games, and pro ones apart, where the patch before is labelled', () => {
-  const at = (l: ReturnType<typeof some>) => l.map((s) => [s.who, s.old, s.patch, s.v.n]);
-  assert.deepEqual(at(some(MIN.variants, 120, 1181)), [['ranked', false, snap.patch.id, 100]]); assert.deepEqual(at(some(MIN.variants - 1, 120, 1181)), [], 'below 100 nothing takes its place');
-  assert.deepEqual(at(some(150, 120, 1181, 'pro')), [['pro', false, snap.patch.id, 120], ['pro', true, prev.patch, 1181]]); assert.deepEqual(at(some(150, 40, 1181, 'pro')), [['pro', true, prev.patch, 1181]]); assert.deepEqual(some(150, 0, MIN.variants - 1, 'pro'), []);
+test('ranked and pro games are never added, and below 100 nothing takes their place', () => {
+  const as = (n: number): Variants => ({ ...v, n }), some = (ranked: number, pro: number, side: Side) => variantsOf({ ...snap, heroes: { ...snap.heroes, [axe.id]: { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined } } }, axe.id, side)?.n;
+  assert.deepEqual([some(MIN.variants, 120, 'ranked'), some(MIN.variants - 1, 120, 'ranked'), some(150, 120, 'pro'), some(150, 40, 'pro'), some(150, 0, 'pro')], [100, undefined, 120, undefined, undefined]);
 });
 test('the short list shows the clearest changes, always upwards and with their games', () => {
   const l = cues(v, facts.items); assert.ok(l.length > 0 && l.length <= 4); for (const c of l) { assert.ok(power(c.w) > 0); assert.ok(c.w[1] >= MIN.against); } assert.deepEqual(l.slice(0, 1).map((c) => [c.kind, c.w[0]]), [['first', ogre.id]]);
-  const a = split(prev.heroes[axe.id].var!, facts.items); assert.ok(a.yes.some((i) => i.id === 'soul_ring'), 'Soul Ring on Axe changes with the enemy'); assert.ok(a.no.some((i) => i.id === 'ring_of_protection')); assert.ok(a.yes.every((i) => i.vs?.length) && a.no.every((i) => !i.vs?.length));
+  const a = split(v, facts.items); assert.deepEqual(a.yes.map((i) => i.id), [x]); assert.ok(a.yes.every((i) => i.vs?.length) && a.no.every((i) => !i.vs?.length));
 });
 test('every sentence about variants says its patch and its games, in both languages', () => {
-  for (const t of [strings.es.va, strings.en.va]) { const s = t.from('7.42', '321', 'Axe', '4.567', ''); for (const z of ['7.42', '321', '4.567']) assert.ok(s.includes(z)); assert.ok(['321', '600'].every((z) => t.growing('321', '600').includes(z))); assert.ok(['7.42', '7.41'].every((z) => t.prosOld('7.42', '7.41').includes(z))); assert.ok(t.few('5 x', 100).includes('100')); assert.ok(t.method(30, '81', '127').includes('30')); }
+  for (const t of [strings.es.va, strings.en.va]) { const s = t.from('7.42', '321', 'Axe', '4.567', ''); for (const z of ['7.42', '321', '4.567']) assert.ok(s.includes(z)); assert.ok(['321', '600'].every((z) => t.growing('321', '600').includes(z))); assert.ok(['42', 'Axe', '7.42'].every((z) => t.lowRanked('42', 'Axe', '7.42').includes(z) && t.lowPro('42', 'Axe', '7.42').includes(z))); assert.ok(t.lowWhy(30).includes('30')); assert.ok(t.method(30, '81', '127').includes('30')); }
 });
 
 const raw = (id: number, over: object = {}, who: object = {}) => ({ match_id: id, start_time: snap.patch.since + 10, duration: 2000, radiant_win: true, lobby_type: 7, game_mode: 22, players: Array.from({ length: 10 }, (_, i) => ({ player_slot: i < 5 ? i : 123 + i, hero_id: facts.heroes[i].id, account_id: 4242, personaname: 'Somebody', lane: 1, lane_role: 1, gold_per_min: 500 - i, ability_upgrades_arr: [1, 2], purchase_log: [{ key: 'tango', time: -80 }, { key: 'recipe_x', time: 5 }, { key: 'blink', time: 700 }, { key: 'blink', time: 900 }], damage_inflictor: { null: 100 }, ...who })), ...over });

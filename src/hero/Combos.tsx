@@ -6,7 +6,7 @@ import type { Ability, Hero, Lang } from '../types';
 import type { Strings } from '../i18n';
 import { ItemArt, Role, Skill, SkillName } from '../art';
 import { Bar, c, Card, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
-import { EdgeRow, From, useHero, type TabProps } from './shared';
+import { EdgeRow, useHero, type TabProps } from './shared';
 import { Stamp } from '../Stamp';
 
 const secs = (a: Ability, lang: Lang, t: Strings) => `${t.effect[a.ctl!.e]}${a.ctl!.max ? ` ${t.upTo}` : ''} ${dec(a.ctl!.s[a.ctl!.s.length - 1], lang, 2)} s`;
@@ -32,7 +32,7 @@ export default function Combos({ hero, open }: TabProps) {
   const { b, d, t, lang, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
   const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
   const sum = own.reduce((a, x) => a + x.secs, 0);
-  const top = b.dmg ? b.dmg.v.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
+  const top = b.dmg ? b.dmg.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
   /** Everything not named above, so the bars always add up to the whole. */
   const rest = 1 - top.reduce((a, x) => a + x.v, 0), dmg = top.length ? [...top, ...(rest >= 0.005 ? [{ k: 'other', v: rest, n: t.otherDmg }] : [])] : null;
   const facts = (a: Ability) => [
@@ -84,14 +84,14 @@ export default function Combos({ hero, open }: TabProps) {
       ) : null}
       <Section title={t.dmgFrom} note={t.dmgFromNote(who)}>
         {b.dmg && dmg?.length ? (
-          <From old={b.dmg.old}><Card style={{ gap: 12 }}>
+          <Card style={{ gap: 12 }}>
             {dmg.map((x) => (
               <View key={x.k} style={{ gap: 5 }}>
                 <View style={s.between}><Source hero={hero} k={x.k} /><Tx style={{ flex: 1 }}>{x.n}</Tx><Tx bold>{pct(x.v, lang, 0)}</Tx></View><Bar v={x.v} />
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{sample(b.dmg.v.n, b.dmg.old)}</Tx>
-          </Card></From>
+            <Tx size={13} color={c.dim}>{sample(b.dmg.n)}</Tx>
+          </Card>
         ) : <NoData title={t.noData} why={few(MIN.damage)} />}
       </Section>
       <Section title={t.comboAllies} note={t.comboAlliesNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>

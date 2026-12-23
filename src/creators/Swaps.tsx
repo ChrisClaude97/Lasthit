@@ -4,8 +4,8 @@ import { Pressable, View } from 'react-native';
 import { MAX_SWAPS, MAX_VS, MAX_WHY, SCENES, SWAPS, type Build, type Scene, type Swap } from '../creators';
 import { useWhen } from '../hero/Situational';
 import { find, HeroLine, SearchBox } from '../heroList';
-import { cues, power, samples } from '../pick';
-import { heroById, items, previous, useStore } from '../store';
+import { cues, power, variantsOf } from '../pick';
+import { heroById, items, useStore } from '../store';
 import { ItemArt, Portrait, Role, Skill, Talent } from '../art';
 import type { Hero } from '../types';
 import { c, Card, Chip, fold, num, s, Section, Tx } from '../ui';
@@ -44,12 +44,12 @@ function Whom({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap
 export function SwapsEditor({ hero, build, set, error }: { hero: Hero; build: Build; set: (b: Build) => void; error: string | null }) {
   const { t, lang, snap, full, stuck, needAll } = useStore(), [wait, setWait] = useState(false), list = build.swaps ?? [], put = (l: Swap[]) => { const { swaps, ...rest } = build; set(l.length ? { ...rest, swaps: l } : rest); };
   const bring = () => {
-    const [x] = samples(snap, previous, hero.id), got = x ? cues(x.v, items, MAX_SWAPS).flatMap((y): Swap[] => {
-      const from = y.kind === 'first' ? x.v.first.l.find((z) => z.id === y.id) : y.kind === 'order' ? x.v.order.l.find((z) => z.at === y.at) : x.v.items.l.find((z) => z.id === y.id), vs = (from?.vs ?? []).filter((w) => power(w) > 0).map((w) => w[0]).slice(0, 3);
+    const v = variantsOf(snap, hero.id), got = v ? cues(v, items, MAX_SWAPS).flatMap((y): Swap[] => {
+      const from = y.kind === 'first' ? v.first.l.find((z) => z.id === y.id) : y.kind === 'order' ? v.order.l.find((z) => z.at === y.at) : v.items.l.find((z) => z.id === y.id), vs = (from?.vs ?? []).filter((w) => power(w) > 0).map((w) => w[0]).slice(0, 3);
       if (y.kind === 'item') return [{ k: 'item', x: y.id, vs, why: '' }]; if (y.kind === 'first') { const key = hero.ab.find((a) => a.id === y.id)?.key; return key && key !== 'R' ? [{ k: 'first', x: key, vs, why: '' }] : []; }
       if (y.kind !== 'order') return []; const top = Math.max(...[...y.at].map(Number)), one = [...y.at].filter((n) => Number(n) === top).length === 1; return one ? [{ k: 'max', x: 'QWE'[y.at.indexOf(String(top))], vs, why: '' }] : [];
     }).filter((y) => !list.some((z) => z.k === y.k && z.x === y.x)).slice(0, Math.min(4, MAX_SWAPS - list.length)) : [];
-    if (!got.length) return say(t.va.noUse, true); put([...list.filter((y) => y.x || y.vs.length || y.why.trim()), ...got]); say(t.va.used(x.patch, num(x.v.n, lang)));
+    if (!v || !got.length) return say(t.va.noUse, true); put([...list.filter((y) => y.x || y.vs.length || y.why.trim()), ...got]); say(t.va.used(snap.patch.id, num(v.n, lang)));
   };
   // The numbers of each enemy arrive a moment after the page.
   useEffect(() => { if (wait && full) { setWait(false); bring(); } else if (wait && stuck) { setWait(false); say(t.say.loadFail, true); } });

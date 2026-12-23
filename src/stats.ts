@@ -4,9 +4,6 @@ import type { Ability, Hero, HeroData, Item, Purpose, Snapshot, Tally } from './
 export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
 export const total = (br?: Record<string, Tally>): Tally =>
   Object.values(br ?? {}).reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);
-export const inBracket = (h: HeroData | undefined, b: string): Tally => (b === 'all' ? total(h?.br) : h?.br?.[b] ?? [0, 0]);
-/** Ten heroes per match, so every pick counts a tenth of one. */
-export const bracketMatches = (s: Snapshot, b: string) => Object.values(s.heroes).reduce((a, h) => a + inBracket(h, b)[0], 0) / 10;
 
 export function positions(h?: HeroData) {
   const rows = h?.pos ?? [], n = rows.reduce((a, r) => a + r[1], 0);
@@ -88,24 +85,18 @@ export const talents = (hero: Hero, h?: HeroData) => hero.tal.map((side, i) => {
   return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };
 });
 
+/** Days that make "lately". They are compared with the ones before them, which must be as many at least. */
+export const LATELY = 7;
+/** Games and wins of a hero in the last seven full days and in the ones before, all of this patch. Two samples, never added. */
 export function trend(s: Snapshot, id: number) {
-  const days = s.history.filter((d) => d.patch === s.patch.id && d.h[id]);
-  if (days.length < 2) return null;
-  const a = days[0], b = days[days.length - 1];
-  const [n0, w0] = a.h[id], [n1, w1] = b.h[id], delta = w1 / n1 - w0 / n0;
-  return { from: a.day, to: b.day, a: a.h[id], b: b.h[id], days: days.length, delta, solid: Math.abs(delta) > 1.96 * Math.sqrt(0.25 / n0 + 0.25 / n1) };
+  const days = s.history.filter((d) => d.patch === s.patch.id), sum = (l: typeof days) => l.reduce<Tally>(([n, w], d) => [n + (d.h[id]?.[0] ?? 0), w + (d.h[id]?.[1] ?? 0)], [0, 0]);
+  if (days.length < 2 * LATELY) return null;
+  const old = days.slice(0, -LATELY), late = days.slice(-LATELY), a = sum(old), b = sum(late); if (a[0] < MIN.bracket || b[0] < MIN.bracket) return null;
+  const delta = b[1] / b[0] - a[1] / a[0], off = Math.sqrt(0.25 / a[0] + 0.25 / b[0]); return { from: old[0].day, cut: late[0].day, to: late[LATELY - 1].day, a, b, delta, solid: Math.abs(delta) > 1.96 * off, sure: Math.abs(delta) > 3 * off };
 }
-export function meta(s: Snapshot, b: string) {
-  const matches = bracketMatches(s, b);
-  const rows = Object.entries(s.heroes).map(([id, h]) => {
-    const t = inBracket(h, b);
-    return { id: Number(id), n: t[0], pick: matches ? t[0] / matches : 0, wr: rate(t, MIN.bracket) };
-  });
-  return {
-    matches,
-    winners: rows.filter((r) => r.wr !== null && r.pick >= MIN.metaPickRate).sort((a, b2) => b2.wr! - a.wr!),
-    picked: [...rows].sort((a, b2) => b2.n - a.n),
-  };
+export function meta(s: Snapshot) {
+  const matches = s.sources.ranked.matches, rows = Object.entries(s.heroes).map(([id, h]) => { const t = total(h.br); return { id: Number(id), n: t[0], pick: matches ? t[0] / matches : 0, wr: rate(t, MIN.bracket) }; });
+  return { winners: rows.filter((r) => r.wr !== null && r.pick >= MIN.metaPickRate).sort((a, b) => b.wr! - a.wr!), picked: [...rows].sort((a, b) => b.n - a.n) };
 }
 
 /** The four main skills and, for Invoker, the spells he makes. */
@@ -171,11 +162,11 @@ export function against(s: Snapshot, id: number, foes: number[]) {
 export type Trend = NonNullable<ReturnType<typeof trend>>;
 export interface Rise { id: number; tr: Trend; on: Edge[] }
 /**
- * Heroes with a proven edge over one of mine that also win more than on the first saved day of this patch, beyond the margin of error.
- * `on`: which of mine, with the games behind it. Null while there is only one saved day.
+ * Heroes with a proven edge over one of mine that also win more in the last seven days than before, beyond the margin of error.
+ * `on`: which of mine, with the games behind it. Null while there are too few days to compare.
  */
 export function rising(s: Snapshot, mine: number[]): Rise[] | null {
-  if (s.history.filter((d) => d.patch === s.patch.id).length < 2) return null;
+  if (s.history.filter((d) => d.patch === s.patch.id).length < 2 * LATELY) return null;
   const by = new Map<number, Edge[]>();
   for (const f of mine) for (const e of edges(s, f, 'vs')) if (e.solid && e.lift < 0) { const back = pair(s, e.id, f, 'vs'); if (back) by.set(e.id, [...(by.get(e.id) ?? []), back]); }
   return [...by].map(([id, on]) => ({ id, on: on.sort((a, b) => b.lift - a.lift), tr: trend(s, id) })).filter((r): r is Rise => !!r.tr && r.tr.solid && r.tr.delta > 0).sort((a, b) => b.tr.delta - a.tr.delta);

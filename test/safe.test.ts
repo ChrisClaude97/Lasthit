@@ -4,11 +4,11 @@ import { readJson } from '../pipeline/files';
 import { emptyBuild } from '../src/creators';
 import { draftKey, readDraft, readLinks, sameDraft, type Draft } from '../src/creators/draft';
 import { pickPos } from '../src/pick';
-import { bracketMatches, meta, positions } from '../src/stats';
+import { meta, positions } from '../src/stats';
 import type { Data } from '../src/types';
 import { BIG, blend, fill, isLight, lighten, markOf, whole, type Big } from '../src/whole';
 
-const file = (n: string) => readJson(`src/data/${n}.json`), data: Data = { snapshot: file('snapshot'), static: file('static'), previous: file('previous'), notes: file('notes'), status: file('status') }, facts = { heroes: data.static.heroes, items: data.static.items };
+const file = (n: string) => readJson(`src/data/${n}.json`), data: Data = { snapshot: file('snapshot'), static: file('static'), notes: file('notes'), status: file('status') }, facts = { heroes: data.static.heroes, items: data.static.items };
 const id = (k: string) => facts.heroes.find((h) => h.key === k)!.id;
 
 test('a good draft comes back exactly as it was', () => {
@@ -31,14 +31,14 @@ test('each person and each guide has its own draft', () => { assert.equal(new Se
 
 test('the first part of the data is small and says exactly the same on the front page and in the hero list', () => {
   const light = lighten(data), size = (x: unknown) => JSON.stringify(x).length; assert.ok(!whole(light) && whole(data)); assert.ok(size(light) < 0.2 * size(data), `${size(light)} of ${size(data)}`);
-  for (const b of ['all', '1', '7']) { assert.deepEqual(meta(light.snapshot, b), meta(data.snapshot, b)); assert.equal(bracketMatches(light.snapshot, b), bracketMatches(data.snapshot, b)); }
+  assert.deepEqual(meta(light.snapshot), meta(data.snapshot));
   for (const h of facts.heroes) { assert.deepEqual(pickPos(light.snapshot, h.id), pickPos(data.snapshot, h.id), h.name); assert.deepEqual(positions(light.snapshot.heroes[h.id]), positions(data.snapshot.heroes[h.id])); }
-  assert.deepEqual([light.snapshot.sources, light.snapshot.generatedAt, light.previous.source, light.status, light.static], [data.snapshot.sources, data.snapshot.generatedAt, data.previous.source, data.status, data.static]);
+  assert.deepEqual([light.snapshot.sources, light.snapshot.generatedAt, light.status, light.static], [data.snapshot.sources, data.snapshot.generatedAt, data.status, data.static]);
 });
 test('the rest completes it, and a piece of another day is refused', async () => {
   const light = lighten(data), read = async (n: Big) => data[n], full = await fill(light, [read]); assert.ok(whole(full)); for (const n of BIG) assert.equal(full[n], data[n]);
   const other = async (n: Big) => (n === 'snapshot' ? { ...data.snapshot, generatedAt: 5 } : { ...data[n], v: 'other' }), broken = async () => { throw new Error('x'); };
   await assert.rejects(fill(light, [other, broken, async () => null, async (n) => light[n]])); assert.ok(whole(await fill(light, [other, broken, read])), 'the next source is tried');
-  const had = { ...data, notes: { ...data.notes, v: 'other' } }, mixed = blend(light, had); assert.deepEqual(BIG.map((n) => isLight(mixed[n])), [false, false, true]); assert.equal(markOf('notes', mixed.notes), data.notes.v);
+  const had = { ...data, notes: { ...data.notes, v: 'other' } }, mixed = blend(light, had); assert.deepEqual(BIG.map((n) => isLight(mixed[n])), [false, true]); assert.equal(markOf('notes', mixed.notes), data.notes.v);
   assert.equal(blend(data, light).snapshot, data.snapshot, 'what is complete is never replaced by a part');
 });

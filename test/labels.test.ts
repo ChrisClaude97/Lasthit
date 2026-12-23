@@ -7,7 +7,7 @@ import { edges } from '../src/stats';
 
 const read = (f: string) => readFileSync(f, 'utf8'), files = ['src/hero', 'src/screens'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).filter((f) => f.endsWith('.tsx'));
 test('house rule: every block of ranked numbers says its patch and its games', () => {
-  const need = ['anyVs', 'comboAllies', 'byRank', 'byLen', 'meta', 'bestPicks', 'worstPicks', 'me.thinTitle', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
+  const need = ['anyVs', 'comboAllies', 'byLen', 'meta', 'bestPicks', 'worstPicks', 'me.thinTitle', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
   for (const f of files) {
     for (const [tag] of read(f).matchAll(/<EdgeList [^\n]*/g)) assert.match(tag, / stamp=/, f);
     for (const [line, , k] of read(f).matchAll(/<Section title=\{(t|m)\.([\w.]+)\}[^\n]*/g)) if (need.includes(k)) { seen.add(k); assert.match(line, / stamp=/, `${f}: ${k}`); }
@@ -17,8 +17,8 @@ test('house rule: every block of ranked numbers says its patch and its games', (
 });
 test('house rule: every block of the situational tab says its patch and its games', () => {
   const f = read('src/hero/Situational.tsx'), tab = f.slice(f.indexOf('export default function Situational'), f.indexOf('function CueLine')), blocks = tab.split('<Section ').slice(1);
-  assert.equal(blocks.length, 5); for (const b of blocks) { assert.match(b, /<From old=\{x\.old\}>/); assert.match(b, /<Under n=\{/); }
-  assert.match(f.slice(f.indexOf('export function SituationalCard')), /<From old=\{x\.old\}>[\s\S]*testID="stamp"/); assert.match(read('src/creators/Swaps.tsx'), /t\.va\.shownNote/);
+  assert.equal(blocks.length, 5); for (const b of blocks) assert.match(b, /<Under n=\{/);
+  assert.match(f.slice(f.indexOf('export function SituationalCard')), /testID="stamp"/); assert.match(read('src/creators/Swaps.tsx'), /t\.va\.shownNote/);
 });
 test('Counters and Combos show the same allies with the same numbers', () => {
   const snap: Snapshot = JSON.parse(read('src/data/snapshot.json')), rows = (f: string) => /edges\(snap, hero\.id, 'al'\)[^;\n]*/.exec(read(f)), best = edges(snap, 74, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
 import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
@@ -16,10 +15,9 @@ import { LearnCard } from './Learn';
 import Mine from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
-import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
+import { c, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 import { Stamp } from '../Stamp';
 
-export const BRACKETS = ['all', '1', '2', '3', '4', '5', '6', '7'];
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
 function Featured() {
   const { t } = useStore(), { data } = useLoad<{ featured: GuideCard | null }>('/api/home');
@@ -35,7 +33,7 @@ function Who() {
   );
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [b, setB] = useState('all'), m = meta(snap, b);
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap);
   const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
     <Section title={title}>
       <Row>
@@ -76,7 +74,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       <View style={{ gap: 14 }}>
         <View style={s.between}><Head size={42}>{APP_NAME}</Head><Who /></View>
         <View style={{ gap: 4 }}>
-          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}`}</Tx>
+          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}. ${t.madeOf}`}</Tx>
           <View style={[s.between, { gap: 14 }]}>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable>
@@ -99,10 +97,9 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           <Shelf title={t.me.yourHeroes} ids={fav} />
           <Shelf title={t.recent} ids={recent} />
           {CONNECTED ? <Featured /> : null}
-          <Section title={t.meta} stamp={<Stamp n={b === 'all' ? undefined : m.matches} of={b === 'all' ? undefined : t.stampIn(t.brackets[Number(b)])} />}>
-            <Row>{BRACKETS.map((x) => <Chip key={x} label={x === 'all' ? t.all : t.brackets[Number(x)]} on={x === b} onPress={() => setB(x)} />)}</Row>
+          <Section title={t.meta} stamp={<Stamp />}>
             <View style={[s.card, { gap: 20 }]}>
-              <Top title={t.best} rows={m.winners} show="wr" />
+              {m.winners.length ? <Top title={t.best} rows={m.winners} show="wr" /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
               <Top title={t.picked} rows={m.picked} show="pick" />
               <Tx size={13} color={c.dim}>{t.bestNote}</Tx>
             </View>

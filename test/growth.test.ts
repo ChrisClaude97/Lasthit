@@ -7,7 +7,7 @@ import { strings } from '../src/i18n';
 import { cardOfDay, CARDS, TOPICS } from '../src/learn';
 import { lines } from '../src/news';
 import { alive, broken, coming, PATCH, readClock, roshanBack, THINGS, warnings, type Thing } from '../src/timings';
-import type { Entry, Previous, Snapshot, StaticData } from '../src/types';
+import type { Entry, Snapshot, StaticData } from '../src/types';
 import { heroOfTheWeek, latestWeek, weekOf } from '../src/weekly';
 
 const now: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json');
@@ -39,14 +39,15 @@ test('the daily job notices when real matches break the timings', () => {
   assert.deepEqual(broken([good, good, { obj: null }, bad, bad]), []); assert.equal(broken([bad, bad, bad]).length, 1); assert.match(broken([bad, bad, bad])[0], /Roshan .* 3 partidas/);
   const early = { obj: [o(880, 'CHAT_MESSAGE_MINIBOSS_KILL'), o(1300, 'CHAT_MESSAGE_MINIBOSS_KILL')] }; assert.equal(broken([early, early, early]).length, 2);
 });
-test('hero of the week: the biggest proven rise between two patches, a new one each week, never repeated on a patch', () => {
-  const br = (n: number, w: number) => ({ br: { '1': [n, w] as [number, number] } });
-  const s = { patch: { id: '9.2' }, heroes: { 1: br(20000, 10800), 2: br(20000, 11000), 3: br(900, 800), 4: br(20000, 10010) } } as unknown as Snapshot;
-  const p = { patch: '9.1', fills: '9.2', ranked: { matches: 1, from: 0, to: 0, h: { 1: [20000, 10000], 2: [20000, 10600], 3: [20000, 9000], 4: [20000, 10000] } } } as unknown as Previous;
-  const at = Date.UTC(2026, 11, 23) / 1000, a = heroOfTheWeek(s, p, [], at)!; assert.equal(a.hero, 1); assert.deepEqual([a.a, a.b, a.from, a.id], [[20000, 10000], [20000, 10800], '9.1', '9.2']);
-  assert.equal(heroOfTheWeek(s, p, [a], at + 3 * 86400), null, 'Saturday of the same week'); const b = heroOfTheWeek(s, p, [a], Date.UTC(2026, 11, 28) / 1000)!; assert.equal(b.hero, 2);
-  assert.equal(heroOfTheWeek(s, p, [b, a], at + 14 * 86400), null, 'the others did not rise enough'); assert.equal(latestWeek([b, a])!.hero, 2);
-  assert.equal(heroOfTheWeek(s, { ...p, ranked: undefined }, [], at), null); assert.equal(heroOfTheWeek(s, { ...p, fills: '9.1' }, [], at), null);
+test('hero of the week: the biggest proven rise of the last seven days at 7k or more, a new one each week, never repeated on a patch', () => {
+  // Wins of a thousand games, a day before and a day now.
+  const wins: Record<number, [number, number]> = { 1: [500, 540], 2: [530, 555], 3: [500, 501], 4: [540, 500] }, day = (i: number) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+  const world = (n: number, patch = '9.2') => ({ patch: { id: '9.2' }, heroes: { 1: {}, 2: {}, 3: {}, 4: {} }, history: Array.from({ length: n }, (_, i) => ({ day: day(i), patch, h: Object.fromEntries(Object.entries(wins).map(([id, w]) => [id, [1000, w[i < n - 7 ? 0 : 1]]])) })) }) as unknown as Snapshot, s = world(20);
+  const at = Date.UTC(2026, 11, 23) / 1000, a = heroOfTheWeek(s, [], at)!; assert.deepEqual([a.hero, a.a, a.b, a.from, a.cut, a.id], [1, [13000, 6500], [7000, 3780], day(0), day(13), '9.2'], 'the days before and the last seven, never added');
+  assert.equal(heroOfTheWeek(s, [a], at + 3 * 86400), null, 'Saturday of the same week'); const b = heroOfTheWeek(s, [a], Date.UTC(2026, 11, 28) / 1000)!; assert.equal(b.hero, 2);
+  assert.equal(heroOfTheWeek(s, [b, a], at + 14 * 86400), null, 'the others did not rise enough'); assert.equal(latestWeek([b, a])!.hero, 2);
+  assert.equal(heroOfTheWeek(world(13), [], at), null, 'less than two weeks of data say nothing'); assert.equal(heroOfTheWeek(world(20, '9.1'), [], at), null, 'days of another patch never count');
+  const { cut: _, ...old } = a; assert.equal(latestWeek([old]), null, 'the ones made before, with games of any medal, are not shown again');
   assert.equal(weekOf(Date.UTC(2026, 11, 27, 23) / 1000) + 1, weekOf(Date.UTC(2026, 11, 28) / 1000), 'weeks start on Monday');
 });
 test('learning cards: both languages, only this patch, and every example has its games', () => {
@@ -59,7 +60,7 @@ test('learning cards: both languages, only this patch, and every example has its
   assert.ok(CARDS.every((c) => c.es[1] !== c.en[1]));
 });
 test('the changelog: dated, newest first, one data line a day, and nothing about the server without it', () => {
-  const log: Entry[] = [{ at: 1000 + 86400 * 2, k: 'data', id: '9.1', pro: 5, ranked: 1000, checks: 1 }, { at: 900 + 86400 * 2, k: 'data', id: '9.1', pro: 4, ranked: 900, checks: 1 }, { at: 500 + 86400, k: 'patch', id: '9.1', first: 0 }, { at: 400 + 86400, k: 'fail', what: 'secret reason' }, { at: 300, k: 'week', id: '9.1', from: '9.0', hero: 2, a: [1, 1], b: [1, 1] }];
+  const log: Entry[] = [{ at: 1000 + 86400 * 2, k: 'data', id: '9.1', pro: 5, ranked: 1000, checks: 1 }, { at: 900 + 86400 * 2, k: 'data', id: '9.1', pro: 4, ranked: 900, checks: 1 }, { at: 500 + 86400, k: 'patch', id: '9.1', first: 0 }, { at: 400 + 86400, k: 'fail', what: 'secret reason' }, { at: 300, k: 'week', id: '9.1', from: '2026-12-01', cut: '2026-12-08', hero: 2, a: [1, 1], b: [1, 1] }, { at: 200, k: 'week', id: '9.1', from: '9.0', hero: 3, a: [1, 1], b: [1, 1] }];
   for (const lang of ['es', 'en'] as const) {
     const full = lines(log, strings[lang], lang, true, () => 'Axe'), some = lines(log, strings[lang], lang, false, () => ''); assert.equal(full.length, FEATURES.length + 4); assert.equal(some.length, FEATURES.filter((f) => !f.server).length + 3);
     assert.ok(full.every((x, i) => !i || full[i - 1].at >= x.at)); assert.ok(full.some((x) => /9\.1.*1[.,]000/.test(x.text)) && !full.some((x) => /900|secret/.test(x.text)) && full.some((x) => x.text.includes('Axe')));

@@ -18,23 +18,26 @@ npm test           # checks the data, the math, the server, patch changes and bo
 
 ## Where every number comes from
 
-| In the app | Source | Sample on Dec 22, 2026 |
-|---|---|---|
-| Win rate, pick rate, ranks, counters, allies, match length, draft helper | OpenDota, newest ranked matches | 600,000 matches |
-| Skill builds, talents, items, positions, lane, farm, objectives, vision, damage, what changes with the enemy | OpenDota, ranked matches read whole, about 1,500 more a day | since Dec 23, 2026 |
-| The same, apart, on the Pro side, and bans | OpenDota, every pro match on the patch | 702 matches |
-| Gap filler for the pro rows above | OpenDota, every pro match on patch 7.41 | 9,073 matches, Mar 26 to Nov 18, 2026 |
-| Durations, ranges, damage types, dispels, names in both languages | Valve's game files (through dotaconstants) | patch 7.42a |
+| In the app | Source |
+|---|---|
+| Win rate, pick rate, counters, allies, match length, draft helper | OpenDota, every ranked match of 7,000 MMR or more the reader finds |
+| Skill builds, talents, items, positions, lane, farm, objectives, vision, damage, what changes with the enemy | OpenDota, the same matches read whole |
+| The same, apart, on the Pro side, and bans | OpenDota, every pro match on the patch |
+| What is normal at each medal, only in the personal summary | OpenDota, about 150 ranked matches of any medal a day |
+| Durations, ranges, damage types, dispels, names in both languages | Valve's game files (through dotaconstants) |
+
+The app shows how many matches there are and from which days, under every block and in Data.
 
 Rules the code follows:
 
 - Below a minimum sample the app says "No hay datos suficientes" and why. The minimums are in `src/config.ts`.
-- Every hero opens with ranked matches of the current patch read whole (`rk` in the snapshot, `rankedBlocks()` in `pipeline/assemble.ts`). The switch
-  "Pro 7.42" shows the pro games apart. The two are never added together.
-- Patch 7.41 numbers appear only on the Pro side, and only where 7.42 has too few pro games for that block. They sit in a purple frame labelled
-  "Parche 7.41: posiblemente desactualizado". They are never added to or averaged with 7.42. The rule is `first()` in `src/pick.ts`, and it runs on the
-  phone: as soon as the daily data reaches the minimum, 7.42 takes over with no other change.
-- Talent levels where Valve replaced a talent in 7.42 never show 7.41 picks.
+- The base is ranked matches of 7,000 MMR or more and pro matches, of the current patch only and from the last 30 days (`FLOOR` and `WINDOW` in
+  `src/config.ts`). Nothing else fills a gap: no lower rank and no older patch. A hero without enough games says how many there are.
+- A hero opens with the 7k+ matches (`rk` in the snapshot, `rankedBlocks()` in `pipeline/assemble.ts`), or with the pro ones if the 7k+ sample is too
+  small to say anything and the pro one is bigger. The two are never added together (`src/pick.ts`).
+- OpenDota does not give the average MMR of a match, only the medal, which stops at Immortal. `pipeline/high.ts` works it out from the place of each
+  player on Valve's leaderboard. The measure comes from live matches, where Valve gives the real average, and always takes the careful side: when in
+  doubt the match stays out. A part of the world with fewer than 12 live matches measured counts for nothing.
 - Every build shows its exact game count, for example "350 de 904 partidas profesionales".
 - Turbo, bots and the co-op event are never counted.
 - Position is an estimate: lane plus gold rank within the team.
@@ -47,9 +50,9 @@ Rules the code follows:
 
 - **First open** (`atTheDoor` in `src/nav.tsx`, `src/creators/Account.tsx`): with nobody signed in, LastHit opens on the sign-in, with "Continue without an account" below, remembered on that device. A shared link opens its own page first. A slow or missing server never hides the guide from somebody who was signed in.
 - **Profile** (`src/creators/Profile.tsx`): what they see after signing in: Steam, their summary, their heroes and positions (chosen in `src/screens/Picks.tsx`, kept in the account), their guides and the account. Signing out takes the heroes and the games off that device; the heroes come back with the account.
-- **Home** (`src/screens/Mine.tsx`): patch changes on their heroes, new creator guides for them, and counters on the rise. A counter is on the rise only with a proven edge over one of their heroes and a win rate that went up beyond the margin of error since the first saved day of this patch.
+- **Home** (`src/screens/Mine.tsx`): patch changes on their heroes, new creator guides for them, and counters on the rise. A counter is on the rise only with a proven edge over one of their heroes and a win rate that went up beyond the margin of error in the last seven days against the days before, all of this patch.
 - **What do I pick?** (`src/screens/Draft.tsx`): hardly any match has that exact enemy team, so the win rate against it is every one-to-one game against each enemy, added up, with its count.
-- **Compare** (`src/screens/Compare.tsx`): two heroes side by side. Pro numbers of 7.41 keep their label.
+- **Compare** (`src/screens/Compare.tsx`): two heroes side by side, always with games of the same patch and the same kind.
 - **Offline**: the numbers are inside the app and the last download is saved. On a phone all the official pictures are saved over Wi-Fi. In a browser, `public/sw.js` keeps the app and the pictures already seen. Creator guides need a connection.
 - **Pictures**: `npm run pictures` asks Valve's server for every portrait, skill, talent and item, and names any that is missing.
 
@@ -61,14 +64,14 @@ Rules the code follows:
 - Once a day, from 9:00 UTC, it builds the data again: about 50 OpenDota requests, two to four minutes.
 - Nothing is published unless every check in `pipeline/validate.ts` and every test passes. If something fails, the last good
   data stays, the job tries again every three hours, and the owner gets a GitHub issue that closes when it is fixed.
-- What changes with the enemy (first skill point, skill order, items, talents) comes from `pipeline/variants.ts`. Its ranked games
-  are read whole, one by one, by `.github/workflows/matches.yml` and `pipeline/gather.ts`: at most 1,800 of OpenDota's 2,000 free
-  requests a day. They are kept in the branch `matches`, without names or accounts. A line against an enemy needs 30 games and a
-  gap that chance almost never gives (`BAR`). Ranked, pro and the patch before are never added together.
+- The ranked games are found and read whole by `.github/workflows/matches.yml` and `pipeline/gather.ts`, with the owner's paid OpenDota key, which
+  only the server has (`pipeline/key.ts`). 100 requests cost one cent. The code stops at 150,000 requests a month (15 dollars) and 60,000 a day. The
+  matches are kept in the branch `matches`, without names; the account numbers it needs to look for matches are locked with the key (`people.lock`).
+- What changes with the enemy (first skill point, skill order, items, talents) comes from `pipeline/variants.ts`. A line against an enemy needs 30
+  games and a gap that chance almost never gives (`BAR`). Ranked and pro are never added together.
 - What each item does is Valve's own text in both languages, with the numbers of today's game files (`pipeline/about.ts`). If a
   number is missing, the item goes without a text: half a sentence is never shown.
-- To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed. If OpenDota's free limit ever falls short,
-  a key can be added as the repository secret `OPENDOTA_KEY`, and the job uses it.
+- To run it by hand: Actions, Daily data refresh, Run workflow.
 
 Phones read `src/data/status.json` from this repository (`DATA_URL` in `src/config.ts`), at most once an hour and only while
 the app is open. They download the big files when there is something new, use them only when all of them fit together, and

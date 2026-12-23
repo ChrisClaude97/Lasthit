@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import Combos from '../hero/Combos';
 import Counters from '../hero/Counters';
@@ -9,26 +9,26 @@ import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import Skills from '../hero/Skills';
-import { OldNote, SideOf, Sides, type TabProps } from '../hero/shared';
+import { SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
 import { Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
-import { blocks, oldTabs, type Side } from '../pick';
-import { heroById, items, previous, useStore } from '../store';
+import { opens, pickPos, type Side } from '../pick';
+import { heroById, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
 
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
-/** Counters come from every ranked match of the patch, and guides from their authors: the switch changes nothing there. */
+/** Counters come from every ranked match of 7,000 MMR or more, and guides from their authors: the switch changes nothing there. */
 const BOTH = TABS.length - 2;
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
-  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0), [side, setSide] = useState<Side>('ranked');
+  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0), [side, setSide] = useState<Side>(() => opens(snap, id));
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
   const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab], link = useLink(), url = `${site()}/h/${hero.key}`;
-  const b = useMemo(() => blocks(hero, snap, previous, items, side), [hero, snap, side]), old = oldTabs(b), pos = b.pos?.v;
-  useEffect(() => { visit(id); setTab(0); setSide('ranked'); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
+  const pos = pickPos(snap, id)?.v;
+  useEffect(() => { visit(id); setTab(0); setSide(opens(snap, id)); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
   return (
@@ -64,7 +64,6 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             ))}
           </View>
         </ScrollView>
-        {old[tab] ? <View testID="old-bar" style={{ backgroundColor: c.old, paddingHorizontal: 16, paddingVertical: 4 }}><Tx size={14} bold color="#1B1238">{t.oldBar(previous.patch)}</Tx></View> : null}
       </View>
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>
         {tab ? null : (
@@ -73,14 +72,14 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
               <Head size={34} accessibilityRole="none" numberOfLines={2}>{hero.name}</Head>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={hero.attr} /><Tx size={14} bold>{t.attr[hero.attr]}</Tx></View>
-                {pos && !b.pos!.old ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}
+                {pos ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}
               </View>
             </View>
           </Banner>
         )}
         <SideOf.Provider value={side}>
           {tab < BOTH ? <Sides hero={hero} side={side} set={setSide} /> : null}
-          {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} to={go} />
+          <Body hero={hero} open={open} to={go} />
         </SideOf.Provider>
         <GuideFeedback hero={id} tab={tab} />
       </ScrollView>

@@ -6,7 +6,7 @@ import { BIG } from '../config';
 import { heroById, items, useStore } from '../store';
 import type { Strings } from '../i18n';
 import { SURE, type Key, type Ten, type Tip } from '../ten';
-import type { Hero } from '../types';
+import type { Hero, Source } from '../types';
 import { c, Card, clock, day, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 
 const code = (at: string) => [...at].join('-');
@@ -56,7 +56,7 @@ const Pair = ({ mine, normal, top, z }: { mine: number; normal: number; top: num
   <View style={{ gap: 4 }}>{[[mine, z >= SURE ? c.bad : z <= -SURE ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, backgroundColor: c.raised }}><View testID={i ? 'bar-normal' : 'bar-mine'} style={{ height: 8, borderRadius: 4, width: `${(100 * Number(v)) / top}%`, backgroundColor: String(color) }} /></View>)}</View>
 );
 export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: number }) {
-  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, read = snap.sources.parsed, own = d.rows.some((r) => r.medal > 0), high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
+  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, own = d.rows.some((r) => r.medal > 0), read: (Source & { full?: number }) | undefined = own && medal === 8 ? snap.sources.parsed : snap.sources.normal, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
   const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !x.buy.some(([k]) => items[k]?.c >= BIG && items[k].k !== 'c')).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
   return (
     <View style={{ gap: 28 }}>
@@ -65,7 +65,7 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
         <Head size={34}>{w.record(d.won, g.length - d.won)}</Head>
         <Tx>{w.span(g.length, day(g[g.length - 1].t, lang), day(g[0].t, lang))}</Tx>
         <View testID="trend" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, paddingVertical: 2 }}><Tx bold>{w.trend}</Tx></View>
-        {read ? <Tx testID="against-whom" size={13} color={c.dim}>{`${w.against(snap.patch.id, num(read.full ?? 0, lang), day(read.from, lang), day(read.to, lang))} ${own ? w.medal(w.medals[medal]) : w.anyMedal}`}</Tx> : null}
+        {read ? <Tx testID="against-whom" size={13} color={c.dim}>{`${w.against(snap.patch.id, num(read.full ?? read.matches, lang), day(read.from, lang), day(read.to, lang))} ${own ? w.medal(w.medals[medal]) : w.anyMedal}`}</Tx> : null}
       </View>
       <Section title={w.better} note={d.tips.length ? w.betterNote : undefined}>{d.tips.length ? <View style={{ gap: 12 }}>{d.tips.map((x, i) => <TipCard key={i} x={x} d={d} n={i + 1} />)}</View> : <NoData title={w.noTips} />}</Section>
       {d.good ? <Section title={w.good}><TipCard x={d.good} d={d} /></Section> : null}

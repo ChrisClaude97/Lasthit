@@ -7,15 +7,13 @@ import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
 import { say } from './toast';
 import { setLanguage } from './language';
-import type { Data, Hero, Lang, Previous, StaticData } from './types';
+import type { Data, Hero, Lang, StaticData } from './types';
 import { blend, fill, whole, type Big } from './whole';
 
-/** Pro games of the patch before. Read it only through pick.ts. */
-export let previous: Previous = bundled.previous;
 export let heroes: Hero[] = [], items: StaticData['items'] = {}, purposes: StaticData['purposes'] = bundled.static.purposes, heroById = new Map<number, Hero>();
 /** A new patch can bring new heroes and items, so these change with the numbers, never apart from them. */
 function use(d: Data) {
-  previous = d.previous; heroes = d.static.heroes; items = d.static.items; purposes = d.static.purposes;
+  heroes = d.static.heroes; items = d.static.items; purposes = d.static.purposes;
   heroById = new Map(heroes.map((h) => [h.id, h]));
 }
 use(bundled);

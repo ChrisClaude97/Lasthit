@@ -1,14 +1,14 @@
 import { fitsLevels, lettersOf, STATS } from '../src/creators';
-import { ENOUGH_RANKED, MIN } from '../src/config';
+import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
-import type { HeroData, Previous, Snapshot, StaticData, Tally } from '../src/types';
+import type { HeroData, Snapshot, StaticData, Tally } from '../src/types';
 
 /** How many things were checked so far. */
 export let checks = 0;
 type Must = (ok: unknown, text: string) => void;
-/** The parts that come from pro matches. `old`: code 0 stands for a talent Valve has replaced since. */
-function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must, old = false) {
-  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id), ...(old ? [0] : [])]);
+/** What a page says of a hero, from ranked games or from pro ones. */
+function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must) {
+  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id)]);
   for (const b of h.skills ?? []) {
     must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
     must(b.order.length >= SHORTEST, `${hero.name}: build with ${b.order.length} points`);
@@ -43,16 +43,17 @@ export const LEAST = ENOUGH_RANKED;
 /** Pro matches with their ten players, of the ones OpenDota lists. And how much of the last good data a new one of the same patch must have. */
 export const COMPLETE = 0.99, KEEP = 0.9;
 /**
- * Enough matches to replace what people see now. A short or empty answer from OpenDota can add up perfectly and still be wrong.
- * `had`: the data on the phones, when both are of the same patch. `want`: how many ranked matches were asked for.
+ * Enough matches to replace what people see now. A short or empty list can add up perfectly and still be wrong.
+ * `had`: the data on the phones, when both are of the same patch and made of the same kind of matches. Old matches leave the window every day, so each day since asks for a bit less.
  */
-export function minimums(s: Snapshot, had: Snapshot | null, want: number, least = LEAST): string[] {
-  const bad: string[] = [], must: Must = (ok, text) => { checks++; if (!ok) bad.push(text); }, { ranked, pro } = s.sources;
-  must(ranked.matches >= least, `only ${ranked.matches} ranked matches, the minimum is ${least}`);
-  if (had && had.patch.id === s.patch.id) {
-    const floor = Math.floor(KEEP * Math.min(want, had.sources.ranked.matches)), before = Math.floor(KEEP * had.sources.pro.matches);
-    must(ranked.matches >= floor, `${ranked.matches} ranked matches, but the last good data has ${had.sources.ranked.matches}: at least ${floor} are needed`);
-    must(pro.matches >= before, `${pro.matches} pro matches, but the last good data has ${had.sources.pro.matches}: at least ${before} are needed`);
+export function minimums(s: Snapshot, had: Snapshot | null, least = LEAST): string[] {
+  const bad: string[] = [], must: Must = (ok, text) => { checks++; if (!ok) bad.push(text); }, { ranked, pro } = s.sources, oldest = s.generatedAt - (WINDOW + 1) * 86400;
+  must(s.base === FLOOR, `made of matches of ${s.base ?? 'any'} MMR, not of ${FLOOR} or more`);
+  must(ranked.matches >= least, `only ${ranked.matches} ranked matches of ${FLOOR} MMR or more, the minimum is ${least}`);
+  must([ranked, pro, s.sources.parsed].every((x) => !x?.matches || (x.from >= oldest && x.from >= s.patch.since - 86400)), `matches older than ${WINDOW} days, or of another patch`);
+  if (had && had.patch.id === s.patch.id && had.base === s.base) {
+    const keep = Math.max(0, KEEP - (3 * Math.max(0, s.generatedAt - had.generatedAt)) / 86400 / WINDOW);
+    for (const k of ['ranked', 'pro', 'parsed'] as const) { const now = s.sources[k]?.matches ?? 0, before = had.sources[k]?.matches ?? 0, floor = Math.floor(keep * before); must(now >= floor, `${now} ${k} matches, but the last good data has ${before}: at least ${floor} are needed`); }
   }
   return bad;
 }
@@ -82,31 +83,11 @@ export function check(s: Snapshot, facts: StaticData): string[] {
     if (h.len) must(sum(h.len.map((x) => [x[1], x[2]] as Tally))[0] === sum(Object.values(h.br))[0], `${hero.name}: match lengths do not add up`);
   }
   const read = s.sources.parsed; if (read) {
-    must((read.full ?? 0) <= read.matches && (!read.rank || Object.values(read.rank).reduce((a, x) => a + x, 0) === read.matches), 'the matches read whole do not add up');
+    must((read.full ?? 0) <= read.matches && read.matches <= s.sources.ranked.matches * 1.02 + 5, 'the matches read whole do not add up');
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
-    const n = Object.values(s.norms?.ranked ?? {}).map((x) => x.all?.n ?? 0); must(n.reduce((a, b) => a + b, 0) <= 10 * (read.full ?? 0), 'what is normal counts more ranked games than were read');
+    const n = Object.values(s.norms?.ranked ?? {}), sum = (k: string) => n.reduce((a, x) => a + (x[k]?.n ?? 0), 0); must(sum('8') <= 10 * (read.full ?? 0) && sum('all') <= 10 * (s.sources.normal?.matches ?? 0), 'what is normal counts more ranked games than were read');
     const f = Object.values(s.norms?.first ?? {}); must(f.reduce((a, x) => a + x.n, 0) <= 10 * read.matches && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
-  return bad;
-}
-
-export function checkPrevious(p: Previous, facts: StaticData): string[] {
-  const bad: string[] = [], must: Must = (ok, text) => { checks++; if (!ok) bad.push(text); };
-  must(p.schema === 1 && p.patch !== p.fills, 'wrong schema or patch');
-  must(facts.patch.startsWith(p.fills), `fills ${p.fills}, but the hero facts are from ${facts.patch}`);
-  must(Object.values(p.heroes).reduce((a, h) => a + h.n, 0) === 10 * p.source.matches, 'games are not ten per match');
-  if (p.ranked) {
-    const all = Object.values(p.ranked.h), sum = (i: 0 | 1) => all.reduce((a, x) => a + x[i], 0);
-    must(sum(0) === 10 * p.ranked.matches && sum(1) === 5 * p.ranked.matches, 'older ranked games are not ten per match'); must(all.every((x) => x[1] <= x[0]), 'more wins than games on the older patch');
-    must(p.ranked.from <= p.ranked.to, 'older ranked dates are upside down');
-  }
-  for (const [id, h] of Object.entries(p.heroes)) {
-    const hero = facts.heroes.find((x) => x.id === Number(id));
-    if (!hero) { bad.push(`unknown hero ${id}`); continue; }
-    proParts(hero, h, facts, must, true);
-    must((h.pos ?? []).reduce((a, r) => a + r[1], 0) <= h.n && (h.items?.n ?? 0) <= h.n && (h.dmg?.n ?? 0) <= h.n, `${hero.name}: more games than played`);
-    hero.tal.forEach((t, i) => must(h.chg.tal[10 + 5 * i] !== 'r' || t.every((x) => !h.tal?.[x.id]), `${hero.name}: a replaced talent has numbers`));
-  }
   return bad;
 }

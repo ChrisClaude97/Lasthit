@@ -70,28 +70,11 @@ export type HeroBlocks = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'la
 export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: number };
 /** What is normal in one position: 25th, middle and 75th of every hundred. `dead`: [games, deaths a game until 10:00, until 25:00, later]. `falls`: deaths a game in all, the only thing pro games say. `wards`: observers and sentries a game. */
 export interface Norm { n: number; lh10: [number, number, number]; gpm: [number, number, number]; dead?: [number, number, number, number]; falls?: number; wards: [number, number] }
-/** Position 1 to 5; for ranked games also the medal, 1 to 8, or `all`. */
-export interface Norms { /** The first expensive item in each position, with all heroes and medals together: games with one, second it came (25th of every hundred, middle, 75th), and the same for the ones that started with each item. */ first?: Record<string, { n: number; at: [number, number, number]; l: [string, number, number, number, number][] }>;
+/** Position 1 to 5; for ranked games also the medal, 1 to 8, or `all`. 8 comes from matches of 7,000 MMR or more. */
+export interface Norms { /** The first expensive item in each position, with all heroes together, from matches of 7,000 MMR or more: games with one, second it came (25th of every hundred, middle, 75th), and the same for the ones that started with each item. */ first?: Record<string, { n: number; at: [number, number, number]; l: [string, number, number, number, number][] }>;
   ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
-/** What Valve changed on a hero between the older patch and the current one. */
-export interface Changes {
-  /** Main abilities. */ ab: string[];
-  /** Talent levels: 'r' = a talent was replaced, 'c' = its value changed. */ tal: Record<string, 'r' | 'c'>;
-  /** Attributes, armor, speed... */ base?: boolean; /** Innate or secondary abilities. */ other?: boolean;
-}
-export type OldHero = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'obj' | 'sight' | 'dmg' | 'var'> & {
-  /** Pro games on the older patch. */ n: number; chg: Changes;
-  /** Items they bought that no longer exist: [item, games]. */ gone?: [string, number][];
-};
-/** Pro games from the patch before. Only used where the current patch has too few, always labelled, never added together. */
-export interface Previous {
-  v?: string; schema: 1; patch: string; /** The patch whose gaps it fills. */ fills: string; source: Source;
-  heroes: Record<string, OldHero>;
-  /** The last ranked matches of that patch: hero id -> [games, wins]. Only for comparing the two patches side by side. */ ranked?: Source & { h: Record<string, Tally> };
-  /** Items Valve changed since, and the ones it removed. */ changed: string[]; gone: Record<string, { en: string; es: string }>;
-}
 export interface GameData {
   n: number;
   /** [games where it happened, 25th, median, 75th percentile second, games won by the team that got it] */
@@ -106,11 +89,12 @@ export interface Notes { v?: string; patch: string; heroes: Record<string, Note[
 export type Entry = { at: number } & (
   | { k: 'patch'; id: string; /** Start of its first pro match, 0 if none yet. */ first: number }
   | { k: 'letter'; id: string }
-  | { k: 'switch'; id: string; from: string; pro: number; ranked: number }
-  | { k: 'data'; id: string; pro: number; ranked: number; checks: number }
+  /** `high`: the ranked ones are of 7,000 MMR or more. Until December 23 of 2026 they were of every rank. */
+  | { k: 'switch'; id: string; from: string; pro: number; ranked: number; high?: true }
+  | { k: 'data'; id: string; pro: number; ranked: number; checks: number; high?: true }
   | { k: 'heroes'; id: string; list: string[] } | { k: 'items'; id: string; list: string[]; gone: string[] }
-  /** Hero of the week. `a`: ranked games and wins on the patch before (`from`), `b`: on this one. */
-  | { k: 'week'; id: string; from: string; hero: number; a: Tally; b: Tally }
+  /** Hero of the week, from the matches of 7,000 MMR or more. `b`: games and wins of the days from `cut` on, `a`: of the ones before, since `from`. Until December 23 of 2026 it compared two patches, without `cut`. */
+  | { k: 'week'; id: string; from: string; cut?: string; hero: number; a: Tally; b: Tally }
   | { k: 'fail'; what: string } | { k: 'fixed'; since: number });
 /** A small file the daily job keeps, even when new data was refused. Phones read it first. */
 export interface Status {
@@ -118,18 +102,19 @@ export interface Status {
   /** When the published numbers were made, their patch, and the version of the patch notes. */ at: number; patch: string; notes: string;
   /** The newest patch seen. `seen`: when the job found it. The counts are its matches so far. */
   live: { id: string; latest: string; first: number; seen: number; pro: number; ranked?: number };
-  /** The new patch waits for Valve's game files, or for enough ranked matches. */ wait?: 'facts' | 'matches';
+/** The new patch waits for Valve's game files, or for enough ranked matches of 7,000 MMR or more. */ wait?: 'facts' | 'matches';
   /** Heroes that are out but have no page with numbers yet. */ soon?: { id: number; key: string; name: string }[];
   /** Since when the update fails, and why. */ fail?: { since: number; what: string; /** The owner was told. */ told?: true };
   log: Entry[];
 }
 /** Everything the guide shows, from one round of the daily job. */
-export interface Data { snapshot: Snapshot; static: StaticData; previous: Previous; notes: Notes; status: Status }
+export interface Data { snapshot: Snapshot; static: StaticData; notes: Notes; status: Status }
 export interface Snapshot {
-  /** Versions of the other files these numbers were made with. */ set?: { static: string; previous: string };
-  schema: 2; patch: { id: string; latest: string; since: number }; generatedAt: number;
-  /** `parsed`: ranked matches read whole, with purchases, skill points and gold by the minute. A small part of the ranked ones. */
-  sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Matches by average rank: medal 1 to 8, 0 unknown. */ rank?: Record<string, number>; /** Left out: somebody had more gold by minute 5 than a normal game gives. */ odd?: number } };
+  /** Versions of the other files these numbers were made with. */ set?: { static: string };
+  schema: 2; /** The least average MMR of its ranked matches. */ base?: number; patch: { id: string; latest: string; since: number }; generatedAt: number;
+  /** `ranked`: matches of 7,000 MMR or more, for win rates, counters and allies. `parsed`: the ones of them read whole, with purchases, skill points and gold by
+   * the minute. `normal`: of any medal, only for what is normal at each one in the personal summary. */
+  sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Left out: somebody had more gold by minute 5 than a normal game gives. */ odd?: number }; normal?: Source };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
   heroes: Record<string, HeroData>; game?: GameData; norms?: Norms; /** Heroes whose damage in the ranked matches read is mostly physical, and mostly magical. */ kinds?: [number[], number[]];
 }

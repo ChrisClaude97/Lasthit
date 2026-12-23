@@ -14,20 +14,20 @@ export interface Example { hero?: number; text: string }
 export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[] }
 export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'timers' | 'map'; example?: (x: Ctx) => Example | null }
 
-/** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games first, else pro ones, and the text says which. Never a number of the older patch. */
+/** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
 function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
   const games = (h: Hero) => (x.snap.heroes[h.id]?.pos ?? []).reduce((a, r) => a + r[1], 0), byPros = [...x.heroes].sort((a, b) => games(b) - games(a));
   for (const h of [...x.fav.map((id) => x.heroes.find((y) => y.id === id)), ...byPros]) {
     const d = h && x.snap.heroes[h.id]; if (!h || !d) continue;
-    for (const side of ['ranked', 'pro'] as const) { const b = blocks(h, x.snap, null, x.items, side), v = read(h, b, b.n); if (v) return { hero: h, v, side }; }
+    for (const side of ['ranked', 'pro'] as const) { const b = blocks(h, x.snap, x.items, side), v = read(h, b, b.n); if (v) return { hero: h, v, side }; }
   }
   return null;
 }
 const say = (x: Ctx, es: string, en: string) => (x.lang === 'es' ? es : en);
-const who = (side: Side) => (side === 'ranked' ? { es: 'clasificatorias', en: 'ranked' } : { es: 'profesionales', en: 'pro' });
+const who = (side: Side) => (side === 'ranked' ? { es: 'de 7k+', en: '7k+' } : { es: 'profesionales', en: 'pro' });
 const from = (x: Ctx, n: number, side: Side) => say(x, `Parche ${x.snap.patch.id}, ${num(n, 'es')} partidas ${who(side).es}.`, `Patch ${x.snap.patch.id}, ${num(n, 'en')} ${who(side).en} games.`);
-const farmOf = (x: Ctx, ok: (f: NonNullable<HeroData['farm']>[string], p: string) => boolean = () => true) => find(x, (_h, b) => b.farm?.v.find(([p, f]) => ok(f, p)));
-const laneOf = (x: Ctx) => find(x, (_h, b) => b.lane?.v[0]);
+const farmOf = (x: Ctx, ok: (f: NonNullable<HeroData['farm']>[string], p: string) => boolean = () => true) => find(x, (_h, b) => b.farm?.find(([p, f]) => ok(f, p)));
+const laneOf = (x: Ctx) => find(x, (_h, b) => b.lane?.[0]);
 const objective = (k: string, es: string, en: string) => (x: Ctx): Example | null => {
   const f = x.snap.game?.first[k]; if (!f || f[0] < 100) return null;
   return { text: say(x, `${es} cae hacia el minuto ${clock(f[2])}, y quien lo consigue gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `${en} falls around minute ${clock(f[2])}, and the team that gets it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) };
@@ -51,7 +51,7 @@ export const CARDS: Card[] = [
     id: 'positions', topic: 'lane',
     es: ['Posiciones 1 a 5', 'El número dice quién tiene prioridad para farmear. El 1 es el carry y recibe más oro. El 5 es el soporte y recibe menos, para que los demás crezcan.'],
     en: ['Positions 1 to 5', 'The number says who farms first. 1 is the carry and gets the most gold. 5 is the support and gets the least, so the others can grow.'],
-    example: (x) => { const r = find(x, (_h, b) => b.pos && { p: b.pos.v[0], n: (b.now!.pos ?? []).reduce((a, p) => a + p[1], 0) }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} se juega como ${x.pos[r.v.p.pos]} el ${pct(r.v.p.share, 'es', 0)} de las veces. ${from(x, r.v.n, r.side)}`, `${r.hero.name} is played as ${x.pos[r.v.p.pos]} ${pct(r.v.p.share, 'en', 0)} of the time. ${from(x, r.v.n, r.side)}`) }; },
+    example: (x) => { const r = find(x, (_h, b) => b.pos && { p: b.pos[0], n: (b.now!.pos ?? []).reduce((a, p) => a + p[1], 0) }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} se juega como ${x.pos[r.v.p.pos]} el ${pct(r.v.p.share, 'es', 0)} de las veces. ${from(x, r.v.n, r.side)}`, `${r.hero.name} is played as ${x.pos[r.v.p.pos]} ${pct(r.v.p.share, 'en', 0)} of the time. ${from(x, r.v.n, r.side)}`) }; },
   },
   {
     id: 'lanes', topic: 'lane',
@@ -96,7 +96,7 @@ export const CARDS: Card[] = [
     id: 'wards', topic: 'map', open: 'map',
     es: ['Observador y centinela', 'El guardián observador te deja ver una zona. El centinela descubre lo invisible, también los observadores del rival.'],
     en: ['Observer and sentry', "An observer ward lets you see an area. A sentry ward reveals what is invisible, including the enemy's observers."],
-    example: (x) => { const r = find(x, (_h, b) => b.sight && b.sight.v.obs >= 3 && b.sight.v); return r && { hero: r.hero.id, text: say(x, `Con ${r.hero.name} se ponen ${dec(r.v.obs, 'es')} observadores y ${dec(r.v.sen, 'es')} centinelas por partida. ${from(x, r.v.n, r.side)}`, `With ${r.hero.name}, players place ${dec(r.v.obs, 'en')} observers and ${dec(r.v.sen, 'en')} sentries per game. ${from(x, r.v.n, r.side)}`) }; },
+    example: (x) => { const r = find(x, (_h, b) => b.sight && b.sight.obs >= 3 && b.sight); return r && { hero: r.hero.id, text: say(x, `Con ${r.hero.name} se ponen ${dec(r.v.obs, 'es')} observadores y ${dec(r.v.sen, 'es')} centinelas por partida. ${from(x, r.v.n, r.side)}`, `With ${r.hero.name}, players place ${dec(r.v.obs, 'en')} observers and ${dec(r.v.sen, 'en')} sentries per game. ${from(x, r.v.n, r.side)}`) }; },
   },
   {
     id: 'fog', topic: 'map',
@@ -136,7 +136,7 @@ export const CARDS: Card[] = [
     id: 'spike', topic: 'fight',
     es: ['Momento fuerte', 'Cada héroe tiene momentos en que pega más de lo normal, casi siempre al terminar un objeto clave. Busca pelear entonces y evita pelear justo antes.'],
     en: ['Power spike', 'Every hero has moments of extra strength, usually right after finishing a key item. Look for fights then, and avoid them just before.'],
-    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan?.v; return p?.core[0] && { e: p.core[0], n: p.n }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.id}.`, `${r.hero.name} finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.id}.`) }; },
+    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan; return p?.core[0] && { e: p.core[0], n: p.n }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.id}.`, `${r.hero.name} finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.id}.`) }; },
   },
   {
     id: 'buyback', topic: 'fight',
@@ -147,13 +147,13 @@ export const CARDS: Card[] = [
     id: 'counter', topic: 'data',
     es: ['Qué es un counter', 'Es un héroe que le gana a otro más de lo que tocaría por lo bien que les va a los dos en general. Inclina la balanza, pero no decide la partida.'],
     en: ['What a counter is', 'It is a hero that beats another one more than you would expect from how well both do in general. It tilts the game, it does not decide it.'],
-    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} contra ${o.name}. Parche ${x.snap.patch.id}, ${num(r.v.n, 'es')} partidas clasificatorias.`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} against ${o.name}. Patch ${x.snap.patch.id}, ${num(r.v.n, 'en')} ranked games.`) } : null; },
+    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} contra ${o.name}. Parche ${x.snap.patch.id}, ${num(r.v.n, 'es')} partidas de 7k+.`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} against ${o.name}. Patch ${x.snap.patch.id}, ${num(r.v.n, 'en')} 7k+ games.`) } : null; },
   },
   {
     id: 'sample', topic: 'data',
     es: ['Por qué ves las partidas', 'Con 10 partidas, ganar 7 puede ser suerte. Con 10.000, ganar 7.000 no lo es. Por eso cada número lleva sus partidas y, si son pocas, no lo mostramos.'],
     en: ['Why you see the games', 'With 10 games, winning 7 can be luck. With 10,000, winning 7,000 is not. That is why every number shows its games, and with too few we show nothing.'],
-    example: (x) => ({ text: say(x, `Ahora mismo contamos ${num(x.snap.sources.ranked.matches, 'es')} partidas clasificatorias y ${num(x.snap.sources.pro.matches, 'es')} profesionales del Parche ${x.snap.patch.id}.`, `Right now we count ${num(x.snap.sources.ranked.matches, 'en')} ranked and ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.id}.`) }),
+    example: (x) => ({ text: say(x, `Ahora mismo contamos ${num(x.snap.sources.ranked.matches, 'es')} partidas de 7k+ y ${num(x.snap.sources.pro.matches, 'es')} profesionales del Parche ${x.snap.patch.id}.`, `Right now we count ${num(x.snap.sources.ranked.matches, 'en')} 7k+ and ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.id}.`) }),
   },
 ];
 /** A different card each day, the same for everybody. */

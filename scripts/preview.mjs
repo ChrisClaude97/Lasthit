@@ -16,7 +16,7 @@ if (url && !js.includes(url)) throw new Error('download address not found in the
 if (url) js = js.replaceAll(url, '');
 writeFileSync('preview/app.js', js);
 // All the data goes in one file next to it: the preview never downloads anything.
-writeFileSync('preview/data.js', `globalThis.LASTHIT_DATA=${JSON.stringify(Object.fromEntries(['snapshot', 'static', 'previous', 'notes', 'status'].map((n) => [n, JSON.parse(readFileSync(`src/data/${n}.json`, 'utf8'))])))};`);
+writeFileSync('preview/data.js', `globalThis.LASTHIT_DATA=${JSON.stringify(Object.fromEntries(['snapshot', 'static', 'notes', 'status'].map((n) => [n, JSON.parse(readFileSync(`src/data/${n}.json`, 'utf8'))])))};`);
 writeFileSync('preview/index.html', `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>LastHit</title>
 <meta name="claude:search" content="Phone preview of LastHit, a free unofficial Dota 2 guide app in Spanish and English: ranked win rates, hero skill orders, talents, items, combo pieces, lane matchups, farming pace, objectives, vision map, counters, a draft helper and hero of the week, each with its sample size, plus match timers and one-minute learning cards.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">

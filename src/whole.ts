@@ -1,10 +1,10 @@
 /**
  * The first page of the website needs a small part of the data: names, win rates and positions. The rest (matchups, items,
- * wards, the patch before and Valve's notes) arrives right after, and before any page that uses it. No React here, so tests can run it.
+ * wards and Valve's notes) arrives right after, and before any page that uses it. No React here, so tests can run it.
  */
 import type { Data, HeroData, Snapshot } from './types';
 
-export const BIG = ['snapshot', 'previous', 'notes'] as const;
+export const BIG = ['snapshot', 'notes'] as const;
 export type Big = (typeof BIG)[number];
 /** What the front page and the hero search read of each hero. */
 const FIRST: (keyof HeroData)[] = ['br', 'pos', 'ban'];
@@ -15,7 +15,7 @@ export const whole = (d: Data) => !BIG.some((n) => isLight(d[n]));
 export function lighten(d: Data): Data {
   const heroes = Object.fromEntries(Object.entries(d.snapshot.heroes).map(([id, h]) => [id, { ...Object.fromEntries(FIRST.filter((k) => h[k] !== undefined).map((k) => [k, h[k]])), ...(h.rk ? { rk: { n: h.rk.n, pos: h.rk.pos } } : {}) } as unknown as HeroData]));
   const { game, ...snap } = d.snapshot;
-  return { ...d, snapshot: { ...snap, heroes, light: true } as Snapshot, previous: { ...d.previous, heroes: {}, ranked: undefined, light: true } as unknown as Data['previous'], notes: { ...d.notes, heroes: {}, items: {}, about: {}, light: true } as Data['notes'] };
+  return { ...d, snapshot: { ...snap, heroes, light: true } as Snapshot, notes: { ...d.notes, heroes: {}, items: {}, about: {}, light: true } as Data['notes'] };
 }
 /** Uses what was already here for every piece that is still cut. */
 export function blend(next: Data, had: Data): Data {

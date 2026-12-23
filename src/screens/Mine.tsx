@@ -60,7 +60,7 @@ function Rising({ open }: { open: (id: number) => void }) {
                 <View style={{ flex: 1, gap: 2 }}>
                   <Tx bold numberOfLines={1}>{h.name}</Tx>
                   {on.slice(0, 3).map((e) => { const x = heroById.get(e.id)!; return <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Portrait hero={x} w={28} r={4} /><Tx size={14} style={{ flex: 1 }}>{t.me.beats(x.name, pct(e.wr, lang), num(e.n, lang), pts(e.lift, lang).slice(1))}</Tx></View>; })}
-                  <Tx size={13} color={c.dim}>{t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), day(at(tr.from), lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(at(tr.to), lang))}</Tx>
+                  <Tx size={13} color={c.dim}>{t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(at(tr.cut), lang))}</Tx>
                 </View>
                 <Head size={24} color={c.bad}>{pts(tr.delta, lang)}</Head>
               </Pressable>

@@ -1,61 +1,38 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
-import { blocks, level, type Side } from '../pick';
+import { blocks, gamesOf, type Side } from '../pick';
 import type { Edge } from '../stats';
-import { heroById, items, previous, useStore } from '../store';
-import type { Hero } from '../types';
-import { Portrait, SkillName, TreeName, Wrap } from '../art';
-import { c, Card, Chip, day, Frame, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+import { heroById, items, useStore } from '../store';
+import type { Hero, Source } from '../types';
+import { Portrait } from '../art';
+import { c, Card, Chip, day, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 
 export type TabProps = { hero: Hero; open: (id: number) => void; /** Goes to another tab of the same hero. */ to?: (tab: number) => void };
-/** Whose games the page shows. Every hero opens with the ranked ones of this patch. */
+/** Whose games the page shows. */
 export const SideOf = createContext<Side>('ranked');
 export function useHero(hero: Hero) {
-  const st = useStore(), side = useContext(SideOf), d = st.snap.heroes[hero.id];
-  const b = useMemo(() => blocks(hero, st.snap, previous, items, side), [hero, st.snap, side]), games = b.n, was = b.was?.n ?? 0, who = st.t.who[side];
-  /** Why a number is missing: too few games, or enough games split too thin. Pro games may also come from the patch before. */
-  const few = (min: number) => (side === 'ranked' ? st.t.fewRanked(games, min, st.snap.patch.id) : Math.max(games, was) >= min ? st.t.fewSplit(games, st.snap.patch.id, was, previous.patch)
-    : was ? st.t.fewBoth(games, was, min, st.snap.patch.id, previous.patch) : st.t.few(games, min, st.snap.patch.id));
+  const st = useStore(), side = useContext(SideOf), d = st.snap.heroes[hero.id], b = useMemo(() => blocks(hero, st.snap, items, side), [hero, st.snap, side]), who = st.t.who[side], p = st.snap.patch.id;
+  /** Why a number is missing: too few games, or enough games split too thin. */
+  const few = (min: number) => (b.n >= min ? st.t.fewSplit(b.n, p, who) : side === 'ranked' ? st.t.fewRanked(b.n, min, p) : st.t.fewPro(b.n, min, p));
   /** The sample line under every block: which patch, and how many of the hero's games. */
-  const sample = (n: number, old: boolean) => `${st.t.sampleOf(num(n, st.lang), old ? previous.patch : st.snap.patch.id, who, n < (old ? was : games) ? num(old ? was : games, st.lang) : undefined)}${st.late && !old ? `, ${st.t.maybe}` : ''}.`;
-  return { ...st, d, b, side, who, few, sample, oldPatch: previous.patch, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
+  const sample = (n: number) => `${st.t.sampleOf(num(n, st.lang), p, who, n < b.n ? num(b.n, st.lang) : undefined)}${st.late ? `, ${st.t.maybe}` : ''}.`;
+  return { ...st, d, b, side, who, few, sample, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
-/** The switch at the top of a hero: ranked games of this patch, or pro ones, each with its number. One at a time, never added. */
+/** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
 export function Sides({ hero, side, set }: { hero: Hero; side: Side; set: (s: Side) => void }) {
-  const { t, lang, snap } = useStore(), n = snap.heroes[hero.id]?.rk?.n ?? 0, more = (snap.heroes[hero.id]?.var?.n ?? 0) - n, pro = snap.heroes[hero.id]?.ban?.[1] ?? 0, p = snap.sources.parsed, rank = level(p), fills = previous.fills === snap.patch.id;
+  const { t, lang, snap } = useStore(), n = gamesOf(snap, hero.id, 'ranked'), pro = gamesOf(snap, hero.id, 'pro'), more = (snap.heroes[hero.id]?.var?.n ?? 0) - n, p = snap.sources.parsed, r = snap.sources.pro, days = (x?: Source) => (x?.matches ? t.stampDays(day(x.from, lang), day(x.to, lang)) : ''), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames;
   return (
-    <View style={{ gap: 7 }}>
+    <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={num(n, lang)} pro={num(pro, lang)} />
-      {side === 'ranked' ? <Tx testID="side-note" size={14} color={c.dim}>{[t.va.readOf(num(n, lang), hero.name, p && n ? t.stampDays(day(p.from, lang), day(p.to, lang)) : ''), more > 0 ? t.va.earlier(num(more, lang)) : '', rank && n ? t.readLevel(rank.of10, t.brackets[rank.medal]) : '', n < MIN.variants ? t.va.soon(MIN.variants) : ''].filter(Boolean).join(' ')}</Tx>
-        : <Tx testID="side-note" size={14} color={c.dim}>{`${t.va.prosOnly}${fills ? ` ${t.va.prosOld(snap.patch.id, previous.patch)}` : ''}`}</Tx>}
+      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), hero.name, snap.patch.id) : t.va.lowPro(num(pro, lang), hero.name, snap.patch.id)}</Tx><Tx size={14} color={c.dim}>{t.va.lowWhy(MIN.proGames)}</Tx></View> : null}
+      <Tx testID="side-note" size={14} color={c.dim}>{side === 'ranked' ? [t.va.readOf(num(n, lang), hero.name, n ? days(p) : ''), more > 0 ? t.va.earlier(num(more, lang)) : '', !low && n < MIN.variants ? t.va.soon(MIN.variants) : ''].filter(Boolean).join(' ') : t.va.prosOnly(days(r))}</Tx>
     </View>
   );
 }
 export function SideChips({ side, set, n, pro }: { side: Side; set: (s: Side) => void; n: string; pro: string }) {
   const { t, snap } = useStore();
   return <View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.id, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.id, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View>;
-}
-/** Wrap any block that came from `blocks()`: older numbers get their own labelled frame. */
-export function From({ old, children }: { old?: boolean; children: ReactNode }) {
-  const { t } = useStore();
-  return <Frame old={old ? previous.patch : null} label={`${t.patch} ${previous.patch}: ${t.maybe}`}>{children}</Frame>;
-}
-/** What Valve changed on this hero since the older games were played. */
-export function OldNote({ hero, full }: { hero: Hero; full: boolean }) {
-  const { t, snap, d, b, lang } = useHero(hero), chg = b.was?.chg;
-  if (!b.was || !chg) return null;
-  const tal = Object.keys(chg.tal), join = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ${t.and} ${x[x.length - 1]}` : x[0]);
-  const abs = chg.ab.map((k) => hero.ab.find((a) => a.key === k)!), what = [...(chg.base ? [t.chgBase] : []), ...(chg.other ? [t.chgOther] : [])];
-  return (
-    <View testID="old-note" style={{ borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12, gap: 4 }}>
-      {full ? <Tx size={14} color={c.dim}>{t.oldWhy(num(d?.ban?.[1] ?? 0, lang), snap.patch.id, num(b.was.n, lang), previous.patch)}</Tx> : null}
-      {abs.length || tal.length || what.length ? (
-        <><Tx size={14} bold>{`${t.changedIn(snap.patch.id)}:`}</Tx>
-          <Wrap gap={5}>{abs.map((a) => <SkillName key={a.key} a={a} extra={` (${a.key})`} color={c.dim} />)}{tal.length ? <TreeName color={c.dim}>{t.chgTal(join(tal))}</TreeName> : null}{what.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Wrap></>
-      ) : <Tx size={14} color={c.dim}>{t.noChange(snap.patch.id)}</Tx>}
-    </View>
-  );
 }
 export const Pending = ({ title }: { title: string }) => {
   const { t, snap } = useStore();

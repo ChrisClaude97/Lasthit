@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { pickPos } from './pick';
-import { inBracket, rate } from './stats';
-import { heroes, previous, useStore } from './store';
+import { rate, total } from './stats';
+import { MIN } from './config';
+import { heroes, useStore } from './store';
 import type { Hero } from './types';
 import { Attribute, Portrait, Positions } from './art';
 import { c, fold, Head, num, pct, s, Tx, wrColor } from './ui';
@@ -44,10 +45,10 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
     </View>
   );
 }
-export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; bracket?: string; onPress: () => void }) {
+export function HeroLine({ hero, onPress }: { hero: Hero; onPress: () => void }) {
   const { snap, t, lang } = useStore();
-  const d = snap.heroes[hero.id], tally = inBracket(d, bracket), wr = rate(tally, 200), pos = pickPos(snap, hero.id);
-  const pick = bracket === 'all' ? tally[0] / snap.sources.ranked.matches : null;
+  const d = snap.heroes[hero.id], tally = total(d?.br), wr = rate(tally, MIN.bracket), pos = pickPos(snap, hero.id);
+  const all = snap.sources.ranked.matches;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, pressed && { opacity: 0.6 }]}>
       <Portrait hero={hero} w={78} />
@@ -58,7 +59,7 @@ export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; brack
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         {wr === null ? <Tx size={14} color={c.dim}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}
-        {pick !== null ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(pick, lang)}`}</Tx> : null}
+        {all ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(tally[0] / all, lang)}`}</Tx> : null}
         <Tx size={13} color={c.dim}>{`${num(tally[0], lang)} ${t.games}`}</Tx>
       </View>
     </Pressable>
