@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { assemble } from '../pipeline/assemble';
 import { readJson } from '../pipeline/files';
-import { collect, damageTypes, pack, reached, slim, unpack, type Parsed, type Played, type Reach } from '../pipeline/parsed';
+import { choose, collect, damageTypes, GOAL, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
 import { BAR, every, fromParsed, prune } from '../pipeline/variants';
@@ -83,15 +83,32 @@ test('a ranked match is kept without anything about the people in it, and only i
   for (const bad of [raw(7, { lobby_type: 0 }), raw(7, { game_mode: 23 }), raw(7, { duration: 500 }), raw(7, {}, { purchase_log: null }), raw(7, {}, { ability_upgrades_arr: [] }), raw(7, {}, { leaver_status: 3 }), raw(7, { players: [] })]) assert.equal(slim(bad as never, 55, types), null);
   assert.deepEqual(unpack(pack([m, m])), [m, m]);
 });
-test('collecting: goes back without reading anything twice, saves as it goes, and stops at its limit', async () => {
-  assert.deepEqual(reached([[100, 90]], 120, 101), [[120, 90]]); assert.deepEqual(reached([[100, 90]], 120, 110), [[120, 110], [100, 90]]);
-  let top = 1000, broken = 0; const read: number[] = [], api = { left: () => 9999,
-    page: async <T>(p: string) => { const one = /^\/matches\/(\d+)/.exec(p); if (one) { if (Number(one[1]) === broken) throw new Error('OpenDota: HTTP 500'); read.push(Number(one[1])); return raw(Number(one[1])) as T; } const below = Number(/less_than_match_id=(\d+)/.exec(p)?.[1] ?? top + 1); return Array.from({ length: 10 }, (_, i) => ({ match_id: below - 1 - i })).filter((q) => q.match_id > 0) as T; },
-    sql: async <T>(q: string) => /in \(([\d,]+)\)/.exec(q)![1].split(',').map(Number).filter((n) => n % 2 === 0).sort((a, b) => b - a).map((m) => ({ m: String(m), r: 50, t: m < 700 ? 1 : snap.patch.since + 5 })) as T[] };
-  const reach: Reach = { patch: snap.patch.id, since: snap.patch.since, seen: [], n: 0, out: 0, day: '', asked: 0 }, saved: Parsed[] = [], go = (budget: number) => collect(reach, facts, budget, (l) => { saved.push(...l); }, api);
-  const a = await go(40); assert.ok(a.used <= 40 + 4, String(a.used)); assert.equal(saved.length, read.length); const first = [...read];
-  top = 1050; broken = 1020; await assert.rejects(go(40), /500/); broken = 0; await go(500); assert.equal(new Set(read).size, read.length, 'no match is asked for twice'); assert.ok(read.includes(1020)); assert.ok(first.every((n) => read.includes(n)));
-  assert.deepEqual([...read].sort((p, q) => q - p), Array.from({ length: 176 }, (_, i) => 1050 - 2 * i), 'every match of the patch, and none from before'); assert.equal(reach.n, 176); assert.equal(reach.seen.length, 1);
+test('everything the pages need of a ranked match is kept, in the same shape as a pro one', () => {
+  const g = Array.from({ length: 34 }, (_, i) => i * 400), m = slim(raw(7, {}, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, i) => i * 6), dn_t: g.map((_, i) => i), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: { npc_dota_neutral_kobold: 4, npc_dota_creep_goodguys_melee: 30 }, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.51234, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100.04, y: 90 }] }) as never, 55, damageTypes(facts))!;
+  const [p, q] = [players(m)[0], players(m)[9]]; assert.equal(whole(m), true); assert.equal(players(m).length, 10); assert.deepEqual([p.s, q.s, p.won, q.won], [0, 132, true, false]);
+  assert.deepEqual([p.g![10], p.g![30], p.g![11], p.lh![5], p.dn![10], p.xp![10], p.xpm, p.neutrals, p.tp, p.wards], [4000, 12000, undefined, 30, 10, 4000, 610, 4, 0.512, '60:100:90']); assert.equal(p.buy, 'tango:-80,blink:700'); assert.equal(p.pos, m[5][0][1]);
+  const short = slim(raw(8, {}, { gold_t: g.slice(0, 20) }) as never, 55, damageTypes(facts))!; assert.equal(players(short)[0].g![20], undefined, 'a minute the match never got to stays empty');
+  const old = list[0]; assert.equal(whole(old), false); assert.deepEqual(players(old), [], 'the matches read before this keep out of these numbers');
+});
+const fake = (o: { top: number; broken: number; read: number[]; pages?: number }) => ({ left: () => 9999,
+  page: async <T>(p: string) => { const one = /^\/matches\/(\d+)/.exec(p); if (one) { if (Number(one[1]) === o.broken) throw new Error('OpenDota: HTTP 500'); o.read.push(Number(one[1])); return raw(Number(one[1])) as T; } o.pages = (o.pages ?? 0) + 1; const below = Number(/less_than_match_id=(\d+)/.exec(p)?.[1] ?? o.top + 1); return Array.from({ length: 10 }, (_, i) => ({ match_id: below - 1 - i })).filter((q) => q.match_id > 0) as T; },
+  sql: async <T>(q: string) => /in \(([\d,]+)\)/.exec(q)![1].split(',').map(Number).filter((n) => n % 2 === 0).sort((a, b) => b - a).map((m) => ({ m: String(m), r: 50, t: m < 700 ? 1 : snap.patch.since + 5, a: facts.heroes.slice(0, 5).map((h) => h.id), b: facts.heroes.slice(5, 10).map((h) => h.id) })) as T[] });
+const begin = (): Reach => ({ patch: snap.patch.id, since: snap.patch.since, seen: [], n: 0, out: 0, day: '', asked: 0 });
+test('looking goes back without passing twice over the same matches, and counts what it asks', async () => {
+  const o = { top: 1000, broken: 0, read: [] as number[] }, reach = begin(), wait: Waiting[] = []; const a = await look(reach, wait, 8, fake(o)); assert.equal(a.used, 8); assert.deepEqual([reach.asked, reach.looked], [8, 8]); assert.equal(a.got, wait.length); assert.equal(reach.seen.length, 1);
+  o.top = 1050; await look(reach, wait, 500, fake(o)); const ids = wait.map((w) => w[0]).sort((p, q) => q - p); assert.deepEqual(ids, Array.from({ length: 176 }, (_, i) => 1050 - 2 * i), 'every ranked match of the patch once, and none from before'); assert.equal(reach.seen.length, 1); assert.deepEqual(wait[0][3].length, 10);
+});
+test('the matches with the heroes we know least about are read first', () => {
+  const all = facts.heroes.map((h) => h.id), ten = (from: number) => all.slice(from, from + 10), have = Object.fromEntries(all.map((h, i) => [h, i < 10 ? 20 : i < 20 ? 300 : GOAL]));
+  const wait: Waiting[] = [[9, 0, 0, ten(30)], [8, 0, 0, ten(10)], [7, 0, 0, ten(0)], [6, 0, 0, [...ten(0).slice(0, 5), ...ten(40).slice(0, 5)]]];
+  assert.deepEqual(choose(wait, have, 9, all).map((m) => m[0]), [7, 6, 8, 9]); assert.deepEqual(choose(wait, have, 1, all).length, 1); assert.deepEqual(wait.length, 4, 'choosing takes nothing away');
+  assert.deepEqual(choose(wait, Object.fromEntries(all.map((h, i) => [h, i < 10 ? GOAL + 1 : 2 * GOAL])), 1, all)[0][0], 7, 'with the goal met by all it goes on for twice as many');
+});
+test('reading saves as it goes, stops at its limit, and what failed is asked for again', async () => {
+  const o = { top: 1000, broken: 0, read: [] as number[] }, reach = begin(), wait: Waiting[] = [], saved: Parsed[] = []; await look(reach, wait, 40, fake(o)); const all = wait.length, asked = reach.asked, go = (n: number) => collect(reach, wait, facts, n, (l) => { saved.push(...l); }, fake(o));
+  const a = await go(30); assert.deepEqual([a.used, a.got, saved.length, wait.length, reach.n, reach.asked], [30, 30, 30, all - 30, 30, asked + 30]); assert.equal(reach.have![facts.heroes[0].id], 30);
+  o.broken = wait[0][0]; await assert.rejects(go(500), /500/); assert.ok(wait.some((w) => w[0] === o.broken)); o.broken = 0; await go(500); assert.equal(wait.length, 0); assert.equal(saved.length, all); assert.equal(new Set(o.read).size, all); assert.equal(new Set(saved.map((m) => m[0])).size, all, 'nothing is saved twice'); assert.equal(reach.n, all);
+  assert.deepEqual(unpack<Waiting>(pack([[1, 2, 3, [4]]])), [[1, 2, 3, [4]]]);
 });
 test('the pile counts each match once, only of its patch, and lives with a damaged file', () => {
   const dir = mkdtempSync(`${tmpdir()}/pile-`); try {

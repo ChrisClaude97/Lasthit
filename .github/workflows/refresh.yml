@@ -10,7 +10,7 @@ on:
       force: { description: Build the data again now, type: boolean, default: true }
       notice_test: { description: Send one test notice to the owner, type: boolean, default: false }
 permissions:
-  actions: read
+  actions: write
   contents: write
   issues: write
 concurrency: refresh
@@ -78,6 +78,11 @@ jobs:
         if: ${{ !cancelled() && hashFiles('cache/round.json') != '' }}
         env: { GITHUB_TOKEN: '${{ github.token }}' }
         run: npm run notify
+      # GitHub skips many scheduled runs. If the day's ranked matches are still unread this starts it, and if they are read it stops by itself.
+      - name: Ask for the day's ranked matches
+        if: ${{ !cancelled() && github.event_name == 'schedule' }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh workflow run matches.yml --repo "$GITHUB_REPOSITORY" || true
       # The free server sleeps when nobody visits. Waking it once an hour lets waiting notifications go out on time.
       - name: Wake up the website
         if: ${{ !cancelled() }}

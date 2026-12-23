@@ -1,27 +1,46 @@
 /**
- * Ranked matches that OpenDota has read whole: every purchase and every skill point. They are what the variants are made of
- * ("against Phantom Assassin they buy it more"), because the list of ranked matches only knows heroes and winners.
+ * Ranked matches that OpenDota has read whole: every purchase, every skill point, gold by the minute. What a hero's page says of
+ * ranked matches is made of them, because the list of ranked matches only knows heroes and winners.
+ * There are far more of them than free requests to read them, so the ones with the heroes we know least about are read first.
  * Nothing about the people who played is kept: no names, no account numbers.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { StaticData } from '../src/types';
-import { position } from './aggregate';
+import { position, type Row } from './aggregate';
 import type { ProPlayer } from './fetch';
 import { left, page, sql } from './opendota';
 
-/** [hero, position, lane, "ability,ability,...", "item:second,...", damage to heroes: physical, magical, pure] */
-export type Played = [number, number, number, string, string, number, number, number];
+/** Lane role, gold and experience a minute; gold and last hits at MARKS; denies at 5 and 10, experience at 10; gold by its reason; camps stacked,
+ * neutral creeps, damage to towers, towers, Roshans, share of the fights, wards of each kind; damage by its source; "second:x:y,..." of the wards. */
+export type More = [role: number | null, gpm: number | null, xpm: number | null, gold: N[], lh: N[], dn: N[], xp: N, why: Record<string, number>, stacks: N, neutrals: number, td: N, tk: N, rk: N, tp: N, obs: N, sen: N, dmg: Record<string, number>, wards: string];
+type N = number | null;
+export const MARKS = [5, 10, 15, 20, 25, 30];
+/** [hero, position, lane, "ability,ability,...", "item:second,...", damage to heroes: physical, magical, pure, the rest]. The matches of the first day, December 23, came without the rest. */
+export type Played = [number, number, number, string, string, number, number, number, More?];
 /** [match, start, seconds, Radiant won, average rank, ten players: five Radiant, five Dire] */
 export type Parsed = [number, number, number, 0 | 1, number, Played[]];
-/** `seen`: the stretches of match numbers already read, newest first. */
-export interface Reach { patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number; /** Requests made on this day (UTC). */ day: string; asked: number }
+/** A ranked match OpenDota has read whole and we haven't yet: [match, start, average rank, ten heroes]. */
+export type Waiting = [number, number, number, number[]];
+/** `seen`: the stretches of match numbers already looked through, newest first. */
+export interface Reach {
+  patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
+  /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number;
+  /** Matches with everything in them, of each hero. */ have?: Record<string, number>;
+}
 
-const RANKED = 7, ALL_PICK = 22, SHORT = 900, BATCH = 5, /** Matches asked for at the same time. They still start one by one. */ AT_ONCE = 4, SKIP = /^(recipe_|ward_|tpscroll$)/;
+const RANKED = 7, ALL_PICK = 22, SHORT = 900, PAGES = 3, /** Matches asked for at the same time. They still start one by one. */ AT_ONCE = 4, SAVE = 60, SKIP = /^(recipe_|tpscroll$)/;
 /** Calls left alone for the daily job itself. */
 export const RESERVE = 250;
+/** Requests a day for looking which matches there are. The rest read them. Tried out with real ones: with fewer the rare heroes run out, with more there is too little left to read. */
+export const LOOK = 300;
+/** The least games of each hero this goes for. When all have them, twice as many. */
+export const GOAL = 600;
+/** Candidates kept for the next day. */
+const KEEP = 25_000;
 
 type Raw = { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[] };
-type RawPlayer = { player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null };
+type RawPlayer = { player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null } & Partial<Extra>;
+interface Extra { xp_per_min: number; gold_t: number[] | null; lh_t: number[] | null; dn_t: number[] | null; xp_t: number[] | null; gold_reasons: Record<string, number> | null; camps_stacked: number | null; killed: Record<string, number> | null; tower_damage: number | null; towers_killed: number | null; roshans_killed: number | null; teamfight_participation: number | null; obs_placed: number | null; sen_placed: number | null; obs_log: { time: number; x: number; y: number }[] | null }
 
 /** Damage type of every skill by its code. Attacks are physical. Items and unknown skills are left out. */
 export function damageTypes(facts: StaticData) {
@@ -29,7 +48,11 @@ export function damageTypes(facts: StaticData) {
   for (const h of facts.heroes) for (const a of [...h.ab, ...(h.more ?? [])]) if (a.dt) out.set(a.code, a.dt === 'Physical' ? 0 : a.dt === 'Magical' ? 1 : 2);
   return out;
 }
-/** What the variants need from one match, or null if it can't be used. */
+const at = (v: number[] | null | undefined, m: number[]) => m.map((i) => v?.[i] ?? null);
+const more = (p: RawPlayer): More => [p.lane_role ?? null, p.gold_per_min ?? null, p.xp_per_min ?? null, at(p.gold_t, MARKS), at(p.lh_t, MARKS), at(p.dn_t, [5, 10]), p.xp_t?.[10] ?? null, p.gold_reasons ?? {}, p.camps_stacked ?? null,
+  Object.entries(p.killed ?? {}).reduce((a, [k, v]) => a + (k.startsWith('npc_dota_neutral_') ? v : 0), 0), p.tower_damage ?? null, p.towers_killed ?? null, p.roshans_killed ?? null, p.teamfight_participation == null ? null : Math.round(p.teamfight_participation * 1000) / 1000, p.obs_placed ?? null, p.sen_placed ?? null,
+  p.damage_inflictor ?? {}, (p.obs_log ?? []).map((w) => `${w.time}:${Math.round(w.x * 10) / 10}:${Math.round(w.y * 10) / 10}`).join(',')];
+/** What the guide needs from one match, or null if it can't be used. */
 export function slim(m: Raw, rank: number, types: Map<string, number>): Parsed | null {
   const all = m.players ?? [];
   if (m.lobby_type !== RANKED || m.game_mode !== ALL_PICK || m.duration < SHORT || all.length !== 10 || all.some((p) => !p.hero_id || !p.purchase_log?.length || !p.ability_upgrades_arr?.length || (p.leaver_status ?? 0) > 1)) return null;
@@ -40,12 +63,21 @@ export function slim(m: Raw, rank: number, types: Map<string, number>): Parsed |
       const first = new Map<string, number>(), dmg = [0, 0, 0];
       for (const b of p.purchase_log!) if (!SKIP.test(b.key)) first.set(b.key, Math.min(first.get(b.key) ?? Infinity, b.time));
       for (const [k, v] of Object.entries(p.damage_inflictor ?? {})) { const x = types.get(k); if (x !== undefined) dmg[x] += v; }
-      return [p.hero_id, position(like, like[i]), p.lane ?? 0, p.ability_upgrades_arr!.join(','), [...first].map(([k, t]) => `${k}:${t}`).join(','), dmg[0], dmg[1], dmg[2]];
+      return [p.hero_id, position(like, like[i]), p.lane ?? 0, p.ability_upgrades_arr!.join(','), [...first].map(([k, t]) => `${k}:${t}`).join(','), dmg[0], dmg[1], dmg[2], more(p)];
     });
   })];
 }
-export const pack = (list: Parsed[]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });
-export const unpack = (b: Buffer): Parsed[] => gunzipSync(b).toString().split('\n').filter(Boolean).map((x) => JSON.parse(x));
+export const whole = (m: Parsed) => m[5].every((p) => p[8]);
+/** The ten players of a match, in the shape the pro matches have. Minutes between two marks stay empty. */
+export function players([m, , , rw, , ten]: Parsed): Row[] {
+  const line = (v: N[], marks: number[]) => { const o: number[] = []; marks.forEach((k, i) => { if (v[i] != null) o[k] = v[i]!; }); return o; };
+  return ten.flatMap(([h, pos, lane, ab, buy, , , , x], i) => {
+    if (!x) return []; const [role, gpm, xpm, g, lh, dn, xp, gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, wards] = x;
+    return [{ m, s: i < 5 ? i : 123 + i, h, lane: lane || null, role, gpm, xpm, nw: null, g: line(g, MARKS), lh: line(lh, MARKS), dn: line(dn, [5, 10]), xp: line([xp], [10]), gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, ab: ab.split(',').map(Number), buy, wards, won: i < 5 === !!rw, pos }];
+  });
+}
+export const pack = (list: (Parsed | Waiting)[]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });
+export const unpack = <T = Parsed>(b: Buffer): T[] => gunzipSync(b).toString().split('\n').filter(Boolean).map((x) => JSON.parse(x));
 
 /** Puts a new stretch in its place and joins the ones that touch. */
 export function reached(seen: [number, number][], hi: number, lo: number): [number, number][] {
@@ -53,35 +85,62 @@ export function reached(seen: [number, number][], hi: number, lo: number): [numb
   for (const [a, b] of [...seen, [hi, lo] as [number, number]].sort((x, y) => y[0] - x[0])) { const z = out[out.length - 1]; if (z && a >= z[1] - 1) z[1] = Math.min(z[1], b); else out.push([a, b]); }
   return out;
 }
+type Api = { page: typeof page; sql: typeof sql; left: () => number };
+const LIVE: Api = { page, sql, left: () => left };
 /**
- * Reads matches from the newest back, jumping over what is already read, until `budget` requests are used up or the patch starts.
- * `save` gets each batch as it comes, so a job that stops half way loses nothing.
+ * Which ranked matches OpenDota has read whole, from the newest back, jumping over what was already looked through, until `budget`
+ * requests are used up or the patch starts. A failed answer throws: what came before it is already in `wait` and in `reach`.
  */
-export async function collect(reach: Reach, facts: StaticData, budget: number, save: (list: Parsed[], reach: Reach, used: number) => void, api = { page, sql, left: () => left }) {
-  const types = damageTypes(facts); let used = 0, below = Infinity, got = 0; const room = () => used < budget && api.left() > RESERVE;
+export async function look(reach: Reach, wait: Waiting[], budget: number, api = LIVE) {
+  let used = 0, below = Infinity, got = 0; const room = () => used < budget && api.left() > RESERVE;
+  const spend = () => { used++; reach.asked++; reach.looked = (reach.looked ?? 0) + 1; };
   while (room()) {
     const ids: number[] = [], top = below; let end = false;
-    for (let i = 0; i < BATCH && room(); i++) {
+    for (let i = 0; i < PAGES && room(); i++) {
       const hole = reach.seen.find(([a, b]) => below <= a + 1 && below > b); if (hole) { if (ids.length) break; below = hole[1]; }
-      used++; const list = (await api.page<{ match_id: number }[]>(`/parsedMatches${below < Infinity ? `?less_than_match_id=${below}` : ''}`)).map((x) => Number(x.match_id)).filter((x) => x < below);
+      spend(); const list = (await api.page<{ match_id: number }[]>(`/parsedMatches${below < Infinity ? `?less_than_match_id=${below}` : ''}`)).map((x) => Number(x.match_id)).filter((x) => x < below);
       if (!list.length) { end = true; break; }
       const stop = reach.seen.find(([a]) => a < below && a >= Math.min(...list)), part = stop ? list.filter((x) => x > stop[0]) : list;
       ids.push(...part); below = stop ? stop[0] + 1 : Math.min(...list); if (stop) break;
     }
     if (ids.length) {
-      used++; const rows = await api.sql<{ m: string; r: number | null; t: number }>(`select match_id m, avg_rank_tier r, start_time t from public_matches where match_id in (${ids.join(',')}) and lobby_type = ${RANKED} and game_mode = ${ALL_PICK} and duration >= ${SHORT} order by match_id desc`);
-      const out: Parsed[] = []; let low = below, old = false, fail: unknown = null;
-      const now = rows.filter((x) => Number(x.t) >= reach.since); if (now.length < rows.length) old = true;
-      for (let i = 0; i < now.length && !fail; i += AT_ONCE) {
-        const part = now.slice(i, i + AT_ONCE); if (!room()) { low = Number(part[0].m) + 1; break; }
-        used += part.length;
-        const read = await Promise.all(part.map((x) => api.page<Raw>(`/matches/${x.m}`).then((m) => slim(m, Number(x.r ?? 0), types) ?? 'no' as const, (e) => (/HTTP 404/.test(String(e)) ? 'no' as const : { e }))));
-        read.forEach((m, k) => { if (m === 'no') reach.out++; else if ('e' in m) { if (!fail) { fail = m.e; low = Number(part[k].m) + 1; } } else out.push(m); });
-      }
-      const high = top < Infinity ? top - 1 : Math.max(...ids); if (low <= high) reach.seen = reached(reach.seen, high, low);
-      got += out.length; reach.n += out.length; save(out, reach, used); below = low; if (fail) throw fail; if (old) end = true;
+      spend(); const rows = await api.sql<{ m: string; r: number | null; t: number; a: number[]; b: number[] }>(`select match_id m, avg_rank_tier r, start_time t, radiant_team a, dire_team b from public_matches where match_id in (${ids.join(',')}) and lobby_type = ${RANKED} and game_mode = ${ALL_PICK} and duration >= ${SHORT} order by match_id desc`);
+      const now = rows.filter((x) => Number(x.t) >= reach.since); if (now.length < rows.length) end = true;
+      for (const x of now) wait.push([Number(x.m), Number(x.t), Math.round(Number(x.r ?? 0) * 100) / 100, [...x.a, ...x.b].map(Number)]);
+      got += now.length; const high = top < Infinity ? top - 1 : Math.max(...ids); if (below <= high) reach.seen = reached(reach.seen, high, below);
     }
     if (end) break;
   }
   return { got, used };
 }
+/** The next matches to read: each time the one whose ten heroes need it most. A hero far from the goal weighs much more than several that are close. */
+export function choose(wait: Waiting[], have: Record<string, number>, n: number, heroes: number[]): Waiting[] {
+  const count = new Map(heroes.map((h) => [h, have[h] ?? 0])), low = Math.min(...count.values()); let goal = GOAL; while (low >= goal) goal *= 2;
+  const weight = (h: number) => { const c = count.get(h); return c === undefined ? 0 : Math.max(0, (goal - c) / goal) ** 3; }, need = new Map(heroes.map((h) => [h, weight(h)])), left = [...wait].sort((a, b) => b[0] - a[0]), out: Waiting[] = [];
+  while (out.length < n && left.length) {
+    let best = 0, top = -1; for (let i = 0; i < left.length; i++) { let x = 0; for (const h of left[i][3]) x += need.get(h) ?? 0; if (x > top) { top = x; best = i; } }
+    const [m] = left.splice(best, 1); out.push(m); for (const h of m[3]) if (count.has(h)) { count.set(h, count.get(h)! + 1); need.set(h, weight(h)); }
+  }
+  return out;
+}
+/**
+ * Reads matches of `wait` whole, the most needed first, until `budget` requests are used up. `save` gets each batch as it comes,
+ * so a job that stops half way loses nothing. A match that could not be asked for stays in `wait`.
+ */
+export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, budget: number, save: (list: Parsed[], wait: Waiting[]) => void, api = LIVE) {
+  const types = damageTypes(facts), have = (reach.have ??= {}), todo = choose(wait, have, budget, facts.heroes.map((h) => h.id)); let used = 0, got = 0, fail: unknown = null, out: Parsed[] = []; const done = new Set<number>();
+  const keep = () => { if (!done.size) return; const rest = wait.filter((x) => !done.has(x[0])); wait.splice(0, wait.length, ...rest); done.clear(); save(out, wait); out = []; };
+  for (let i = 0; i < todo.length && !fail && used < budget && api.left() > RESERVE; i += AT_ONCE) {
+    const part = todo.slice(i, Math.min(i + AT_ONCE, i + budget - used)); used += part.length; reach.asked += part.length;
+    const read = await Promise.all(part.map((x) => api.page<Raw>(`/matches/${x[0]}`).then((m) => slim(m, x[2], types) ?? 'no' as const, (e) => (/HTTP 404/.test(String(e)) ? 'no' as const : { e }))));
+    read.forEach((m, k) => {
+      if (m !== 'no' && 'e' in m) { fail ??= m.e; return; }
+      done.add(part[k][0]); if (m === 'no') { reach.out++; return; }
+      out.push(m); got++; reach.n++; for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
+    });
+    if (done.size >= SAVE) keep();
+  }
+  keep(); if (fail) throw fail; return { got, used };
+}
+/** What stays for tomorrow: the newest ones. */
+export const later = (wait: Waiting[]) => [...new Map(wait.map((x) => [x[0], x])).values()].sort((a, b) => b[0] - a[0]).slice(0, KEEP);
