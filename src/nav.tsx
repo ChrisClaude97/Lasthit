@@ -12,14 +12,14 @@ export const useNav = () => useContext(NavContext);
 export const ShownContext = createContext(true);
 export const useShown = () => useContext(ShownContext);
 const PLAIN = ['notices', 'mine', 'timers', 'learn', 'news', 'settings', 'account', 'install', 'patch'] as const;
-/** The tab of the bottom menu a page belongs to. Settings, the account, news and the like belong to none, and then none is lit. */
+/** The tab of the bottom menu a page belongs to. There is always one: what isn't about heroes, guides, the map or the numbers (settings, notices, the account, learning, the clock, legal texts) opens from Home and is lit there. */
 export function sectionOf(p: Page): number {
   switch (p.k) {
     case 'hero': case 'compare': return 1;
-    case 'guides': case 'guide': case 'user': case 'write': case 'mine': case 'following': case 'notices': case 'owner': return 2;
+    case 'guides': case 'guide': case 'user': case 'write': case 'mine': case 'following': case 'owner': return 2;
     case 'map': return 4;
     case 'patch': return 5;
-    default: return -1;
+    default: return 0;
   }
 }
 /** The page behind an address: a guide (/g/12), a hero (/h/invoker), two heroes side by side (/compare/invoker/pudge), a creator (/u/name), an invitation (/i/name), the links in our emails, /patch/2 (with that hero open), the legal texts and the plain pages. */

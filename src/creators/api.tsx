@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import { API_URL } from '../config';
 import type { Build } from '../creators';
+import type { Choice } from '../notify';
 import { useShown } from '../nav';
 import { useStore } from '../store';
 import { say } from '../toast';
@@ -15,7 +16,7 @@ export interface Channel { p: string; name: string; url: string; ok?: boolean }
 export interface Guide extends GuideCard { body: string; build: Build | null; videos: { p: string; url: string; title: string; thumb: string | null }[]; liked: boolean; following: boolean; followers: number; channels: Channel[]; mine: boolean; list: Comment[] }
 export interface Person extends By { likes: number; guides: number; followers: number; since: number | null }
 export interface Profile extends Person { bio: string; channels: Channel[]; mine: boolean; following: boolean; blocked: boolean; list: GuideCard[] }
-export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null }
+export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null; /** Which notifications they want, the same on all their devices. */ alerts?: Choice | null }
 /** What is left of today for publishing. `again`: when the next day starts. */
 export interface Quota { max: number; why: string | null; /** Whether today's saved changes are used up too. */ edits?: string | null; again: number; list: { id: number; hero: number; title: string }[] }
 export class ApiError extends Error { constructor(public code: string, public field?: string, public at?: number, public more: { left?: number; wait?: number; max?: number; again?: number } = {}) { super(code); } }
@@ -44,7 +45,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 
 function useApi() {
   const { lang, fav, roles, mine, chose, loaded, adopt, t } = useStore();
-  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail');
+  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {
     setMe(m); if (!m) setUnread(0); if (COOKIE) { setToken(m ? 'cookie' : null); return; }
@@ -55,11 +56,13 @@ function useApi() {
     if (!CONNECTED) return;
     try {
       const s = await ask<{ signups: boolean; me: Me | null; unread: number; contact?: string | null }>('GET', '/api/state', now.current);
-      setSignups(s.signups); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
-    } catch { setState('fail'); }
+      setSignups(s.signups); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); setFails(0); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
+    } catch { setState('fail'); setFails((n) => n + 1); }
   }, [put]);
   useEffect(() => { if (COOKIE) { refresh(); return; } AsyncStorage.getItem(KEY).catch(() => null).then((t) => { if (t) { now.current = t; setToken(t); } refresh(); }); }, [refresh]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); }); return () => sub.remove(); }, [refresh]);
+  // The free server may be asleep, or the connection gone: it asks again by itself instead of leaving somebody signed out on the screen.
+  useEffect(() => { if (!fails || fails > 12) return; const x = setTimeout(refresh, 5000 * Math.min(fails, 6)); return () => clearTimeout(x); }, [fails, refresh]);
   // Heroes, positions and language follow the account to every device. What changed here goes up; what changed on another device comes down; with both, this device wins.
   const tried = useRef('');
   useEffect(() => {

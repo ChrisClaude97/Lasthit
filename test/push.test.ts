@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createPush, newer, PATIENCE, type News } from '../server/push';
 import { creatorsText, isQuiet, local, mineText, names, patchText } from '../src/notify';
@@ -93,4 +94,19 @@ test('two servers at the same time send one message', async () => {
 });
 test('there is no fourth kind of notification', async () => {
   const w = await world(); await w.on(1, null); await assert.rejects(w.db.q("insert into pushes (device_id, kind, key, title, body, url, at) values (1, 'promo', 'promo:1', 'x', 'x', '/', now())"));
+});
+test('which notifications they want belongs to the account: chosen on any device, it changes at once on the ones that get them', async () => {
+  const w = await world(), a = await w.join('Creador1'), b = await w.join('Creador2'), state = async () => (await w.call('GET', '/api/state', a.token)).body.me, kinds = async () => (await w.db.q('select token, patch, creators, mine, quiet_from, quiet_to from devices order by id')).map((d: any) => [d.token, d.patch, d.creators, d.mine, d.quiet_from, d.quiet_to]);
+  assert.equal((await state()).alerts, null, 'nothing chosen yet'); await w.on(1, a.token); await w.on(2, b.token); await w.on(3, null);
+  const want = { patch: true, creators: false, mine: false, quiet: null }, r = await w.call('PATCH', '/api/me', a.token, { alerts: want }); assert.deepEqual([r.status, r.body.alerts, r.body.prefs], [200, want, null], 'the heroes were never chosen');
+  assert.deepEqual(await kinds(), [[phone(1), true, false, false, null, null], [phone(2), true, true, true, 22, 8], [phone(3), true, true, true, 22, 8]], "only that account's devices");
+  // The heroes and this choice are kept apart: saving one never erases the other.
+  await w.call('PATCH', '/api/me', a.token, { prefs: { fav: [ids.invoker], roles: [2] } }); assert.deepEqual([(await state()).prefs, (await state()).alerts], [{ fav: [ids.invoker], roles: [2] }, want]);
+  await w.call('PATCH', '/api/me', a.token, { alerts: { patch: 'yes', mine: true, quiet: [23, 7] } }); assert.deepEqual((await state()).alerts, { patch: false, creators: false, mine: true, quiet: [23, 7] }); assert.deepEqual((await state()).prefs, { fav: [ids.invoker], roles: [2] });
+  assert.equal((await w.call('PATCH', '/api/me', a.token, { alerts: { quiet: [25, 3] } })).status, 422); assert.deepEqual((await state()).alerts.quiet, [23, 7]);
+  assert.equal(JSON.stringify((await w.call('GET', '/api/users/Creador1')).body).includes('alerts'), false);
+});
+test('the three switches are on the page of every browser, whether or not notifications can arrive there', () => {
+  const f = readFileSync('src/AlertsUI.tsx', 'utf8'), page = f.slice(f.indexOf('export function AlertsSettings')); assert.equal(page.split('return (').length, 2, 'one page, with no early way out');
+  assert.match(page, /\{KINDS\.map\(/); assert.match(page, /on=\{a\.choice\[k\]\} onChange=\{\(v\) => a\.set\(\{ \[k\]: v \}\)\}/); for (const x of ['src/screens/Settings.tsx', 'src/creators/People.tsx']) assert.match(readFileSync(x, 'utf8'), /<AlertsSettings/, x);
 });

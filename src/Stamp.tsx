@@ -7,6 +7,6 @@ export function useStamp() {
   return (n?: number, of?: string) => `${t.stamp(snap.patch.id, num(n ?? r.matches, lang), `${of ? ` ${of}` : ''}${of && n !== undefined ? '' : t.stampDays(day(r.from, lang), day(r.to, lang))}`)}${late ? `, ${t.maybe}` : ''}.`;
 }
 export const Stamp = ({ n, of }: { n?: number; of?: string }) => {
-  const say = useStamp()(n, of), at = say.indexOf('. ') + 1;
-  return <Tx testID="stamp" size={13} color={c.dim}><Tx size={13} bold>{say.slice(0, at)}</Tx>{say.slice(at)}</Tx>;
+  // One piece of text. In two pieces, what reads the page out loud or copies it can lose the space between them.
+  return <Tx testID="stamp" size={13} color={c.dim}>{useStamp()(n, of)}</Tx>;
 };

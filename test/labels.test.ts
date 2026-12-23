@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { Snapshot } from '../src/types';
+import { strings } from '../src/i18n';
 import { edges } from '../src/stats';
 
 const read = (f: string) => readFileSync(f, 'utf8'), files = ['src/hero', 'src/screens'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).filter((f) => f.endsWith('.tsx'));
@@ -24,4 +25,9 @@ test('Counters and Combos show the same allies with the same numbers', () => {
   assert.ok(rows('src/hero/Counters.tsx') && rows('src/hero/Combos.tsx')); assert.ok(best.length);
   for (const f of ['src/hero/Counters.tsx', 'src/hero/Combos.tsx']) assert.match(read(f), /filter\(\(e\) => e\.solid && e\.lift > 0\)\.reverse\(\)\.slice\(0, 6\)/, f);
   for (const e of best) { const t = snap.heroes[74].al![e.id] ?? snap.heroes[e.id].al![74]; assert.deepEqual([e.n, e.wr], [t[0], t[1] / t[0]]); }
+});
+test('house rule: no text is glued to the next one, one is singular, and Settings says one thing about the account', () => {
+  assert.doesNotMatch(read('src/Stamp.tsx').split('return <Tx testID="stamp"')[1].split('\n')[0], /<Tx /, 'the patch and its games are one piece of text');
+  for (const t of [strings.es, strings.en]) { assert.deepEqual(Object.keys(t.cr.stat1), Object.keys(t.cr.stats)); assert.match(t.cr.followersN('1'), /^1 (seguidor|follower)$/); }
+  const f = read('src/screens/Settings.tsx'); assert.match(f, /me \? t\.say\.syncOn\(me\.name\) : state === 'ok' \? t\.say\.syncOff :/);
 });

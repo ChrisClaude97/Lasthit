@@ -32,7 +32,7 @@ export const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|mode
 
 export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null }
 /** What a person chose, the same on all their devices: their heroes and their positions. */
-export interface Prefs { fav: number[]; roles: number[] }
+export interface Prefs { fav?: number[]; roles?: number[]; /** Which notifications they want. */ alerts?: { patch: boolean; creators: boolean; mine: boolean; quiet: [number, number] | null } }
 const whole = (v: unknown, max: number, top: number) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n <= top))].slice(0, max);
 export const str = (v: unknown, max = 10_000) => (typeof v === 'string' ? v.slice(0, max + 1) : '');
 const tidy = (v: unknown, max?: number) => str(v, max).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
@@ -60,7 +60,7 @@ export function createApp(o: Options) {
   const need = (u: User | null): User => u ?? no(401, 'login');
   const boss = (u: User | null): User => (u?.owner ? u : no(403, 'owner'));
   const open = async (user: number, q: Q = db.q) => { const t = token(); await q('insert into sessions (hash, user_id, at) values ($1,$2,$3)', [hash(t), user, at()]); return t; };
-  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
+  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs?.fav ? { fav: u.prefs.fav, roles: u.prefs.roles } : null, alerts: u.prefs?.alerts ?? null, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
 
   /** Refuses bad words. Returns true when a person must look first. */
   function words(fields: Record<string, string>, name = false) {
@@ -135,7 +135,15 @@ export function createApp(o: Options) {
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
-    if (b.prefs && typeof b.prefs === 'object') await db.q('update users set prefs = $2 where id = $1', [u.id, JSON.stringify({ fav: whole(b.prefs.fav, 200, 9999), roles: whole(b.prefs.roles, 5, 5) })]);
+    if (b.prefs && typeof b.prefs === 'object') await db.q("update users set prefs = coalesce(prefs, '{}') || $2 where id = $1", [u.id, JSON.stringify({ fav: whole(b.prefs.fav, 200, 9999), roles: whole(b.prefs.roles, 5, 5) })]);
+    // Which notifications they want. It's the account's, so it can be chosen anywhere and changes at once on every device of theirs that has them on.
+    if (b.alerts && typeof b.alerts === 'object') {
+      const a = b.alerts, hour = (h: unknown) => (Number.isInteger(h) && (h as number) >= 0 && (h as number) < 24 ? (h as number) : no(422, 'quiet')), quiet = Array.isArray(a.quiet) ? [hour(a.quiet[0]), hour(a.quiet[1])] : null, k = [a.patch === true, a.creators === true, a.mine === true];
+      await db.tx(async (q) => {
+        await q("update users set prefs = coalesce(prefs, '{}') || $2 where id = $1", [u.id, JSON.stringify({ alerts: { patch: k[0], creators: k[1], mine: k[2], quiet } })]);
+        await q('update devices set patch = $2, creators = $3, mine = $4, quiet_from = $5, quiet_to = $6 where user_id = $1', [u.id, ...k, quiet?.[0] ?? null, quiet?.[1] ?? null]);
+      });
+    }
     if (typeof b.bio === 'string') {
       const bio = tidy(b.bio, SIZE.bio); size(bio, [0, SIZE.bio], 'bio');
       if (words({ bio })) no(422, 'words', { field: 'bio' });
