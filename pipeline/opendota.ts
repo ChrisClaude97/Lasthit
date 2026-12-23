@@ -1,10 +1,14 @@
 /** The only place that talks to OpenDota. One request at a time, spaced out, and it waits when told to. */
+import { createHash } from 'node:crypto';
+
 const HOST = 'https://api.opendota.com/api';
 /** The free limit is per minute and per address. GitHub's machines share theirs with other projects, so it can run out through no fault of ours. */
 const TRIES = 4, MINUTE = 61_000, MAX_WAITS = 25;
 /** Optional. It only goes to OpenDota and is never printed. On GitHub it comes from the server (pipeline/key.ts). */
 let KEY = process.env.OPENDOTA_KEY?.trim() || undefined;
 export const keyed = () => !!KEY, useKey = (k: string) => { KEY = k.trim() || undefined; };
+/** A secret of our own made from the key, to lock what only this job may read. The key can't be worked out from it. */
+export const secret = (what: string) => (KEY ? createHash('sha256').update(`lasthit ${what} ${KEY}`).digest('hex') : null);
 /** Between two requests. With the key OpenDota allows far more a minute than this. */
 const gap = () => (KEY ? 40 : 1200);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));

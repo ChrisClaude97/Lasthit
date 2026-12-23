@@ -10,6 +10,10 @@ export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 export const STALE_DAYS = 3;
 /** A new patch takes over the ranked numbers with this many matches: about half a day. */
 export const ENOUGH_RANKED = 150_000;
+/** The least average MMR of a ranked match in the guide. Below it nothing counts, however few games a hero has. */
+export const FLOOR = 7000;
+/** Days a match counts. What is older goes. */
+export const WINDOW = 30;
 /** Below these samples the app says "not enough data" instead of a number. */
 export const MIN = {
   bracket: 200, matchup: 300, position: 20, proGames: 30, item: 20, talentTier: 20, build: 15, metaPickRate: 0.01,

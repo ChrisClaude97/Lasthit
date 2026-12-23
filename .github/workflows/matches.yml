@@ -1,15 +1,16 @@
 name: Read ranked matches
-# It reads ranked matches whole, with every purchase, every skill point and the gold by the minute. What each hero's page says of ranked
-# matches is made of them. The ones with the heroes we know least about are read first.
-# OpenDota gives 2,000 free requests a day: pipeline/gather.ts stops at 1,800 a day in all, however many times this runs. One run does the
-# whole day, in about 40 minutes. It is asked for several times because GitHub skips many scheduled runs: once the day is done, `due` stops the others.
-# They are saved in a branch of their own, `matches`. When it ends it starts the daily job, so the new numbers are out the same hour.
+# It finds the ranked matches of 7,000 MMR or more and reads whole the ones with the heroes we know least about: every purchase, every skill
+# point, the gold by the minute. The ranked side of the guide is made of them and of nothing else (pipeline/high.ts, pipeline/gather.ts).
+# It uses OpenDota's paid key, which it asks our own server for: never written here, never printed. The month's limit is in pipeline/gather.ts.
+# Each run goes on where the last one stopped. GitHub skips many scheduled runs, so it is asked often and `due` lets one through every three hours.
+# They are saved in a branch of their own, `matches`. After a run with many new ones the data is built again.
 on:
   schedule:
-    - cron: '4,19,34,49 0-5 * * *'
-    - cron: '11,41 6-23 * * *'
+    - cron: '4,19,34,49 * * * *'
   workflow_dispatch:
-# id-token: GitHub signs that it is this job, so the site can tell it which matches people let count. No password is shared.
+    inputs:
+      now: { description: Even if it ran a moment ago, type: boolean, default: true }
+# id-token: GitHub signs that it is this job, so the site can give it the key and tell it which matches people let count. No password is shared.
 permissions:
   actions: write
   contents: write
@@ -19,19 +20,20 @@ jobs:
   due:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs: { go: '${{ steps.day.outputs.go }}' }
+    outputs: { go: '${{ steps.last.outputs.go }}' }
     steps:
-      # What was asked for today, as the last run left it. Without an answer it goes on: the reader itself stops at the day's limit.
-      - id: day
-        env: { GH_TOKEN: '${{ github.token }}' }
+      # When the last run saved. Without an answer it goes on: the reader itself stops at its limits.
+      - id: last
+        env: { GH_TOKEN: '${{ github.token }}', NOW: '${{ inputs.now }}' }
         run: |
-          note=$(gh api "repos/$GITHUB_REPOSITORY/contents/reach.json?ref=matches" -H 'Accept: application/vnd.github.raw' || echo '{}')
-          echo "go=$(jq -r --arg today "$(date -u +%F)" 'if .day == $today and .asked >= 1700 then false else true end' <<< "$note" || echo true)" | tee -a "$GITHUB_OUTPUT"
+          at=$(gh api "repos/$GITHUB_REPOSITORY/commits/matches" --jq '.commit.committer.date | fromdate' || echo 0)
+          if [ "$NOW" != true ] && [ $(( $(date +%s) - at )) -lt 10200 ]; then go=false; else go=true; fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
   read:
     needs: due
     if: ${{ needs.due.outputs.go == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 110
     steps:
       # Pinned to one exact version each, like in refresh.yml.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
@@ -41,11 +43,7 @@ jobs:
       - run: bash scripts/pile.sh bring
       - id: gather
         run: npm run gather
-        timeout-minutes: 80
+        timeout-minutes: 90
+        env: { NODE_OPTIONS: '--max-old-space-size=8000' }
       - if: ${{ !cancelled() }}
         run: bash scripts/pile.sh keep
-      # Not for a handful: a run that OpenDota cut short is followed by another one.
-      - name: Build the data again with them
-        if: ${{ steps.gather.outputs.more >= 300 }}
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run refresh.yml --ref main --repo "$GITHUB_REPOSITORY" -f force=true

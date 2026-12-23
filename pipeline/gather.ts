@@ -1,20 +1,24 @@
 /**
- * Adds ranked matches, read whole, to the pile the ranked side of every hero is made of: npm run gather -- --budget 300
- * Without a budget it uses all that is left of the day's requests, so one run a day is enough.
- * The pile lives in cache/parsed: one packed file for each day of reading, `waiting.pack` with the matches found and not read yet,
- * and `reach.json` with where it looked, how many games each hero has and how much was asked today.
+ * Finds the ranked matches of 7,000 MMR or more and reads them whole, until every hero has enough: npm run gather
+ * It needs the paid key (pipeline/key.ts). Each run goes on where the last one stopped, and it never goes over the month's limit.
+ * Everything is kept in cache/parsed (see pipeline/pile.ts), with `people.lock` (who plays there, locked with the key), `samples.json` (the live
+ * matches the measure comes from), `waiting.pack` and `reach.json`.
  * On GitHub those files are a branch of their own, `matches`, never part of the code (.github/workflows/matches.yml).
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { WINDOW } from '../src/config';
 import type { Snapshot, StaticData } from '../src/types';
 import { readJson } from './files';
-import { site } from './key';
-import { collect, fair, given, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
-import { DIR, pile } from './pile';
+import { crawl, forget, line, proof, readPeople, savePeople, watch, type High, type World } from './high';
+import { bringKey, site } from './key';
+import { calls } from './opendota';
+import { collect, fair, given, GOAL, later, look, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { DIR, IMMORTAL, normal, pile } from './pile';
 
-/** OpenDota gives 2,000 free requests a day. Some are for the daily job. */
-const DAY = 1800, /** Days of reading kept. */ FILES = 21, arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
-const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); };
+/** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
+const MONTH = 150_000, /** The most in one day. */ MOST = 60_000, /** Matches of every medal read each day for what is normal at each one. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
+const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
 const GIVEN = 100;
 /** The matches people let count. The site only tells our own job: GitHub signs who is asking (server/robot.ts). */
@@ -22,26 +26,44 @@ async function asked(): Promise<number[]> {
   const x = await site<{ matches?: unknown }>('/api/steam/games'); return x && Array.isArray(x.matches) ? x.matches.filter((n): n is number => Number.isSafeInteger(n)) : [];
 }
 async function main() {
-  mkdirSync(DIR, { recursive: true }); const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json');
-  const old: Reach | null = existsSync(`${DIR}/reach.json`) ? JSON.parse(readFileSync(`${DIR}/reach.json`, 'utf8')) : null, mineNow = old?.patch === patch.id;
-  const reach: Reach = old && mineNow ? old : { patch: patch.id, since: patch.since, seen: [], n: 0, out: 0, day: '', asked: 0 }, today = new Date().toISOString().slice(0, 10), file = `${patch.id}-${today}.gz`, have = (reach.have ??= {});
-  if (reach.day !== today) { reach.day = today; reach.asked = 0; reach.looked = 0; }
-  const wait: Waiting[] = mineNow && existsSync(`${DIR}/waiting.pack`) ? unpack<Waiting>(readFileSync(`${DIR}/waiting.pack`)) : [];
-  // The matches of an older patch are never used again. Of this one the oldest days make room for the new ones.
-  for (const f of readdirSync(DIR)) if (f.endsWith('.gz') && !f.startsWith(`${patch.id}-`)) rmSync(`${DIR}/${f}`);
-  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.gz') && x !== file).sort().reverse().slice(FILES - 1)) { reach.n -= unpack(readFileSync(`${DIR}/${f}`)).length; rmSync(`${DIR}/${f}`); }
-  // Counted again every time, only the ones that count, so the reader goes for the heroes that really lack games.
-  for (const k of Object.keys(have)) delete have[k]; for (const m of pile(patch.id) ?? []) if (whole(m) && fair(m)) for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
-  const mine: Parsed[] = existsSync(`${DIR}/${file}`) ? unpack(readFileSync(`${DIR}/${file}`)) : [], had = mine.length, budget = Math.min(arg('budget', DAY), DAY - reach.asked); if (budget <= 0) return console.log(`Today's ${DAY} requests are used up`);
-  const note = (w: Waiting[]) => { put('waiting.pack', pack(later(w))); put('reach.json', JSON.stringify(reach)); }, stopped = (e: unknown) => console.log(`Stopped: ${e instanceof Error ? e.message : e}`), start = reach.asked;
-  await look(reach, wait, Math.min(LOOK - (reach.looked ?? 0), Math.ceil(budget / 4)), undefined).then((x) => console.log(`Found ${x.got} more ranked matches in ${x.used} requests, ${wait.length} waiting`), stopped); note(wait);
-  // A few from people who said yes. Without an answer from the site the day goes on the same.
-  await asked().then((l) => given(l, new Set([...readdirSync(DIR).filter((f) => f.endsWith('.gz') && f !== file).sort().slice(-5).flatMap((f) => unpack(readFileSync(`${DIR}/${f}`))), ...mine].map((m) => m[0])), reach, facts, patch.since, Math.min(GIVEN, budget - (reach.asked - start)))).then((l) => { if (l.length) { mine.push(...l); put(file, pack(mine)); } }).catch(stopped); note(wait);
-  // First the matches, then the note that they are read: stopped in between, they are read again and the pile drops the copies.
-  await collect(reach, wait, facts, budget - (reach.asked - start), (list, w) => { if (list.length) { mine.push(...list); put(file, pack(mine)); } note(w); }).catch(stopped); note(wait);
-  const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);
-  console.log(`Patch ${patch.id}: ${mine.length - had} matches more, ${reach.n} in all, ${reach.out} left out, ${reach.asked} requests today, ${wait.length} waiting, ${reach.seen.length} stretches`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `more=${mine.length - had}\n`);
-  console.log(`Games of each hero, the fewest first: ${rows.slice(0, 8).map(([n, x]) => `${x} ${n}`).join(', ')}. Below 100: ${rows.filter(([n]) => n < 100).length}. Below 600: ${rows.filter(([n]) => n < 600).length}`);
+  mkdirSync(DIR, { recursive: true }); if (!(await bringKey())) return console.log('Nothing is read without the key');
+  const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), start = Date.now(), now = Math.floor(start / 1000), today = new Date(start).toISOString().slice(0, 10), month = today.slice(0, 7);
+  const kept: Reach | null = JSON.parse(get('reach.json')?.toString() ?? 'null'), same = kept?.patch === patch.id, reach: Reach = kept && same ? kept : { patch: patch.id, since: patch.since, seen: [], n: 0, out: 0, day: '', asked: 0, month: kept?.month, spent: kept?.spent };
+  // Until December 23 the pile had matches of every medal. They only say what is normal at each one.
+  if (!reach.bad) { reach.bad = []; for (const f of readdirSync(DIR)) if (f.startsWith(`${patch.id}-`) && f.endsWith('.gz')) renameSync(`${DIR}/${f}`, `${DIR}/norm-${f}`); }
+  if (reach.day !== today) { reach.day = today; reach.asked = 0; reach.looked = 0; } if (reach.month !== month) { reach.month = month; reach.spent = 0; }
+  const month0 = reach.spent ?? 0, day0 = reach.asked, room = () => Math.min(MONTH - month0, MOST - day0, arg('budget', MOST)) - calls, note = () => { reach.asked = day0 + calls; reach.spent = month0 + calls; put('reach.json', JSON.stringify(reach)); };
+  if (room() <= 0) return console.log(`Today's or this month's requests are used up: ${day0} today, ${month0} this month`);
+  // Nothing older than the window, and nothing of another patch, is ever used again.
+  const from = Math.max(patch.since, now - WINDOW * 86400), files = () => readdirSync(DIR).filter((f) => f.endsWith('.gz'));
+  for (const f of files()) if (!f.replace(/^norm-/, '').startsWith(`${patch.id}-`) || unpack(readFileSync(`${DIR}/${f}`)).every((m) => m[1] < from)) rmSync(`${DIR}/${f}`);
+
+  // 1. Which matches there are.
+  const w: World = { people: readPeople(get('people.lock') ?? Buffer.alloc(0)), high: new Map((get('high.pack') ? unpack<High>(get('high.pack')!) : []).map((h) => [h[0], h])), samples: JSON.parse(get('samples.json')?.toString() ?? '[]') };
+  forget(w, now - WINDOW * 86400); reach.bad = reach.bad!.filter((id) => w.high.has(id)); const had = w.high.size;
+  const keep = () => { const p = savePeople(w); if (p) put('people.lock', p); put('high.pack', pack([...w.high.values()])); put('samples.json', JSON.stringify(w.samples)); note(); }, stopped = (e: unknown) => console.log(`Stopped: ${e instanceof Error ? e.message : e}`);
+  await watch(w, now).then((x) => console.log(`Live: ${x.live} ranked matches with their real average, ${x.got} new ones measured`), stopped); keep();
+  const p = proof(w.samples); console.log(`Measured in: ${['eu', 'sea'].map((g) => `${g} ${line(w.samples, g)?.toFixed(0) ?? 'not yet'}`).join(', ')}. Checked against ${p.n} real averages: ${p.taken} taken for 7k or more, ${p.wrong} wrongly. Real minus ours: ${p.off.length ? `${Math.min(...p.off)} to ${Math.max(...p.off)}` : '-'}`);
+  await crawl(w, now - WINDOW * 86400, now, room(), keep, undefined, start + arg('look', 40) * MINUTE).then((x) => console.log(`Looked with ${x.used} requests: ${x.more} matches of 7k or more found, ${w.high.size} in all, ${w.people.size} players looked up, ${[...w.people.values()].filter((q) => q.rank).length} on the leaderboard, ${x.open} matches undecided`), stopped); keep();
+
+  // 2. The ones with the heroes that need it, whole. Counted again every time, only the ones that count.
+  const have = (reach.have = {} as Record<string, number>), read = new Set<number>(); reach.n = 0; for (const m of pile(patch.id, from) ?? []) { read.add(m[0]); reach.n++; if (whole(m) && fair(m)) for (const x of m[5]) have[x[0]] = (have[x[0]] ?? 0) + 1; }
+  const bad = new Set(reach.bad), wait: Waiting[] = [...w.high.values()].filter((h) => h[6] && h[1] >= from && !read.has(h[0]) && !bad.has(h[0])).map((h) => [h[0], h[1], IMMORTAL, h[7]]);
+  let part: Parsed[] = [], number = files().filter((f) => f.startsWith(`${patch.id}-${today}-`)).length, more = 0; const file = () => `${patch.id}-${today}-${String(number).padStart(2, '0')}.gz`;
+  await collect(reach, wait, facts, room(), (list) => { if (list.length) { part.push(...list); more += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } note(); }, undefined, start + arg('read', 75) * MINUTE).then((x) => console.log(`Read ${x.got} matches whole with ${x.used} requests, ${wait.length} left that no hero needs or that wait`), stopped); note();
+
+  // 3. A few of every medal, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
+  const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], other: Waiting[] = same && get('waiting.pack') ? unpack<Waiting>(get('waiting.pack')!) : [], todo = NORMAL - (reach.looked ?? 0), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
+  if (todo > 0 && room() > 0) {
+    const seen = new Set([...(normal(patch.id) ?? []).map((m) => m[0]), ...read]);
+    await asked().then((l) => given(l, seen, aside, facts, from, Math.min(GIVEN, room()))).then((l) => { few.push(...l); if (l.length) put(mine, pack(few)); }).catch(stopped);
+    await look(aside, other, 12).catch(stopped); reach.seen = aside.seen;
+    await collect(aside, other.filter((m) => m[1] >= from && !seen.has(m[0]) && !w.high.has(m[0])).sort((a, b) => b[0] - a[0]).slice(0, todo), facts, todo, (list) => { if (list.length) { few.push(...list); put(mine, pack(few)); } }).catch(stopped);
+    reach.looked = NORMAL; put('waiting.pack', pack(later(other)));
+  }
+  note(); const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);
+  console.log(`Patch ${patch.id}: ${more} matches of 7k or more read, ${reach.n} in all, ${reach.bad!.length} left out. Requests: ${calls} now, ${reach.asked} today, ${reach.spent} this month, ${(reach.spent! / 10_000).toFixed(2)} dollars`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `more=${more + Math.max(0, w.high.size - had)}\n`);
+  console.log(`Games of each hero, the fewest first: ${rows.slice(0, 20).map(([n, x]) => `${x} ${n}`).join(', ')}. Below 100: ${rows.filter(([n]) => n < 100).length}. Below ${GOAL}: ${rows.filter(([n]) => n < GOAL).length}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

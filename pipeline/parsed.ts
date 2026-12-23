@@ -1,7 +1,7 @@
 /**
  * Ranked matches that OpenDota has read whole: every purchase, every skill point, gold by the minute. What a hero's page says of
- * ranked matches is made of them, because the list of ranked matches only knows heroes and winners.
- * There are far more of them than free requests to read them, so the ones with the heroes we know least about are read first.
+ * ranked matches is made of the ones of 7,000 MMR or more (pipeline/high.ts). The ones with the heroes we know least about are read first.
+ * A few of every other medal are read too, only to say what is normal at each one in the personal summary. They never touch the guide.
  * Nothing about the people who played is kept: no names, no account numbers.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -9,7 +9,7 @@ import type { StaticData } from '../src/types';
 import { position } from '../src/stats';
 import type { Row } from './aggregate';
 import type { ProPlayer } from './fetch';
-import { left, page, sql } from './opendota';
+import { keyed, left, page, sql } from './opendota';
 import { disk } from './static';
 
 /** Lane role, gold and experience a minute; gold and last hits at MARKS; denies at 5 and 10, experience at 10; gold by its reason; camps stacked,
@@ -29,14 +29,16 @@ export interface Reach {
   patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
   /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number;
   /** Matches that count and have everything in them, of each hero. */ have?: Record<string, number>;
+  /** Matches of 7,000 MMR or more that were asked for and left out, so nobody asks again. */ bad?: number[];
+  /** Requests made with the key this month (UTC). */ month?: string; spent?: number;
 }
 
-const RANKED = 7, ALL_PICK = 22, SHORT = 900, PAGES = 3, /** Matches asked for at the same time. They still start one by one. */ AT_ONCE = 4, SAVE = 60, SKIP = /^(recipe_|tpscroll$)/;
+const RANKED = 7, ALL_PICK = 22, SHORT = 900, PAGES = 3, /** Matches asked for at the same time. They still start one by one. */ atOnce = () => (keyed() ? 24 : 4), /** Failed answers before it stops. */ patience = () => (keyed() ? 40 : 1), batch = () => (keyed() ? 480 : 60), SKIP = /^(recipe_|tpscroll$)/;
 /** Calls left alone for the daily job itself. */
 export const RESERVE = 250;
 /** Requests a day for looking which matches there are. The rest read them. Tried out with real ones: with fewer the rare heroes run out, with more there is too little left to read. */
 export const LOOK = 300;
-/** The least games of each hero this goes for. When all have them, twice as many. */
+/** The games of each hero this goes for. A match where every hero has them isn't read. */
 export const GOAL = 600;
 /** Candidates kept for the next day. */
 const KEEP = 25_000;
@@ -86,7 +88,7 @@ export function players([m, , , rw, , ten]: Parsed): Row[] {
     return [{ m, s: i < 5 ? i : 123 + i, h, lane: lane || null, role, gpm, xpm, nw: null, g: line(g, MARKS), lh: line(lh, MARKS), dn: line(dn, [5, 10]), xp: line([xp], [10]), gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, ab: ab.split(',').map(Number), buy, wards, won: i < 5 === !!rw, pos, ...(dead === undefined ? {} : { dead: dead ? dead.split(',').map(Number) : [], medal }) }];
   });
 }
-export const pack = (list: (Parsed | Waiting)[]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });
+export const pack = (list: unknown[][]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });
 export const unpack = <T = Parsed>(b: Buffer): T[] => gunzipSync(b).toString().split('\n').filter(Boolean).map((x) => JSON.parse(x));
 
 /** Puts a new stretch in its place and joins the ones that touch. */
@@ -123,13 +125,13 @@ export async function look(reach: Reach, wait: Waiting[], budget: number, api = 
   }
   return { got, used };
 }
-/** The next matches to read: each time the one whose ten heroes need it most. A hero far from the goal weighs much more than several that are close. */
-export function choose(wait: Waiting[], have: Record<string, number>, n: number, heroes: number[]): Waiting[] {
-  const count = new Map(heroes.map((h) => [h, have[h] ?? 0])), low = Math.min(...count.values()); let goal = GOAL; while (low >= goal) goal *= 2;
-  const weight = (h: number) => { const c = count.get(h); return c === undefined ? 0 : Math.max(0, (goal - c) / goal) ** 3; }, need = new Map(heroes.map((h) => [h, weight(h)])), left = [...wait].sort((a, b) => b[0] - a[0]), out: Waiting[] = [];
+/** The next matches to read: each time the ones whose ten heroes need it most. A hero far from the goal weighs much more than several that are close. */
+export function choose(wait: Waiting[], have: Record<string, number>, n: number, heroes: number[], goal = GOAL): Waiting[] {
+  const count = new Map(heroes.map((h) => [h, have[h] ?? 0])), weight = (h: number) => Math.max(0, (goal - (count.get(h) ?? goal)) / goal) ** 3; let left = [...wait].sort((a, b) => b[0] - a[0]); const out: Waiting[] = [];
   while (out.length < n && left.length) {
-    let best = 0, top = -1; for (let i = 0; i < left.length; i++) { let x = 0; for (const h of left[i][3]) x += need.get(h) ?? 0; if (x > top) { top = x; best = i; } }
-    const [m] = left.splice(best, 1); out.push(m); for (const h of m[3]) if (count.has(h)) { count.set(h, count.get(h)! + 1); need.set(h, weight(h)); }
+    const need = new Map(heroes.map((h) => [h, weight(h)])), scored = left.map((m, i) => [m[3].reduce((a, h) => a + (need.get(h) ?? 0), 0), i]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]); if (!scored.length) break;
+    // With many waiting, a few hundred at once: counting again after each one would take hours.
+    const take = new Set(scored.slice(0, Math.min(n - out.length, Math.max(1, Math.min(200, Math.floor(left.length / 100))))).map((x) => x[1])); for (const i of take) { out.push(left[i]); for (const h of left[i][3]) if (count.has(h)) count.set(h, count.get(h)! + 1); } left = left.filter((_, i) => !take.has(i));
   }
   return out;
 }
@@ -137,18 +139,18 @@ export function choose(wait: Waiting[], have: Record<string, number>, n: number,
  * Reads matches of `wait` whole, the most needed first, until `budget` requests are used up. `save` gets each batch as it comes,
  * so a job that stops half way loses nothing. A match that could not be asked for stays in `wait`.
  */
-export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, budget: number, save: (list: Parsed[], wait: Waiting[]) => void, api = LIVE) {
-  const types = damageTypes(facts), have = (reach.have ??= {}), todo = choose(wait, have, budget, facts.heroes.map((h) => h.id)); let used = 0, got = 0, fail: unknown = null, out: Parsed[] = []; const done = new Set<number>();
+export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, budget: number, save: (list: Parsed[], wait: Waiting[]) => void, api = LIVE, end = Infinity) {
+  const types = damageTypes(facts), have = (reach.have ??= {}), todo = choose(wait, have, budget, facts.heroes.map((h) => h.id)); let used = 0, got = 0, fails = 0, fail: unknown = null, out: Parsed[] = []; const AT_ONCE = atOnce(), done = new Set<number>();
   const keep = () => { if (!done.size) return; const rest = wait.filter((x) => !done.has(x[0])); wait.splice(0, wait.length, ...rest); done.clear(); save(out, wait); out = []; };
-  for (let i = 0; i < todo.length && !fail && used < budget && api.left() > RESERVE; i += AT_ONCE) {
+  for (let i = 0; i < todo.length && !fail && used < budget && api.left() > RESERVE && Date.now() < end; i += AT_ONCE) {
     const part = todo.slice(i, Math.min(i + AT_ONCE, i + budget - used)); used += part.length; reach.asked += part.length;
     const read = await Promise.all(part.map((x) => api.page<Raw>(`/matches/${x[0]}`).then((m) => slim(m, x[2], types) ?? 'no' as const, (e) => (/HTTP 404/.test(String(e)) ? 'no' as const : { e }))));
     read.forEach((m, k) => {
-      if (m !== 'no' && 'e' in m) { fail ??= m.e; return; }
-      done.add(part[k][0]); if (m === 'no') { reach.out++; return; }
+      if (m !== 'no' && 'e' in m) { if (++fails >= patience()) fail ??= m.e; return; }
+      done.add(part[k][0]); if (m === 'no') { reach.out++; reach.bad?.push(part[k][0]); return; }
       out.push(m); got++; reach.n++; if (fair(m)) for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
     });
-    if (done.size >= SAVE) keep();
+    if (done.size >= batch()) keep();
   }
   keep(); if (fail) throw fail; return { got, used };
 }

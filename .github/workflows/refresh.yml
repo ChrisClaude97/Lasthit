@@ -12,6 +12,7 @@ on:
 permissions:
   actions: write
   contents: write
+  id-token: write
   issues: write
 concurrency: refresh
 jobs:
@@ -55,8 +56,6 @@ jobs:
         continue-on-error: true
         run: bash scripts/pile.sh bring
       - name: Look for a new patch, and build the data if it is due
-        # The key is optional: without it OpenDota's free limit applies.
-        env: { OPENDOTA_KEY: '${{ secrets.OPENDOTA_KEY }}' }
         run: npm run refresh -- ${{ github.event_name == 'workflow_dispatch' && inputs.force && '--force' || '' }}
       - name: Test the new data. If a test fails, the last good data stays
         run: |
@@ -82,7 +81,7 @@ jobs:
       - name: Ask for the day's ranked matches
         if: ${{ !cancelled() && github.event_name == 'schedule' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run matches.yml --ref main --repo "$GITHUB_REPOSITORY" || true
+        run: gh workflow run matches.yml --ref main --repo "$GITHUB_REPOSITORY" -f now=false || true
       # The free server sleeps when nobody visits. Waking it once an hour lets waiting notifications go out on time.
       - name: Wake up the website
         if: ${{ !cancelled() }}

@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fetchPro, fetchRanked, type Pro } from './fetch';
 import { path, readJson, writeJson } from './files';
+import { bringKey } from './key';
 import { calls, sql, waits } from './opendota';
 import { pile } from './pile';
 import { missing } from './pictures';
@@ -47,7 +48,7 @@ async function main() {
     const news = last.news.filter((e: { k: string }) => ['patch', 'letter'].includes(e.k));
     return finish(fail({ ...before, live: last.status.live, checkedAt: now }, before, now, process.argv[undo + 1] ?? 'The tests failed', { files: {}, news, review: last.review, rows: [] }));
   }
-  const files = all();
+  await bringKey(); const files = all();
   finish(await update({
     now, force: process.argv.includes('--force'), dc: disk, valve, files,
     patches: () => sql('select patch, n, (select start_time from matches where match_id = a)::int first from (select patch, count(*)::int n, min(match_id) a from match_patch group by patch order by min(match_id) desc limit 3) t'),

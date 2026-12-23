@@ -127,8 +127,8 @@ test('looking goes back without passing twice over the same matches, and counts 
 test('the matches with the heroes we know least about are read first', () => {
   const all = facts.heroes.map((h) => h.id), ten = (from: number) => all.slice(from, from + 10), have = Object.fromEntries(all.map((h, i) => [h, i < 10 ? 20 : i < 20 ? 300 : GOAL]));
   const wait: Waiting[] = [[9, 0, 0, ten(30)], [8, 0, 0, ten(10)], [7, 0, 0, ten(0)], [6, 0, 0, [...ten(0).slice(0, 5), ...ten(40).slice(0, 5)]]];
-  assert.deepEqual(choose(wait, have, 9, all).map((m) => m[0]), [7, 6, 8, 9]); assert.deepEqual(choose(wait, have, 1, all).length, 1); assert.deepEqual(wait.length, 4, 'choosing takes nothing away');
-  assert.deepEqual(choose(wait, Object.fromEntries(all.map((h, i) => [h, i < 10 ? GOAL + 1 : 2 * GOAL])), 1, all)[0][0], 7, 'with the goal met by all it goes on for twice as many');
+  assert.deepEqual(choose(wait, have, 9, all).map((m) => m[0]), [7, 6, 8], 'the one where no hero needs more is not read'); assert.deepEqual(choose(wait, have, 1, all).length, 1); assert.deepEqual(wait.length, 4, 'choosing takes nothing away');
+  assert.deepEqual(choose(wait, Object.fromEntries(all.map((h) => [h, GOAL])), 9, all), [], 'with the goal met by all, nothing more is read');
 });
 test('reading saves as it goes, stops at its limit, and what failed is asked for again', async () => {
   const o = { top: 1000, broken: 0, read: [] as number[] }, reach = begin(), wait: Waiting[] = [], saved: Parsed[] = []; await look(reach, wait, 40, fake(o)); const all = wait.length, asked = reach.asked, go = (n: number) => collect(reach, wait, facts, n, (l) => { saved.push(...l); }, fake(o));
@@ -143,7 +143,7 @@ test('matches given by people are read like any other: once, of this patch, with
 });
 test('the pile counts each match once, only of its patch, and lives with a damaged file', () => {
   const dir = mkdtempSync(`${tmpdir()}/pile-`); try {
-    assert.equal(pile('7.42', dir), null); writeFileSync(`${dir}/7.42-a.gz`, pack(list.slice(0, 10))); writeFileSync(`${dir}/7.42-b.gz`, pack(list.slice(5, 15))); writeFileSync(`${dir}/7.41-a.gz`, pack(list.slice(20, 30))); writeFileSync(`${dir}/7.42-c.gz`, 'broken');
-    assert.equal(pile('7.42', dir)!.length, 15); assert.equal(pile('7.43', dir), null); assert.equal(pile('7.42', `${dir}/no`), null);
+    assert.equal(pile('7.42', 0, dir), null); writeFileSync(`${dir}/7.42-a.gz`, pack(list.slice(0, 10))); writeFileSync(`${dir}/7.42-b.gz`, pack(list.slice(5, 15))); writeFileSync(`${dir}/7.41-a.gz`, pack(list.slice(20, 30))); writeFileSync(`${dir}/7.42-c.gz`, 'broken');
+    assert.equal(pile('7.42', 0, dir)!.length, 15); assert.equal(pile('7.43', 0, dir), null); assert.equal(pile('7.42', 0, `${dir}/no`), null);
   } finally { rmSync(dir, { recursive: true }); }
 });
