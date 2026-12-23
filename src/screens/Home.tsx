@@ -9,6 +9,7 @@ import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
+import { Footer } from './Legal';
 import { LearnCard } from './Learn';
 import Mine from './Mine';
 import HeroOfTheWeek from './Week';
@@ -99,7 +100,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
               <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
             </Pressable>
           </Section>
-          <Tx size={13} color={c.dim}>{t.legal}</Tx>
+          <Footer />
         </>
       )}
     </ScrollView>

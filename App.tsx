@@ -30,6 +30,7 @@ import Compare from './src/screens/Compare';
 import Feedback from './src/screens/Feedback';
 import Invite, { Invited } from './src/screens/Invite';
 import Learn, { MapPage } from './src/screens/Learn';
+import Legal from './src/screens/Legal';
 import News from './src/screens/News';
 import Timers from './src/screens/Timers';
 import Settings from './src/screens/Settings';
@@ -62,6 +63,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'news': return <News />;
     case 'map': return <MapPage />;
     case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
+    case 'legal': return <Legal doc={p.doc} />;
     case 'invite': return <Invite />;
     case 'invited': return <Invited name={p.name} />;
   }
@@ -78,7 +80,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || ['patch', 'timers', 'learn', 'news'].includes(p.k))) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || ['patch', 'timers', 'learn', 'news', 'legal'].includes(p.k))) nav.go(p); };
     Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.

@@ -97,6 +97,36 @@ The database refuses a fourth kind.
 - A phone's row holds its address, heroes, language, time zone and switches. Turning the three off deletes it, and so do
   deleting the app or 180 days without opening it.
 
+## Timers, learning cards, hero of the week, changelog
+
+- **Match timers** (`src/timings.ts`, `src/timer.tsx`): Roshan, Tormentor, runes, Shrines of Wisdom and stacks, with voice and
+  vibration while the app is open. The rules come from Valve's patch notes and were checked against 702 pro games of 7.42.
+  Every daily update checks them again: if three games break a rule, the owner gets a review note. When a newer patch is
+  out, the page says that the times may have changed.
+- **Learn in 1 minute** (`src/learn.ts`): one idea per card, after Valve's glossary, with one real number of the current
+  patch and its games. A card without enough data shows no number.
+- **Hero of the week** (`src/weekly.ts`): every Monday (UTC), the hero whose ranked win rate rose most from the patch before to
+  this one, among those not chosen yet on this patch, and only if the rise is larger than chance explains. Both patches
+  are shown side by side, each with its own games.
+- **What's new** (`src/news.ts`): the daily job's own log plus `src/features.ts`, which is written by hand.
+
+`LOUD=1 npm run refresh` prints every request to OpenDota as it happens.
+
+## Feedback, invitations and the owner dashboard
+
+- Every page of a hero guide ends with "Report an error" and "Suggest an improvement". No account is needed, five a day per person.
+  They arrive in the owner dashboard with the hero, the page, the patch and the date of the numbers.
+- A personal link is `/i/<name>`. Its owner sees how many friends joined, never who, and nobody gets a reward.
+- The dashboard (Creators, My account, Owner dashboard) shows the daily update with its failures, users, published guides,
+  pending reports, feedback, active creators, phones with notifications, the review queue and the moderation history.
+
+## Legal texts
+
+`src/legal.ts` holds the four texts in Spanish and English: about (unofficial, no Valve affiliation, OpenDota as the source),
+terms, privacy and community rules. On the web they live at `/about`, `/terms`, `/privacy` and `/rules`, which is what the app
+stores ask for. `test/legal.test.ts` fails if the server starts keeping something the privacy text doesn't mention or
+changes a waiting time. They describe what the app does; they were not written by a lawyer.
+
 ## Before the app stores
 
 `app.lasthit.guide` in `app.json` is a placeholder. Set your own bundle id, icon and store accounts first.

@@ -89,7 +89,7 @@ function OwnerTools({ id, name, verified, onGone }: { id: number; name: string; 
   const { t } = useStore(), { call } = useServer(), { run, fail, busy } = useSend(), [done, setDone] = useState<string | null>(null), [ok, setOk] = useState(verified);
   const act = async (action: string, kind: 'guide' | 'user') => { if (await run(() => call('POST', '/api/owner/act', { action, kind, ref: kind === 'guide' ? id : name }))) { setDone(t.cr.acts[action]); if (action === 'verify' || action === 'unverify') setOk(action === 'verify'); if (action === 'delete' || action === 'ban') onGone(); } };
   return (
-    <Section title={t.cr.owner}>
+    <Section title={t.gr.board}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         <Button tone="plain" busy={busy} label={t.cr.feature} onPress={() => act('feature', 'guide')} /><Button tone="plain" busy={busy} label={ok ? t.cr.unverify : t.cr.verify} onPress={() => act(ok ? 'unverify' : 'verify', 'user')} />
         <Twice label={t.cr.del} onPress={() => act('delete', 'guide')} /><Twice label={t.cr.ban} onPress={() => act('ban', 'user')} />

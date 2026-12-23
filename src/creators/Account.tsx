@@ -19,7 +19,7 @@ export default function Account({ join }: { join?: boolean }) {
   return me ? <Mine me={me} /> : <Join onCode={setCode} join={join} />;
 }
 function Join({ onCode, join }: { onCode: (code: string) => void; join?: boolean }) {
-  const { t, lang, from } = useStore(), { call, enter, signups, refresh } = useServer(), { back } = useNav(), { run, busy, fail, errorOf, setFail } = useSend();
+  const { t, lang, from } = useStore(), { call, enter, signups, refresh } = useServer(), { back, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend();
   const [how, setHow] = useState<'in' | 'up' | 'lost'>(join ? 'up' : 'in'), [name, setName] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(''), [boss, setBoss] = useState(false), [age, setAge] = useState(false), [rules, setRules] = useState(false), turn = (h: typeof how) => { setHow(h); setFail(null); setCode(''); };
   const send = async () => {
     const x = await run(() => (how === 'in' ? call<In>('POST', '/api/login', { name, password }) : how === 'up' ? call<In>('POST', '/api/signup', { name, password, age, rules, lang, ...(boss ? { code } : {}), ...(from ? { from } : {}) }) : call<In>('POST', '/api/recover', { name, password, code })), false);
@@ -41,7 +41,8 @@ function Join({ onCode, join }: { onCode: (code: string) => void; join?: boolean
           {how === 'up' ? (
             <>
               <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
-              <View><Check label={t.cr.age} on={age} onPress={() => setAge(!age)} error={errorOf('age')} /><Check label={t.cr.rules} on={rules} onPress={() => setRules(!rules)} error={errorOf('rules')} /></View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone="plain" label={t.gr.readTerms} onPress={() => go({ k: 'legal', doc: 'terms' })} /><Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} /><Button tone="plain" label={t.gr.readPrivacy} onPress={() => go({ k: 'legal', doc: 'privacy' })} /></View>
+              <View><Check label={t.cr.age} on={age} onPress={() => setAge(!age)} error={errorOf('age')} /><Check label={t.gr.accept} on={rules} onPress={() => setRules(!rules)} error={errorOf('rules')} /></View>
               {boss ? <Field label={t.cr.ownerCode} value={code} onChangeText={setCode} secureTextEntry autoCapitalize="none" maxLength={200} error={errorOf('code')} /> : null}
             </>
           ) : null}
@@ -61,7 +62,7 @@ function Mine({ me }: { me: Me }) {
   return (
     <Page title={t.cr.account}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={me} size={64} /><View style={{ flex: 1 }}><Name by={me} size={22} /></View></View>
-      <View style={{ gap: 10 }}><Button label={t.cr.publish} onPress={() => go({ k: 'write' })} /><Button tone="plain" label={t.cr.myGuides} onPress={() => go({ k: 'mine' })} /><Button tone="plain" label={t.cr.myProfile} onPress={() => go({ k: 'user', name: me.name })} />{me.owner ? <Button tone="plain" label={t.cr.owner} onPress={() => go({ k: 'owner' })} /> : null}</View>
+      <View style={{ gap: 10 }}><Button label={t.cr.publish} onPress={() => go({ k: 'write' })} /><Button tone="plain" label={t.cr.myGuides} onPress={() => go({ k: 'mine' })} /><Button tone="plain" label={t.cr.myProfile} onPress={() => go({ k: 'user', name: me.name })} />{me.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>
       <Section title={t.cr.settings}>
         <Field label={t.cr.bio} value={bio} onChangeText={setBio} multiline maxLength={300} placeholder={t.cr.bioHint} style={{ minHeight: 90 }} error={edit.errorOf('bio')} />
         {me.linksFrom ? <Tx size={14} color={c.dim}>{t.cr.linksFrom(day(me.linksFrom, lang))}</Tx> : links.map((l, i) => <Field key={i} label={`${t.cr.channels} (${i + 1})`} value={l} onChangeText={(x) => setLinks(links.map((y, j) => (j === i ? x : y)))} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} note={i ? undefined : t.cr.channelHint} error={edit.fail?.field === 'channels' && (edit.fail.at ?? 0) === i ? edit.fail.text : null} />)}

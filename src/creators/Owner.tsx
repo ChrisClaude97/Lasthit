@@ -1,17 +1,19 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Linking, View } from 'react-native';
 import { Portrait } from '../art';
 import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
-import { c, Card, day, Section, s, Tx } from '../ui';
+import type { Entry } from '../types';
+import { ENOUGH_RANKED } from '../config';
+import { c, Card, day, Head, moment, num, Section, s, Tx } from '../ui';
 import { useLoad, useServer, type By } from './api';
 import { Button, Fail, Name, Page, Status, Twice, useSend } from './parts';
 
 interface Note { id: number; kind: 'error' | 'idea'; body: string; about: { hero?: number; tab?: number; patch?: string; data?: number }; lang: string; by: string | null; at: number; done: boolean }
 /** What people wrote, with the page they were on and how old its numbers were. */
-function Feedback() {
+function Feedback({ changed }: { changed: () => void }) {
   const { t, lang } = useStore(), { call } = useServer(), { go } = useNav(), { data, error, load } = useLoad<{ open: number; list: Note[] }>('/api/owner/feedback'), { run, fail } = useSend(), [done, setDone] = useState(false);
-  const mark = async (n: Note) => { if (await run(() => call('POST', `/api/owner/feedback/${n.id}`, { done: !n.done }))) load(); }, list = data?.list.filter((n) => n.done === done) ?? [];
+  const mark = async (n: Note) => { if (await run(() => call('POST', `/api/owner/feedback/${n.id}`, { done: !n.done }))) { load(); changed(); } }, list = data?.list.filter((n) => n.done === done) ?? [];
   return (
     <Section title={data ? `${t.gr.inbox} (${data.open})` : t.gr.inbox}>
       <Fail text={fail?.text} />
@@ -31,13 +33,44 @@ function Feedback() {
     </Section>
   );
 }
+interface Summary { users: number; users_week: number; seen_week: number; verified: number; banned: number; invited: number; guides: number; guides_week: number; creators: number; comments_week: number; likes_week: number; feedback: number; devices: number; sent_week: number; failed_week: number; signups: boolean }
+const RUNS = 'https://github.com/ChrisClaude97/Lasthit/actions', LATE = 30;
+/** What the daily job says about itself. It reaches the phone with the data, so it is there even if our server is not. */
+function Daily() {
+  const { t, lang, status } = useStore(), g = t.gr, x = status.live, n = (v: number) => num(v, lang), hours = Math.floor((Date.now() / 1000 - status.at) / 3600), fails = status.log.filter((e): e is Extract<Entry, { k: 'fail' }> => e.k === 'fail');
+  const bad = status.fail ? g.dFail(moment(status.fail.since, lang)) : status.wait === 'facts' ? g.dFacts(x.id) : status.wait ? g.dWait(x.id, n(x.ranked ?? 0), n(ENOUGH_RANKED)) : hours >= LATE ? g.dLate(n(hours)) : null, tone = status.fail || (!status.wait && bad) ? c.bad : status.wait ? c.all : c.good;
+  return (
+    <Section title={g.daily}>
+      <View testID="daily"><Card style={{ gap: 10, borderLeftWidth: 5, borderLeftColor: tone }}>
+        <Tx bold size={18} color={tone}>{`${bad ?? g.dOk}.`}</Tx>{status.fail ? <Tx size={14}>{status.fail.what}</Tx> : null}
+        <View><Tx>{`${g.dLast}: ${moment(status.at, lang)}`}</Tx><Tx>{g.dCounts(x.id, n(x.ranked ?? 0), n(x.pro))}</Tx><Tx size={14} color={c.dim}>{`${g.dCheck}: ${moment(status.checkedAt, lang)}`}</Tx></View>
+        <View style={{ gap: 4 }}><Tx bold size={14} color={c.dim}>{g.dFails}</Tx>{fails.length ? fails.slice(0, 5).map((e) => <Tx key={e.at} size={14}>{`${moment(e.at, lang)}: ${e.what}`}</Tx>) : <Tx size={14} color={c.dim}>{g.dNoFails}</Tx>}</View>
+        <Button tone="plain" label={g.dRuns} onPress={() => Linking.openURL(RUNS)} />
+      </Card></View>
+    </Section>
+  );
+}
+function Glance({ x, queue }: { x: Summary; queue?: number }) {
+  const { t, lang } = useStore(), g = t.gr, n = (v: number) => num(v, lang), plus = (v: number) => (v ? `+${n(v)}` : '0');
+  const tiles: [keyof typeof g.nums, number | undefined, string?, boolean?][] = [['users', x.users, `${g.inWeek(plus(x.users_week))}. ${g.came(n(x.seen_week))}`], ['guides', x.guides, g.inWeek(plus(x.guides_week))], ['queue', queue, undefined, !!queue], ['feedback', x.feedback, undefined, !!x.feedback], ['creators', x.creators, g.active30], ['phones', x.devices, g.sentWeek(n(x.sent_week), n(x.failed_week))]];
+  return (
+    <Section title={g.now2} note={g.onlyYou}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        {tiles.map(([k, v, more, alert]) => <View key={k} testID={`tile-${k}`} style={{ flexGrow: 1, flexBasis: 150 }}><Card style={{ gap: 2, flex: 1, borderWidth: 1.5, borderColor: alert ? c.all : c.card }}><Head size={38} accessibilityRole="none" color={alert ? c.all : c.ink}>{v === undefined ? '...' : n(v)}</Head><Tx bold size={14}>{g.nums[k]}</Tx>{more ? <Tx size={14} color={c.dim}>{more}</Tx> : null}</Card></View>)}
+      </View>
+      <Tx size={14} color={c.dim}>{`${g.more2(n(x.verified), n(x.invited), n(x.banned))} ${g.activity(n(x.comments_week), n(x.likes_week))}`}</Tx><Tx size={14} bold>{x.signups ? g.open : g.shut}</Tx>
+    </Section>
+  );
+}
 interface Case { kind: 'guide' | 'comment' | 'user'; id: number; guide: number | null; title: string; body: string; by: By; at: number; state: string; reports: { reason: string; note: string; by: string; at: number }[] }
 interface Log { list: { id: number; action: string; kind: string; about: string; at: number }[]; banned: { name: string; at: number }[] }
 export function OwnerPage() {
-  const { t, lang } = useStore(), { call } = useServer(), { go } = useNav(), q = useLoad<{ list: Case[] }>('/api/owner/queue'), log = useLoad<Log>('/api/owner/log'), { run, fail } = useSend(), [all, setAll] = useState(false);
-  const act = async (action: string, kind: Case['kind'], ref: number | string) => { if (await run(() => call('POST', '/api/owner/act', { action, kind, ref }))) { q.load(); log.load(); } };
+  const { t, lang } = useStore(), { call } = useServer(), { go } = useNav(), q = useLoad<{ list: Case[] }>('/api/owner/queue'), log = useLoad<Log>('/api/owner/log'), sum = useLoad<Summary>('/api/owner/summary'), { run, fail } = useSend(), [all, setAll] = useState(false);
+  const act = async (action: string, kind: Case['kind'], ref: number | string) => { if (await run(() => call('POST', '/api/owner/act', { action, kind, ref }))) { q.load(); log.load(); sum.load(); } };
   return (
-    <Page title={t.cr.owner}>
+    <Page title={t.gr.board}>
+      <Daily />
+      {sum.data ? <Glance x={sum.data} queue={q.data?.list.length} /> : <Status error={sum.error} retry={sum.load} />}
       <Fail text={fail?.text} />
       <Section title={q.data ? `${t.cr.queue} (${q.data.list.length})` : t.cr.queue}>
         {!q.data ? <Status error={q.error} retry={q.load} /> : q.data.list.length ? q.data.list.map((x) => (
@@ -53,7 +86,7 @@ export function OwnerPage() {
           </Card>
         )) : <Tx color={c.dim}>{t.cr.queueNone}</Tx>}
       </Section>
-      <Feedback />
+      <Feedback changed={sum.load} />
       {log.data ? (
         <>
           <Section title={t.cr.banned}>{log.data.banned.length ? log.data.banned.map((p) => <View key={p.name} style={s.between}><View style={{ flex: 1 }}><Tx bold>{p.name}</Tx><Tx size={13} color={c.dim}>{day(p.at, lang)}</Tx></View><Button tone="plain" label={t.cr.unban} onPress={() => act('unban', 'user', p.name)} /></View>) : <Tx color={c.dim}>{t.cr.noOne}</Tx>}</Section>

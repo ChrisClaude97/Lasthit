@@ -17,6 +17,7 @@ export default function Settings() {
       <View style={{ gap: 10 }}>
         <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} />
         {CONNECTED ? <><Button tone="plain" label={t.gr.invite} onPress={() => go({ k: 'invite' })} /><Button tone="plain" label={t.gr.idea} onPress={() => go({ k: 'feedback', kind: 'idea' })} /></> : null}
+        <Button tone="plain" label={t.gr.legal} onPress={() => go({ k: 'legal', doc: 'about' })} />
       </View>
       <Roles /><HeroPicker id="settings-search" />
     </Page>

@@ -1,0 +1,28 @@
+import { View } from 'react-native';
+import { Button, Page } from '../creators/parts';
+import { DOCS, LEGAL, SINCE, type Doc } from '../legal';
+import { useNav } from '../nav';
+import { useStore } from '../store';
+import { c, Chip, day, Head, Row, Tx } from '../ui';
+
+export default function Legal({ doc }: { doc: Doc }) {
+  const { t, lang } = useStore(), { go, replace } = useNav(), x = LEGAL[lang][doc];
+  return (
+    <Page title={x.title}>
+      <Row>{DOCS.map((k) => <Chip key={k} label={LEGAL[lang][k].title} on={k === doc} onPress={() => replace({ k: 'legal', doc: k })} />)}</Row>
+      <Tx size={14} color={c.dim}>{t.gr.since(day(Date.parse(`${SINCE}T12:00:00Z`) / 1000, lang))}</Tx>
+      {x.parts.map((s) => <View key={s.h} style={{ gap: 8 }}><Head size={24}>{s.h}</Head>{s.p.map((p) => <Tx key={p}>{p}</Tx>)}</View>)}
+      <Button tone="plain" label={t.gr.write} onPress={() => go({ k: 'feedback', kind: 'idea' })} />
+    </Page>
+  );
+}
+/** At the foot of the main pages: whose guide this is, where the numbers come from, and the four texts. */
+export function Footer() {
+  const { t, lang } = useStore(), { go } = useNav();
+  return (
+    <View testID="footer" style={{ gap: 8 }}>
+      <Tx size={14} color={c.dim}>{t.legal}</Tx><Tx size={14} color={c.dim}>{t.credit}</Tx>
+      <Row>{DOCS.map((k) => <Chip key={k} label={LEGAL[lang][k].title} onPress={() => go({ k: 'legal', doc: k })} />)}</Row>
+    </View>
+  );
+}

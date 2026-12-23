@@ -8,6 +8,7 @@ export let calls = 0;
 /** How many times it waited a minute because the limit was used up. */
 export let waits = 0;
 
+/** LOUD=1 prints every request. */
 export async function sql<T>(query: string): Promise<T[]> {
   let why = ''; const start = Date.now(), say = (x: string) => { if (process.env.LOUD) console.error(`${x} ${Math.round((Date.now() - start) / 1000)} s: ${query.replace(/\s+/g, ' ').slice(0, 90)}`); };
   for (let i = 0; i < TRIES;) {

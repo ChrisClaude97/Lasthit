@@ -16,6 +16,7 @@ export default function Welcome() {
           <View style={{ gap: 4 }}><Head size={30}>{t.me.welcome}</Head><Tx color={c.dim}>{t.me.welcomeNote}</Tx></View>
         </View>
         <Roles /><HeroPicker id="welcome-search" />
+        <Tx size={14} color={c.dim}>{t.legal}</Tx>
       </ScrollView>
       <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: c.line }}>
         <Pressable accessibilityRole="button" onPress={finishSetup} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: some ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>

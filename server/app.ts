@@ -370,6 +370,17 @@ export function createApp(o: Options) {
     await db.q('insert into feedback (kind, body, about, lang, user_id, at) values ($1,$2,$3,$4,$5,$6)', [kind, body, JSON.stringify(about), b.lang === 'en' ? 'en' : 'es', u?.id ?? null, at()]);
     return {};
   });
+  /** Everything at a glance. Only numbers: who did what stays in its own list. */
+  on('GET', '/api/owner/summary', async (_r, x) => {
+    boss(x); const week = new Date(now() - 7 * DAY), [n] = await db.q(`select
+      (select count(*) from users where not owner and banned_at is null)::int users, (select count(*) from users where not owner and banned_at is null and created_at > $1)::int users_week, (select count(*) from users where not owner and banned_at is null and seen_at > $1)::int seen_week,
+      (select count(*) from users where not owner and verified and banned_at is null)::int verified, (select count(*) from users where banned_at is not null)::int banned, (select count(*) from users where invited_by is not null)::int invited,
+      (select count(*) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null)::int guides, (select count(*) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null and g.created_at > $1)::int guides_week,
+      (select count(distinct g.user_id) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null and g.updated_at > $2)::int creators,
+      (select count(*) from comments where state = 'live' and at > $1)::int comments_week, (select count(*) from likes where at > $1)::int likes_week, (select count(*) from feedback where done_at is null)::int feedback,
+      (select count(*) from devices)::int devices, (select count(*) from pushes where state in ('sent', 'taken') and at > $1)::int sent_week, (select count(*) from pushes where state = 'failed' and at > $1)::int failed_week`, [week, new Date(now() - 30 * DAY)]);
+    return { ...n, signups: !!o.signups };
+  });
   on('GET', '/api/owner/feedback', async (_r, x) => {
     boss(x); const rows = await db.q('select f.*, u.name from feedback f left join users u on u.id = f.user_id order by (f.done_at is null) desc, f.id desc limit 200');
     return { open: (await db.q('select count(*)::int n from feedback where done_at is null'))[0].n, list: rows.map((f) => ({ id: f.id, kind: f.kind, body: f.body, about: f.about, lang: f.lang, by: f.name ?? null, at: sec(f.at), done: !!f.done_at })) };
@@ -420,6 +431,7 @@ export function createApp(o: Options) {
   async function tidyUp() {
     await db.q('delete from visits where day < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from limits where at < $1', [new Date(now() - 2 * DAY)]);
     await db.q('delete from sessions where at < $1', [new Date(now() - 180 * DAY)]); await db.q('delete from notices where at < $1', [new Date(now() - 90 * DAY)]);
+    await db.q('delete from feedback where done_at < $1', [new Date(now() - 90 * DAY)]); await db.q('delete from actions where at < $1', [new Date(now() - 365 * DAY)]);
   }
   async function handle(r: Request): Promise<{ status: number; body: unknown }> {
     try {

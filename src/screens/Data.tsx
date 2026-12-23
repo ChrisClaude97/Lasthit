@@ -4,6 +4,7 @@ import { STALE_DAYS } from '../config';
 import { allPictures } from '../images';
 import { savedPictures, savePictures } from '../pictures';
 import { heroes, items, previous, useStore } from '../store';
+import { Footer } from './Legal';
 import type { Source } from '../types';
 import { c, Card, Chip, day, Frame, Head, num, Section, Tx } from '../ui';
 
@@ -53,9 +54,7 @@ export default function Data() {
       </Section>
       <Pictures />
       <Section title={t.thresholds}><Tx color={c.dim}>{t.thresholdsText}</Tx></Section>
-      <View style={{ gap: 6 }}>
-        <Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Tx size={14} color={c.dim}>{t.legal}</Tx><Tx size={14} color={c.dim}>{t.credit}</Tx>
-      </View>
+      <View style={{ gap: 6 }}><Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Footer /></View>
     </ScrollView>
   );
 }
