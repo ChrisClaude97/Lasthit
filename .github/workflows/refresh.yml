@@ -57,6 +57,7 @@ jobs:
         run: bash scripts/pile.sh bring
       - name: Look for a new patch, and build the data if it is due
         run: npm run refresh -- ${{ github.event_name == 'workflow_dispatch' && inputs.force && '--force' || '' }}
+        env: { NODE_OPTIONS: '--max-old-space-size=8000' }
       - name: Test the new data. If a test fails, the last good data stays
         run: |
           if [ "$(node -p "require('./cache/round.json').data")" = true ] && ! npm test > cache/test.log 2>&1; then
