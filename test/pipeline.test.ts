@@ -84,10 +84,11 @@ test('Spanish and English say the same things, each in its own language', () => 
 test('damaged data is refused, so the last good snapshot stays', () => {
   const broken = (change: (s: Snapshot) => void) => { const s = structuredClone(now); change(s); return check(s, facts).length; };
   assert.equal(broken(() => {}), 0);
-  assert.ok(broken((s) => { s.heroes[1].br[5][0] += 1; }));
-  assert.ok(broken((s) => { s.heroes[1].vs![2][1] += 1; }));
+  assert.ok(broken((s) => { Object.values(s.heroes[1].br)[0][0] += 1; }));
+  assert.ok(broken((s) => { Object.values(s.heroes[1].vs!)[0][1] += 1; }));
   assert.ok(broken((s) => { delete s.heroes[1]; }));
-  assert.ok(broken((s) => { s.heroes[16].items!.list[0][1] = 1e6; }));
+  const items = (s: Snapshot) => Object.values(s.heroes).flatMap((h) => [h.items, h.rk?.items]).find((x) => x?.list.length)!;
+  assert.ok(broken((s) => { items(s).list[0][1] = 1e6; }));
   assert.ok(broken((s) => { s.game!.first.tower[1] = 1e6; }));
 });
 

@@ -52,12 +52,13 @@ export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) =>
     </Pressable>
   );
 }
-export function EdgeList({ title, rows, onOpen, stamp }: { title: string; rows: Edge[]; onOpen: (id: number) => void; stamp: ReactNode }) {
+/** `known`: how many heroes have enough games to say something. An empty list says which of the two things is missing. */
+export function EdgeList({ title, rows, onOpen, stamp, known }: { title: string; rows: Edge[]; onOpen: (id: number) => void; stamp: ReactNode; known: number }) {
   const { t } = useStore();
   return (
     <Section title={title} stamp={stamp}>
       {rows.length ? <Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card>
-        : <NoData title={t.noData} />}
+        : <NoData title={t.noData} why={known ? t.pairEven(known) : t.pairNone(MIN.matchup)} />}
     </Section>
   );
 }

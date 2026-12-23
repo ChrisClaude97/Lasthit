@@ -37,6 +37,8 @@ export function edges(s: Snapshot, id: number, kind: 'vs' | 'al'): Edge[] {
   }
   return out.sort((a, b) => a.lift - b.lift);
 }
+/** How often two heroes met, whatever the number. */
+export const met = (s: Snapshot, a: number, b: number, kind: 'vs' | 'al') => (s.heroes[a]?.[kind]?.[b] ?? s.heroes[b]?.[kind]?.[a])?.[0] ?? 0;
 /** A pair counted from either hero's side: B's games against A are A's games against B with the result flipped. */
 export function pair(s: Snapshot, a: number, b: number, kind: 'vs' | 'al'): Edge | null {
   const own = s.heroes[a]?.[kind]?.[b], theirs = s.heroes[b]?.[kind]?.[a];

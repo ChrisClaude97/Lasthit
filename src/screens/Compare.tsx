@@ -7,7 +7,7 @@ import { SideChips } from '../hero/shared';
 import { find, SearchBox, useQuery } from '../heroList';
 import { useNav } from '../nav';
 import { blocks, opens, type Side } from '../pick';
-import { pair, rate, shared, total, type Edge } from '../stats';
+import { met, pair, rate, shared, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lane, Tally } from '../types';
 import { Attribute, ItemArt, Portrait, Role } from '../art';
@@ -68,7 +68,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             <Both head label={m.duelIn(num(x.duel.n, lang))} a={{ text: pct(x.duel.wr, lang) }} b={{ text: pct(1 - x.duel.wr, lang) }} best={x.duel.solid ? (x.duel.lift > 0 ? 'a' : 'b') : null} />
             <Tx>{x.duel.solid ? m.duelEdge(x.duel.lift > 0 ? A.name : B.name, pts(Math.abs(x.duel.lift), lang).slice(1)) : Math.abs(x.duel.wr - 0.5) > 1.96 * Math.sqrt(0.25 / x.duel.n) ? m.duelNormal(x.duel.wr > 0.5 ? A.name : B.name) : m.duelEven}</Tx>
           </Card>
-        ) : <NoData title={m.duelNone} />}
+        ) : <NoData title={m.duelNone} why={t.pairFew(num(met(snap, A.id, B.id, 'vs'), lang), MIN.matchup)} />}
       </Section>
       <Section title={m.general} note={m.generalNote} stamp={each}>
         <Card style={{ gap: 8 }}>
