@@ -22,13 +22,13 @@ export interface Share { title: string; about: string; image: string | null }
 const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
 const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
-export interface WebOptions { app: App; dist: string; origin: string; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string }
+export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
   /** Browsers stay signed in with a cookie that no script can read. The installed app keeps its own key. */
   const COOKIE = o.origin.startsWith('https:') ? '__Host-lh' : 'lh', cookie = (v: string, days: number) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86_400}${o.origin.startsWith('https:') ? '; Secure' : ''}`;
-  const zipped = new Map<string, Buffer>();
+  const zipped = new Map<string, Buffer>(), home = new URL(o.origin).host;
   return createServer(async (q, r) => {
     r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('content-security-policy', CSP);
     if (o.origin.startsWith('https:')) r.setHeader('strict-transport-security', 'max-age=31536000');
@@ -70,6 +70,8 @@ export function web(o: WebOptions) {
       const pic = /^\/t\/(\d{1,9})\/([0-3])$/.exec(path);
       if (pic) { const to = await o.app.thumb(Number(pic[1]), Number(pic[2])).catch(() => null); if (!to) return send(r, 404, 'text/plain', ''); r.writeHead(302, { location: to, 'cache-control': 'public, max-age=3600' }); return void r.end(); }
       if (extname(path) && !/^\/[ui]\/[^/]+$/.test(path)) return send(r, 404, 'text/plain', '');
+      // An old address keeps the person's place. Only whole pages move: the files and the API still answer there, so nothing already open breaks. Not a permanent redirect, so browsers never remember it.
+      if (o.moved && q.headers.host !== home && (q.headers['sec-fetch-mode'] ?? 'navigate') === 'navigate') { r.writeHead(302, { location: o.origin + path.replace(/^\/+/, '/') + url.search, 'cache-control': 'no-store' }); return void r.end(); }
       const s = await o.share(path);
       send(r, 200, TYPES['.html'], head(index, s ?? HOME, o.origin + path));
     } catch (e) { console.error('web:', e); if (!r.headersSent) send(r, 500, 'application/json', '{"error":"server"}'); else r.end(); }

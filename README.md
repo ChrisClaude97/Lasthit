@@ -98,7 +98,7 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
 | `OWNER_EMAIL` | The account with this email is the owner |
 | `SIGNUPS` | `open` lets people create accounts until the owner uses the switch in the dashboard |
-| `PUBLIC_URL` | Only with an own domain. Otherwise Render's address is used |
+| `PUBLIC_URL` | The own domain, `https://` included. Links, emails and shared guides use it, and pages opened at Render's address move there. Without it Render's address is used |
 | `MAILS_A_DAY` | Most emails a day, 60 if missing: the free email plan is shared with another project |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `EXPO_ACCESS_TOKEN`, `VISIT_SALT`, `PUSH=off` | Optional |
 

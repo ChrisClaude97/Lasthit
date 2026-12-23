@@ -1,3 +1,4 @@
+import { get } from 'node:http';
 import { brotliCompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
@@ -71,4 +72,15 @@ test('a video without a picture never leaves a broken one: TikTok uses its playe
   const page = await fetch(`${url}/g/${g.id}`); assert.match(await page.text(), /og:image" content="https:\/\/cdn\.cloudflare\.steamstatic\.com\/[^"]*invoker/); assert.match(page.headers.get('content-security-policy') ?? '', /frame-src https:\/\/www\.tiktok\.com;/);
   // With a picture further down the list, the card shows that one.
   const b = (await call('PUT', `/api/guides/${g.id}`, ana.token, guide({ videos: ['https://www.tiktok.com/@test/video/7000000000000000001', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'] }))); assert.equal(b.status, 200, JSON.stringify(b.body)); assert.equal((await call('GET', `/api/guides/${g.id}`)).body.video.p, 'youtube');
+});
+test('with an own domain, pages at the old address move there with their path, and accounts, files and the API keep answering', async () => {
+  const s = await start(), server = web({ app: s.app, dist, origin: ORIGIN, moved: true, share: shares(s.app, () => facts), file: files(s.app, () => facts, ORIGIN), salt: 'x', ipHeader: 'x-real' });
+  await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok)); const go = (p: string, headers: Record<string, string> = {}) => new Promise<{ status: number; to: string }>((ok, no) => { get({ host: '127.0.0.1', port: (server.address() as any).port, path: p, headers }, (r) => { r.resume(); ok({ status: r.statusCode!, to: r.headers.location ?? '' }); }).on('error', no); });
+  try {
+    for (const p of ['/', '/h/invoker', '/g/12?x=1', '/verify', '/reset', '/i/AnaPrueba']) { const r = await go(p); assert.equal(r.status, 302, p); assert.equal(r.to, ORIGIN + p); }
+    // Never out of our own site, whatever the address looks like.
+    const sly = await go('//evil.example/x'); assert.equal(new URL(sly.to || ORIGIN).host, new URL(ORIGIN).host);
+    for (const p of ['/healthz', '/app.js', '/api/state']) assert.equal((await go(p)).status, 200, p);
+    assert.equal((await go('/', { 'sec-fetch-mode': 'cors' })).status, 200, 'the service worker still updates itself');
+  } finally { server.close(); }
 });
