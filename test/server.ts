@@ -16,6 +16,10 @@ export async function memory(): Promise<Db> {
 }
 export const YT = 'https://youtu.be/dQw4w9WgXcQ';
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status });
+/** TikTok's public page, cut down to the part that says who can see the video. */
+export const tiktokPage = (code: number) => `<html><script id="__UNIVERSAL_DATA_FOR_REHYDRATION__" type="application/json">${JSON.stringify({ __DEFAULT_SCOPE__: { 'webapp.app-context': { statusCode: 0 }, 'webapp.video-detail': code ? { statusCode: code, statusMsg: 'x' } : { itemInfo: { itemStruct: { desc: '"webapp.video-detail":{"statusCode":10204}' } }, statusCode: 0 } } })}</script></html>`;
+/** Videos nobody else can see: one that doesn't exist, a private one, one of a private account. */
+const SEEN: Record<string, number> = { '7000000000000000004': 10204, '7000000000000000005': 10216, '7000000000000000006': 10222, '7000000000000000007': 10101 };
 export const ORIGIN = 'https://lasthit.example', BOSS = 'boss@people.example';
 /** The email the test account with this name uses. */
 export const mailOf = (name: string) => `${name.toLowerCase().normalize('NFD').replace(/[^\w.-]/g, '')}@people.example`;
@@ -26,6 +30,8 @@ export async function start(more: Partial<Options & Omit<AccountOptions, 'app'>>
     if (url.includes('youtube.com/oembed')) return url.includes('AAAAAAAAAAA') ? json({}, 404) : json({ title: 'Test video' });
     if (url.includes('tiktok.com/oembed') && url.includes('7000000000000000001')) return json({ version: '1.0', type: 'video', html: '<blockquote>' });
     if (url.includes('tiktok.com/oembed')) return json({ title: 'Test clip', thumbnail_url: 'https://p16-sign.tiktokcdn-us.com/x.jpg' });
+    const clip = /tiktok\.com\/@[\w.]+\/video\/(\d+)/.exec(url)?.[1];
+    if (clip) return new Response(clip === '7000000000000000009' ? '<html>Please wait</html>' : tiktokPage(SEEN[clip] ?? 0));
     if (url.includes('vm.tiktok.com')) return new Response(null, { status: 301, headers: { location: 'https://www.tiktok.com/@test/video/7234567890123456789?x=1' } });
     if (url.includes('youtube.com/@')) return new Response('<meta property="og:image" content="https://yt3.googleusercontent.com/pic=s900">');
     if (url.includes('twitch.tv')) return new Response('<meta property="og:title" content="Test VOD"><meta property="og:image" content="https://evil.example/x.jpg">');

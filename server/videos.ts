@@ -45,6 +45,14 @@ const og = (html: string, what: string) => {
 type Get = typeof fetch;
 const ask = (get: Get, url: string, o: RequestInit = {}) => get(url, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'LastHit/1.0', 'accept-language': 'en' }, ...o });
 
+/** What TikTok's public page says about a video: 0 when anyone can see it, 10204 when it doesn't exist or only its author sees it,
+    10216 and 10222 when it or its account is private. Null when the page says nothing. Its address for links answers the same for all of them. */
+const HIDDEN = [10204, 10216, 10222];
+export function tiktokState(page: string): number | null {
+  const x = /<script[^>]*id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>([^<]*)<\/script>/.exec(page); if (!x) return null;
+  try { const d = JSON.parse(x[1]).__DEFAULT_SCOPE__, n = (d['webapp.video-detail'] ?? d['webapp.reflow.video.detail'])?.statusCode; return typeof n === 'number' ? n : null; } catch { return null; }
+}
+
 /** Title and picture, asked to the platform itself. Throws 'gone' when the platform says the video isn't there. */
 export async function describe(link: string, get: Get, twitch?: () => Promise<Record<string, string> | null>, now = Date.now()): Promise<Video | null> {
   let v = video(link);
@@ -58,6 +66,12 @@ export async function describe(link: string, get: Get, twitch?: () => Promise<Re
   let said = '';
   const heard = (r: Response) => { said = `${r.status} ${(r.headers.get('content-type') ?? '').slice(0, 40)}`; return r; };
   try {
+    if (v.p === 'tiktok') {
+      // No answer, or a page that says nothing, never refuses a video.
+      const state = await ask(get, v.url).then((r) => (r.ok ? r.text() : '')).then(tiktokState).catch(() => null);
+      if (state !== null && HIDDEN.includes(state)) { said = `its page says ${state}`; throw new Error('gone'); }
+      if (state === null) console.log('TikTok did not say if the video can be seen.');
+    }
     if (v.p !== 'twitch') {
       const r = heard(await ask(get, `https://www.${v.p}.com/oembed?${v.p === 'tiktok' ? '' : 'format=json&'}url=${encodeURIComponent(v.url)}`));
       if ([400, 401, 403, 404].includes(r.status)) throw new Error('gone');

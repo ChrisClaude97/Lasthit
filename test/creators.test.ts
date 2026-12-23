@@ -203,3 +203,11 @@ test('invitations: a personal link counts the friends who joined, never who they
   assert.deepEqual((await s.call('GET', '/api/invite', ana.token)).body, { friends: 1 }); assert.ok(beto.token, 'a wrong or missing name never stops a sign-up');
   assert.equal(err(await s.call('POST', '/api/me/delete', ana.token, { password: 'a long password' })), '200 ok'); assert.equal((await s.call('GET', '/api/state', beto.token)).body.me.name, 'Beto_Test');
 });
+test('a TikTok video that nobody else can see is refused, and one TikTok says nothing about is not', async () => {
+  const s = await start(), a = await s.join('Tomas'), link = (n: number) => `https://www.tiktok.com/@test/video/700000000000000000${n}`; s.later(AGE);
+  for (const n of [4, 5, 6]) { const r = await s.call('POST', '/api/guides', a.token, guide({ videos: [YT, link(n)] })); assert.deepEqual([r.status, r.body.error, r.body.at], [422, 'gone', 1], `video ${n}`); }
+  const ok = await s.call('POST', '/api/guides', a.token, guide({ videos: [link(1)] })); assert.equal(ok.status, 200, JSON.stringify(ok.body));
+  // Another code, or a page that only asks to wait, is TikTok's problem and not the creator's.
+  for (const n of [7, 9]) assert.equal((await s.call('PUT', `/api/guides/${ok.body.id}`, a.token, guide({ videos: [link(n)] }))).status, 200, `video ${n}`);
+  assert.equal((await s.call('PUT', `/api/guides/${ok.body.id}`, a.token, guide({ videos: [link(4)] }))).status, 422); assert.equal((await s.call('GET', `/api/guides/${ok.body.id}`)).body.videos[0].id, '7000000000000000009', 'the guide keeps the video it had');
+});
