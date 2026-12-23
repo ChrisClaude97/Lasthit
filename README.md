@@ -80,6 +80,23 @@ New and removed heroes and items, new talents and their Spanish names are read f
 certainty is left out and listed for a person in the issue. If a hero we already have can't be read, nothing changes at all.
 Written advice and creator guides are never rewritten, only labelled until a person updates them.
 
+## Notifications
+
+Exactly three kinds, each with its own switch in Settings: a new patch, new guides by creators they follow, and a summary of
+the likes and comments on their own guides. The texts are in `src/notify.ts`, the rules and the sender in `server/push.ts`.
+The database refuses a fourth kind.
+
+- **When the app asks:** at the first favorite hero or the first follow, never on the first open. Its own question comes
+  first; the phone's question only after "Yes". Heroes chosen on the first open are asked about from the second one.
+- **How many:** a patch is told as soon as the server knows it (a letter patch only to who has a hero that changed). Guides by
+  creators, one a day at most, grouped. Likes and comments, one summary a day from 19:00, their time.
+- **Night:** nothing from 22:00 to 8:00, their time, unless they change it. That includes patches.
+- **What it needs:** the server running, a free Expo account with `EXPO_PUBLIC_PUSH_ID` (the project id) set when the app is
+  built, and the keys of Apple and Google in that Expo account. Without the id the app never asks. On the server,
+  `EXPO_ACCESS_TOKEN` is optional and `PUSH=off` stops them all.
+- A phone's row holds its address, heroes, language, time zone and switches. Turning the three off deletes it, and so do
+  deleting the app or 180 days without opening it.
+
 ## Before the app stores
 
 `app.lasthit.guide` in `app.json` is a placeholder. Set your own bundle id, icon and store accounts first.

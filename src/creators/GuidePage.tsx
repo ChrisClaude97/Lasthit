@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Pressable, View } from 'react-native';
 import { hasBuild } from '../creators';
+import { useAlerts } from '../alerts';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
 import { heroById, useStore } from '../store';
@@ -11,8 +12,8 @@ import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Pa
 import Report from './Report';
 
 function Follow({ g, onChange }: { g: Guide; onChange: (on: boolean) => void }) {
-  const { t } = useStore(), { call } = useServer(), { run, busy } = useSend(), who = `/api/users/${encodeURIComponent(g.by.name)}/follow`;
-  return <Button tone="plain" busy={busy} label={g.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(g.following ? 'DELETE' : 'POST', who, { guide: g.id })); if (x) onChange(x.following); }} />;
+  const { t } = useStore(), { call } = useServer(), { run, busy } = useSend(), { offer } = useAlerts(), who = `/api/users/${encodeURIComponent(g.by.name)}/follow`;
+  return <Button tone="plain" busy={busy} label={g.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(g.following ? 'DELETE' : 'POST', who, { guide: g.id })); if (x) { onChange(x.following); if (x.following) offer('follow', g.by.name); } }} />;
 }
 function Says({ m, onGone }: { m: Comment; onGone: () => void }) {
   const { t, lang } = useStore(), { call } = useServer(), { run } = useSend(), { go } = useNav();

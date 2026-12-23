@@ -8,6 +8,7 @@ import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
+import { AskCard } from '../AlertsUI';
 import Mine from './Mine';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
@@ -74,6 +75,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       </View>
       {q ? <Results q={q} onOpen={open} /> : (
         <>
+          <AskCard />
           <Mine open={open} />
           <Shelf title={t.me.yourHeroes} ids={fav} />
           <Shelf title={t.recent} ids={recent} />

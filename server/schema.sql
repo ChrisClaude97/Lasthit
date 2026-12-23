@@ -38,3 +38,15 @@ create index if not exists notices_user on notices (user_id, at);
 create table if not exists actions (id serial primary key, by_name text not null, action text not null, kind text not null, ref int, about text not null, note text not null default '', at timestamptz not null);
 create table if not exists limits (key text, win text, n int not null, at timestamptz not null, primary key (key, win));
 create table if not exists settings (key text primary key, value jsonb not null);
+-- Phones that asked for notifications. Turning them off deletes the row.
+create table if not exists devices (
+  id serial primary key, token text not null unique, user_id int references users on delete set null, lang text not null, tz text not null, fav jsonb not null default '[]',
+  patch boolean not null, creators boolean not null, mine boolean not null, quiet_from smallint, quiet_to smallint, created_at timestamptz not null, seen_at timestamptz not null
+);
+create index if not exists devices_user on devices (user_id);
+-- Three kinds of notification and no more. One key per phone: "creators:2026-12-23" can't exist twice.
+create table if not exists pushes (
+  id serial primary key, device_id int not null references devices on delete cascade, kind text not null check (kind in ('patch', 'creators', 'mine')), key text not null,
+  title text not null, body text not null, url text not null, ref int, state text not null default 'wait', ticket text, error text, at timestamptz not null, sent_at timestamptz, unique (device_id, key)
+);
+create index if not exists pushes_state on pushes (state, at);

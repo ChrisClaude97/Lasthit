@@ -10,6 +10,9 @@ import Account, { Following, MyGuides } from './src/creators/Account';
 import { ApiProvider, CONNECTED } from './src/creators/api';
 import GuidePage from './src/creators/GuidePage';
 import HeroGuides from './src/creators/HeroGuides';
+import { AlertsProvider } from './src/alerts';
+import { AskSheet } from './src/AlertsUI';
+import { phone } from './src/phone';
 import { Page as CreatorPage } from './src/creators/parts';
 import { Notices, OwnerPage, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
@@ -64,7 +67,9 @@ function Shell() {
     const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || p.k === 'patch')) nav.go(p); };
     Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
-    return () => sub.remove();
+    // A notification opens exactly what it talks about.
+    const off = phone?.onTap(follow);
+    return () => { sub.remove(); off?.(); };
   }, [nav]);
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
@@ -94,6 +99,7 @@ function Shell() {
               </Pressable>
             ))}
           </View>
+          <AskSheet />
         </View>
       </SafeAreaView>
     </NavContext.Provider>
@@ -101,5 +107,5 @@ function Shell() {
 }
 export default function App() {
   const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><StatusBar style="light" /><Shell /></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><StatusBar style="light" /><Shell /></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

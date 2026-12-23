@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
+import { useAlerts } from '../alerts';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
 import { heroById, useStore } from '../store';
@@ -9,7 +10,7 @@ import { Avatar, Button, canShare, CopyButton, Fail, GuideRow, Name, Page, PLATF
 import Report from './Report';
 
 export function UserPage({ name }: { name: string }) {
-  const { t, lang } = useStore(), { call } = useServer(), { go } = useNav(), at = `/api/users/${encodeURIComponent(name)}`, { data: p, error, load, setData } = useLoad<Profile>(at), { run, busy, fail } = useSend(), url = `${site()}/u/${encodeURIComponent(name)}`;
+  const { t, lang } = useStore(), { call } = useServer(), { offer } = useAlerts(), { go } = useNav(), at = `/api/users/${encodeURIComponent(name)}`, { data: p, error, load, setData } = useLoad<Profile>(at), { run, busy, fail } = useSend(), url = `${site()}/u/${encodeURIComponent(name)}`;
   if (!p) return <Page title={name}><Status error={error} retry={load} /></Page>;
   return (
     <Page title={p.name}>
@@ -18,7 +19,7 @@ export function UserPage({ name }: { name: string }) {
         {p.bio ? <Tx>{p.bio}</Tx> : null}
         {p.channels.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{p.channels.map((x) => <Pressable key={x.url} accessibilityRole="link" onPress={() => Linking.openURL(x.url).catch(() => {})} style={s.chip}><Tx size={15} bold>{`${PLATFORM[x.p]}: ${x.name}`}</Tx></Pressable>)}</View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          {p.mine || p.blocked ? null : <Button tone={p.following ? 'plain' : 'main'} busy={busy} label={p.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(p.following ? 'DELETE' : 'POST', `${at}/follow`, {})); if (x) setData({ ...p, ...x, followers: p.followers + (x.following ? 1 : -1) }); }} />}
+          {p.mine || p.blocked ? null : <Button tone={p.following ? 'plain' : 'main'} busy={busy} label={p.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(p.following ? 'DELETE' : 'POST', `${at}/follow`, {})); if (x?.following) offer('follow', p.name); if (x) setData({ ...p, ...x, followers: p.followers + (x.following ? 1 : -1) }); }} />}
           {canShare() ? <Button tone="plain" label={t.cr.share} onPress={() => share(p.name, url)} /> : <CopyButton label={t.cr.copyLink} text={url} />}
         </View>
         <Fail text={fail?.text} />{p.blocked ? <Tx bold>{t.cr.blockedNote}</Tx> : null}

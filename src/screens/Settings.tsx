@@ -1,4 +1,5 @@
 import { View } from 'react-native';
+import { AlertsSettings } from '../AlertsUI';
 import { Page } from '../creators/parts';
 import { HeroPicker, Roles } from '../HeroPicker';
 import LangSwitch from '../LangSwitch';
@@ -10,6 +11,7 @@ export default function Settings() {
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
+      <AlertsSettings />
       <Roles /><HeroPicker id="settings-search" />
     </Page>
   );

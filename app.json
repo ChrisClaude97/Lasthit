@@ -10,6 +10,7 @@
     "icon": "./assets/icon.png",
     "ios": { "supportsTablet": true, "bundleIdentifier": "app.lasthit.guide" },
     "android": { "package": "app.lasthit.guide", "adaptiveIcon": { "foregroundImage": "./assets/icon.png", "backgroundColor": "#082226" } },
+    "plugins": [["expo-notifications", { "icon": "./assets/notification.png", "color": "#FF6B4A", "mode": "production" }]],
     "web": { "bundler": "metro", "output": "single" }
   }
 }
