@@ -22,7 +22,8 @@ function use(d: Data) {
 }
 use(bundled);
 
-interface Prefs { lang: Lang; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number }
+/** `roles`: positions they play, 1 to 5. `setup`: they already saw the first questions. */
+interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number }
 const PREFS = 'lh.prefs';
 const save = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
 const load = async (key: string) => { try { return JSON.parse((await AsyncStorage.getItem(key)) ?? 'null'); } catch { return null; } };
@@ -33,7 +34,8 @@ function useApp() {
   const [offline, setOffline] = useState(false);
   /** The published data needs a newer version of the app. */
   const [oldApp, setOldApp] = useState(false), lastTry = useRef(0);
-  const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', fav: [], recent: [], foes: [], mates: [], pos: 0 });
+  /** The phone's saved choices were read. */ const [loaded, setLoaded] = useState(false);
+  const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', roles: [], setup: false, fav: [], recent: [], foes: [], mates: [], pos: 0 });
   const change = useCallback((fn: (p: Prefs) => Prefs) => setPrefs((p) => { const next = fn(p); save(PREFS, next); return next; }), []);
 
   const put = useCallback((d: Data, from: 'saved' | 'fresh', numbers: boolean) => { use(d); setData(d); if (numbers) setOrigin(from); }, []);
@@ -51,7 +53,9 @@ function useApp() {
   useEffect(() => {
     (async () => {
       const p = await load(PREFS);
-      if (p) setPrefs((old) => ({ ...old, ...p }));
+      // Somebody who already saved heroes doesn't need the questions.
+      if (p) setPrefs((old) => ({ ...old, ...p, setup: p.setup ?? !!p.fav?.length }));
+      setLoaded(true);
       const stored = await kept(AsyncStorage, bundled).catch(() => null);
       if (stored) put(stored, 'saved', stored.snapshot !== bundled.snapshot);
       refresh(stored ?? bundled);
@@ -64,14 +68,16 @@ function useApp() {
 
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
-    ...prefs, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
+    ...prefs, loaded, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
     setLang: (lang: Lang) => change((p) => ({ ...p, lang })),
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
+    setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort(), pos: roles.length === 1 ? roles[0] : p.pos })),
+    finishSetup: () => change((p) => ({ ...p, setup: true })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, snap, status, notes, origin, offline, oldApp, change]);
+  }), [prefs, loaded, snap, status, notes, origin, offline, oldApp, change]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

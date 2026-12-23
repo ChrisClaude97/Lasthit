@@ -40,6 +40,15 @@ Rules the code follows:
 - Editorial advice stays marked "not reviewed" until a person reviews it.
 - `data/2026-12-22-proof.json` is the first verified data set. Never edit it.
 
+## The person's own heroes, and no connection
+
+- **First open** (`src/screens/Welcome.tsx`): positions and heroes, all optional. Kept on the phone (`lh.prefs`), changed in Settings.
+- **Home** (`src/screens/Mine.tsx`): patch changes on their heroes, new creator guides for them, and counters on the rise. A counter is on the rise only with a proven edge over one of their heroes and a win rate that went up beyond the margin of error since the first saved day of this patch.
+- **What do I pick?** (`src/screens/Draft.tsx`): hardly any match has that exact enemy team, so the win rate against it is every one-to-one game against each enemy, added up, with its count.
+- **Compare** (`src/screens/Compare.tsx`): two heroes side by side. Pro numbers of 7.41 keep their label.
+- **Offline**: the numbers are inside the app and the last download is saved. On a phone all the official pictures are saved over Wi-Fi. In a browser, `public/sw.js` keeps the app and the pictures already seen. Creator guides need a connection.
+- **Pictures**: `npm run pictures` asks Valve's server for every portrait, skill, talent and item, and names any that is missing.
+
 ## The update job
 
 `.github/workflows/refresh.yml` runs every hour. The rules are in `pipeline/update.ts`, the entry is `npm run refresh`.

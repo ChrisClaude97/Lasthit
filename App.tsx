@@ -22,10 +22,14 @@ import Heroes from './src/screens/Heroes';
 import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
 import PatchPage from './src/screens/Patch';
+import Compare from './src/screens/Compare';
+import Settings from './src/screens/Settings';
+import Welcome from './src/screens/Welcome';
+import { keepOffline, useOnline } from './src/online';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
 import { heroById, heroes, items, previous, StoreProvider, useStore } from './src/store';
-import { c, Tx } from './src/ui';
+import { c, day, Tx } from './src/ui';
 
 const Screen = ({ p }: { p: Page }) => {
   const { go, back } = useNav();
@@ -40,11 +44,13 @@ const Screen = ({ p }: { p: Page }) => {
     case 'notices': return <Notices />;
     case 'owner': return <OwnerPage />;
     case 'following': return <Following />;
-    case 'patch': return <PatchPage />;
+    case 'patch': return <PatchPage hero={p.hero} />;
+    case 'settings': return <Settings />;
+    case 'compare': return <Compare a={p.a} b={p.b} />;
   }
 };
 function Shell() {
-  const { t, late, status, snap, fav } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, lang, late, status, snap, fav, loaded, setup } = useStore(), online = useOnline(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => setStack((s) => s.slice(0, -1)), replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
   }), []);
@@ -62,12 +68,16 @@ function Shell() {
   }, [nav]);
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
+  useEffect(keepOffline, []);
   const deep = stack.length > 0;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Draft key="r" open={open} />, <MapScreen key="m" />, <Data key="d" />];
+  // A shared link goes first; the questions wait until that page is closed.
+  if (loaded && !setup && !deep) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}><Welcome /></View></SafeAreaView>;
   return (
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
           {late && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
               <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>

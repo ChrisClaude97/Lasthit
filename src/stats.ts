@@ -83,7 +83,7 @@ export function trend(s: Snapshot, id: number) {
   if (days.length < 2) return null;
   const a = days[0], b = days[days.length - 1];
   const [n0, w0] = a.h[id], [n1, w1] = b.h[id], delta = w1 / n1 - w0 / n0;
-  return { from: a.day, days: days.length, delta, solid: Math.abs(delta) > 1.96 * Math.sqrt(0.25 / n0 + 0.25 / n1) };
+  return { from: a.day, to: b.day, a: a.h[id], b: b.h[id], days: days.length, delta, solid: Math.abs(delta) > 1.96 * Math.sqrt(0.25 / n0 + 0.25 / n1) };
 }
 export function meta(s: Snapshot, b: string) {
   const matches = bracketMatches(s, b);
@@ -142,6 +142,35 @@ export function suggest(s: Snapshot, foes: number[], mates: number[], pos: numbe
     const known = parts.filter((p) => p.e);
     return { id, base, known: known.length, asked, parts, score: base + known.reduce((a, p) => a + shrink(p.e!), 0) };
   }).filter((r) => r.known > 0).sort((a, b) => b.known - a.known || b.score - a.score);
+}
+
+/**
+ * Every one-to-one game against these heroes, counted together. Hardly any match has that exact enemy team, so this is
+ * the honest way to put a number on it. A match with two of them counts once for each.
+ */
+export function against(s: Snapshot, id: number, foes: number[]) {
+  const rows = foes.map((f) => pair(s, id, f, 'vs')).filter((e) => e !== null), n = rows.reduce((a, e) => a + e.n, 0);
+  return n ? { n, wr: rows.reduce((a, e) => a + e.wr * e.n, 0) / n, known: rows.length } : null;
+}
+export type Trend = NonNullable<ReturnType<typeof trend>>;
+export interface Rise { id: number; tr: Trend; on: Edge[] }
+/**
+ * Heroes with a proven edge over one of mine that also win more than on the first saved day of this patch, beyond the margin of error.
+ * `on`: which of mine, with the games behind it. Null while there is only one saved day.
+ */
+export function rising(s: Snapshot, mine: number[]): Rise[] | null {
+  if (s.history.filter((d) => d.patch === s.patch.id).length < 2) return null;
+  const by = new Map<number, Edge[]>();
+  for (const f of mine) for (const e of edges(s, f, 'vs')) if (e.solid && e.lift < 0) { const back = pair(s, e.id, f, 'vs'); if (back) by.set(e.id, [...(by.get(e.id) ?? []), back]); }
+  return [...by].map(([id, on]) => ({ id, on: on.sort((a, b) => b.lift - a.lift), tr: trend(s, id) })).filter((r): r is Rise => !!r.tr && r.tr.solid && r.tr.delta > 0).sort((a, b) => b.tr.delta - a.tr.delta);
+}
+/** Two heroes side by side. Who gives both of them trouble, and who only one. */
+export function shared(s: Snapshot, a: number, b: number) {
+  const bad = (id: number) => new Map(edges(s, id, 'vs').filter((e) => e.solid && e.lift < 0).map((e) => [e.id, e])), x = bad(a), y = bad(b);
+  return {
+    both: [...x.keys()].filter((k) => y.has(k)).map((k) => ({ id: k, a: x.get(k)!, b: y.get(k)! })).sort((p, q) => p.a.lift + p.b.lift - q.a.lift - q.b.lift),
+    onlyA: [...x.values()].filter((e) => !y.has(e.id) && e.id !== b), onlyB: [...y.values()].filter((e) => !x.has(e.id) && e.id !== a),
+  };
 }
 
 /** One line per thing that happens, ordered by the median minute pros did it. */

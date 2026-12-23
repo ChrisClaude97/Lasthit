@@ -3,16 +3,18 @@ import { MIN } from '../config';
 import { inBracket, rate, total, trend } from '../stats';
 import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
-import { Bar, c, Card, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
+import { useNav } from '../nav';
+import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
 
 export default function Overview({ hero }: TabProps) {
-  const { d, b, t, lang, snap, few, iname, sample, oldPatch } = useHero(hero);
+  const { d, b, t, lang, snap, few, iname, sample, oldPatch } = useHero(hero), { go } = useNav();
   const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
   return (
     <>
+      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
       <Card style={{ backgroundColor: c.raised, gap: 14 }}>
         <Head size={25}>{t.glance}</Head>
         {build ? (

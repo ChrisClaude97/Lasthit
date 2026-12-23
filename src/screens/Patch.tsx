@@ -11,8 +11,8 @@ import { ENOUGH_RANKED } from '../config';
 
 const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight'] as const;
 /** What the newest patch is, what already uses its games, and what Valve changed on each hero. The person's own heroes go first. */
-export default function PatchPage() {
-  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(0), { live } = status;
+export default function PatchPage({ hero }: { hero?: number }) {
+  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status;
   const table = useMemo(() => {
     const all = heroes.map((h) => blocks(h, snap, previous, items));
     return PARTS.map((k, i) => ({ name: t.partNames[i], now: all.filter((b) => b[k] && !b[k]!.old).length, old: all.filter((b) => b[k]?.old).length, none: all.filter((b) => !b[k]).length }));
@@ -33,6 +33,7 @@ export default function PatchPage() {
   };
   return (
     <Page title={`${t.patch} ${live.latest}`}>
+      {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map((h) => <Line key={h.id} id={h.id} />)}</Card></Section> : null}
       <Card style={{ gap: 10 }}>
         {live.seen ? <Tx>{t.seenAt(moment(live.seen, lang))}</Tx> : null}
         <Tx>{live.first ? t.firstPro(day(live.first, lang)) : t.noPro}</Tx>
@@ -52,7 +53,6 @@ export default function PatchPage() {
           ))}
         </Card>
       </Section>
-      {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{mine.map((h) => <Line key={h.id} id={h.id} />)}</Card></Section> : null}
       <Section title={mine.length ? t.otherChanges : t.allChanges} note={mine.length ? undefined : t.valveText}>
         {known ? <><SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} />
           {rest.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map((h) => <Line key={h.id} id={h.id} />)}</Card> : <Tx color={c.dim}>{t.none}</Tx>}</> : <Tx color={c.dim}>{t.noNotes}</Tx>}

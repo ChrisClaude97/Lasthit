@@ -2,7 +2,7 @@ import { createContext, useContext } from 'react';
 
 export type Page =
   | { k: 'hero'; id: number } | { k: 'guides'; hero: number } | { k: 'guide'; id: number } | { k: 'user'; name: string }
-  | { k: 'write'; id?: number; hero?: number } | { k: 'account' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch' };
+  | { k: 'write'; id?: number; hero?: number } | { k: 'account' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number };
 export interface Nav { go: (p: Page) => void; back: () => void; replace: (p: Page) => void }
 export const NavContext = createContext<Nav>({ go: () => {}, back: () => {}, replace: () => {} });
 export const useNav = () => useContext(NavContext);

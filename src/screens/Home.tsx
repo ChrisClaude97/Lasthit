@@ -8,6 +8,7 @@ import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
+import Mine from './Mine';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 
@@ -63,14 +64,18 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}`}</Tx>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
           </View>
-          <LangSwitch />
+          <View style={{ alignItems: 'flex-end', gap: 8 }}>
+            <Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable>
+            <LangSwitch />
+          </View>
         </View>
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.search} />
       </View>
       {q ? <Results q={q} onOpen={open} /> : (
         <>
-          <Shelf title={t.fav} ids={fav} />
+          <Mine open={open} />
+          <Shelf title={t.me.yourHeroes} ids={fav} />
           <Shelf title={t.recent} ids={recent} />
           {CONNECTED ? <Featured /> : null}
           <Section title={t.meta} note={`${t.sample(num(bracketMatches(snap, b), lang))}. ${t.rankedSrc}.`}>

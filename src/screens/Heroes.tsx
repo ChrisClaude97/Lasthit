@@ -5,7 +5,8 @@ import { pickPos } from '../pick';
 import { inBracket, rate } from '../stats';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
-import { heroes, previous, useStore } from '../store';
+import { useNav } from '../nav';
+import { heroById, heroes, previous, useStore } from '../store';
 import { c, Chip, Head, Row, s, Tx } from '../ui';
 import { BRACKETS } from './Home';
 
@@ -13,7 +14,7 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number) => void }) {
-  const { snap, t, status } = useStore(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
+  const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
   const [b, setB] = useState('all'), [sort, setSort] = useState<'wr' | 'pick' | 'name'>('wr'), [more, setMore] = useState(false);
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (b !== 'all' ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
   const { list, hidden } = useMemo(() => {
@@ -30,6 +31,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <View style={s.between}>
             <Head size={36}>{t.heroes}</Head>
+            <Pressable accessibilityRole="button" onPress={() => go({ k: 'compare', a: fav.find((x) => heroById.has(x)) ?? list[0]?.id ?? heroes[0].id })} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
               <Tx bold color={c.hot}>{active ? `${t.filters} (${active})` : t.filters}</Tx>
             </Pressable>

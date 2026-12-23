@@ -1,4 +1,5 @@
 import * as creators from './creators/text';
+import * as personal from './personal';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -170,11 +171,11 @@ const es = {
     purpose: { immune: 'Contra mucho control', dispel: 'Para quitarte efectos', strongDispel: 'Contra aturdimientos largos', reflect: 'Contra hechizos dirigidos', sight: 'Contra invisibles', magicShield: 'Contra daño mágico', physImmune: 'Contra daño físico', antiHeal: 'Contra curación', pierce: 'Contra evasión', noPassives: 'Contra pasivas', silence: 'Para silenciar', lock: 'Para sujetar al rival', purge: 'Para quitarle mejoras al rival' },
     does: { immune: 'Inmunidad a efectos negativos', dispel: 'Disipación básica', strongDispel: 'Disipación fuerte', reflect: 'Bloquea o refleja hechizos dirigidos', sight: 'Visión verdadera', magicShield: 'Barrera o resistencia mágica', physImmune: 'Inmunidad física', antiHeal: 'Reduce la curación', pierce: 'Ignora la evasión', noPassives: 'Desactiva pasivas', silence: 'Silencio', lock: 'Control dirigido', purge: 'Disipa al enemigo' },
 
-    draftTitle: 'Asistente de draft', draftNote: 'Elige rivales y aliados. Sumamos cuánto gana cada héroe por encima de lo esperado en cada cruce.', enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
-    yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar', cross: (a: number, b: number) => `${a} de ${b} cruces con datos`, vsShort: 'contra', alShort: 'con', baseShort: 'base',
+    draftNote: 'Elige rivales y aliados. Sumamos cuánto gana cada héroe por encima de lo esperado en cada cruce.', enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
+    yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística de partidas clasificatorias, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es,
+    cr: creators.es, me: personal.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -346,10 +347,10 @@ const en: Strings = {
     purpose: { immune: 'Against heavy control', dispel: 'To clear effects off you', strongDispel: 'Against long stuns', reflect: 'Against targeted spells', sight: 'Against invisibility', magicShield: 'Against magical damage', physImmune: 'Against physical damage', antiHeal: 'Against healing', pierce: 'Against evasion', noPassives: 'Against passives', silence: 'To silence', lock: 'To hold an enemy', purge: 'To strip enemy buffs' },
     does: { immune: 'Debuff immunity', dispel: 'Basic dispel', strongDispel: 'Strong dispel', reflect: 'Blocks or reflects targeted spells', sight: 'True Sight', magicShield: 'Magic barrier or resistance', physImmune: 'Physical immunity', antiHeal: 'Reduces healing', pierce: 'Ignores evasion', noPassives: 'Disables passives', silence: 'Silence', lock: 'Targeted control', purge: 'Dispels the enemy' },
 
-    draftTitle: 'Draft helper', draftNote: 'Pick enemies and allies. We add up how much each hero wins above what is expected in each pairing.', enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
-    yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided', cross: (a: number, b: number) => `${a} of ${b} pairings with data`, vsShort: 'against', alShort: 'with', baseShort: 'base',
+    draftNote: 'Pick enemies and allies. We add up how much each hero wins above what is expected in each pairing.', enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
+    yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide from ranked matches, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en,
+    cr: creators.en, me: personal.en,
 };
 export const strings = { es, en };
