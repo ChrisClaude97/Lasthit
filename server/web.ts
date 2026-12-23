@@ -10,7 +10,7 @@ import { visitor } from './ip';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 const MAX = 64 * 1024;
 export const html = (s: string) => s.replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; frame-src https://www.tiktok.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const read = (q: IncomingMessage) => new Promise<any>((ok, no) => {
   let size = 0; const parts: Buffer[] = [];

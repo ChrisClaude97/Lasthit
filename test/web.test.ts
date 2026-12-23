@@ -65,3 +65,10 @@ test('TikTok pictures go through our address, which asks again when theirs runs 
   assert.equal(x.videos[0].thumb, `/t/${g.id}/0?v=7234567890123456789`); const a = await go(); assert.equal(a.status, 302); assert.equal(a.headers.get('location'), 'https://p16-sign.tiktokcdn-us.com/x.jpg'); assert.equal(n(), 1);
   later(13 * 3_600_000); await go(); await go(); assert.equal(n(), 2); assert.equal((await db.q('select videos from guides'))[0].videos[0].url, 'https://www.tiktok.com/@test/video/7234567890123456789'); assert.equal((await fetch(`${url}/t/${g.id}/3`)).status, 404); assert.match(await (await fetch(`${url}/g/${g.id}`)).text(), new RegExp(`og:image" content="${ORIGIN}/t/${g.id}/0`));
 });
+test('a video without a picture never leaves a broken one: TikTok uses its player, Twitch is asked again, sharing shows the hero', async () => {
+  const { url, call, ana, later } = await site(); later(86_400_000 * 4); const g = (await call('POST', '/api/guides', ana.token, guide({ videos: ['https://www.tiktok.com/@test/video/7000000000000000001', 'https://www.twitch.tv/videos/123456789'] }))).body, x = (await call('GET', `/api/guides/${g.id}`)).body;
+  assert.deepEqual(x.videos.map((v: any) => [v.p, v.thumb]), [['tiktok', null], ['twitch', null]]); assert.deepEqual(x.video, { p: 'tiktok', thumb: null });
+  const page = await fetch(`${url}/g/${g.id}`); assert.match(await page.text(), /og:image" content="https:\/\/cdn\.cloudflare\.steamstatic\.com\/[^"]*invoker/); assert.match(page.headers.get('content-security-policy') ?? '', /frame-src https:\/\/www\.tiktok\.com;/);
+  // With a picture further down the list, the card shows that one.
+  const b = (await call('PUT', `/api/guides/${g.id}`, ana.token, guide({ videos: ['https://www.tiktok.com/@test/video/7000000000000000001', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'] }))); assert.equal(b.status, 200, JSON.stringify(b.body)); assert.equal((await call('GET', `/api/guides/${g.id}`)).body.video.p, 'youtube');
+});

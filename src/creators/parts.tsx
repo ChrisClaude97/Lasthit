@@ -35,9 +35,11 @@ export const Mark = ({ label, warn }: { label: string; warn?: boolean }) => (
 );
 export function Thumb({ v, w = 112, big }: { v: { p: string; thumb: string | null }; w?: number; big?: boolean }) {
   const [bad, setBad] = useState(false);
+  // No picture: a small one says where the video is instead of an empty box.
+  if (!big && (!v.thumb || bad)) return <View style={{ width: w, minHeight: 34, borderRadius: 10, backgroundColor: c.raised, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' }}><Icon d={PATHS.play} size={13} fill /><Tx size={13} bold>{PLATFORM[v.p]}</Tx></View>;
   return (
     <View style={[{ aspectRatio: 16 / 9, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }, big ? { width: '100%' } : { width: w }]}>
-      {v.thumb && !bad ? <Image source={{ uri: full(v.thumb) }} onError={() => setBad(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Tx size={big ? 17 : 13} bold color={c.dim} style={big ? { position: 'absolute', bottom: 12 } : { display: 'none' }}>{PLATFORM[v.p]}</Tx>}
+      {v.thumb && !bad ? <Image source={{ uri: full(v.thumb) }} onError={() => setBad(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Tx size={17} bold color={c.dim} style={{ position: 'absolute', bottom: 12 }}>{PLATFORM[v.p]}</Tx>}
       <View style={{ width: big ? 56 : 32, height: big ? 56 : 32, borderRadius: 28, backgroundColor: 'rgba(8,34,38,0.82)', alignItems: 'center', justifyContent: 'center' }}><Icon d={PATHS.play} size={big ? 28 : 16} fill /></View>
     </View>
   );

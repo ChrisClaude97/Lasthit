@@ -68,9 +68,9 @@ export function createApp(o: Options) {
 
   const by = (r: any) => ({ name: r.by_name, photo: r.by_photo, verified: r.by_verified });
   /** TikTok's pictures change address every day or two, so they go through this server, which knows the current one. */
-  const shown = (gid: number, list: Video[]) => list.map((v, i) => ({ ...v, thumb: v.p === 'tiktok' || !v.thumb ? `/t/${gid}/${i}?v=${v.id}` : v.thumb }));
+  const shown = (gid: number, list: Video[]) => list.map((v, i) => ({ ...v, thumb: v.p === 'tiktok' && v.thumb ? `/t/${gid}/${i}?v=${v.id}` : v.thumb }));
   const card = (r: any) => {
-    const v = shown(r.id, r.videos)[0];
+    const all = shown(r.id, r.videos), v = all.find((x) => x.thumb) ?? all[0];
     return { id: r.id, hero: r.hero, pos: r.pos, title: r.title, by: by(r), patch: r.patch, old: r.patch !== o.patch(), lang: r.lang, likes: r.likes, comments: r.n_comments, at: sec(r.created_at), upd: sec(r.updated_at), video: v ? { p: v.p, thumb: v.thumb } : null, state: r.state };
   };
   const CARD = `select g.*, u.name by_name, u.photo by_photo, u.verified by_verified, (select count(*)::int from comments c join users cu on cu.id = c.user_id where c.guide_id = g.id and c.state = 'live' and cu.banned_at is null) n_comments
@@ -167,6 +167,8 @@ export function createApp(o: Options) {
       (select count(*)::int from follows where creator = $3) followers, (select channels from users where id = $3) channels`, [v, g.id, g.user_id]);
     const comments = await db.q(`select c.id, c.body, c.at, c.state, c.user_id, u.name by_name, u.photo by_photo, u.verified by_verified from comments c join users u on u.id = c.user_id
       where c.guide_id = $1 and u.banned_at is null and (c.state = 'live' or c.user_id = $2) and not exists (select 1 from blocks b where b.user_id = $2 and b.other = c.user_id) order by c.at desc limit 100`, [g.id, v]);
+    // A Twitch video saved without its picture is asked for again, behind the reader's back.
+    (g.videos as Video[]).forEach((w, i) => { if (w.p === 'twitch' && !w.thumb) thumb(g.id, i).catch(() => {}); });
     return { ...card(g), body: g.body, build: g.build, videos: shown(g.id, g.videos), liked: x.liked, following: x.following, followers: x.followers, channels: x.channels, mine: v === g.user_id,
       list: comments.map((c) => ({ id: c.id, body: c.body, at: sec(c.at), by: by(c), state: c.state, mine: c.user_id === v })) };
   });
@@ -390,7 +392,7 @@ export function createApp(o: Options) {
     if (!runsOut(v, now()) || (now() - (v.at ?? 0) < 600_000 && v.thumb)) return v.thumb;
     if (!(await use(db.q, `thumb:${v.p}:${v.id}`, 20))) return v.thumb;
     const fresh = await describe(v.url, get, o.twitch, now()).catch(() => null); if (!fresh?.thumb) return v.thumb;
-    await db.q('update guides set videos = jsonb_set(videos, $2::text[], $3::jsonb) where id = $1 and videos->$4::int->>$5 = $6', [gid, [String(i)], JSON.stringify({ ...v, thumb: fresh.thumb, at: fresh.at }), i, 'url', v.url]);
+    await db.q('update guides set videos = jsonb_set(videos, $2::text[], $3::jsonb) where id = $1 and videos->$4::int->>$5 = $6', [gid, [String(i)], JSON.stringify({ ...v, title: v.title || (judge(fresh.title) === 'ok' ? fresh.title : ''), thumb: fresh.thumb, at: fresh.at }), i, 'url', v.url]);
     return fresh.thumb;
   }
   /** Old counters that nothing needs any more. */

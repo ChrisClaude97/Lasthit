@@ -8,6 +8,7 @@ import { heroById, useStore } from '../store';
 import { c, Card, day, Head, num, s, Section, Tx } from '../ui';
 import { site, useLoad, useServer, type Comment, type Guide } from './api';
 import BuildView from './BuildView';
+import { TikTok } from './Player';
 import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, share, Status, Thumb, Twice, useSend } from './parts';
 import Report from './Report';
 
@@ -31,7 +32,7 @@ export default function GuidePage({ id }: { id: number }) {
   const like = useSend(), say = useSend(), [text, setText] = useState(''), url = `${site()}/g/${id}`;
   useEffect(() => { if (g) call('POST', `/api/guides/${id}/view`, {}).catch(() => {}); }, [!g, id]);
   if (!g || !hero) return <Page title={t.cr.maker}><Status error={error} retry={load} /></Page>;
-  const watch = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); Linking.openURL(g.videos[i].url).catch(() => {}); };
+  const seen = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); }, watch = (i: number) => { seen(i); Linking.openURL(g.videos[i].url).catch(() => {}); };
   const heart = async () => { const x = await like.run(() => call<{ liked: boolean; likes: number }>(g.liked ? 'DELETE' : 'POST', `/api/guides/${id}/like`, {})); if (x) setData({ ...g, ...x }); };
   const comment = async () => { const x = await say.run(() => call<Comment>('POST', `/api/guides/${id}/comments`, { body: text })); if (x) { setText(''); setData({ ...g, comments: g.comments + (x.state === 'live' ? 1 : 0), list: [x, ...g.list] }); } };
   return (
@@ -55,7 +56,12 @@ export default function GuidePage({ id }: { id: number }) {
       </View>
       {g.videos.length ? (
         <Section title={t.cr.videos}>
-          <View style={{ gap: 16 }}>{g.videos.map((v, i) => (
+          <View style={{ gap: 16 }}>{g.videos.map((v, i) => v.p === 'tiktok' && !v.thumb && TikTok ? (
+            <View key={v.url} testID="video" style={{ gap: 7 }}>
+              <TikTok url={v.url} name={`${PLATFORM[v.p]}: ${v.title || t.cr.untitled}`} onPlay={() => seen(i)} />{v.title ? <Tx bold numberOfLines={2}>{v.title}</Tx> : null}
+              <Pressable accessibilityRole="link" onPress={() => watch(i)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx size={14} color={c.dim}>{t.cr.openVideo(PLATFORM[v.p])}</Tx></Pressable>
+            </View>
+          ) : (
             <Pressable key={v.url} testID="video" accessibilityRole="link" accessibilityLabel={`${t.cr.openVideo(PLATFORM[v.p])}: ${v.title || t.cr.untitled}`} onPress={() => watch(i)} style={({ pressed }) => ({ gap: 7, opacity: pressed ? 0.75 : 1 })}>
               <Thumb v={v} big /><Tx bold numberOfLines={2}>{v.title || t.cr.untitled}</Tx><Tx size={14} color={c.dim}>{t.cr.openVideo(PLATFORM[v.p])}</Tx>
             </Pressable>

@@ -24,6 +24,7 @@ export async function start(more: Partial<Options & Omit<AccountOptions, 'app'>>
   const get = (async (u: string | URL | Request) => {
     const url = String(u); asked.push(url);
     if (url.includes('youtube.com/oembed')) return url.includes('AAAAAAAAAAA') ? json({}, 404) : json({ title: 'Test video' });
+    if (url.includes('tiktok.com/oembed') && url.includes('7000000000000000001')) return json({ version: '1.0', type: 'video', html: '<blockquote>' });
     if (url.includes('tiktok.com/oembed')) return json({ title: 'Test clip', thumbnail_url: 'https://p16-sign.tiktokcdn-us.com/x.jpg' });
     if (url.includes('vm.tiktok.com')) return new Response(null, { status: 301, headers: { location: 'https://www.tiktok.com/@test/video/7234567890123456789?x=1' } });
     if (url.includes('youtube.com/@')) return new Response('<meta property="og:image" content="https://yt3.googleusercontent.com/pic=s900">');

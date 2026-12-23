@@ -62,7 +62,7 @@ test('new accounts: one guide a day and no links until three days old or verifie
   s.later(AGE);
   const g = (await s.call('POST', '/api/guides', a.token, guide({ hero: ids.pudge, videos: [YT, 'https://vm.tiktok.com/ZMabcdef/', 'twitch.tv/videos/123456789', `${YT}?t=5`] }))).body.id;
   const v = (await s.call('GET', `/api/guides/${g}`)).body.videos;
-  assert.deepEqual(v.map((x: any) => [x.p, x.thumb]), [['youtube', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'], ['tiktok', `/t/${g}/1?v=7234567890123456789`], ['twitch', `/t/${g}/2?v=123456789`]], 'the same video once');
+  assert.deepEqual(v.map((x: any) => [x.p, x.thumb]), [['youtube', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'], ['tiktok', `/t/${g}/1?v=7234567890123456789`], ['twitch', null]], 'the same video once');
   assert.equal(await s.app.thumb(g, 1), 'https://p16-sign.tiktokcdn-us.com/x.jpg'); assert.equal(await s.app.thumb(g, 2), null, 'no picture from other places');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ hero: 1, videos: ['https://evil.example/watch?v=dQw4w9WgXcQ'] }))), '422 video');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ hero: 1, videos: ['https://youtu.be/AAAAAAAAAAA'] }))), '422 gone');
