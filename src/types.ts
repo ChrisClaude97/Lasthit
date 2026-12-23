@@ -91,7 +91,7 @@ export interface GameData {
 export interface Source { matches: number; from: number; to: number }
 /** One line of Valve's patch notes. `on`: which skill, the talents, the base values or something else. */
 export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string }; /** Its picture: a skill's code, or `innate`. */ icon?: string }
-export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]> }
+export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]>; /** What each item does, in Valve's words. Its numbers are of this patch. */ about?: Record<string, { en: string; es: string }> }
 /** What happened and when, newest first. Times in seconds. */
 export type Entry = { at: number } & (
   | { k: 'patch'; id: string; /** Start of its first pro match, 0 if none yet. */ first: number }

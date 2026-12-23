@@ -1,0 +1,44 @@
+/** What each item does, in Valve's own words and in both languages, with the numbers the game files have today. */
+import type { StaticData } from '../src/types';
+import { clean, type ItemWords, type Words } from './valve';
+
+const TIP = 'dota_tooltip_ability_item_', NAME = 'dota_ability_variable_', MOST = 330, PARTS = 3;
+
+type Lang = 'en' | 'es';
+/** Valve writes 0.5 and -40 in every language. In a sentence that already says "reduces", the minus is one too many. */
+const figure = (v: unknown, lang: Lang) => { const s = [v].flat().map((x) => String(x).replace(/^([+-]?)\./, '$10.')).join(' / '); return lang === 'es' ? s.replace(/(\d)\.(\d)/g, '$1,$2') : s; };
+const plainMinus = (s: string) => s.split(/(?<=\.) /).map((x) => (/reduc|slow|ralentiz|disminu|decreas|lower|vulnerable/i.test(x) ? x.replace(/(^|[\s(])-(?=\d)/g, '$1') : x)).join(' ');
+
+/** "Active: Sacrifice. Consume 170 health..." The first paragraph of each of its skills, as many as fit. Null if a number is missing: half a sentence is never shown. */
+export function does(raw: string | undefined, item: any, lang: Lang): string | null {
+  if (!raw) return null;
+  const n = new Map<string, unknown>([...(item.attrib ?? []).map((a: any) => [String(a.key).toLowerCase(), a.value] as const), ...([['abilityhealthcost', item.hc], ['abilitymanacost', item.mc], ['abilitycooldown', item.cd], ['abilitycharges', item.charges]] as const).filter(([, v]) => v)]);
+  const parts: string[] = [];
+  for (const m of raw.matchAll(/(?:<h1>(.*?)<\/h1>)?((?:(?!<h1>)[\s\S])+)/gi)) {
+    const first = m[2].replace(/\\n/g, '\n').replace(/<br\s*\/?>/gi, '\n').trim().split(/\n/)[0] ?? '';
+    let lost = false; const text = clean(first.replace(/%(\w+)%/g, (_, k) => { const v = n.get(k.toLowerCase()); if (v === undefined || v === '') lost = true; return figure(v, lang); }).replace(/%%/g, '%'));
+    if (lost) return null; if (!text) continue;
+    const part = `${m[1] ? `${clean(m[1])}. ` : ''}${plainMinus(text)}`; if (parts.length && [...parts, part].join(' ').length > MOST) break;
+    parts.push(part); if (parts.length === PARTS) break;
+  }
+  const all = parts.join(' '); if (all.length <= MOST) return all || null;
+  const end = all.slice(0, MOST).lastIndexOf('. '); return end > 60 ? all.slice(0, end + 1) : null;
+}
+/** For items without a skill: "+6 Strength, +3 Armor". */
+export function gives(key: string, item: any, w: ItemWords, tips: Words, lang: Lang): string | null {
+  const out = (item.attrib ?? []).filter((a: any) => a.display).map((a: any) => {
+    const m = /^(%?)([+-]?)(?:\$(\w+)|(.+))$/.exec(tips.get(`${TIP}${key}_${String(a.key).toLowerCase()}`) ?? ''), name = m && (m[3] ? w.names.get(NAME + m[3]) : m[4]);
+    return name ? `${m![2]}${figure(a.value, lang).replace(/^[+-]/, '')}${m![1]} ${clean(name)}` : null;
+  });
+  return out.length && out.every((x: string | null) => x && !x.endsWith(':')) ? out.join(', ') : null;
+}
+export function about(items: StaticData['items'], dcItems: Record<string, any>, v: { ab: Record<Lang, Words>; items?: Record<Lang, ItemWords> }): Record<string, { en: string; es: string }> {
+  if (!v.items) return {};
+  // Both languages the same way: its skills when Valve's text is whole in the two, else what it gives.
+  return Object.fromEntries(Object.keys(items).flatMap((k) => {
+    const x = dcItems[k]; if (!x) return [];
+    const raw = (l: Lang) => v.items![l].text.get(`${TIP}${k}_description`), skill = (l: Lang) => does(raw(l), x, l), plain = (l: Lang) => gives(k, x, v.items![l], v.ab[l], l);
+    for (const say of /<h1>/i.test(raw('en') ?? '') ? [skill, plain] : [plain, skill]) { const en = say('en'), es = say('es'); if (en && es) return [[k, { en, es }]]; }
+    return [];
+  }));
+}

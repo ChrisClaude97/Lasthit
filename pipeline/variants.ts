@@ -58,7 +58,9 @@ const LONG = [25, 35, 45];
 /** `dead`: talents Valve has replaced since these games. */
 export function variants(hero: Hero, mine: Play[], facts: StaticData, same: Map<number, number>, kind: Map<number, 0 | 1>, dead = new Set<number>()): Variants | undefined {
   const list = mine.filter((p) => p.pos), melee = new Map(facts.heroes.map((h) => [h.id, h.melee])), main = hero.ab.filter((a) => !a.own).map((a) => a.id);
-  if (list.length < BAR.games) return undefined;
+  if (!list.length) return undefined;
+  // Too few to say anything: only how many there are, so the page can say so.
+  if (list.length < MIN.variants) { const none = () => ({ n: 0, l: [] }); return { n: list.length, met: [0, 0], first: none(), order: none(), items: none(), tal: hero.tal.map(none) }; }
   const lane = new Map(list.map((p) => [p, facing(p, melee, kind, true)])), team = new Map(list.map((p) => [p, facing(p, melee, kind, false)]));
   const pos = (p: Play) => `${p.pos}`, long = (p: Play) => `${p.pos}|${LONG.filter((x) => p.d >= x * 60).length}`, won = (l: Play[]) => l.filter((p) => p.won).length;
   const own = new Map(list.map((p) => [p, p.ab.map((a) => same.get(a) ?? a)])), enough = (k: number, n: number) => k >= BAR.took && k / n >= BAR.share;

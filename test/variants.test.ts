@@ -37,7 +37,8 @@ test('variants: every share is a count of games, and only a real change names an
 test('below the minimum there is no line, however large the difference looks', () => {
   assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];
   assert.ok(![...w.first.l, ...w.items.l, ...w.order.l].some((f) => f.vs?.some((z) => z[0] === ogre.id)));
-  assert.equal(every(fromParsed(list.slice(0, MIN.against - 1), facts), facts, ids)[axe.id], undefined);
+  const thin = every(fromParsed(list.slice(0, MIN.variants - 1), facts), facts, ids); assert.equal(thin[axe.id].n, MIN.variants - 1, 'too few games are still counted, so the page can say how many');
+  for (const z of Object.values(thin)) assert.equal([z.first, z.order, z.items, ...z.tal].reduce((a, b) => a + b.n + b.l.length, 0), 0);
 });
 test('a longer game is not taken for an enemy: items are compared with games just as long', () => {
   // Against Ogre Magi games are long, and in long games everyone buys it.

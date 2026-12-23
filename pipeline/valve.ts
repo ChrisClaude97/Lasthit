@@ -4,13 +4,15 @@
  */
 const ROOT = 'https://raw.githubusercontent.com/dotabuff/d2vpkr/master/dota/';
 export type Words = Map<string, string>;
-export interface Valve { heroes: Words; ab: { en: Words; es: Words }; notes: { en: Words; es: Words }; hero(key: string): Promise<{ cx: number; roles: [string, number][] } | null> }
+/** `text`: Valve's description of each item, as it comes. `names`: how it calls each number ("de fuerza"). */
+export interface ItemWords { text: Words; names: Words }
+export interface Valve { heroes: Words; ab: { en: Words; es: Words }; notes: { en: Words; es: Words }; /** What every item does (pipeline/about.ts). */ items?: { en: ItemWords; es: ItemWords }; hero(key: string): Promise<{ cx: number; roles: [string, number][] } | null> }
 
 /** "KEY" "value" lines. The first one wins, like in the game. */
-export function words(text: string, only = ''): Words {
+export function words(text: string, only = '', keep = clean): Words {
   const out: Words = new Map(), prefix = only.toLowerCase();
   for (const x of text.matchAll(/^\s*"((?:[^"\\]|\\.)*)"\s*"((?:[^"\\]|\\.)*)"/gm)) {
-    const k = x[1].toLowerCase(); if (k.startsWith(prefix) && !out.has(k)) out.set(k, clean(x[2]));
+    const k = x[1].toLowerCase(); if (k.startsWith(prefix) && !out.has(k)) out.set(k, keep(x[2]));
   }
   return out;
 }
@@ -27,7 +29,8 @@ async function text(file: string) {
     catch (e) { if (i === 2) throw new Error(`Valve's text files: ${file}: ${(e as Error).message}`); await new Promise((ok) => setTimeout(ok, 3000)); }
   }
 }
+const itemWords = (t: string): ItemWords => ({ text: words(t, 'dota_tooltip_ability_item_', (s) => s.replace(/\\"/g, '"')), names: words(t, 'dota_ability_variable_') });
 export async function valve(): Promise<Valve> {
   const L = 'resource/localization/', [a, b, c, d] = await Promise.all([`${L}abilities_english.txt`, `${L}abilities_spanish.txt`, `${L}patchnotes/patchnotes_english.txt`, `${L}patchnotes/patchnotes_spanish.txt`].map(text));
-  return { heroes: words(a, 'npc_dota_hero_'), ab: { en: words(a, 'dota_tooltip_ability_'), es: words(b, 'dota_tooltip_ability_') }, notes: { en: words(c, 'dota_patch_'), es: words(d, 'dota_patch_') }, hero: async (key) => text(`scripts/npc/heroes/npc_dota_hero_${key}.txt`).then(roleLevels).catch(() => null) };
+  return { heroes: words(a, 'npc_dota_hero_'), ab: { en: words(a, 'dota_tooltip_ability_'), es: words(b, 'dota_tooltip_ability_') }, notes: { en: words(c, 'dota_patch_'), es: words(d, 'dota_patch_') }, items: { en: itemWords(a), es: itemWords(b) }, hero: async (key) => text(`scripts/npc/heroes/npc_dota_hero_${key}.txt`).then(roleLevels).catch(() => null) };
 }
