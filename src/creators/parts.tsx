@@ -77,7 +77,7 @@ export function PersonRow({ p }: { p: Person }) {
   );
 }
 export const Button = ({ label, onPress, busy, tone = 'main', disabled, icon }: { label: string; onPress: () => void; busy?: boolean; tone?: 'main' | 'plain' | 'bad'; disabled?: boolean; icon?: ReactNode }) => (
-  <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!(busy || disabled) }} disabled={busy || disabled} onPress={onPress}
+  <Pressable accessibilityRole="button" aria-disabled={!!(busy || disabled)} disabled={busy || disabled} onPress={onPress}
     style={({ pressed }) => ({ flexDirection: 'row', gap: 8, minHeight: tone === 'main' ? 52 : 46, borderRadius: 26, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.45 : pressed || busy ? 0.7 : 1,
       backgroundColor: tone === 'main' ? c.hot : 'transparent', borderWidth: tone === 'main' ? 0 : 1, borderColor: tone === 'bad' ? c.bad : c.line })}>
     {icon}<Tx bold size={tone === 'main' ? 17 : 15} color={tone === 'main' ? INK : tone === 'bad' ? c.bad : c.ink}>{label}</Tx>
@@ -113,7 +113,7 @@ export function Field({ label, note, error, ...p }: TextInputProps & { label: st
   );
 }
 export const Check = ({ label, on, onPress, error }: { label: string; on: boolean; onPress: () => void; error?: string | null }) => (
-  <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
+  <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={label} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
     <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: error ? c.bad : on ? c.hot : c.dim, backgroundColor: on ? c.hot : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon d="m5 12.5 4.5 4.5L19 7.5" size={18} color={INK} /> : null}</View>
     <Tx style={{ flex: 1 }}>{label}</Tx>
   </Pressable>

@@ -7,6 +7,7 @@ import { Button, CopyButton, Page } from '../creators/parts';
 import { already, install, useInstall } from '../install';
 import { useNav } from '../nav';
 import { useStore } from '../store';
+import { say } from '../toast';
 import { c, Card, Head, Tx } from '../ui';
 
 /** The steps for this browser, one by one. */
@@ -15,7 +16,7 @@ export default function Install() {
   return (
     <Page title={x.title}>
       <Tx size={18}>{x.why}</Tx>
-      {how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={x.now} onPress={() => { install().catch(() => {}); }} /> : (
+      {how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={x.now} onPress={() => { install().catch(() => say(t.say.oops, true)); }} /> : (
         <>
           <Card style={{ gap: 16 }}>{steps.map((s, i) => <View key={s} testID="step" style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}><Head size={34} accessibilityRole="none" color={c.hot} style={{ width: 24 }}>{i + 1}</Head><Tx style={{ flex: 1 }}>{s}</Tx></View>)}</Card>
           {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={site()} /> : how === 'computer' ? null : <Button tone="plain" label={x.ready} onPress={() => { already(); back(); }} />}

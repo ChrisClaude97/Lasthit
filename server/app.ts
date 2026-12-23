@@ -1,8 +1,9 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
 import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build } from '../src/creators';
-import type { StaticData } from '../src/types';
-import { fits, hash, token } from './auth';
+import type { Hero, StaticData } from '../src/types';
+import { Busy, fits, hash, tidyEmail, token } from './auth';
 import type { Db, Q } from './db';
+import { brake } from './net';
 import { avatar, channel, describe, runsOut, type Channel, type Video } from './videos';
 import { hasLink, judge, plain } from './words';
 
@@ -10,6 +11,7 @@ export interface Request { method: string; path: string; query?: Record<string, 
 export interface Options {
   db: Db; facts: () => StaticData; patch: () => string; now?: () => number; get?: typeof fetch;
   twitch?: () => Promise<Record<string, string> | null>;
+  /** Where people can write to LastHit, if there is an address. */ contact?: string | null;
 }
 export class Refused extends Error { constructor(public status: number, public code: string, public more: Record<string, unknown> = {}) { super(code); } }
 const no = (status: number, code: string, more?: Record<string, unknown>): never => { throw new Refused(status, code, more); };
@@ -19,7 +21,9 @@ export const DAY = 86_400_000;
 export const STAY = 60;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10 };
+export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
+/** Questions a minute from one address, all together and searching. */
+export const FAST = { all: 600, search: 40 };
 export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
 /** This many different accounts with some age hide something until the owner looks. */
 const HIDE_AT = 5;
@@ -33,7 +37,7 @@ const id = (v: string) => (/^\d{1,9}$/.test(v) ? Number(v) : no(404, 'none'));
 const sec = (d: Date | null) => (d ? Math.floor(new Date(d).getTime() / 1000) : null);
 
 export function createApp(o: Options) {
-  const { db } = o, now = o.now ?? Date.now, get = o.get ?? fetch, at = () => new Date(now()), today = () => at().toISOString().slice(0, 10);
+  const { db } = o, now = o.now ?? Date.now, get = o.get ?? fetch, at = () => new Date(now()), today = () => at().toISOString().slice(0, 10), slow = brake(now);
 
   /** Counts one use and says whether it still fits. */
   async function use(q: Q, key: string, max: number, win = today()) {
@@ -66,7 +70,8 @@ export function createApp(o: Options) {
   }
   const size = (text: string, [min, max]: readonly [number, number], field: string) => { if (text.length < min) no(422, 'short', { field, min }); if (text.length > max) no(422, 'long', { field, max }); };
 
-  const by = (r: any) => ({ name: r.by_name, photo: r.by_photo, verified: r.by_verified });
+  /** The picture comes from the channel, and anybody can name somebody else's channel: people see it once a person at LastHit checked whose it is. */
+  const by = (r: any) => ({ name: r.by_name, photo: r.by_verified ? r.by_photo : null, verified: r.by_verified });
   /** TikTok's pictures change address every day or two, so they go through this server, which knows the current one. */
   const shown = (gid: number, list: Video[]) => list.map((v, i) => ({ ...v, thumb: v.p === 'tiktok' && v.thumb ? `/t/${gid}/${i}?v=${v.id}` : v.thumb }));
   const card = (r: any) => {
@@ -91,7 +96,7 @@ export function createApp(o: Options) {
   }
   const tell = (q: Q, user: number, kind: string, data: unknown) => q('insert into notices (user_id, kind, data, at) values ($1,$2,$3,$4)', [user, kind, JSON.stringify(data), at()]);
 
-  async function readGuide(b: any, u: User) {
+  async function readGuide(b: any, u: User, first: (g: { hero: Hero; title: string; body: string }) => Promise<unknown>) {
     const hero = o.facts().heroes.find((h) => h.id === Number(b?.hero)) ?? no(422, 'hero', { field: 'hero' });
     const pos = [1, 2, 3, 4, 5].includes(Number(b.pos)) ? Number(b.pos) : no(422, 'pos', { field: 'pos' });
     const title = tidy(b.title, SIZE.title[1]).replace(/\s+/g, ' '), body = tidy(b.body, SIZE.body[1]);
@@ -102,6 +107,8 @@ export function createApp(o: Options) {
     const links = (Array.isArray(b.videos) ? b.videos : []).map((x: unknown) => str(x, 300).trim()).filter(Boolean);
     if (links.length > SIZE.videos) no(422, 'videos', { field: 'videos', max: SIZE.videos });
     if (links.length && young(u)) no(403, 'young', { field: 'videos', from: me(u).linksFrom });
+    // Every limit is counted before going out to look at the links.
+    await first({ hero, title, body }); if (links.length && !(await use(db.q, `links:${u.id}`, LIMITS.links))) no(429, 'limit');
     const videos: Video[] = await Promise.all(links.map(async (x: string, i: number) => {
       const v = await describe(x, get, o.twitch, now()).catch(() => no(422, 'gone', { field: 'videos', at: i }));
       if (!v) return no(422, 'video', { field: 'videos', at: i });
@@ -116,7 +123,7 @@ export function createApp(o: Options) {
   const on = (method: string, path: string, fn: Handler) => routes.push([method, new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), fn]);
 
   // Signing up, in and out is in accounts.ts.
-  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), patch: o.patch(), me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
+  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
@@ -129,10 +136,11 @@ export function createApp(o: Options) {
       const links = b.channels.map((c: unknown) => str(c, 200).trim()).filter(Boolean);
       if (links.length && young(u)) no(403, 'young', { field: 'channels', from: me(u).linksFrom });
       if (links.length > SIZE.channels) no(422, 'videos', { field: 'channels', max: SIZE.channels });
-      const list: Channel[] = links.map((c: string, i: number) => channel(c) ?? no(422, 'channel', { field: 'channels', at: i }));
+      // A channel that was checked stays checked. A new one starts without its mark, also for a verified account.
+      const list: Channel[] = links.map((c: string, i: number) => { const x = channel(c) ?? no(422, 'channel', { field: 'channels', at: i }); return u.owner || (u.channels as Channel[]).some((y) => y.ok && y.url === x.url) ? { ...x, ok: true as const } : x; });
       if (list.some((c) => judge(c.name, true) !== 'ok')) no(422, 'words', { field: 'channels' });
       if (!(await use(db.q, `channels:${u.id}`, 10))) no(429, 'limit');
-      await db.q('update users set channels = $2, photo = $3 where id = $1', [u.id, JSON.stringify(list), await avatar(list, get, o.twitch)]);
+      await db.q('update users set channels = $2, photo = $3 where id = $1', [u.id, JSON.stringify(list), await avatar(u.verified ? list.filter((c) => c.ok) : list, get, o.twitch)]);
     }
     if (typeof b.password === 'string') await app.onPassword(r, u);
     return me((await db.q<User>('select * from users where id = $1', [u.id]))[0]);
@@ -144,6 +152,7 @@ export function createApp(o: Options) {
     await db.tx(async (q) => {
       const liked = await q('delete from likes where user_id = $1 returning guide_id', [u.id]);
       if (liked.length) await q('update guides set likes = (select count(*) from likes l where l.guide_id = guides.id) where id = any($1::int[])', [liked.map((l) => l.guide_id)]);
+      await q('update feedback set email = null where user_id = $1', [u.id]);
       await q('delete from users where id = $1', [u.id]);
     });
     return {};
@@ -173,13 +182,14 @@ export function createApp(o: Options) {
       list: comments.map((c) => ({ id: c.id, body: c.body, at: sec(c.at), by: by(c), state: c.state, mine: c.user_id === v })) };
   });
   on('GET', '/api/search', async (r, u) => {
+    if (!slow(`search:${r.who}`, FAST.search)) no(429, 'limit');
     const q = plain(str(r.query?.q, 40).trim()).replace(/[\\%_]/g, '\\$&'); if (q.length < 2) return { list: [] };
     const rows = await db.q(`${PEOPLE} and u.key like $1 and not exists (select 1 from blocks b where b.user_id = $2 and b.other = u.id) order by (u.key like $3) desc, likes desc, u.id limit 20`, [`%${q}%`, u?.id ?? 0, `${q}%`]);
     return { list: rows.map(person) };
   });
   const PEOPLE = `select * from (select u.*, (select coalesce(sum(g.likes),0)::int from guides g where g.user_id = u.id and g.state = 'live') likes, (select count(*)::int from guides g where g.user_id = u.id and g.state = 'live') guides,
     (select count(*)::int from follows f where f.creator = u.id) followers, (select min(g.created_at) from guides g where g.user_id = u.id and g.state = 'live') since from users u) u where u.banned_at is null`;
-  const person = (p: any) => ({ name: p.name, photo: p.photo, verified: p.verified, likes: p.likes, guides: p.guides, followers: p.followers, since: sec(p.since) });
+  const person = (p: any) => ({ name: p.name, photo: p.verified ? p.photo : null, verified: p.verified, likes: p.likes, guides: p.guides, followers: p.followers, since: sec(p.since) });
   on('GET', '/api/users/:name', async (_r, u, [name]) => {
     const [p] = await db.q(`${PEOPLE} and u.key = $1`, [plain(name)]); if (!p) no(404, 'none');
     const mine = u?.id === p.id, v = u?.id ?? 0;
@@ -191,7 +201,7 @@ export function createApp(o: Options) {
   on('GET', '/api/invite', async (_r, x) => ({ friends: (await db.q('select count(*)::int n from users where invited_by = $1', [need(x).id]))[0].n }));
   on('GET', '/api/invite/:name', async (_r, _u, [name]) => {
     const [p] = await db.q('select name, photo, verified, lang from users where key = $1 and banned_at is null', [plain(name)]);
-    return p ?? no(404, 'none');
+    return p ? { ...p, photo: p.verified ? p.photo : null } : no(404, 'none');
   });
   on('GET', '/api/ranking', async (_r, u) => {
     const b = live(u, 1), week = new Date(now() - 7 * DAY);
@@ -221,11 +231,15 @@ export function createApp(o: Options) {
 
   // Writing.
   on('POST', '/api/guides', async (r, x) => {
-    const u = need(x), g = await readGuide(r.body, u);
+    const u = need(x), max = young(u) ? LIMITS.guidesNew : LIMITS.guides;
+    type New = { hero: Hero; title: string; body: string };
+    const twin = async (q: Q, g: New) => { if ((await q("select 1 from guides where user_id = $1 and hero = $2 and state <> 'removed' and (lower(title) = lower($3) or body = $4)", [u.id, g.hero.id, g.title, g.body])).length) no(409, 'twice', { field: 'title' }); };
+    const full = async () => { if (!u.owner && ((await db.q('select n from limits where key = $1 and win = $2', [`guides:${u.id}`, today()]))[0]?.n ?? 0) >= max) no(429, 'limitGuides', { max }); };
+    // Asked before looking at the links, and once more inside the same step that saves it.
+    const g = await readGuide(r.body, u, async (g) => { await twin(db.q, g); await full(); });
     return db.tx(async (q) => {
-      const [twin] = await q("select 1 from guides where user_id = $1 and hero = $2 and state <> 'removed' and (lower(title) = lower($3) or body = $4)", [u.id, g.hero.id, g.title, g.body]);
-      if (twin) no(409, 'twice', { field: 'title' });
-      if (!u.owner && !(await use(q, `guides:${u.id}`, young(u) ? LIMITS.guidesNew : LIMITS.guides))) no(429, 'limitGuides', { max: young(u) ? LIMITS.guidesNew : LIMITS.guides });
+      await twin(q, g);
+      if (!u.owner && !(await use(q, `guides:${u.id}`, max))) no(429, 'limitGuides', { max });
       const [n] = await q('insert into guides (user_id, hero, pos, title, body, build, videos, patch, lang, state, created_at, updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11) returning id, state',
         [u.id, g.hero.id, g.pos, g.title, g.body, JSON.stringify(g.build), JSON.stringify(g.videos), o.patch(), g.lang, g.hold ? 'review' : 'live', at()]);
       await announce(q, n.id);
@@ -236,9 +250,8 @@ export function createApp(o: Options) {
     const u = need(x), old = await guideRow(id(g0), u);
     if (old.user_id !== u.id || old.state === 'removed') no(403, 'notYours');
     const same0 = (r.body?.videos ?? []).every?.((l: unknown) => (old.videos as Video[]).some((v) => v.url === l));
-    const g = await readGuide(same0 ? { ...r.body, videos: [] } : r.body, u);
+    const g = await readGuide(same0 ? { ...r.body, videos: [] } : r.body, u, async () => { if (!(await use(db.q, `edits:${u.id}`, LIMITS.edits))) no(429, 'limit'); });
     if (same0) g.videos = (old.videos as Video[]).filter((v) => r.body.videos.includes(v.url));
-    if (!(await use(db.q, `edits:${u.id}`, LIMITS.edits))) no(429, 'limit');
     // Only the author can say the guide holds on the new patch. Fixing a typo doesn't.
     const patch = r.body.checked === true ? o.patch() : old.patch;
     return db.tx(async (q) => {
@@ -271,7 +284,7 @@ export function createApp(o: Options) {
       const max = young(u) ? LIMITS.commentsNew : LIMITS.comments;
       if (!u.owner && !(await use(q, `comments:${u.id}`, max))) no(429, 'limitComments', { max });
       const [c] = await q('insert into comments (guide_id, user_id, body, state, at) values ($1,$2,$3,$4,$5) returning id', [g.id, u.id, body, hold ? 'review' : 'live', at()]);
-      return { id: c.id, body, at: sec(at()), by: { name: u.name, photo: u.photo, verified: u.verified }, state: hold ? 'review' : 'live', mine: true };
+      return { id: c.id, body, at: sec(at()), by: { name: u.name, photo: u.verified ? u.photo : null, verified: u.verified }, state: hold ? 'review' : 'live', mine: true };
     });
   });
   on('DELETE', '/api/comments/:id', async (_r, x, [c0]) => { const u = need(x), [c] = await db.q('delete from comments where id = $1 and user_id = $2 returning id', [id(c0), u.id]); if (!c) no(404, 'none'); return {}; });
@@ -324,12 +337,12 @@ export function createApp(o: Options) {
     const b = r.body ?? {}, kind = b.kind === 'error' || b.kind === 'idea' ? b.kind : no(422, 'reason'), body = tidy(b.text, SIZE.feedback[1]), a = b.about ?? {};
     size(body, SIZE.feedback, 'text');
     if (!(await use(db.q, `feedback:${u?.id ?? r.who}`, LIMITS.feedback)) || !(await use(db.q, 'feedback:all', 500))) no(429, 'limit');
+    const email = str(b.email, 254).trim() ? tidyEmail(b.email) ?? no(422, 'email', { field: 'email' }) : null;
     // Where they were: only values the app itself writes.
     const about = { ...(o.facts().heroes.some((h) => h.id === a.hero) ? { hero: a.hero } : {}), ...(Number.isInteger(a.tab) && a.tab >= 0 && a.tab < 12 ? { tab: a.tab } : {}), ...(/^\d+\.\d+[a-z]?$/.test(a.patch ?? '') ? { patch: a.patch } : {}), ...(Number.isInteger(a.data) && a.data > 0 ? { data: a.data } : {}) };
-    await db.q('insert into feedback (kind, body, about, lang, user_id, at) values ($1,$2,$3,$4,$5,$6)', [kind, body, JSON.stringify(about), b.lang === 'en' ? 'en' : 'es', u?.id ?? null, at()]);
+    await db.q('insert into feedback (kind, body, about, lang, user_id, at, email) values ($1,$2,$3,$4,$5,$6,$7)', [kind, body, JSON.stringify(about), b.lang === 'en' ? 'en' : 'es', u?.id ?? null, at(), email]);
     return {};
   });
-  /** Everything at a glance. Only numbers: who did what stays in its own list. */
   /** A screen failed on somebody's device. The same failure is one row with its count. */
   on('POST', '/api/crash', async (r) => {
     const b = r.body ?? {}, one = (v: unknown, max: number) => str(v, max).slice(0, max).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ''), message = one(b.message, 300), page = one(b.page, 20).replace(/[^\w ]/g, ''), where = one(b.where, 900), on = ['web', 'ios', 'android'].includes(b.on) ? b.on : 'web';
@@ -342,6 +355,7 @@ export function createApp(o: Options) {
     return {};
   });
   on('GET', '/api/owner/crashes', async (_r, x) => { boss(x); return { list: (await db.q('select * from crashes order by at desc limit 20')).map((c) => ({ page: c.page, message: c.message, spot: c.spot, on: c.platform, n: c.n, first: sec(c.first_at), at: sec(c.at) })) }; });
+  /** Everything at a glance. Only numbers: who did what stays in its own list. */
   on('GET', '/api/owner/summary', async (_r, x) => {
     boss(x); const week = new Date(now() - 7 * DAY), [n] = await db.q(`select
       (select count(*) from users where not owner and banned_at is null)::int users, (select count(*) from users where not owner and banned_at is null and created_at > $1)::int users_week, (select count(*) from users where not owner and banned_at is null and seen_at > $1)::int seen_week,
@@ -354,7 +368,7 @@ export function createApp(o: Options) {
   });
   on('GET', '/api/owner/feedback', async (_r, x) => {
     boss(x); const rows = await db.q('select f.*, u.name from feedback f left join users u on u.id = f.user_id order by (f.done_at is null) desc, f.id desc limit 200');
-    return { open: (await db.q('select count(*)::int n from feedback where done_at is null'))[0].n, list: rows.map((f) => ({ id: f.id, kind: f.kind, body: f.body, about: f.about, lang: f.lang, by: f.name ?? null, at: sec(f.at), done: !!f.done_at })) };
+    return { open: (await db.q('select count(*)::int n from feedback where done_at is null'))[0].n, list: rows.map((f) => ({ id: f.id, kind: f.kind, body: f.body, about: f.about, lang: f.lang, by: f.name ?? null, email: f.email, at: sec(f.at), done: !!f.done_at })) };
   });
   on('POST', '/api/owner/feedback/:id', async (r, x, [f]) => { boss(x); await db.q('update feedback set done_at = $2 where id = $1', [id(f), r.body?.done === false ? null : at()]); return {}; });
   on('GET', '/api/owner/queue', async (_r, x) => {
@@ -388,7 +402,8 @@ export function createApp(o: Options) {
         const [p] = await q<User>('select * from users where key = $1', [plain(str(r.body.ref, 40))]); if (!p) no(404, 'none'); if (p.owner) no(403, 'self');
         if (action === 'ban') { await q('update users set banned_at = $2, ban_reason = $3 where id = $1', [p.id, at(), text]); await q('delete from sessions where user_id = $1', [p.id]); for (const k of ['guide', 'comment']) await q(`update reports set done_at = $3 where done_at is null and kind = $1 and ref in (select id from ${k}s where user_id = $2)`, [k, p.id, at()]); }
         else if (action === 'unban') await q('update users set banned_at = null, ban_reason = null where id = $1', [p.id]);
-        else if (action === 'verify' || action === 'unverify') { await q('update users set verified = $2 where id = $1', [p.id, action === 'verify']); if (action === 'verify') await tell(q, p.id, 'verified', {}); }
+        else if (action === 'verify' || action === 'unverify') { // Verifying somebody says the channels they have now are theirs.
+          const list = (p.channels as Channel[]).map(({ ok, ...c }) => (action === 'verify' ? { ...c, ok: true } : c)); await q('update users set verified = $2, channels = $3 where id = $1', [p.id, action === 'verify', JSON.stringify(list)]); if (action === 'verify') await tell(q, p.id, 'verified', {}); }
         else if (action !== 'approve') no(422, 'action');
         if (action === 'ban' || action === 'approve') await done('user', p.id);
         await note(q, u, action, kind, p.id, p.name, text); return {};
@@ -415,11 +430,13 @@ export function createApp(o: Options) {
   }
   async function handle(r: Request): Promise<{ status: number; body: unknown }> {
     try {
+      if (!slow(`all:${r.who}`, FAST.all)) no(429, 'limit');
       let path = r.path, known = false; try { path = decodeURIComponent(path); } catch { no(404, 'none'); }
       for (const [method, re, fn] of routes) { const m = re.exec(path); if (!m) continue; known = true; if (method === r.method) return { status: 200, body: await fn(r, await who(r), m.slice(1)) }; }
       return no(known ? 405 : 404, 'none');
     } catch (e) {
       if (e instanceof Refused) return { status: e.status, body: { error: e.code, ...e.more } };
+      if (e instanceof Busy) return { status: 503, body: { error: 'busy' } };
       console.error(`${r.method} ${r.path}:`, e); return { status: 500, body: { error: 'server' } };
     }
   }

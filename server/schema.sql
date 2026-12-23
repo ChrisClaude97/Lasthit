@@ -71,3 +71,7 @@ create table if not exists feedback (
 create index if not exists feedback_at on feedback (at);
 -- Screens that failed in the app: which one, the message and the place in our code. Nothing about who had it. Rows go after 30 days without happening again.
 create table if not exists crashes (key text primary key, page text not null, message text not null, spot text not null, platform text not null, n int not null default 1, first_at timestamptz not null, at timestamptz not null);
+-- The key only that device has, scrambled. Without it nobody else can change its notifications or turn them off.
+alter table devices add column if not exists secret text;
+-- Only if they want an answer.
+alter table feedback add column if not exists email text;

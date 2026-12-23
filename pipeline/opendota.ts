@@ -2,6 +2,8 @@
 const HOST = 'https://api.opendota.com/api/explorer';
 /** The free limit is per minute and per address. GitHub's machines share theirs with other projects, so it can run out through no fault of ours. */
 const GAP = 1200, TRIES = 4, MINUTE = 61_000, MAX_WAITS = 25;
+/** Optional. It only goes to OpenDota and is never printed. */
+const KEY = process.env.OPENDOTA_KEY?.trim();
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let last = 0;
 export let calls = 0;
@@ -15,7 +17,7 @@ export async function sql<T>(query: string): Promise<T[]> {
     await sleep(Math.max(0, last + GAP - Date.now()));
     last = Date.now(); calls++;
     try {
-      const res = await fetch(`${HOST}?sql=${encodeURIComponent(query.replace(/\s+/g, ' ').trim())}`, { signal: AbortSignal.timeout(90_000) });
+      const res = await fetch(`${HOST}?sql=${encodeURIComponent(query.replace(/\s+/g, ' ').trim())}${KEY ? `&api_key=${encodeURIComponent(KEY)}` : ''}`, { signal: AbortSignal.timeout(90_000) });
       const text = await res.text();
       if (res.ok) {
         const body = JSON.parse(text);
@@ -25,7 +27,7 @@ export async function sql<T>(query: string): Promise<T[]> {
       if (res.status === 429 && /minute/.test(text) && waits < MAX_WAITS) { waits++; say('waiting for the limit'); await sleep(MINUTE); continue; }
       if (res.status === 400 || res.status === 429) break;
     } catch (e) { why = String(e instanceof Error && e.cause ? e.cause : e); }
-    say(why.slice(0, 80)); if (++i < TRIES) await sleep(2500 * 2 ** i);
+    say((KEY ? why.replaceAll(KEY, '(key)') : why).slice(0, 80)); if (++i < TRIES) await sleep(2500 * 2 ** i);
   }
-  throw new Error(`OpenDota: ${why}`);
+  throw new Error(`OpenDota: ${KEY ? why.replaceAll(KEY, '(key)') : why}`);
 }

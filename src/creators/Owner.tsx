@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { Portrait } from '../art';
 import { useNav } from '../nav';
@@ -8,9 +8,9 @@ import type { Entry } from '../types';
 import { ENOUGH_RANKED } from '../config';
 import { c, Card, day, Head, moment, num, Section, s, Tx } from '../ui';
 import { useLoad, useServer, type By } from './api';
-import { Button, Fail, Name, Page, Status, Twice, useSend } from './parts';
+import { Button, Fail, Name, Page, Status, Twice, useOpen, useSend } from './parts';
 
-interface Note { id: number; kind: 'error' | 'idea'; body: string; about: { hero?: number; tab?: number; patch?: string; data?: number }; lang: string; by: string | null; at: number; done: boolean }
+interface Note { id: number; kind: 'error' | 'idea'; body: string; about: { hero?: number; tab?: number; patch?: string; data?: number }; lang: string; by: string | null; email: string | null; at: number; done: boolean }
 /** What people wrote, with the page they were on and how old its numbers were. */
 function Feedback({ changed }: { changed: () => void }) {
   const { t, lang } = useStore(), { call } = useServer(), { go } = useNav(), { data, error, load } = useLoad<{ open: number; list: Note[] }>('/api/owner/feedback'), { run, fail } = useSend(), [done, setDone] = useState(false);
@@ -26,6 +26,7 @@ function Feedback({ changed }: { changed: () => void }) {
             <Tx>{n.body}</Tx>
             {hero ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Portrait hero={hero} w={56} /><Tx size={14} color={c.dim} style={{ flex: 1 }}>{`${hero.name}${t.tabs[n.about.tab ?? -1] ? `, ${t.tabs[n.about.tab!]}` : ''}`}</Tx></View> : null}
             <Tx size={14} color={c.dim}>{[n.by ? t.gr.fbBy(n.by) : t.gr.fbNobody, n.about.patch ? `${t.patch} ${n.about.patch}` : '', n.about.data ? t.gr.fbData(day(n.about.data, lang)) : ''].filter(Boolean).join('. ')}.</Tx>
+            {n.email ? <Tx selectable size={14}>{n.email}</Tx> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone="plain" label={n.done ? t.gr.fbReopen : t.gr.fbDone} onPress={() => mark(n)} />{hero ? <Button tone="plain" label={t.cr.seeGuide} onPress={() => go({ k: 'hero', id: hero.id })} /> : null}</View>
           </Card></View>
         );
@@ -46,7 +47,7 @@ function Daily() {
         <Tx bold size={18} color={tone}>{`${bad ?? g.dOk}.`}</Tx>{status.fail ? <Tx size={14}>{status.fail.what}</Tx> : null}
         <View><Tx>{`${g.dLast}: ${moment(status.at, lang)}`}</Tx><Tx>{g.dCounts(x.id, n(x.ranked ?? 0), n(x.pro))}</Tx><Tx size={14} color={c.dim}>{`${g.dCheck}: ${moment(status.checkedAt, lang)}`}</Tx></View>
         <View style={{ gap: 4 }}><Tx bold size={14} color={c.dim}>{g.dFails}</Tx>{fails.length ? fails.slice(0, 5).map((e) => <Tx key={e.at} size={14}>{`${moment(e.at, lang)}: ${e.what}`}</Tx>) : <Tx size={14} color={c.dim}>{g.dNoFails}</Tx>}</View>
-        <Button tone="plain" label={g.dRuns} onPress={() => Linking.openURL(RUNS)} />
+        <Button tone="plain" label={g.dRuns} onPress={() => open(RUNS)} />
       </Card></View>
     </Section>
   );

@@ -1,6 +1,8 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-23', es: 'Invoker: los diez hechizos que invoca, con sus orbes, y sus dos puntos de los niveles 6, 12 y 18', en: 'Invoker: the ten spells he invokes, with their orbs, and his two points at levels 6, 12 and 18' },
+  { day: '2026-12-23', es: '¿Qué elijo? y Comparar separan las muestras pequeñas y nunca juntan dos parches en una tabla', en: 'What do I pick? and Compare keep small samples apart and never put two patches in one table' },
   { day: '2026-12-23', es: 'LastHit es una página que se instala: agrégala a la pantalla de inicio de tu iPhone o Android', en: 'LastHit is a website you can install: add it to the home screen of your iPhone or Android', server: true },
   { day: '2026-12-23', es: 'Cuentas con correo, código de confirmación y contraseña nueva por correo', en: 'Accounts with email, a confirmation code, and a new password by email', server: true },
   { day: '2026-12-23', es: 'Cada héroe tiene su propio enlace para compartir', en: 'Every hero has its own link to share', server: true },

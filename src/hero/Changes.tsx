@@ -34,7 +34,7 @@ export function ChangesCard({ hero }: { hero: Hero }) {
       <Card style={{ gap: 12 }}>
         <Tx bold>{n ? t.changesN(n) : t.noChanges}</Tx>
         {open ? <Changes hero={hero} /> : null}
-        {n ? <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{open ? t.hide : t.showAll}</Tx></Pressable> : null}
+        {n ? <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{open ? t.hide : t.showAll}</Tx></Pressable> : null}
       </Card>
     </Section>
   );

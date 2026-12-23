@@ -23,7 +23,7 @@ function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build)
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[...'QWERTS'].map((k) => {
           const ok = canTake(hero, build.order, k), label = k === 'T' ? t.talents : k === 'S' ? t.stats : k;
-          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><Point hero={hero} k={k} size={48} /></Pressable>;
+          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} aria-disabled={!ok} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><Point hero={hero} k={k} size={48} /></Pressable>;
         })}
         {build.order ? <Button tone="plain" label={t.cr.undo} onPress={() => set({ ...build, order: build.order.slice(0, -1) })} /> : null}
       </View>
@@ -131,7 +131,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
               {hero.tal.map((tier, i) => (
                 <View key={i} style={{ gap: 6 }}>
                   <Tx size={14} color={c.dim}>{`${t.level} ${10 + 5 * i}`}</Tx>
-                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
+                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" aria-checked={on} onPress={() => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
                 </View>
               ))}
             </View>

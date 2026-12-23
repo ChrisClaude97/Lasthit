@@ -7,7 +7,7 @@ import { readJson } from './files';
 /** Path and the name a person would use for it. */
 export function named(f: Pick<StaticData, 'heroes' | 'items'>, gone: Record<string, { es: string }> = {}): Map<string, string> {
   const out = new Map(allPictures({ ...f, gone }).map((p) => [p, p]));
-  for (const h of f.heroes) { out.set(picture.hero(h), `${h.name} (retrato)`); out.set(picture.big(h), `${h.name} (imagen grande)`); for (const t of h.tal.flat()) if (t.icon) out.set(picture.extra(t.icon), t.icon === 'innate' ? 'innate' : `${t.icon} (${h.name}, talento)`); for (const a of h.ab) out.set(picture.skill(a), `${a.es} (${h.name}, ${a.key})`); }
+  for (const h of f.heroes) { out.set(picture.hero(h), `${h.name} (retrato)`); out.set(picture.big(h), `${h.name} (imagen grande)`); for (const t of h.tal.flat()) if (t.icon) out.set(picture.extra(t.icon), t.icon === 'innate' ? 'innate' : `${t.icon} (${h.name}, talento)`); for (const a of [...h.ab, ...(h.more ?? [])]) out.set(picture.skill(a), `${a.es} (${h.name}, ${a.key})`); }
   for (const [k, i] of Object.entries(f.items)) out.set(picture.item(k), `${i.es} (objeto)`);
   for (const [k, i] of Object.entries(gone)) out.set(picture.item(k), `${i.es} (objeto eliminado)`);
   return out;

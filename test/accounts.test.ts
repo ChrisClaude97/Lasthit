@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { disposable, MAILS_A_DAY, RULES, tidyEmail } from '../server/accounts';
+import { disposable, MAILS_A_DAY, RULES } from '../server/accounts';
+import { tidyEmail } from '../server/auth';
 import { STAY } from '../server/app';
 import { visitor } from '../server/ip';
 import { resend } from '../server/mail';

@@ -3,6 +3,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { Button, Field, Page, Twice } from '../creators/parts';
 import { useStore } from '../store';
+import { say } from '../toast';
 import { fresh, LEADS, mmss, nameOf, useClock, useMatch } from '../timer';
 import { alive, CHECKED, coming, PATCH, readClock, roshanBack, THINGS, TORMENTOR, type Match, type Thing } from '../timings';
 import { newer } from '../download';
@@ -28,30 +29,31 @@ function Boss({ k, m, now }: { k: 'roshan' | 'tormentor'; m: Match; now: number 
         </View>
       </View>
       <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
-        <Button tone="plain" label={k === 'roshan' ? g.died : g.fell} onPress={() => fell(k)} disabled={up === false} />{n ? <Button tone="plain" label={g.undo} onPress={() => undo(k)} /> : null}
+        <Button tone="plain" label={k === 'roshan' ? g.died : g.fell} onPress={() => { fell(k); say(g.noted(g.things[k], mmss(now))); }} disabled={up === false} />{n ? <Button tone="plain" label={g.undo} onPress={() => undo(k)} /> : null}
       </View>
     </View>
   );
 }
 const Line = ({ label, note, children }: { label: string; note?: string; children: ReactNode }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View>{children}</View>;
 
+/** Outside the page on purpose: the page is drawn four times a second, and a button made again in the middle of a tap loses it. */
+function Step({ d, onPress }: { d: number; onPress: (d: number) => void }) {
+  const { t } = useStore();
+  return <Pressable testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? t.gr.back : t.gr.forward)(`${Math.abs(d)} s`)} onPress={() => onPress(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)}`}</Tx></Pressable>;
+}
 export default function Timers() {
   const { t, lang } = useStore(), g = t.gr, { match, setup, last, warn, begin, shift, hold, end, change } = useMatch(), now = useClock(match), [text, setText] = useState(''), [bad, setBad] = useState(false), sound = fresh(last);
   const put = () => { const v = readClock(text); setBad(v === null); if (v !== null) { begin(v); setText(''); } }, next = match ? coming(match, now, setup.on) : [];
-  const Step = ({ d }: { d: number }) => {
-    const label = `${d < 0 ? '\u2212' : '+'}${Math.abs(d)}`;
-    return <Pressable accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold>{label}</Tx></Pressable>;
-  };
   return (
     <Page title={g.timers}>
       <OldTimes />
       {match ? (
         <Card style={{ gap: 14 }}>
           <View style={{ margin: -16, marginBottom: 0, padding: 16, paddingBottom: sound ? 16 : 0, gap: 6, borderTopLeftRadius: 18, borderTopRightRadius: 18, backgroundColor: sound ? c.hot : 'transparent' }}>
-            <Head testID="clock" size={92} accessibilityRole="none" color={sound ? '#2A0B04' : c.ink} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>{mmss(now)}</Head>
+            <Head testID="clock" size={76} accessibilityRole="none" color={sound ? '#2A0B04' : c.ink} style={{ textAlign: 'center', fontVariant: ['tabular-nums'] }}>{mmss(now)}</Head>
             {sound || match.held !== null ? <Tx testID="sound" bold size={20} color={sound ? '#2A0B04' : c.dim} style={{ textAlign: 'center' }}>{sound ?? g.paused}</Tx> : null}
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}><Step d={-10} /><Step d={-1} /><Step d={1} /><Step d={10} /></View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>{[-10, -1, 1, 10].map((d) => <Step key={d} d={d} onPress={shift} />)}</View>
           <Button label={match.held === null ? g.pause : g.resume} onPress={hold} />
         </Card>
       ) : (
@@ -63,6 +65,8 @@ export default function Timers() {
       )}
       {match ? (
         <>
+          {/* Before the list: when Roshan falls there is no time to look for the button. */}
+          <Card style={{ gap: 20 }}><Boss k="roshan" m={match} now={now} /><Boss k="tormentor" m={match} now={now} /></Card>
           <Section title={g.soon}>
             <Card style={{ gap: 0, paddingVertical: 4 }}>
               {next.map((x, i) => (
@@ -73,7 +77,6 @@ export default function Timers() {
               ))}
             </Card>
           </Section>
-          <Card style={{ gap: 20 }}><Boss k="roshan" m={match} now={now} /><Boss k="tormentor" m={match} now={now} /></Card>
         </>
       ) : null}
       <Section title={g.alerts} note={g.keepOpen}>

@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { path } from '../pipeline/files';
 import type { Lang } from '../src/types';
-import { fits, hash, seal, sixDigits, token } from './auth';
+import { fits, hash, seal, sixDigits, tidyEmail, token } from './auth';
 import type { Q } from './db';
 import { mails, type Mail, type Send } from './mail';
 import type { App, User } from './app';
@@ -19,7 +19,6 @@ export const MAILS_A_DAY = 60;
 const DISPOSABLE = new Set(readFileSync(path('server/data/disposable.txt'), 'utf8').split('\n').map((x) => x.trim()).filter(Boolean));
 /** Also when it is a part of a listed address: anything.mailinator.com. */
 export const disposable = (email: string) => { const p = email.slice(email.lastIndexOf('@') + 1).split('.'); return p.some((_, i) => i < p.length - 1 && DISPOSABLE.has(p.slice(i).join('.'))); };
-export const tidyEmail = (v: unknown) => { const e = str(v, 254).trim().toLowerCase(); return e.length <= 254 && /^[^@\s<>"',;:\\()[\]]+@[^@\s<>"',;:\\()[\]]+\.[a-z0-9-]{2,}$/.test(e) && !/\.\.|^\.|\.@/.test(e) ? e : null; };
 const no = (status: number, code: string, more?: Record<string, unknown>): never => { throw new Refused(status, code, more); };
 
 export interface AccountOptions { app: App; origin: string; send?: Send; signups: boolean; ownerEmail?: string; mailsADay?: number }
@@ -64,9 +63,11 @@ export function accounts(o: AccountOptions) {
     if (!goodPassword(password, name)) no(422, 'password', { field: 'password' });
     if (b.age !== true) no(422, 'age', { field: 'age' });
     if (b.rules !== true) no(422, 'rules', { field: 'rules' });
-    const h = hash(email), pass = await seal(password), s = secrets();
+    // Counted before the slow part, which is scrambling the password.
+    const h = hash(email);
     if (!(await use(db.q, `signup:${r.who}`, RULES.signupsPerHour, slot(HOUR))) || !(await use(db.q, `signup:${h}`, RULES.signupsPerHour, slot(HOUR)))) tooMany();
     if (!o.send) no(503, 'mail');
+    const pass = await seal(password), s = secrets();
     const row = await db.tx(async (q) => {
       await q('delete from signups where until < $1', [at()]);
       if ((await q('select 1 from users where key = $1 union all select 1 from signups where key = $1 and email <> $2', [key, email])).length) no(409, 'taken', { field: 'name' });
@@ -170,7 +171,11 @@ export function accounts(o: AccountOptions) {
     return { on: !!o.send, last: ok ? Math.floor(ok / 1000) : null, fail: bad && bad.at > ok ? { at: Math.floor(bad.at / 1000), why: bad.why } : null, today: (await db.q('select n from limits where key = $1 and win = $2', ['mails:all', app.today()]))[0]?.n ?? 0, most: o.mailsADay ?? MAILS_A_DAY };
   };
   /** The account with the owner's email is the owner, also when it was created before that setting. */
-  const crown = async () => { if (owner) await db.q('update users set owner = (email = $1), verified = verified or email = $1 where owner <> (email = $1)', [owner]); };
+  const crown = async () => {
+    // Once: the channels of who was already verified when each channel got its own mark.
+    if ((await db.q("insert into settings (key, value) values ('channels_checked', 'true') on conflict do nothing returning key")).length) await db.q(`update users set channels = (select coalesce(jsonb_agg(c || '{"ok": true}'), '[]') from jsonb_array_elements(channels) c) where verified`);
+    if (owner) await db.q('update users set owner = (email = $1), verified = verified or email = $1 where owner <> (email = $1)', [owner]);
+  };
   const tidy = async () => { await db.q('delete from signups where until < $1', [at()]); await db.q('delete from resets where until < $1', [at()]); };
   return { settled, crown, tidy };
 }

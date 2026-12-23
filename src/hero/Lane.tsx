@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { MIN } from '../config';
+import { MIN, THIN } from '../config';
 import { find, SearchBox, useQuery } from '../heroList';
 import { heroById, useStore } from '../store';
 import type { Foe } from '../pick';
@@ -16,6 +16,7 @@ function FoeRow({ r, onOpen }: { r: Foe; onOpen: (id: number) => void }) {
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={1}>{h.name}</Tx>
         <Tx size={13} color={c.dim}>{t.laneRow(pct(r.won, lang, 0), num(r.n, lang))}</Tx>
+        {r.n < THIN.lane ? <Tx size={13} color={c.hot}>{t.me.thinLane}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         <Head size={26} color={r.gold > 0 ? c.good : c.bad}>{gap(r.gold, lang)}</Head>
@@ -35,7 +36,8 @@ export default function Lane({ hero, open }: TabProps) {
     <From old={old}>{note ? <Tx size={13} color={c.dim}>{note}</Tx> : null}<Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((r) => <FoeRow key={r.id} r={r} onOpen={open} />)}</Card></From>
   ) : null;
   const List = ({ test }: { test: (x: Foe) => boolean }) => {
-    const best = (x: Foe[]) => x.filter(test).sort((a, b) => Math.abs(b.gold) - Math.abs(a.gold)).slice(0, 5), a = best(foes.now), z = best(foes.old);
+    // Rivals with few games never go above the others.
+    const best = (x: Foe[]) => x.filter(test).sort((a, b) => Number(a.n < THIN.lane) - Number(b.n < THIN.lane) || Math.abs(b.gold) - Math.abs(a.gold)).slice(0, 5), a = best(foes.now), z = best(foes.old);
     return a.length + z.length ? <><Rows rows={a} old={false} /><Rows rows={z} old note={foes.now.length ? t.laneMore : undefined} /></> : <NoData title={t.noData} />;
   };
   return (

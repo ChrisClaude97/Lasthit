@@ -129,7 +129,7 @@ function Shell() {
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4 }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
-              <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <Pressable key={label} accessibilityRole="tab" aria-selected={tab === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: tab === i ? c.hot : 'transparent' }} />
                 <Tx bold size={14} color={tab === i ? c.ink : c.dim}>{label}</Tx>
               </Pressable>

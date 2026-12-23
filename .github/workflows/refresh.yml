@@ -17,13 +17,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      # Pinned to one exact version each: a tag can be moved to other code, this can't. Both are v5.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      # Valve's files, as dotaconstants reads them. New patches arrive in new versions of it. It is data: no script of it runs.
-      - run: npm install --ignore-scripts --no-audit --no-fund --save-dev dotaconstants@latest || echo "Kept the installed game files"
+      # Valve's files, as dotaconstants reads them. The app always uses the exact version and fingerprint written in package-lock.json.
+      # Here the job only tries the newest one: new patches arrive in it. It is data, no script or code of it runs, its signature has
+      # to be npm's, and the new version is only written down if the data made with it passes every check.
+      - name: Try the newest game files
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund --save-dev --save-exact dotaconstants@latest && npm audit signatures || {
+            echo "Kept the game files of the last good update"; git checkout -- package.json package-lock.json; npm ci --ignore-scripts --no-audit --no-fund; }
       - name: Look for a new patch, and build the data if it is due
+        # The key is optional: without it OpenDota's free limit applies.
+        env: { OPENDOTA_KEY: '${{ secrets.OPENDOTA_KEY }}' }
         run: npm run refresh -- ${{ github.event_name == 'workflow_dispatch' && inputs.force && '--force' || '' }}
       - name: Test the new data. If a test fails, the last good data stays
         run: |

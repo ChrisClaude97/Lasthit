@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { find, SearchBox, useQuery } from '../heroList';
 import { pickPos } from '../pick';
-import { against, answers, inBracket, readTeam, suggest, type Suggestion } from '../stats';
+import { against, answers, inBracket, margin, readTeam, suggest, thin, type Suggestion } from '../stats';
 import { heroById, items, previous, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
@@ -19,7 +19,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   const name = (x: Side) => (x === 'foes' ? t.enemies : t.mates);
   const add = (id: number) => { setDraft({ [side]: [...lists[side], id] }); setQ(''); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
-  const whole = rows.length ? rows.filter((r) => r.known === rows[0].known) : [], pool = only && fav.length > 0, full = pool ? whole.filter((r) => fav.includes(r.id)) : whole;
+  const whole = rows.length ? rows.filter((r) => r.known === rows[0].known) : [], pool = only && fav.length > 0, seen = pool ? whole.filter((r) => fav.includes(r.id)) : whole, full = seen.filter((r) => !thin(r)), few = seen.filter(thin);
 
   const Slots = ({ kind }: { kind: Side }) => (
     <View style={{ gap: 8 }}>
@@ -65,10 +65,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
           </View>
           <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{t.points}</Tx></View>
         </Pressable>
-        {vs ? <View><Tx size={15} bold>{t.me.wins(pct(vs.wr, lang))}</Tx><Tx size={13} color={c.dim}>{t.me.winsN(num(vs.n, lang), vs.known, foes.length)}</Tx></View> : null}
+        {vs ? <View><Tx size={15} bold>{t.me.wins(pct(vs.wr, lang))}</Tx><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length)}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
+        {thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{t.me.thin}</Tx> : null}
         <Tx size={13} color={c.dim}>{t.me.usual(pct(all[1] / all[0], lang), num(all[0], lang))}</Tx>
         {on ? <View style={{ gap: 3 }}>{r.parts.map((p) => <Cross key={p.kind + p.id} p={p} />)}</View> : null}
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setMore(on ? 0 : r.id)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{on ? t.me.less : t.me.detail}</Tx></Pressable>
+        <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setMore(on ? 0 : r.id)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{on ? t.me.less : t.me.detail}</Tx></Pressable>
       </View>
     );
   };
@@ -112,9 +113,10 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{t.yourPos}</Tx><Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setDraft({ pos: p })} />)}</Row></View>
         {fav.length && taken.length ? <View style={{ flexDirection: 'row' }}><Chip label={`\u2605 ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
       </View>
-      {!taken.length ? <NoData title={t.draftStart} /> : !full.length ? <NoData title={pool ? t.me.mineNone : t.draftNone} /> : (
+      {!taken.length ? <NoData title={t.draftStart} /> : !seen.length ? <NoData title={pool ? t.me.mineNone : t.draftNone} /> : (
         <>
-          <Section title={t.bestPicks} note={`${t.draftNote.split('. ')[1]} ${t.draftHow}${foes.length ? ` ${t.me.teamNote}` : ''}`}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(0, 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section>
+          {full.length ? <Section title={t.bestPicks} note={`${t.draftNote.split('. ')[1]} ${t.draftHow}${foes.length ? ` ${t.me.teamNote}` : ''}`}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(0, 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
+          {few.length ? <Section title={t.me.thinTitle} note={t.me.thinNote}><Card testID="thin-list" style={{ gap: 0, paddingVertical: 6 }}>{few.slice(0, full.length ? 3 : 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
           {full.length > 16 ? <Section title={t.worstPicks}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
         </>
       )}

@@ -29,7 +29,7 @@ export function Roles() {
 function Tile({ hero, sub, old }: { hero: Hero; sub?: string; old?: boolean }) {
   const { fav, toggleFav } = useStore(), on = fav.includes(hero.id);
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={hero.name} onPress={() => toggleFav(hero.id)} style={({ pressed }) => ({ width: '31.5%', gap: 5, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={hero.name} onPress={() => toggleFav(hero.id)} style={({ pressed }) => ({ width: '31.5%', gap: 5, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ borderRadius: 12, borderWidth: 3, borderColor: on ? c.hot : 'transparent', overflow: 'hidden', alignItems: 'center' }}>
         <Portrait hero={hero} w={104} r={8} />
         {on ? <View style={{ position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx size={15} bold color="#2A0B04" style={{ lineHeight: 20 }}>✓</Tx></View> : null}

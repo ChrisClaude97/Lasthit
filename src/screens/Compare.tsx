@@ -5,7 +5,7 @@ import { Page } from '../creators/parts';
 import { From } from '../hero/shared';
 import { find, SearchBox, useQuery } from '../heroList';
 import { useNav } from '../nav';
-import { blocks, type Foe } from '../pick';
+import { blocks, lanesOf, planOf, together, type Foe } from '../pick';
 import { inBracket, pair, rate, shared, type Edge } from '../stats';
 import { heroById, items, previous, useStore } from '../store';
 import type { Hero, Tally } from '../types';
@@ -53,7 +53,11 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
   /** The same two heroes in one lane, in pro games. The current patch first; never both patches together. */
   const lanes = (['now', 'old'] as const).flatMap((k) => ['1', '2', '3', '4', '5'].map((p) => ({ k, p, f: x.a.foes(p)[k].find((r) => r.id === B.id) })).filter((r): r is { k: 'now' | 'old'; p: string; f: Foe } => !!r.f));
   const seen = lanes.some((l) => l.k === 'now') ? lanes.filter((l) => l.k === 'now') : lanes;
-  const own = [x.a.lane, x.b.lane].map((l) => l && { p: Number(l.v[0][0]), l: l.v[0][1], old: l.old });
+  // Two heroes are only put in one table with numbers of the same patch. When there is no such patch, each goes in its own card.
+  type Own = { p: number; l: NonNullable<typeof x.a.lane>['v'][number][1]; old: boolean } | null;
+  const lane2 = together(A, B, snap, previous, lanesOf), plan2 = together(A, B, snap, previous, (d) => { const p = planOf(items)(d); return p?.spike ? p : null; });
+  const [ownA, ownB]: Own[] = (lane2 ? [lane2.a, lane2.b] : [x.a.lane?.v, x.b.lane?.v]).map((v, i) => (v ? { p: Number(v[0][0]), l: v[0][1], old: lane2 ? lane2.old : !![x.a, x.b][i].lane?.old } : null));
+  const FACTS: [string, (l: NonNullable<Own>['l']) => string][] = [[m.laneWon, (l) => pct(l.won / l.n, lang, 0)], [m.lh10, (l) => num(l.lh[1], lang)], [m.gold10, (l) => num(l.gold10, lang)], [m.xp10, (l) => num(l.xp10, lang)], [m.samples, (l) => num(l.n, lang)]];
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
   const peak = (k: 'a' | 'b') => [...len].filter((r) => r[k][0] >= MIN.length).sort((p, q) => q[k][1] / q[k][0] - p[k][1] / p[k][0])[0]?.label.replace(` ${t.minutes}`, '');
@@ -98,21 +102,26 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={f.gold > 0 ? c.good : c.bad}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.goldGap}</Tx></View></View>
           </Card></From>
         )) : <NoData title={m.laneNone} />}
-        <Card style={{ gap: 8 }}>
-          <Tx bold>{m.laneOwn}</Tx>
-          <Both label={<View style={{ height: 1 }} />} a={own[0] ? { text: t.posName[own[0].p], n: mark(own[0].old), old: own[0].old } : null} b={own[1] ? { text: t.posName[own[1].p], n: mark(own[1].old), old: own[1].old } : null} />
-          {own[0] || own[1] ? ([[m.laneWon, (l) => pct(l.won / l.n, lang, 0)], [m.lh10, (l) => num(l.lh[1], lang)], [m.gold10, (l) => num(l.gold10, lang)], [m.xp10, (l) => num(l.xp10, lang)], [m.samples, (l) => num(l.n, lang)]] as [string, (l: NonNullable<(typeof own)[number]>['l']) => string][]).map(([label, read]) => (
-            <Both key={label} label={label} a={own[0] ? { text: read(own[0].l) } : null} b={own[1] ? { text: read(own[1].l) } : null} />
-          )) : null}
-        </Card>
+        {lane2 && ownA && ownB ? (
+          <From old={lane2.old}><Card testID="own-lanes" style={{ gap: 8 }}>
+            <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={lane2.old ? c.old : c.dim}>{m.samePatch(lane2.old ? previous.patch : snap.patch.id)}</Tx>
+            <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
+            {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
+          </Card></From>
+        ) : ownA || ownB ? (
+          <><Tx testID="own-apart">{m.apart}</Tx>{([[A, ownA], [B, ownB]] as const).map(([h, o]) => (o ? (
+            <From key={h.id} old={o.old}><Card style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={o.old ? c.old : c.dim}>{mark(o.old)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}</Card></From>
+          ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} />))}</>
+        ) : <NoData title={t.noData} />}
       </Section>
       <Section title={m.power} note={m.powerNote}>
         <Card style={{ gap: 8 }}>
           {len.map((r) => <Both key={r.label} label={r.label} {...two(r.a, r.b, MIN.length)} />)}
           {([[A, peak('a')], [B, peak('b')]] as const).map(([h, w]) => (w ? <Tx key={h.id} size={15} bold>{m.best(h.name, w)}</Tx> : null))}
         </Card>
+        {!plan2 && x.a.plan && x.b.plan && x.a.plan.old !== x.b.plan.old ? <Tx>{m.apart}</Tx> : null}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([[A, x.a.plan], [B, x.b.plan]] as const).map(([h, p]) => { const k = p?.v.spike; return (
+          {([[A, plan2 ? { v: plan2.a, old: plan2.old } : x.a.plan], [B, plan2 ? { v: plan2.b, old: plan2.old } : x.b.plan]] as const).map(([h, p]) => { const k = p?.v.spike; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13, ...(p?.old ? { backgroundColor: c.oldCard, borderWidth: 1.5, borderColor: c.old } : {}) }}>
               <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}`}</Tx>
               {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={p!.old ? c.old : c.dim}>{`${mark(p!.old)}: ${m.boughtBy(num(k.n, lang), num(p!.v.n, lang))}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}

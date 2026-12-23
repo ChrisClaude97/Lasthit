@@ -1,5 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 
 export * from './ui-text';
 
@@ -48,8 +48,10 @@ export const NoData = ({ title, why }: { title: string; why?: string }) => (
   </View>
 );
 /** `old`: tapping it shows numbers from the older patch. */
+/** Says out loud which button is the chosen one. Browsers call it "pressed", phones "selected". */
+export const chosen = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed': on } : { 'aria-selected': on }) as { 'aria-selected'?: boolean };
 export const Chip = ({ label, on, old, icon, onPress }: { label: string; on?: boolean; old?: boolean; icon?: ReactNode; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
+  <Pressable accessibilityRole="button" {...chosen(!!on)} onPress={onPress}
     style={({ pressed }) => [s.chip, on && { backgroundColor: c.ink, borderColor: c.ink }, old && { borderColor: c.old, borderWidth: 2 }, pressed && { opacity: 0.7 }]}>
     {icon ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginLeft: -3 }}>{icon}<Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx></View> : <Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx>}
   </Pressable>

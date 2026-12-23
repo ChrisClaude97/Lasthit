@@ -1,5 +1,6 @@
 /** Every email LastHit can send. There are four, all about the person's own account, and no way to write another one. */
 import type { Lang } from '../src/types';
+import { json } from './net';
 import { html } from './web';
 
 export interface Mail { to: string; subject: string; text: string; html: string }
@@ -11,7 +12,7 @@ export const resend = (key: string, from: string, get: typeof fetch = fetch, bac
   const r = await get('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [m.to], subject: m.subject, text: m.text, html: m.html }), signal: AbortSignal.timeout(15_000) });
   const where = from.split('@').pop()!.replace('>', '');
   if (r.ok) return console.log(`Email sent from ${where}.`);
-  const x = (await r.json().catch(() => ({}))) as { name?: string; message?: string };
+  const x = (await json(r).catch(() => ({}))) as { name?: string; message?: string };
   if (r.status === 403 && backup && /not verified/i.test(x.message ?? '')) { console.log(`${where} is not verified in Resend yet: using the other sender.`); return resend(key, backup, get)(m); }
   // The reason has no address in it, so it can be written down.
   throw new Error(`Resend answered ${r.status} ${String(x.name ?? '').slice(0, 60)}`.trim());

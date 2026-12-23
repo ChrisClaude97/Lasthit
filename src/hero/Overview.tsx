@@ -12,6 +12,8 @@ export default function Overview({ hero }: TabProps) {
   const { d, b, t, lang, snap, few, iname, sample, oldPatch } = useHero(hero), { go } = useNav();
   const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
+  // Some games come without the detail that tells the position.
+  const known = ((b.pos?.old ? b.was : d)?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = (b.pos?.old ? b.was!.n : d?.ban?.[1] ?? 0) - known;
   return (
     <>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
@@ -81,7 +83,7 @@ export default function Overview({ hero }: TabProps) {
                 <Bar v={p.share} back={c.card} />
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{sample(b.pos!.old ? b.was!.n : d!.ban![1], b.pos!.old)}</Tx>
+            <Tx size={13} color={c.dim}>{`${sample(known, b.pos!.old)}${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
           </View></From>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}

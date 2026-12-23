@@ -57,7 +57,8 @@ Rules the code follows:
 - Once a day, from 9:00 UTC, it builds the data again: about 50 OpenDota requests, two to four minutes.
 - Nothing is published unless every check in `pipeline/validate.ts` and every test passes. If something fails, the last good
   data stays, the job tries again every three hours, and the owner gets a GitHub issue that closes when it is fixed.
-- To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed.
+- To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed. If OpenDota's free limit ever falls short,
+  a key can be added as the repository secret `OPENDOTA_KEY`, and the job uses it.
 
 Phones read `src/data/status.json` from this repository (`DATA_URL` in `src/config.ts`), at most once an hour and only while
 the app is open. They download the big files when there is something new, use them only when all of them fit together, and
@@ -95,6 +96,7 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 | Setting | What for |
 |---|---|
 | `DATABASE_URL` | The Neon database. Without it the guide opens and the accounts say they are not ready |
+| `CONTACT_EMAIL` | Optional. The address people can write to. It is shown on the legal pages, so use one that can be public |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
 | `MAIL_FROM_BACKUP` | Optional second sender, only while Resend says the first one's domain is not verified |
 | `OWNER_EMAIL` | The account with this email is the owner |

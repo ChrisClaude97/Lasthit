@@ -7,8 +7,10 @@
  */
 import { creatorsText, isQuiet, local, mineText, patchText, type Choice, type Kind, type Text } from '../src/notify';
 import type { Lang, Notes } from '../src/types';
-import type { App } from './app';
-import { Refused } from './app';
+import type { App, Request, User } from './app';
+import { Refused, str } from './app';
+import { hash, token as key } from './auth';
+import { json } from './net';
 import { newKeys, subscription, toBrowser, type Keys, type Vapid } from './webpush';
 
 const EXPO = 'https://exp.host/--/api/v2/push', MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
@@ -34,25 +36,44 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
   const vapid = () => (own ??= (async () => { await db.q("insert into settings (key, value) values ('vapid', $1) on conflict (key) do nothing", [JSON.stringify(newKeys())]); return (await db.q("select value from settings where key = 'vapid'"))[0].value as Vapid; })().catch((e) => { own = null; throw e; }));
   app.on('GET', '/api/push/key', async () => ({ key: (await vapid()).pub }));
 
+  /**
+   * Knowing a device's address is not enough to change it or turn it off. The first time, the server gives the device a key that only it keeps, and asks for it from then on.
+   * A browser can also prove itself with its own encryption keys, which travel to nobody else, and anybody with the account that device belongs to.
+   * Devices from before this rule get their key on their next visit.
+   */
+  async function theirs(q: typeof db.q, r: Request, u: User | null, d: { token: string; keys: Keys | null }): Promise<{ secret: string | null } | null> {
+    const [x] = await q('select secret, user_id, keys from devices where token = $1 for update', [d.token]); if (!x) return null;
+    const known = !!x.secret && x.secret === hash(str(r.body?.secret, 100)), browser = !!x.keys && x.keys.auth === d.keys?.auth && x.keys.p256dh === d.keys?.p256dh;
+    if (!known && !browser && !(u && x.user_id === u.id) && (x.secret || x.keys)) no(403, 'device');
+    // It proved itself another way and lost its key: it gets a new one.
+    if (!known && x.secret) { await q('update devices set secret = null where token = $1', [d.token]); return { secret: null }; }
+    return x;
+  }
   app.on('PUT', '/api/push', async (r, u) => {
     const b = r.body ?? {}, d = device(b.token);
     if (!(await app.use(db.q, `push:${r.who}`, 200))) no(429, 'limit');
     let tz = 'UTC'; try { if (typeof b.tz === 'string' && b.tz.length < 64) { local(now(), b.tz); tz = b.tz; } } catch { /* An unknown place: UTC. */ }
-    const hour = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 && (x as number) < 24 ? (x as number) : no(422, 'quiet')), q = Array.isArray(b.quiet) ? [hour(b.quiet[0]), hour(b.quiet[1])] : [null, null];
+    const hour = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 && (x as number) < 24 ? (x as number) : no(422, 'quiet')), q0 = Array.isArray(b.quiet) ? [hour(b.quiet[0]), hour(b.quiet[1])] : [null, null];
     const real = new Set(o.heroes().map((h) => h.id)), fav = [...new Set((Array.isArray(b.fav) ? b.fav : []).map(Number))].filter((x) => real.has(x as number)).slice(0, 200);
-    await db.q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at, keys) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12)
-      on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at, keys = excluded.keys`,
-      [d.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q[0], q[1], at(), d.keys ? JSON.stringify(d.keys) : null]);
-    return {};
+    return db.tx(async (q) => {
+      const old = await theirs(q, r, u, d), fresh = old?.secret ? null : key();
+      await q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at, keys, secret) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12,$13)
+        on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at, keys = excluded.keys, secret = coalesce(devices.secret, excluded.secret)`,
+        [d.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q0[0], q0[1], at(), d.keys ? JSON.stringify(d.keys) : null, fresh && hash(fresh)]);
+      return fresh ? { secret: fresh } : {};
+    });
   });
-  app.on('DELETE', '/api/push', async (r) => { await db.q('delete from devices where token = $1', [device(r.body?.token).token]); return {}; });
+  app.on('DELETE', '/api/push', async (r, u) => {
+    const d = device(r.body?.token); if (!(await app.use(db.q, `push:${r.who}`, 200))) no(429, 'limit');
+    return db.tx(async (q) => { if (await theirs(q, r, u, d)) await q('delete from devices where token = $1', [d.token]); return {}; });
+  });
   /** Only for the owner, to their own devices, when they press the button: whether notifications really arrive. */
   app.on('POST', '/api/owner/push-test', async (_r, x) => {
     const u = app.boss(x); if (!(await app.use(db.q, `pushtest:${u.id}`, 20))) no(429, 'limit');
     const list = await db.q<Device>('select * from devices where user_id = $1 order by seen_at desc limit 10', [u.id]), out: { via: string; status: string }[] = [];
     for (const d of list) {
       const title = d.lang === 'en' ? 'LastHit: test' : 'LastHit: prueba', body = d.lang === 'en' ? 'Notifications work on this device.' : 'Las notificaciones funcionan en este dispositivo.';
-      const status = await (d.keys ? web(d as Device & { keys: Keys }, { title, body, url: '/settings', tag: 'test' }, 3600, true).then(String) : post('send', [{ to: d.token, title, body, data: { url: '/settings' }, channelId: 'patch' }]).then(async (r) => String(((await r.json().catch(() => ({}))) as any).data?.[0]?.status ?? r.status))).catch((e) => (e as Error).name);
+      const status = await (d.keys ? web(d as Device & { keys: Keys }, { title, body, url: '/settings', tag: 'test' }, 3600, true).then(String) : post('send', [{ to: d.token, title, body, data: { url: '/settings' }, channelId: 'patch' }]).then(async (r) => String((await json(r).catch(() => ({}))).data?.[0]?.status ?? r.status))).catch((e) => (e as Error).name);
       if (d.keys && (status === '404' || status === '410')) await db.q('delete from devices where id = $1', [d.id]);
       out.push({ via: d.keys ? new URL(d.token).hostname : 'Expo', status });
     }
@@ -134,7 +155,7 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
       });
       let res: Response; try { res = await post('send', messages); } catch (e) { if ((e as Error).name === 'TimeoutError') throw e; await back(); throw e; }
       if (!res.ok) { await back(); throw new Error(`Expo answered ${res.status}`); }
-      const got: any[] = ((await res.json().catch(() => ({}))) as any).data ?? [];
+      const got: any[] = (await json(res).catch(() => ({}))).data ?? [];
       for (const [k, r] of part.entries()) { const x = got[k]; if (x?.status === 'ok') await db.q("update pushes set state = 'sent', ticket = $2 where id = $1", [r.id, x.id ?? null]); else await bad(r.id, x?.details?.error ?? x?.message ?? 'no answer'); }
     }
   }
@@ -142,7 +163,7 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
   async function receipts() {
     const rows = await db.q("select id, ticket from pushes where state = 'sent' and ticket is not null and sent_at < $1 and sent_at > $2 order by id limit 300", [new Date(now() - 15 * MIN), new Date(now() - DAY)]); if (!rows.length) return;
     const res = await post('getReceipts', { ids: rows.map((r) => r.ticket) }); if (!res.ok) throw new Error(`Expo answered ${res.status}`);
-    const got = ((await res.json()) as any).data ?? {};
+    const got = (await json(res)).data ?? {};
     for (const r of rows) { const x = got[r.ticket]; if (x?.status === 'ok') await db.q("update pushes set state = 'taken' where id = $1", [r.id]); else if (x?.status === 'error') await bad(r.id, x.details?.error ?? x.message ?? 'error'); }
   }
   let busy = false;

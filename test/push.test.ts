@@ -18,10 +18,13 @@ async function world(news: News = { latest: '7.42a', notes: null }) {
     assert.ok(body.length <= 100); return new Response(JSON.stringify({ data: body.map((m: Sent) => { if (state.gone.has(m.to)) return { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } }; sent.push(m); return { status: 'ok', id: `ticket-${sent.length}` }; }) }));
   }) as unknown as typeof fetch;
   const push = createPush({ app: s.app, origin: ORIGIN, heroes: () => facts.heroes, news: () => state.news, get });
-  const on = (n: string | number, token: string | null, more = {}) => s.call('PUT', '/api/push', token, { token: phone(n), lang: 'es', tz: NY, fav: [], patch: true, creators: true, mine: true, quiet: [22, 8], ...more });
+  const keys: Record<string, string | undefined> = {};
+  /** Like the app: it keeps the key the server gave this device and sends it from then on. */
+  const on = async (n: string | number, token: string | null, more = {}) => { const r = await s.call('PUT', '/api/push', token, { token: phone(n), secret: keys[n], lang: 'es', tz: NY, fav: [], patch: true, creators: true, mine: true, quiet: [22, 8], ...more }); keys[n] = r.body.secret ?? keys[n]; return r; };
+  const off = (n: string | number) => s.call('DELETE', '/api/push', null, { token: phone(n), secret: keys[n] });
   const take = async () => { await push.pass(); return sent.splice(0); };
   await push.pass();
-  return { ...s, push, sent, state, answers, on, take };
+  return { ...s, push, sent, state, answers, on, off, keys, take };
 }
 test('the three texts, in both languages, always with names', () => {
   assert.deepEqual(patchText('es', '7.43', ['Invoker', 'Axe'], true), { title: 'Parche 7.43 ya está en LastHit', body: 'Cambiaron 2 de tus héroes favoritos: Invoker y Axe.' });
@@ -72,7 +75,7 @@ test('likes and comments: one summary in the evening, only for who wrote the gui
 test('turning one kind off stops only that one; turning everything off forgets the phone', async () => {
   const w = await world(); await w.on(1, null, { fav: [ids.invoker] }); w.state.down = true; w.state.news = { latest: '7.43', notes: notes('7.43', { [ids.invoker]: '7.43' }) }; assert.deepEqual(await w.take(), []);
   await w.on(1, null, { fav: [ids.invoker], patch: false }); w.state.down = false; assert.deepEqual(await w.take(), [], 'turned off while it waited');
-  assert.equal((await w.call('DELETE', '/api/push', null, { token: phone(1) })).status, 200); assert.equal((await w.db.q('select count(*)::int n from devices'))[0].n, 0);
+  assert.equal((await w.off(1)).status, 200); assert.equal((await w.db.q('select count(*)::int n from devices'))[0].n, 0);
   assert.equal((await w.call('PUT', '/api/push', null, { token: 'hello' })).body.error, 'token'); assert.equal((await w.on(1, null, { quiet: [25, 3] })).status, 422);
   await w.on(5, null, { tz: 'Mars/Base', fav: [ids.invoker, 99999, 'x'] }); const [d] = await w.db.q('select tz, fav from devices'); assert.deepEqual(d, { tz: 'UTC', fav: [ids.invoker] });
 });

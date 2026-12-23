@@ -12,7 +12,7 @@ export default function LangSwitch() {
       {NAMES.map(([code, short, name]) => {
         const on = code === lang;
         return (
-          <Pressable key={code} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={name} onPress={() => setLang(code)}
+          <Pressable key={code} accessibilityRole="radio" aria-checked={on} accessibilityLabel={name} onPress={() => setLang(code)}
             style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent' }}>
             <Tx bold size={15} color={on ? c.bg : c.ink}>{short}</Tx>
           </Pressable>

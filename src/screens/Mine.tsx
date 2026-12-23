@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
-import { GuideRow } from '../creators/parts';
+import { GuideRow, Status } from '../creators/parts';
 import { Portrait } from '../art';
 import { useNav } from '../nav';
 import { rising } from '../stats';
@@ -37,11 +37,11 @@ function MyChanges() {
   );
 }
 function MyGuides() {
-  const { t, fav } = useStore(), { data, error } = useLoad<{ list: GuideCard[] }>(`/api/guides?heroes=${[...fav].sort((a, b) => a - b).slice(0, 40).join(',')}&sort=new`), since = Date.now() / 1000 - DAYS * 86400;
+  const { t, fav } = useStore(), { data, error, load } = useLoad<{ list: GuideCard[] }>(`/api/guides?heroes=${[...fav].sort((a, b) => a - b).slice(0, 40).join(',')}&sort=new`), since = Date.now() / 1000 - DAYS * 86400;
   const list = data?.list.filter((g) => g.at >= since).slice(0, 3);
   return (
     <Section title={t.me.newGuides} note={list?.length ? t.me.newGuidesNote : undefined}>
-      {list?.length ? <View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : list ? <NoData title={t.me.noGuides} /> : error ? <NoData title={t.me.guidesFail} /> : <Tx color={c.dim}>…</Tx>}
+      {list?.length ? <View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : list ? <NoData title={t.me.noGuides} /> : <Status error={error} retry={load} />}
     </Section>
   );
 }

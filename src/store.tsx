@@ -5,6 +5,7 @@ import { DATA_URL } from './config';
 import { bundled, rest } from './data/bundle';
 import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
+import { say } from './toast';
 import { setLanguage } from './language';
 import type { Data, Hero, Lang, Previous, StaticData } from './types';
 import { blend, fill, whole, type Big } from './whole';
@@ -22,7 +23,9 @@ use(bundled);
 /** `roles`: positions they play, 1 to 5. `setup`: they already saw the first questions. */
 interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string }
 const PREFS = 'lh.prefs';
-const save = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+/** What the person chose. If the browser refuses to keep it they are told, once per visit. */
+let told = false;
+const save = (key: string, value: Prefs) => AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => { if (told) return; told = true; say(strings[value.lang].say.storeFail, true); });
 const load = async (key: string) => { try { return JSON.parse((await AsyncStorage.getItem(key)) ?? 'null'); } catch { return null; } };
 
 function useApp() {

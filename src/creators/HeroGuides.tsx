@@ -1,3 +1,4 @@
+import { say } from '../toast';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNav } from '../nav';
@@ -16,7 +17,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
   useEffect(() => setRest(null), [path]);
   const br = snap.heroes[hero.id]?.br, tally = br ? Object.values(br).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]) : [0, 0], pro = snap.heroes[hero.id]?.ban?.[1] ?? 0;
   const list = [...(data?.list ?? []), ...(rest?.list ?? [])], more = rest ? rest.more : data?.more;
-  const next = async () => { const page = (rest?.page ?? 0) + 1, x = await call<{ list: GuideCard[]; more: boolean }>('GET', `${path}&page=${page}`).catch(() => null); if (x) setRest({ list: [...(rest?.list ?? []), ...x.list], more: x.more, page }); };
+  const next = async () => { const page = (rest?.page ?? 0) + 1, x = await call<{ list: GuideCard[]; more: boolean }>('GET', `${path}&page=${page}`).catch(() => { say(t.say.oops, true); return null; }); if (x) setRest({ list: [...(rest?.list ?? []), ...x.list], more: x.more, page }); };
   return (
     <>
       <Section title={t.cr.ours} note={t.cr.oursNote}>

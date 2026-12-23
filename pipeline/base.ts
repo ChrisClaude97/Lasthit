@@ -41,6 +41,12 @@ export async function renew(old: Base, dc: Dc, v: Valve): Promise<{ base: Base; 
     if (!es) news.english.push(`${where}: ${en}`);
     return { en, es: es ?? en };
   };
+  /** The spells Invoker makes with his orbs. A person wrote which orbs make each one; a patch that takes one away or adds another is for a person to look at. */
+  const more = (list: any[], key: string) => {
+    const known = new Set(list.map((a) => ids[a.id])), now = Object.keys(abilities).filter((k) => k.startsWith(`${key}_`) && [abilities[k].behavior].flat().includes('Hidden') && !k.endsWith('_ad') && abilities[k].dname);
+    for (const k of now) if (!known.has(k)) news.review.push(`${key}: ${tidy(abilities[k].dname)} is a new spell; which orbs make it?`);
+    return list.filter((a) => { const ok = now.includes(ids[a.id]); if (!ok) news.review.push(`${key}: ${a.en} is gone`); return ok; }).map((a) => ({ ...a, ...named(ids[a.id], a, key) }));
+  };
   /** A hero people already know can't go missing. A new one waits for a person, and the rest goes on without it. */
   const missing = (x: any, why: string) => { if (old.heroes.some((h) => h.id === x.id)) news.stop.push(why); else { news.review.push(why); news.later.push({ id: x.id, key: x.name.replace('npc_dota_hero_', ''), name: tidy(x.localized_name) }); } };
   const heroes: any[] = [];
@@ -64,6 +70,7 @@ export async function renew(old: Base, dc: Dc, v: Valve): Promise<{ base: Base; 
     heroes.push({
       id: x.id, key, name: was?.name ?? (tidy(v.heroes.get(`${x.name}:n`)) || tidy(x.localized_name)), attr: x.primary_attr, range: x.attack_range, melee: x.attack_type === 'Melee', cx: extra!.cx, roles: extra!.roles,
       ab: main.map((k, i) => ({ key: KEYS[i], id: idOf.get(k!), ...named(k!, was?.ab[i].id === idOf.get(k!) ? was.ab[i] : null, key) })), tal,
+      ...(was?.more ? { more: more(was.more, key) } : {}),
     });
   }
   for (const h of old.heroes) if (!list[h.id]) news.stop.push(`${h.key} is missing from the game files`);

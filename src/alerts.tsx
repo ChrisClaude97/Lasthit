@@ -9,7 +9,7 @@ import { useStore } from './store';
 
 const KEY = 'lh.push', WEEK = 7 * 86_400_000;
 /** `asked`: our question was shown, once per reason. `opens`: how many times the app was opened. `sent`: what the server has, and since when. */
-interface Saved { on: boolean; choice: Choice; asked: { fav?: true; follow?: true }; opens: number; token?: string; sent?: string; sentAt?: number }
+interface Saved { on: boolean; choice: Choice; asked: { fav?: true; follow?: true }; opens: number; token?: string; /** The key the server gave this device. */ secret?: string; sent?: string; sentAt?: number }
 const FIRST: Saved = { on: false, choice: START, asked: {}, opens: 0 };
 
 function useAlertsState() {
@@ -37,17 +37,18 @@ function useAlertsState() {
   const looked = useRef(false);
   useEffect(() => { if (!phone || !ready || !on || !saved.token || looked.current) return; looked.current = true; phone.token().then((x) => { if (x && x !== saved.token) change((s) => ({ ...s, sent: undefined })); }).catch(() => {}); }, [ready, on, saved.token, change]);
 
-  // Tells the server what changed, and once a week that the phone is still here.
+  // Tells the server what changed, with this device's own key, and once a week that the phone is still here.
   useEffect(() => {
     if (!phone || !ready || !loaded || server === 'wait') return;
     const p = phone, tz = Intl.DateTimeFormat().resolvedOptions().timeZone, now = JSON.stringify([session, lang, tz, fav, saved.choice]);
     if (wanted ? saved.sent === now && Date.now() - (saved.sentAt ?? 0) < WEEK : !saved.token) return;
     const timer = setTimeout(async () => {
       try {
-        if (!wanted) { await call('DELETE', '/api/push', { token: saved.token }); change((s) => ({ ...s, token: undefined, sent: undefined })); setFailed(false); return; }
+        if (!wanted) { await call('DELETE', '/api/push', { token: saved.token, secret: saved.secret }); change((s) => ({ ...s, token: undefined, secret: undefined, sent: undefined })); setFailed(false); return; }
         await p.names(lang); const token = await p.token(); if (!token) throw new Error('no address');
-        if (saved.token && saved.token !== token) await call('DELETE', '/api/push', { token: saved.token }).catch(() => {});
-        await call('PUT', '/api/push', { token, lang, tz, fav, ...saved.choice }); change((s) => ({ ...s, token, sent: now, sentAt: Date.now() })); setFailed(false);
+        if (saved.token && saved.token !== token) await call('DELETE', '/api/push', { token: saved.token, secret: saved.secret }).catch(() => {});
+        const mine = saved.token === token ? saved.secret : undefined, x = await call<{ secret?: string }>('PUT', '/api/push', { token, secret: mine, lang, tz, fav, ...saved.choice });
+        change((s) => ({ ...s, token, secret: x.secret ?? mine, sent: now, sentAt: Date.now() })); setFailed(false);
       } catch { setFailed(true); }
     }, 1500);
     return () => clearTimeout(timer);

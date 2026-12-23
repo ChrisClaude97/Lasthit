@@ -51,7 +51,7 @@ export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; brack
       <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={1} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
-        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx size={14} color={c.dim} numberOfLines={1}>{t.attr[hero.attr]}</Tx>}
+        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.ban?.[1] ?? 0)}</Tx>}
         {pos?.old ? <Tx size={13} bold color={c.old}>{t.posOld(t.position, previous.patch)}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

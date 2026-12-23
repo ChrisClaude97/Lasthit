@@ -14,8 +14,8 @@ export function useHero(hero: Hero) {
   /** Why a pro number is missing on both patches: too few games, or enough games split too thin. */
   const few = (min: number) => (Math.max(games, was) >= min ? st.t.fewSplit(games, st.snap.patch.id, was, previous.patch)
     : was ? st.t.fewBoth(games, was, min, st.snap.patch.id, previous.patch) : st.t.few(games, min, st.snap.patch.id));
-  /** The sample line under every block of pro numbers: which patch, and how many games. */
-  const sample = (n: number, old: boolean) => `${st.t.samplePro(num(n, st.lang), old ? previous.patch : st.snap.patch.id)}${st.late && !old ? `, ${st.t.maybe}` : ''}.`;
+  /** The sample line under every block of pro numbers: which patch, and how many of the hero's games. */
+  const sample = (n: number, old: boolean) => `${st.t.samplePro(num(n, st.lang), old ? previous.patch : st.snap.patch.id, n < (old ? was : games) ? num(old ? was : games, st.lang) : undefined)}${st.late && !old ? `, ${st.t.maybe}` : ''}.`;
   return { ...st, d, b, few, sample, oldPatch: previous.patch, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
 /** Wrap any block that came from `blocks()`: older numbers get their own labelled frame. */

@@ -212,7 +212,7 @@ function sight(list: Row[]) {
 }
 
 function damage(list: Row[], hero: StaticData['heroes'][number], items: StaticData['items'], code: Map<string, number>) {
-  const games = list.filter((p) => p.dmg), main = new Set(hero.ab.map((a) => a.id)), sum: Record<string, number> = {};
+  const games = list.filter((p) => p.dmg), main = new Set([...hero.ab, ...(hero.more ?? [])].map((a) => a.id)), sum: Record<string, number> = {};
   for (const p of games) for (const [k, v] of Object.entries(p.dmg!)) {
     const id = code.get(SAME_SKILL[k] ?? k);
     const key = k === 'null' ? 'attack' : id !== undefined && main.has(id) ? String(id) : items[k] ? k : 'other';

@@ -1,7 +1,10 @@
+import { json, PAGE, text } from './net';
+
 /** Video links: only YouTube, Twitch and TikTok, rebuilt from their id so nothing else in the address survives. */
 export type Platform = 'youtube' | 'twitch' | 'tiktok';
 export interface Video { p: Platform; id: string; url: string; title: string; thumb: string | null; at?: number }
-export interface Channel { p: Platform; name: string; url: string }
+/** `ok`: a person at LastHit looked and it is theirs. Without it anybody can name any channel. */
+export interface Channel { p: Platform; name: string; url: string; ok?: true }
 
 const host = (u: URL) => u.hostname.toLowerCase().replace(/^(www|m|music)\./, '');
 const parse = (s: string) => { try { const u = new URL(/^https?:\/\//i.test(s.trim()) ? s.trim() : `https://${s.trim()}`); return u.protocol === 'https:' || u.protocol === 'http:' ? u : null; } catch { return null; } };
@@ -68,24 +71,24 @@ export async function describe(link: string, get: Get, twitch?: () => Promise<Re
   try {
     if (v.p === 'tiktok') {
       // No answer, or a page that says nothing, never refuses a video.
-      const state = await ask(get, v.url).then((r) => (r.ok ? r.text() : '')).then(tiktokState).catch(() => null);
+      const state = await ask(get, v.url).then((r) => (r.ok ? text(r, PAGE, true) : '')).then(tiktokState).catch(() => null);
       if (state !== null && HIDDEN.includes(state)) { said = `its page says ${state}`; throw new Error('gone'); }
       if (state === null) console.log('TikTok did not say if the video can be seen.');
     }
     if (v.p !== 'twitch') {
       const r = heard(await ask(get, `https://www.${v.p}.com/oembed?${v.p === 'tiktok' ? '' : 'format=json&'}url=${encodeURIComponent(v.url)}`));
       if ([400, 401, 403, 404].includes(r.status)) throw new Error('gone');
-      if (r.ok) { const x: any = await r.json(); out.title = clean(x.title); if (v.p === 'tiktok') { out.thumb = picture(x.thumbnail_url); said += ` ${typeof x.thumbnail_url === 'string' ? `picture on ${parse(x.thumbnail_url)?.hostname ?? 'nothing'}` : `only ${Object.keys(x).slice(0, 12).join(', ')}`}`; } }
+      if (r.ok) { const x: any = await json(r); out.title = clean(x.title); if (v.p === 'tiktok') { out.thumb = picture(x.thumbnail_url); said += ` ${typeof x.thumbnail_url === 'string' ? `picture on ${parse(x.thumbnail_url)?.hostname ?? 'nothing'}` : `only ${Object.keys(x).slice(0, 12).join(', ')}`}`; } }
     } else {
       const keys = await twitch?.(), isVod = /^\d+$/.test(v.id);
       if (keys) {
         const r = heard(await ask(get, `https://api.twitch.tv/helix/${isVod ? 'videos' : 'clips'}?id=${v.id}`, { headers: keys }));
-        const x: any = r.ok ? (await r.json() as any).data?.[0] : null; said += ` with key, picture on ${parse(String(x?.thumbnail_url))?.hostname ?? 'nothing'}`;
+        const x: any = r.ok ? (await json(r)).data?.[0] : null; said += ` with key, picture on ${parse(String(x?.thumbnail_url))?.hostname ?? 'nothing'}`;
         if (r.status === 404 || (r.ok && !x)) throw new Error('gone');
         if (x) { out.title = clean(x.title); out.thumb = picture(String(x.thumbnail_url).replace('%{width}', '480').replace('%{height}', '272')); }
       } else {
         // Without the two Twitch settings only its public page is left. When it doesn't name the video it shows Twitch's logo, which is not the video's picture.
-        const r = heard(await ask(get, v.url)); if (r.ok) { const html = await r.text(), pic = picture(og(html, 'image')); said += pic ? ` ${new URL(pic).pathname.slice(0, 60)}` : ' no picture'; if (pic && !/twitch_logo/i.test(pic)) { out.title = clean(og(html, 'title')); out.thumb = pic; } }
+        const r = heard(await ask(get, v.url)); if (r.ok) { const html = await text(r, PAGE, true), pic = picture(og(html, 'image')); said += pic ? ` ${new URL(pic).pathname.slice(0, 60)}` : ' no picture'; if (pic && !/twitch_logo/i.test(pic)) { out.title = clean(og(html, 'title')); out.thumb = pic; } }
       }
     }
   } catch (e) { if (e instanceof Error && e.message === 'gone') { console.log(`Video on ${v.p} not found: ${said}`); throw e; } said += ` ${e instanceof Error ? e.name : 'error'}`; }
@@ -98,10 +101,10 @@ export async function avatar(list: Channel[], get: Get, twitch?: () => Promise<R
     try {
       const keys = ch.p === 'twitch' ? await twitch?.() : null;
       if (keys) {
-        const r = await ask(get, `https://api.twitch.tv/helix/users?login=${ch.name}`, { headers: keys }), pic = r.ok ? picture((await r.json() as any).data?.[0]?.profile_image_url) : null;
+        const r = await ask(get, `https://api.twitch.tv/helix/users?login=${ch.name}`, { headers: keys }), pic = r.ok ? picture((await json(r)).data?.[0]?.profile_image_url) : null;
         if (pic) return pic; continue;
       }
-      const r = await ask(get, ch.url), pic = r.ok ? picture(og(await r.text(), 'image')) : null;
+      const r = await ask(get, ch.url), pic = r.ok ? picture(og(await text(r, PAGE, true), 'image')) : null;
       if (pic) return pic;
     } catch { /* The next channel, or none. */ }
   }

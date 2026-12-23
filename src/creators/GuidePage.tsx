@@ -9,6 +9,7 @@ import { c, Card, day, Head, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { site, useLoad, useServer, type Comment, type Guide } from './api';
 import BuildView from './BuildView';
+import Own from './Own';
 import { TikTok } from './Player';
 import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, Status, Thumb, Twice, useOpen, useSend, useShare } from './parts';
 import Report from './Report';
@@ -55,6 +56,7 @@ export default function GuidePage({ id }: { id: number }) {
         <Fail text={like.fail?.text} />
         {g.mine ? <View style={{ flexDirection: 'row', gap: 10 }}><Button tone="plain" label={t.cr.edit} onPress={() => go({ k: 'write', id })} /><Twice label={t.cr.del} onPress={async () => { if (await like.run(() => call('DELETE', `/api/guides/${id}`, {}))) { say(t.say.deleted); back(); } }} /></View> : null}
       </View>
+      {g.mine ? <Own g={g} /> : null}
       {g.videos.length ? (
         <Section title={t.cr.videos}>
           <View style={{ gap: 16 }}>{g.videos.map((v, i) => v.p === 'tiktok' && !v.thumb && TikTok ? (

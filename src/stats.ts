@@ -1,4 +1,4 @@
-import { MIN } from './config';
+import { MIN, THIN } from './config';
 import type { Ability, Hero, HeroData, Item, Purpose, Snapshot, Tally } from './types';
 
 export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
@@ -98,13 +98,15 @@ export function meta(s: Snapshot, b: string) {
   };
 }
 
+/** The four main skills and, for Invoker, the spells he makes. */
+export const skillsOf = (hero: Hero) => [...hero.ab, ...(hero.more ?? [])];
 /** Longest control at max level. Passive procs are left out: you can't start a combo with them. */
-export const controls = (hero: Hero) => hero.ab.filter((a) => a.ctl && a.t !== 'passive')
+export const controls = (hero: Hero) => skillsOf(hero).filter((a) => a.ctl && a.t !== 'passive')
   .map((a) => ({ a, secs: a.ctl!.s[a.ctl!.s.length - 1] })).sort((x, y) => y.secs - x.secs);
 
 /** What Valve's data says about a group of heroes. Counts only, no opinion. */
 export function readTeam(team: Hero[]) {
-  const all = team.flatMap((h) => h.ab.map((a) => ({ h, a })));
+  const all = team.flatMap((h) => skillsOf(h).map((a) => ({ h, a })));
   const ctl = all.filter((x) => x.a.ctl && x.a.t !== 'passive');
   const dmg = (kind: Ability['dt']) => all.filter((x) => x.a.dt === kind).length;
   return {
@@ -126,6 +128,10 @@ export function answers(team: Hero[]): { purpose: Purpose; why: { h: Hero; a: Ab
 
 /** Small samples pull towards zero: a 300-game gap counts about a third, a 6,000-game gap almost whole. */
 export const shrink = (e: Edge) => e.lift * (e.n / (e.n + 600));
+/** So few games per pairing that the result can still change a lot. */
+export const thin = (r: Suggestion) => { const l = r.parts.flatMap((p) => (p.e ? [p.e.n] : [])); return l.reduce((a, n) => a + n, 0) < THIN.draft * l.length; };
+/** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */
+export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
 export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
 export function suggest(s: Snapshot, foes: number[], mates: number[], pos: number, roles = (id: number) => positions(s.heroes[id])): Suggestion[] {
   const taken = new Set([...foes, ...mates]), asked = foes.length + mates.length;

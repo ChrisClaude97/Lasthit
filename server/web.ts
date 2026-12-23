@@ -32,7 +32,8 @@ export function web(o: WebOptions) {
   const root = existsSync(o.dist) ? realpathSync(o.dist) + sep : null;
   const inside = (path: string) => { try { if (!root) return null; const f = realpathSync(join(root, normalize(decodeURIComponent(path)))); return f.startsWith(root) && statSync(f).isFile() ? f : null; } catch { return null; } };
   const zipped = new Map<string, Buffer>(), home = new URL(o.origin).host;
-  return createServer(async (q, r) => {
+  // A visitor that sends its question a drop at a time is let go.
+  return createServer({ requestTimeout: 30_000, headersTimeout: 15_000 }, async (q, r) => {
     r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('content-security-policy', CSP);
     if (o.origin.startsWith('https:')) r.setHeader('strict-transport-security', 'max-age=31536000');
     try {

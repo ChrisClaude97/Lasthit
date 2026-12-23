@@ -55,6 +55,12 @@ export function blocks(hero: Hero, snap: Snapshot, prev: Previous | null, items:
     was,
   };
 }
+/** The same block of two heroes from the same patch: the current one if both have it, else the one before if both do. Null: they can't be put side by side. */
+export function together<T>(a: Hero, b: Hero, snap: Snapshot, prev: Previous | null, read: (d: Pro) => T | null | undefined | false): { a: T; b: T; old: boolean } | null {
+  for (const old of [false, true]) { const [x, y] = [a, b].map((h) => { const d: Pro | undefined = old ? before(prev, snap, h.id) : snap.heroes[h.id]; return d && read(d); }); if (x && y) return { a: x, b: y, old }; }
+  return null;
+}
+export const lanesOf = (d: Pro) => byGames(d.lane, MIN.lane), planOf = (items: Record<string, Item>) => (d: Pro) => itemPlan(d as HeroData, items);
 export type Blocks = ReturnType<typeof blocks>;
 /** Which hero tabs show anything from the older patch, in tab order. */
 export function oldTabs(b: Blocks): boolean[] {

@@ -22,7 +22,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
     const h = heroes.find((x) => x.id === id)!, on = open === id;
     return (
       <View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+        <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
           <Portrait hero={h} w={64} />
           <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} color={c.dim}>{t.changesN(notes.heroes[id].length)}</Tx></View>
           <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx>

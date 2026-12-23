@@ -5,6 +5,7 @@ import { useStore } from '../store';
 import { c, Card, Chip, day, Head, num, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { useLoad, useServer, type GuideCard, type Me, type Person } from './api';
+import { StatsOf, type Stats } from './Own';
 import { Avatar, Button, Check, Fail, Field, GuideRow, Name, Page, PersonRow, Status, Twice, useSend } from './parts';
 
 type In = { token?: string; me: Me };
@@ -99,7 +100,7 @@ function FromMail({ token, title, why, label, field, path, hint }: { token?: str
 export const Verify = ({ token }: { token?: string }) => { const { t } = useStore(); return <FromMail token={token} title={t.cr.verifyTitle} why={t.cr.verifyWhy} label={t.cr.confirm} field={t.cr.password} path="/api/verify" />; };
 export const Reset = ({ token }: { token?: string }) => { const { t } = useStore(); return <FromMail token={token} title={t.cr.resetTitle} why={t.cr.resetWhy} label={t.cr.changePassword} field={t.cr.newPassword} path="/api/reset" hint />; };
 function Mine({ me }: { me: Me }) {
-  const { t, lang } = useStore(), { call, setMe, leave } = useServer(), { go } = useNav(), edit = useSend(), pass = useSend(), gone = useSend(), blocked = useLoad<{ list: string[] }>('/api/blocked');
+  const { t, lang } = useStore(), { call, setMe, leave } = useServer(), { go } = useNav(), edit = useSend(), pass = useSend(), gone = useSend(), out = useSend(), blocked = useLoad<{ list: string[] }>('/api/blocked');
   const [bio, setBio] = useState(me.bio), [links, setLinks] = useState([0, 1, 2].map((i) => me.channels[i]?.url ?? '')), [saved, setSaved] = useState(false), [current, setCurrent] = useState(''), [next, setNext] = useState(''), [changed, setChanged] = useState(false), [last, setLast] = useState('');
   const save = async () => { setSaved(false); const x = await edit.run(() => call<Me>('PATCH', '/api/me', { bio, ...(me.linksFrom ? {} : { channels: links.map((l) => l.trim()).filter(Boolean) }) })); if (x) { setMe(x); setSaved(true); say(t.cr.saved); } };
   return (
@@ -109,7 +110,7 @@ function Mine({ me }: { me: Me }) {
       <Section title={t.cr.settings}>
         <Field label={t.cr.bio} value={bio} onChangeText={setBio} multiline maxLength={300} placeholder={t.cr.bioHint} style={{ minHeight: 90 }} error={edit.errorOf('bio')} />
         {me.linksFrom ? <Tx size={14} color={c.dim}>{t.cr.linksFrom(day(me.linksFrom, lang))}</Tx> : links.map((l, i) => <Field key={i} label={`${t.cr.channels} (${i + 1})`} value={l} onChangeText={(x) => setLinks(links.map((y, j) => (j === i ? x : y)))} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={200} note={i ? undefined : t.cr.channelHint} error={edit.fail?.field === 'channels' && (edit.fail.at ?? 0) === i ? edit.fail.text : null} />)}
-        <Tx size={14} color={c.dim}>{t.cr.photoNote}</Tx>
+        <Tx size={14} color={c.dim}>{t.cr.photoNote}</Tx>{me.channels.some((x) => !x.ok) ? <Tx testID="unproved" size={14}>{t.cr.unprovedMine}</Tx> : null}
         <Fail text={edit.fail && !edit.fail.field ? edit.fail.text : null} /><Button label={saved ? t.cr.saved : t.cr.save} busy={edit.busy} onPress={save} />
       </Section>
       <Section title={t.cr.changePassword}>
@@ -117,24 +118,21 @@ function Mine({ me }: { me: Me }) {
         <Fail text={pass.fail && !pass.fail.field ? pass.fail.text : null} /><Button tone="plain" busy={pass.busy} label={changed ? t.cr.saved : t.cr.changePassword} disabled={!current || !next} onPress={async () => { if (await pass.run(() => call('PATCH', '/api/me', { current, password: next }))) { setChanged(true); setCurrent(''); setNext(''); say(t.cr.saved); } }} />
       </Section>
       {blocked.data?.list.length ? <Section title={t.cr.blockedPeople}>{blocked.data.list.map((n) => <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx bold style={{ flex: 1 }}>{n}</Tx><Button tone="plain" label={t.cr.unblock} onPress={async () => { if (await edit.run(() => call('DELETE', `/api/users/${encodeURIComponent(n)}/block`, {}))) { say(t.say.unblocked(n)); blocked.load(); } }} /></View>)}</Section> : null}
-      <Button tone="plain" label={t.cr.signOut} onPress={leave} />
+      <Button tone="plain" label={t.cr.signOut} busy={out.busy} onPress={() => out.run(() => leave())} />
       <Section title={t.cr.deleteAccount} note={t.cr.deleteWhy}>
         <Field label={t.cr.password} value={last} onChangeText={setLast} secureTextEntry autoCapitalize="none" error={gone.fail?.text} />
-        {last ? <Twice label={t.cr.deleteAccount} onPress={async () => { if (await gone.run(() => call('POST', '/api/me/delete', { password: last }))) leave(); }} /> : null}
+        {last ? <Twice label={t.cr.deleteAccount} onPress={async () => { if (await gone.run(() => call('POST', '/api/me/delete', { password: last }))) leave(true); }} /> : null}
       </Section>
     </Page>
   );
 }
-type Stats = Record<'views' | 'likes' | 'clicks' | 'follows' | 'views7' | 'likes7' | 'clicks7' | 'follows7', number>;
 export function MyGuides() {
-  const { t, lang } = useStore(), { data, error, load } = useLoad<{ list: (GuideCard & { stats: Stats })[] }>('/api/mine');
+  const { t } = useStore(), { data, error, load } = useLoad<{ list: (GuideCard & { stats: Stats })[] }>('/api/mine');
   return (
     <Page title={t.cr.myGuides}>
       <Tx size={14} color={c.dim}>{t.cr.statsNote}</Tx>
       {!data ? <Status error={error} retry={load} /> : data.list.length ? data.list.map((g) => <GuideRow key={g.id} g={g} extra={(
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 }}>
-          {(['views', 'likes', 'clicks', 'follows'] as const).map((k) => <View key={k} style={{ width: '46%' }}><Tx size={13} color={c.dim}>{t.cr.stats[k]}</Tx><Head size={26} accessibilityRole="none">{num(g.stats[k], lang)}</Head><Tx size={13} color={c.dim}>{t.cr.last7(num(g.stats[`${k}7`], lang))}</Tx></View>)}
-        </View>
+        <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 }}><StatsOf s={g.stats} /></View>
       )} />) : <Tx color={c.dim}>{t.cr.noGuides}</Tx>}
     </Page>
   );

@@ -18,6 +18,8 @@ const levels = (v: unknown): number[] | undefined => {
 export const disk: Dc = (file) => readJson(`node_modules/dotaconstants/build/${file}.json`);
 export const versionOf = (dc: Dc) => Object.keys(dc('patchnotes')).at(-1)!.replace('_', '.');
 
+/** Valve lists nine values for Invoker's spells, and an orb goes up to level 8. */
+const ORB_LEVELS = 8;
 /** Innate skills Valve never drew. The game shows one shared innate icon for them. */
 const UNDRAWN = new Set(['enigma_event_horizon', 'antimage_persectur', 'juggernaut_bladeform', 'batrider_smoldering_resin', 'lycan_pack_hunter', 'naga_siren_eelskin', 'puck_puckish', 'abyssal_underlord_raid_boss', 'silencer_brain_drain', 'slardar_seaborn_sentinel', 'weaver_threads_of_fate', 'viper_predator']);
 const words = (x: string) => ` ${x.toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim()} `;
@@ -33,39 +35,41 @@ function side(h: any, en: string, abilities: Record<string, any>): string | null
 export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; dropped: string[] } {
   const abilities = dc('abilities'), ids = dc('ability_ids'), itemFacts = dc('items'), notes = dc('patchnotes'), stop: string[] = [], dropped: string[] = [];
   const seen = new Set<string>();
+  /** What the game files say about one skill. */
+  const skill = (h: any) => (a: any) => {
+    const code = ids[a.id], x = abilities[code];
+    if (!x) { stop.push(`${h.key}: ability ${a.id} is gone`); return a; }
+    if (x.dname?.trim() !== a.en.trim()) stop.push(`${h.key}: ${a.en} is now called ${x.dname}; its Spanish name needs an update`);
+    seen.add(code);
+    const field = (key: string) => x.attrib?.find((t: any) => t.key === key)?.value;
+    const kind = list(x.behavior);
+    const out: any = { ...a, code, cd: x.cd ?? null, mc: x.mc ?? null };
+    out.t = kind.includes('Passive') ? 'passive' : kind.includes('Unit Target') ? 'unit' : kind.includes('Point Target') ? 'point' : 'none';
+    if (list(x.target_team).includes('Enemy')) out.foe = true;
+    if (kind.includes('Channeled')) out.ch = true;
+    if (x.is_innate) out.own = true;
+    if (x.dmg_type) out.dt = x.dmg_type;
+    if (x.bkbpierce) out.bkb = x.bkbpierce === 'Yes';
+    if (x.dispellable) out.dis = x.dispellable === 'Yes' ? 'y' : x.dispellable === 'No' ? 'n' : 's';
+    const range = levels(field('abilitycastrange')), point = levels(field('abilitycastpoint'));
+    if (range && range[0] > 0) out.rng = range;
+    if (point) out.cp = point[0];
+    const rule = CONTROL[code];
+    if (rule) {
+      const time = levels(field(rule[1]))?.slice(0, a.orbs ? ORB_LEVELS : undefined);
+      if (time) out.ctl = { e: rule[0], s: time, ...(rule[2] ? { max: true } : {}) };
+      else dropped.push(`${code}: field ${rule[1]} is empty or gone`);
+    }
+    if (INVISIBLE.includes(code)) {
+      if (/invisib|out of visibility/i.test(x.desc)) out.inv = true; else dropped.push(`${code}: text no longer mentions invisibility`);
+    }
+    if (EVASION.includes(code)) {
+      if (/evasion|evade/i.test(x.desc + JSON.stringify(x.attrib))) out.eva = true; else dropped.push(`${code}: text no longer mentions evasion`);
+    }
+    return out;
+  };
   const heroes = base.heroes.map((h: any) => ({
-    ...h,
-    ab: h.ab.map((a: any) => {
-      const code = ids[a.id], x = abilities[code];
-      if (!x) { stop.push(`${h.key}: ability ${a.id} is gone`); return a; }
-      if (x.dname?.trim() !== a.en.trim()) stop.push(`${h.key}: ${a.en} is now called ${x.dname}; its Spanish name needs an update`);
-      seen.add(code);
-      const field = (key: string) => x.attrib?.find((t: any) => t.key === key)?.value;
-      const kind = list(x.behavior);
-      const out: any = { ...a, code, cd: x.cd ?? null, mc: x.mc ?? null };
-      out.t = kind.includes('Passive') ? 'passive' : kind.includes('Unit Target') ? 'unit' : kind.includes('Point Target') ? 'point' : 'none';
-      if (list(x.target_team).includes('Enemy')) out.foe = true;
-      if (kind.includes('Channeled')) out.ch = true;
-      if (x.dmg_type) out.dt = x.dmg_type;
-      if (x.bkbpierce) out.bkb = x.bkbpierce === 'Yes';
-      if (x.dispellable) out.dis = x.dispellable === 'Yes' ? 'y' : x.dispellable === 'No' ? 'n' : 's';
-      const range = levels(field('abilitycastrange')), point = levels(field('abilitycastpoint'));
-      if (range && range[0] > 0) out.rng = range;
-      if (point) out.cp = point[0];
-      const rule = CONTROL[code];
-      if (rule) {
-        const time = levels(field(rule[1]));
-        if (time) out.ctl = { e: rule[0], s: time, ...(rule[2] ? { max: true } : {}) };
-        else dropped.push(`${code}: field ${rule[1]} is empty or gone`);
-      }
-      if (INVISIBLE.includes(code)) {
-        if (/invisib|out of visibility/i.test(x.desc)) out.inv = true; else dropped.push(`${code}: text no longer mentions invisibility`);
-      }
-      if (EVASION.includes(code)) {
-        if (/evasion|evade/i.test(x.desc + JSON.stringify(x.attrib))) out.eva = true; else dropped.push(`${code}: text no longer mentions evasion`);
-      }
-      return out;
-    }),
+    ...h, ab: h.ab.map(skill(h)), ...(h.more ? { more: h.more.map(skill(h)) } : {}),
     tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); const icon = side(h, t.en, abilities); return { ...t, code: ids[t.id], ...(icon ? { icon } : {}) }; })),
   }));
   for (const code of [...Object.keys(CONTROL), ...INVISIBLE, ...EVASION]) if (!seen.has(code)) dropped.push(`${code}: not among the heroes' abilities`);

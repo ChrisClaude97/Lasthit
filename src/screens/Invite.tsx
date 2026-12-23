@@ -25,12 +25,15 @@ export default function Invite() {
 }
 /** What somebody sees when they open a friend's link. */
 export function Invited({ name }: { name: string }) {
-  const { t, setFrom } = useStore(), { back } = useNav(), { data, error } = useLoad<By>(`/api/invite/${encodeURIComponent(name)}`);
+  const { t, setFrom } = useStore(), { back } = useNav(), { data, error, load } = useLoad<By>(`/api/invite/${encodeURIComponent(name)}`);
+  // The name is in the link itself, so nobody waits for the server to know who invites them. Only something that can be a name is shown.
+  const by: By | null = data ?? (error === 'none' || !/^[\p{L}\p{N}._-]{3,20}$/u.test(name) ? null : { name, photo: null, verified: false });
   useEffect(() => { if (data) setFrom(data.name); }, [data]);
   return (
     <View style={{ flex: 1, padding: 20, gap: 18, justifyContent: 'center' }}>
       <View style={s.between}><Head size={42}>{APP_NAME}</Head><LangSwitch /></View>
-      {data ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={data} size={60} /><Tx testID="invited" bold size={21} style={{ flex: 1 }}>{t.gr.invited(data.name)}</Tx></View> : error ? <Tx bold>{error === 'none' ? t.gr.invitedGone : t.cr.noNet}</Tx> : null}
+      {by ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={by} size={64} /><Head testID="invited" size={30} style={{ flex: 1 }}>{t.gr.invited(by.name)}</Head></View> : <Tx bold>{t.gr.invitedGone}</Tx>}
+      {error && error !== 'none' ? <View style={{ gap: 8 }}><Tx size={14} color={c.dim}>{t.cr.noNet}</Tx><Button tone="plain" label={t.cr.retry} onPress={load} /></View> : null}
       <Tx size={18}>{t.gr.invitedText}</Tx><Button label={t.gr.enter} onPress={back} /><Tx size={14} color={c.dim}>{t.legal}</Tx>
     </View>
   );

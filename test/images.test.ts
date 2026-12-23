@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { pictures, named } from '../pipeline/pictures';
 import { allPictures, CDN, picture, pictureCount } from '../src/images';
 import { Shelf, type Disk } from '../src/shelf';
-import { skillInTalent } from '../src/stats';
+import { skillInTalent, skillsOf } from '../src/stats';
 import type { Notes, StaticData } from '../src/types';
 
 const root = fileURLToPath(new URL('..', import.meta.url).href), json = (f: string) => JSON.parse(readFileSync(join(root, f), 'utf8')), read = (f: string) => json(`src/data/${f}.json`);
@@ -15,9 +15,10 @@ const facts: StaticData = read('static'), notes: Notes = read('notes');
 test('every hero, skill and item has its own picture, with the path that OpenDota gives', async () => {
   const dc = (f: string) => json(`node_modules/dotaconstants/build/${f}.json`);
   const heroes = dc('heroes'), skills = dc('abilities'), items = dc('items'), url = (p: string) => new URL(CDN + p).pathname, clean = (p: string) => p.replace(/\?.*$/, '');
-  for (const h of facts.heroes) { assert.equal(url(picture.hero(h)), clean(heroes[h.id].img), h.name); for (const a of h.ab) assert.equal(url(picture.skill(a)), clean(skills[a.code].img), a.en); }
+  for (const h of facts.heroes) { assert.equal(url(picture.hero(h)), clean(heroes[h.id].img), h.name); for (const a of skillsOf(h)) assert.equal(url(picture.skill(a)), clean(skills[a.code].img), a.en); }
   for (const k of Object.keys(facts.items)) assert.equal(url(picture.item(k)), clean(items[k].img), k);
-  const all = allPictures(facts, [1]), n = pictureCount(facts); assert.equal(new Set(all).size, all.length); assert.equal(all.length, 2 * n.heroes + n.skills + n.items + 5 + new Set(facts.heroes.flatMap((h) => h.tal.flat()).flatMap((t) => t.icon ?? [])).size);
+  /** Talents may show one of Invoker's spells: the same picture, counted once. */
+  const own = new Set(facts.heroes.flatMap(skillsOf).map((a) => a.code)), all = allPictures(facts, [1]), n = pictureCount(facts); assert.equal(new Set(all).size, all.length); assert.equal(all.length, 2 * n.heroes + n.skills + n.items + 5 + new Set(facts.heroes.flatMap((h) => h.tal.flat()).flatMap((t) => (t.icon && !own.has(t.icon) ? [t.icon] : []))).size);
   assert.deepEqual([...all].sort(), allPictures(facts).sort(), 'favorites change the order, never the list');
   assert.equal(named(facts).get('heroes/axe.png'), 'Axe (retrato)');
 });

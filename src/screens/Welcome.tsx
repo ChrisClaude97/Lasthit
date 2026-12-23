@@ -12,7 +12,8 @@ export default function Welcome() {
     <View testID="welcome" style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 32 }}>
         <View style={{ gap: 14 }}>
-          <View style={s.between}><Head size={42}>{APP_NAME}</Head><LangSwitch /></View>
+          <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><LangSwitch />
+            <Pressable testID="skip" accessibilityRole="button" onPress={finishSetup} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingLeft: 10, opacity: pressed ? 0.6 : 1 })}><Tx bold color={c.hot}>{t.me.skipTop}</Tx></Pressable></View>
           <View style={{ gap: 4 }}><Head size={30}>{t.me.welcome}</Head><Tx color={c.dim}>{t.me.welcomeNote}</Tx></View>
         </View>
         <Roles /><HeroPicker id="welcome-search" />

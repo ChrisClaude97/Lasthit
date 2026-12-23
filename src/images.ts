@@ -10,11 +10,11 @@ export const picture = {
 /** Everything the guide can show, in the order it is worth saving: what appears on most screens goes first. `mine` = favorites. */
 /** `gone`: items a patch removed. The older numbers still show them. */
 export function allPictures(d: { heroes: Hero[]; items: Record<string, Item>; gone?: Record<string, unknown> }, mine: number[] = []): string[] {
-  const own = d.heroes.filter((h) => mine.includes(h.id)), skills = (list: Hero[]) => list.flatMap((h) => h.ab.map(picture.skill));
+  const own = d.heroes.filter((h) => mine.includes(h.id)), skills = (list: Hero[]) => list.flatMap((h) => [...h.ab, ...(h.more ?? [])].map(picture.skill));
   const sides = (list: Hero[]) => list.flatMap((h) => h.tal.flat().flatMap((t) => (t.icon ? [picture.extra(t.icon)] : [])));
   return [...new Set([
     ...(['str', 'agi', 'int', 'all'] as const).map(picture.attr), picture.stats, ...d.heroes.map(picture.hero), ...own.map(picture.big), ...skills(own),
     ...Object.keys(d.items).map(picture.item), ...Object.keys(d.gone ?? {}).map(picture.item), ...skills(d.heroes), ...sides(d.heroes), ...d.heroes.map(picture.big),
   ])];
 }
-export const pictureCount = (d: Pick<StaticData, 'heroes' | 'items'>) => ({ heroes: d.heroes.length, skills: d.heroes.reduce((a, h) => a + h.ab.length, 0), items: Object.keys(d.items).length });
+export const pictureCount = (d: Pick<StaticData, 'heroes' | 'items'>) => ({ heroes: d.heroes.length, skills: d.heroes.reduce((a, h) => a + h.ab.length + (h.more?.length ?? 0), 0), items: Object.keys(d.items).length });

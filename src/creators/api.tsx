@@ -10,7 +10,7 @@ import type { Lang } from '../types';
 export interface By { name: string; photo: string | null; verified: boolean }
 export interface GuideCard { id: number; hero: number; pos: number; title: string; by: By; patch: string; old: boolean; lang: Lang; likes: number; comments: number; at: number; upd: number; video: { p: string; thumb: string | null } | null; state: string; week?: number }
 export interface Comment { id: number; body: string; at: number; by: By; state: string; mine: boolean }
-export interface Channel { p: string; name: string; url: string }
+export interface Channel { p: string; name: string; url: string; ok?: boolean }
 export interface Guide extends GuideCard { body: string; build: Build | null; videos: { p: string; url: string; title: string; thumb: string | null }[]; liked: boolean; following: boolean; followers: number; channels: Channel[]; mine: boolean; list: Comment[] }
 export interface Person extends By { likes: number; guides: number; followers: number; since: number | null }
 export interface Profile extends Person { bio: string; channels: Channel[]; mine: boolean; following: boolean; blocked: boolean; list: GuideCard[] }
@@ -41,7 +41,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 
 function useApi() {
   const { lang } = useStore();
-  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail');
+  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail');
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {
     setMe(m); if (!m) setUnread(0); if (COOKIE) { setToken(m ? 'cookie' : null); return; }
@@ -51,15 +51,16 @@ function useApi() {
   const refresh = useCallback(async () => {
     if (!CONNECTED) return;
     try {
-      const s = await ask<{ signups: boolean; me: Me | null; unread: number }>('GET', '/api/state', now.current);
-      setSignups(s.signups); setUnread(s.unread); setState('ok'); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
+      const s = await ask<{ signups: boolean; me: Me | null; unread: number; contact?: string | null }>('GET', '/api/state', now.current);
+      setSignups(s.signups); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
     } catch { setState('fail'); }
   }, [put]);
   useEffect(() => { if (COOKIE) { refresh(); return; } AsyncStorage.getItem(KEY).catch(() => null).then((t) => { if (t) { now.current = t; setToken(t); } refresh(); }); }, [refresh]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); }); return () => sub.remove(); }, [refresh]);
   // The server writes notices in the language of the app.
   useEffect(() => { if (me && me.lang !== lang) call<Me>('PATCH', '/api/me', { lang }).then(setMe).catch(() => {}); }, [me, lang, call]);
-  return useMemo(() => ({ token, me, setMe, signups, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), leave: async () => { await call('POST', '/api/logout', {}).catch(() => {}); put(null, null); } }), [token, me, signups, unread, state, call, refresh, put]);
+  return useMemo(() => ({ token, me, setMe, signups, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
+    leave: async (gone?: true) => { if (gone !== true) await call('POST', '/api/logout', {}); put(null, null); } }), [token, me, signups, contact, unread, state, call, refresh, put]);
 }
 const Context = createContext<ReturnType<typeof useApi> | null>(null);
 export const ApiProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApi()}>{children}</Context.Provider>;

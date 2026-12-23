@@ -16,7 +16,7 @@ import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
 import { blocks, oldTabs } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
-import { c, day, Head, Tx } from '../ui';
+import { c, chosen, day, Head, Tx } from '../ui';
 
 /** The phone's own share sheet, or the link on the clipboard. */
 function ShareHero({ name, url }: { name: string; url: string }) {
@@ -49,7 +49,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             <Head size={28} numberOfLines={1}>{hero.name}</Head>
             <Tx size={13} color={c.dim} numberOfLines={1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
           </View>
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => toggleFav(id)}
+          <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => toggleFav(id)}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Tx size={28} color={on ? c.hot : c.dim} style={{ lineHeight: 32 }}>{on ? '\u2605' : '\u2606'}</Tx>
           </Pressable>
@@ -58,7 +58,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
         <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
             {t.tabs.map((label, i) => (
-              <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: i === tab }} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; }}
+              <Pressable key={label} accessibilityRole="tab" aria-selected={i === tab} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; }}
                 style={{ minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: i === tab ? c.hot : 'transparent' }}>
                 <Tx size={16} bold color={i === tab ? c.ink : c.dim}>{label}</Tx>
               </Pressable>

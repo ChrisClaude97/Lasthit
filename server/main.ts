@@ -4,9 +4,11 @@ import { path, readJson } from '../pipeline/files';
 import { DATA_URL } from '../src/config';
 import type { Notes, StaticData, Status } from '../src/types';
 import { accounts } from './accounts';
+import { tidyEmail } from './auth';
 import { createApp, Refused } from './app';
 import { postgres, type Db } from './db';
 import { resend } from './mail';
+import { json } from './net';
 import { createPush } from './push';
 import { files, shares } from './share';
 import { web } from './web';
@@ -14,7 +16,7 @@ import { web } from './web';
 const env = process.env; let factsAt = 0;
 let facts: StaticData = readJson('src/data/static.json');
 let patch: string = readJson('src/data/status.json').live.id, latest: string = readJson('src/data/status.json').live.latest, notes: Notes = readJson('src/data/notes.json'), notesV: string = readJson('src/data/status.json').notes;
-const read = async <T>(name: string): Promise<T | null> => { const r = await fetch(`${DATA_URL}${name}.json`, { signal: AbortSignal.timeout(20_000) }); return r.ok ? (await r.json()) as T : null; };
+const read = async <T>(name: string): Promise<T | null> => { const r = await fetch(`${DATA_URL}${name}.json`, { signal: AbortSignal.timeout(20_000) }); return r.ok ? json<T>(r, 12_000_000) : null; };
 /** The update job decides what the newest patch is, and which skills and items exist. The server only reads it. */
 const readPatch = async () => {
   try {
@@ -34,7 +36,7 @@ const twitch = async () => {
   if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return null;
   if (!twitchKeys || twitchKeys.until < Date.now()) {
     const r = await fetch('https://id.twitch.tv/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID.trim(), client_secret: env.TWITCH_CLIENT_SECRET.trim(), grant_type: 'client_credentials' }), signal: AbortSignal.timeout(6000) }).catch(() => null);
-    const x: any = await r?.json().catch(() => null);
+    const x: any = r && await json(r).catch(() => null);
     // Twitch's own reason, such as "invalid client secret". The settings themselves are never written down.
     if (!r?.ok || !x?.access_token) { console.log(`Twitch refused the two settings: ${r?.status ?? 'no answer'} ${String(x?.message ?? '').slice(0, 60)}`.trim()); return null; }
     twitchKeys = { until: Date.now() + 1000 * (x.expires_in - 3600), keys: { 'client-id': env.TWITCH_CLIENT_ID.trim(), authorization: `Bearer ${x.access_token}` } };
@@ -48,7 +50,7 @@ let ready: Promise<Db> | null = null;
 const reach = () => (ready ??= url ? postgres(url).catch((e) => { ready = null; console.error('database:', e.message); throw new Refused(503, 'off'); }) : Promise.reject(new Refused(503, 'off')));
 const db: Db = { q: async (sql, args) => (await reach()).q(sql, args), tx: async (fn) => (await reach()).tx(fn), close: async () => { await ready?.then((x) => x.close()).catch(() => {}); } };
 
-const app = createApp({ db, facts: () => facts, patch: () => patch, twitch });
+const app = createApp({ db, facts: () => facts, patch: () => patch, twitch, contact: tidyEmail(env.CONTACT_EMAIL) });
 const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim(), fetch, env.MAIL_FROM_BACKUP?.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
@@ -64,7 +66,7 @@ const round = async () => {
 };
 const tidy = async () => { if (url) { await app.tidyUp(); await people.tidy(); await push.tidy(); } };
 const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catch((e) => console.error(`${what}:`, e.message));
-if (url) quiet('start', async () => { await people.crown(); const n = await db.q('select (select count(*) from users)::int users, (select count(*) from guides)::int guides'); console.log(`Database ready. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
+if (url) quiet('start', async () => { await people.crown(); const n = await db.q("select (select count(*) from users)::int users, (select count(*) from guides)::int guides, current_setting('statement_timeout') most"); console.log(`Database ready. Longest question: ${n[0].most}. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
 quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);
 setTimeout(quiet('tidy up', tidy), 60_000); setInterval(quiet('tidy up', tidy), 6 * 3_600_000);
 process.on('SIGTERM', () => { server.close(() => people.settled().then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });

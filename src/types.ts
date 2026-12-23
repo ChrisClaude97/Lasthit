@@ -15,10 +15,12 @@ export interface Ability {
   rng?: number[]; cp?: number;
   ctl?: { e: Effect; s: number[]; max?: boolean };
   inv?: boolean; eva?: boolean;
+  /** Invoker's spells: the three orbs that make it. */ orbs?: string;
+  /** The hero has it from the start: no points go into it. */ own?: true;
 }
 export interface Hero {
   id: number; key: string; name: string; attr: 'str' | 'agi' | 'int' | 'all'; range: number; melee: boolean; cx: 1 | 2 | 3;
-  roles: [string, number][]; ab: Ability[]; tal: { id: number; code: string; en: string; es: string; /** It names a skill outside the four main ones: that skill's code, or `innate`. */ icon?: string }[][];
+  roles: [string, number][]; ab: Ability[]; /** Skills that take no place among the four: the ten Invoker makes with his orbs. */ more?: Ability[]; tal: { id: number; code: string; en: string; es: string; /** It names a skill outside the four main ones: that skill's code, or `innate`. */ icon?: string }[][];
 }
 export interface Item { en: string; es: string; c: number; of: string[]; k: 'b' | 'i' | 'c'; cd?: number }
 export interface StaticData { /** Fingerprint of the file. */ v?: string; patch: string; heroes: Hero[]; items: Record<string, Item>; purposes: Record<Purpose, string[]> }

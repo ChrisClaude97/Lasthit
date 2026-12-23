@@ -45,6 +45,9 @@ export const CONTROL: Record<string, [Effect, string, 'max'?]> = {
   grimstroke_spirit_walk: ['stun', 'max_stun', 'max'],
   gyrocopter_homing_missile: ['stun', 'stun_duration'],
   hoodwink_bushwhack: ['stun', 'debuff_duration'],
+  // Orb spells. Cold Snap freezes many times for a moment: it has no single duration.
+  invoker_tornado: ['hold', 'lift_duration'],
+  invoker_deafening_blast: ['disarm', 'disarm_duration'],
   huskar_inner_fire: ['disarm', 'disarm_duration'],
   jakiro_ice_path: ['stun', 'stun_duration'],
   kunkka_torrent: ['stun', 'stun_duration'],
@@ -124,7 +127,7 @@ export const CONTROL: Record<string, [Effect, string, 'max'?]> = {
 
 /** Abilities whose Valve text says the hero turns invisible. The build checks the text. */
 export const INVISIBLE = [
-  'bounty_hunter_wind_walk', 'clinkz_wind_walk', 'mirana_invis', 'nyx_assassin_vendetta', 'riki_backstab', 'sandking_sand_storm',
+  'bounty_hunter_wind_walk', 'clinkz_wind_walk', 'invoker_ghost_walk', 'mirana_invis', 'nyx_assassin_vendetta', 'riki_backstab', 'sandking_sand_storm',
   'templar_assassin_meld', 'weaver_shukuchi',
 ];
 /** Abilities whose Valve text or fields give evasion. */
