@@ -1,4 +1,4 @@
-import type { Farm, GameData, HeroData, Lane, Norm, Spot, StaticData, Tally } from '../src/types';
+import type { Farm, GameData, HeroData, Lane, Norm, Norms, Spot, StaticData, Tally } from '../src/types';
 import { BIG, MIN } from '../src/config';
 import { phaseOf, position } from '../src/stats';
 import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
@@ -172,13 +172,22 @@ function bought(list: Row[], items: StaticData['items']) {
   };
 }
 
-/** When each position has its expensive items. Only the ones with enough buyers. */
+/** The first expensive item of a game and the second it came. What matters is when the first one is ready: the same item bought third says nothing about it. */
+const opener = (buy: string, items: StaticData['items']) => [...firsts(buy)].filter(([k]) => items[k]?.c >= BIG && items[k].k !== 'c').sort((a, b) => a[1] - b[1])[0] as [string, number] | undefined;
+/** The first expensive item of a hero in each position. Only the ones that enough games started with. */
 function bigs(list: Row[], items: StaticData['items']): NonNullable<HeroData['big']> {
   return Object.fromEntries([...group(list.filter((p) => p.pos && p.buy), (p) => p.pos)].flatMap(([pos, g]) => {
-    const at = new Map<string, number[]>(); for (const p of g) for (const [k, t] of firsts(p.buy!)) if (items[k]?.c >= BIG && items[k].k !== 'c') at.set(k, [...(at.get(k) ?? []), t]);
-    const l = [...at].filter(([, t]) => t.length >= MIN.item).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, t]) => [k, t.length, ...[0.25, 0.5, 0.75].map((x) => Math.round(quantile(t, x)))] as [string, number, number, number, number]);
-    return l.length ? [[pos, { n: g.length, l }]] : [];
+    const got = g.flatMap((p) => { const x = opener(p.buy!, items); return x ? [x] : []; }), l = [...group(got, (x) => x[0])].filter(([, v]) => v.length >= MIN.item).sort((a, b) => b[1].length - a[1].length).slice(0, 10)
+      .map(([k, v]) => [k, v.length, ...[0.25, 0.5, 0.75].map((q) => Math.round(quantile(v.map((x) => x[1]), q)))] as [string, number, number, number, number]);
+    return l.length ? [[pos, { n: got.length, l }]] : [];
   }));
+}
+/** The same with every hero together, for the heroes that still have too few games. Each game weighs what its hero is really picked, as in `norms`. */
+export function openers(list: { h: number; pos: number; buy: string }[], items: StaticData['items'], picks?: Record<string, number>): NonNullable<Norms['first']> {
+  const seen = new Map<number, number>(); for (const p of list) seen.set(p.h, (seen.get(p.h) ?? 0) + 1);
+  const got = list.flatMap((p) => { const x = p.pos ? opener(p.buy, items) : undefined, w = picks ? (picks[p.h] ?? 0) / seen.get(p.h)! : 1; return x && w > 0 ? [{ pos: p.pos, k: x[0], t: x[1], w }] : []; });
+  const at = (g: typeof got) => spread(g.map((x) => [x.t, x.w]), [0.25, 0.5, 0.75]).map(Math.round) as [number, number, number];
+  return Object.fromEntries([...group(got, (x) => x.pos)].filter(([, g]) => g.length >= MIN.norm).map(([pos, g]) => [pos, { n: g.length, at: at(g), l: [...group(g, (x) => x.k)].filter(([, v]) => v.length >= MIN.item).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => [k, v.length, ...at(v)] as [string, number, number, number, number]) }]));
 }
 
 function lanes(list: Row[], match: Map<number, Row[]>): Record<string, Lane> {

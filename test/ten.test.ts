@@ -38,13 +38,23 @@ test('what is far from normal is said first, with their number, the normal one a
 test('ordinary games never become a clear warning: at most two small ones, marked as possible chance', () => {
   const d = ten(games(10, { gpm: 595 }), snap({ all: norm() } as any), facts, 7)!; assert.ok(d.tips.length <= 2); assert.ok(d.tips.every((x) => x.z < SURE)); assert.ok(es.maybe.includes('casualidad') && en.maybe.includes('chance'));
 });
+test('a small gap in deaths is not painted as a clear one', () => {
+  const small = ten(games(10, { dead: [300, 700, 800, 1600, 1700] }), snap({ all: norm({ dead: [500, 1, 1.8, 2] }) } as any), facts, 7)!.dead, big = ten(games(10, { dead: [700, 710, 720, 730] }), snap({ all: norm() } as any), facts, 7)!.dead;
+  assert.ok(small.mine[1] > small.norm![1] && small.z[1] > 0 && small.z[1] < SURE); assert.ok(big.z[1] >= SURE); assert.ok(big.z[0] <= -SURE);
+});
 test('without enough data behind, there is no comparison instead of an invented one', () => {
   const d = ten(games(10), { ...snap({} as any), norms: undefined }, facts, 7)!; assert.equal(d.tips.length, 0); assert.equal(d.dead.norm, null); assert.equal(d.rows[0].norm, undefined); assert.deepEqual([d.keys, d.fits, d.orders, d.picks], [[], [], [], []]);
 });
-test('the first expensive item is timed against players of the same hero and position, ranked before pro', () => {
+test('the first expensive item is timed against the closest group with enough games, and says which', () => {
   const big = (at: number) => ({ 1: { n: 60, l: [['bfury', 40, at - 60, at, at + 60]] } }), d = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { rk: { big: big(900) }, big: big(700) } } as any), facts, 7)!;
-  assert.equal(d.keys.length, 10); assert.deepEqual([d.keys[0].usual[1], d.keys[0].pro], [900, false]); const late = d.tips.find((x) => x.k === 'late')!; assert.equal(late.k === 'late' && late.by, 300);
-  const pro = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { big: big(700) } } as any), facts, 7)!; assert.equal(pro.keys[0].pro, true);
+  assert.equal(d.keys.length, 10); assert.deepEqual([d.keys[0].usual[1], d.keys[0].by, d.keys[0].pro], [900, 'hero', 700]); const late = d.tips.find((x) => x.k === 'late')!; assert.equal(late.k === 'late' && late.by, 300);
+  const pro = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { big: big(700) } } as any), facts, 7)!; assert.deepEqual([pro.keys[0].by, pro.keys[0].usual[1]], ['pro', 700]);
+  // Without 20 games of the hero: the same item with any hero, then any item. The last one never says that they are late.
+  const first = { 1: { n: 900, at: [780, 880, 1000], l: [['bfury', 600, 840, 920, 1010]] } }, wide = (buy: [string, number][]) => { const s = snap({ all: norm() } as any); return ten(games(10, { buy }), { ...s, norms: { ...s.norms!, first: first as any } }, facts, 7)!; };
+  const item = wide([['tango', -60], ['blades_of_attack', 300], ['bfury', 1200], ['black_king_bar', 1500]]).keys[0]; assert.deepEqual([item.id, item.by, item.usual, item.n], ['bfury', 'item', [840, 920, 1010], 600]);
+  const any = wide([['radiance', 1300], ['bfury', 1700]]); assert.deepEqual([any.keys.length, any.keys[0].id, any.keys[0].by, any.keys[0].usual[1], any.keys[0].n], [10, 'radiance', 'any', 880, 900]); assert.ok(!any.tips.some((x) => x.k === 'late')); assert.ok(any.good?.k !== 'late');
+  assert.equal(wide([['boots', 200], ['relic', 900]]).keys.length, 0, 'a piece of an item is not an item');
+  for (const w of [es, en]) assert.notEqual(w.keyBy.item('Kez', 'x'), w.keyBy.hero('Kez', 'x')); assert.match(es.keyBy.item('Kez', 'Carry'), /Todos los héroes/); assert.match(en.keyBy.any('Kez', 'Carry'), /All heroes and items/);
 });
 test('both languages say that ten games are a trend and not the truth', () => { assert.match(es.trend, /tendencia, no la verdad/); assert.match(en.trend, /trend, not the truth/); });
 

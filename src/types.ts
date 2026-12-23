@@ -56,7 +56,7 @@ export interface HeroData {
   skills?: { n: number; w: number; tot: number; order: [number, number, number, number][] }[];
   tal?: Record<string, Tally>; vs?: Record<string, Tally>; al?: Record<string, Tally>;
   lane?: Record<string, Lane>; farm?: Record<string, Farm>;
-  /** The expensive items of each position: games with purchases, and [item, buyers, second it came: 25th of every hundred, middle, 75th], most bought first. */ big?: Record<string, { n: number; l: [string, number, number, number, number][] }>;
+  /** The first expensive item in each position: games with one, and [item, games that started with it, second it came: 25th of every hundred, middle, 75th], most common first. */ big?: Record<string, { n: number; l: [string, number, number, number, number][] }>;
   obj?: { n: number; tower: number; towers: number; rosh: number; fights: number };
   sight?: { n: number; obs: number; sen: number; first: number | null; spots: Spot[]; /** Wards per phase when only the busiest spots are kept. */ all?: number[] };
   /** Share of hero damage by ability or item code, and by plain attacks. */
@@ -71,7 +71,8 @@ export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: n
 /** What is normal in one position: 25th, middle and 75th of every hundred. `dead`: [games, deaths a game until 10:00, until 25:00, later]. `falls`: deaths a game in all, the only thing pro games say. `wards`: observers and sentries a game. */
 export interface Norm { n: number; lh10: [number, number, number]; gpm: [number, number, number]; dead?: [number, number, number, number]; falls?: number; wards: [number, number] }
 /** Position 1 to 5; for ranked games also the medal, 1 to 8, or `all`. */
-export interface Norms { ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
+export interface Norms { /** The first expensive item in each position, with all heroes and medals together: games with one, second it came (25th of every hundred, middle, 75th), and the same for the ones that started with each item. */ first?: Record<string, { n: number; at: [number, number, number]; l: [string, number, number, number, number][] }>;
+  ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
 /** What Valve changed on a hero between the older patch and the current one. */
@@ -128,7 +129,7 @@ export interface Snapshot {
   /** Versions of the other files these numbers were made with. */ set?: { static: string; previous: string };
   schema: 2; patch: { id: string; latest: string; since: number }; generatedAt: number;
   /** `parsed`: ranked matches read whole, with purchases, skill points and gold by the minute. A small part of the ranked ones. */
-  sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Matches by average rank: medal 1 to 8, 0 unknown. */ rank?: Record<string, number> } };
+  sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Matches by average rank: medal 1 to 8, 0 unknown. */ rank?: Record<string, number>; /** Left out: somebody had more gold by minute 5 than a normal game gives. */ odd?: number } };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
   heroes: Record<string, HeroData>; game?: GameData; norms?: Norms; /** Heroes whose damage in the ranked matches read is mostly physical, and mostly magical. */ kinds?: [number[], number[]];
 }

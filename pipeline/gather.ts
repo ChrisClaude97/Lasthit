@@ -9,8 +9,8 @@ import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renam
 import { SITE } from '../src/config';
 import type { Snapshot, StaticData } from '../src/types';
 import { readJson } from './files';
-import { collect, given, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
-import { DIR } from './pile';
+import { collect, fair, given, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { DIR, pile } from './pile';
 
 /** OpenDota gives 2,000 free requests a day. Some are for the daily job. */
 const DAY = 1800, /** Days of reading kept. */ FILES = 21, arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
@@ -32,7 +32,9 @@ async function main() {
   const wait: Waiting[] = mineNow && existsSync(`${DIR}/waiting.pack`) ? unpack<Waiting>(readFileSync(`${DIR}/waiting.pack`)) : [];
   // The matches of an older patch are never used again. Of this one the oldest days make room for the new ones.
   for (const f of readdirSync(DIR)) if (f.endsWith('.gz') && !f.startsWith(`${patch.id}-`)) rmSync(`${DIR}/${f}`);
-  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.gz') && x !== file).sort().reverse().slice(FILES - 1)) { for (const m of unpack(readFileSync(`${DIR}/${f}`))) { reach.n--; if (whole(m)) for (const p of m[5]) have[p[0]]--; } rmSync(`${DIR}/${f}`); }
+  for (const f of readdirSync(DIR).filter((x) => x.endsWith('.gz') && x !== file).sort().reverse().slice(FILES - 1)) { reach.n -= unpack(readFileSync(`${DIR}/${f}`)).length; rmSync(`${DIR}/${f}`); }
+  // Counted again every time, only the ones that count, so the reader goes for the heroes that really lack games.
+  for (const k of Object.keys(have)) delete have[k]; for (const m of pile(patch.id) ?? []) if (whole(m) && fair(m)) for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
   const mine: Parsed[] = existsSync(`${DIR}/${file}`) ? unpack(readFileSync(`${DIR}/${file}`)) : [], had = mine.length, budget = Math.min(arg('budget', DAY), DAY - reach.asked); if (budget <= 0) return console.log(`Today's ${DAY} requests are used up`);
   const note = (w: Waiting[]) => { put('waiting.pack', pack(later(w))); put('reach.json', JSON.stringify(reach)); }, stopped = (e: unknown) => console.log(`Stopped: ${e instanceof Error ? e.message : e}`), start = reach.asked;
   await look(reach, wait, Math.min(LOOK - (reach.looked ?? 0), Math.ceil(budget / 4)), undefined).then((x) => console.log(`Found ${x.got} more ranked matches in ${x.used} requests, ${wait.length} waiting`), stopped); note(wait);

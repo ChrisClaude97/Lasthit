@@ -1,9 +1,9 @@
 import { MIN } from '../src/config';
 import { STATS } from '../src/creators';
 import type { Hero, HeroData, RankedHero, Snapshot, Source, StaticData } from '../src/types';
-import { norms, perHero, pros, ranked, rows, usable } from './aggregate';
+import { norms, openers, perHero, pros, ranked, rows, usable } from './aggregate';
 import type { Pro, RankedMatch } from './fetch';
-import { players, whole, type Parsed } from './parsed';
+import { fair, players, whole, type Parsed } from './parsed';
 import { every, fromParsed, fromPro, kinds, prune } from './variants';
 
 /** The variants of the pro games of a patch are worth keeping from here on. */
@@ -42,17 +42,18 @@ export function assemble(o: { pile?: Parsed[] | null; had?: Snapshot; pro: Pro; 
   for (const [day, h] of Object.entries(r.days)) {
     if (games(h) >= FULL_DAY && games(h) > games(days.get(day)?.h ?? {})) days.set(day, { day, patch: o.patch.id, h });
   }
-  const pile = (o.pile ?? []).filter((m) => m[1] >= o.patch.since).sort((a, b) => b[1] - a[1]).slice(0, PILE), mine = o.had?.patch.id === o.patch.id ? o.had : undefined;
+  const all = (o.pile ?? []).filter((m) => m[1] >= o.patch.since).sort((a, b) => b[1] - a[1]).slice(0, PILE), pile = all.filter((m) => fair(m)), mine = o.had?.patch.id === o.patch.id ? o.had : undefined;
   const plays = pile.length ? fromParsed(pile, o.facts) : null, seen = plays && every(plays, o.facts, o.abilityIds), sort = plays && [...kinds(plays)].sort((a, b) => a[0] - b[0]), kind = sort ? [0, 1].map((k) => sort.filter((x) => x[1] === k).map((x) => x[0])) as [number[], number[]] : mine?.kinds, best = every(fromPro(o.pro, o.facts), o.facts, o.abilityIds);
   const full = pile.filter(whole), rk = full.length ? rankedBlocks(full, o.facts, o.abilityIds) : null, medals: Record<string, number> = {}; for (const m of pile) { const k = Math.floor(m[4] / 10); medals[k] = (medals[k] ?? 0) + 1; }
-  const parsed = seen ? { ...span(pile.map((m) => m[1]), pile.length), full: full.length, rank: medals } : mine?.sources.parsed;
-  const picks = Object.fromEntries(ids.map((id) => [id, Object.values(r.heroes[id].br).reduce((a, t) => a + t[0], 0)])), normal = full.length ? norms(full.flatMap(players), good.length ? picks : undefined) : mine?.norms?.ranked;
+  const parsed = seen ? { ...span(pile.map((m) => m[1]), pile.length), full: full.length, rank: medals, ...(all.length > pile.length ? { odd: all.length - pile.length } : {}) } : mine?.sources.parsed;
+  const picks = Object.fromEntries(ids.map((id) => [id, Object.values(r.heroes[id].br).reduce((a, t) => a + t[0], 0)])), normal = full.length ? norms(full.flatMap(players), good.length ? picks : undefined) : mine?.norms?.ranked,
+    first = pile.length ? openers(pile.flatMap((m) => m[5].map((p) => ({ h: p[0], pos: p[1], buy: p[4] }))), o.facts.items, good.length ? picks : undefined) : mine?.norms?.first;
   const extra = (id: number) => { const old = mine?.heroes[id]?.var, hero = o.facts.heroes.find((h) => h.id === Number(id))!, v = seen ? seen[id] : old && prune(old, hero, o.facts, new Set()), b = best[id], had = mine?.heroes[id]?.rk, k = seen ? rk?.[id] : had && stay(had, hero, o.facts); return { ...(k ? { rk: k } : {}), ...(v ? { var: v } : {}), ...(b && b.n >= PRO_VARIANTS ? { pvar: b } : {}) }; };
   return {
     schema: 2, patch: o.patch, generatedAt: o.now,
     sources: { ranked: span(good.map((m) => m.t), good.length), pro: span(o.pro.matches.map((m) => m.t), o.pro.matches.length), ...(parsed ? { parsed } : {}) },
     history: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-60),
     heroes: Object.fromEntries(ids.map((id) => [id, { ...r.heroes[id], ...p.heroes[id], ...extra(id) } as HeroData])),
-    game: p.game, ...(kind ? { kinds: kind } : {}), norms: { ...(normal ? { ranked: normal } : {}), pro: Object.fromEntries(Object.entries(norms(rows(o.pro))).flatMap(([k, x]) => (x.all ? [[k, x.all]] : []))) },
+    game: p.game, ...(kind ? { kinds: kind } : {}), norms: { ...(first ? { first } : {}), ...(normal ? { ranked: normal } : {}), pro: Object.fromEntries(Object.entries(norms(rows(o.pro))).flatMap(([k, x]) => (x.all ? [[k, x.all]] : []))) },
   };
 }

@@ -10,6 +10,7 @@ import { position } from '../src/stats';
 import type { Row } from './aggregate';
 import type { ProPlayer } from './fetch';
 import { left, page, sql } from './opendota';
+import { disk } from './static';
 
 /** Lane role, gold and experience a minute; gold and last hits at MARKS; denies at 5 and 10, experience at 10; gold by its reason; camps stacked,
  * neutral creeps, damage to towers, towers, Roshans, share of the fights, wards of each kind; damage by its source; "second:x:y,..." of the wards;
@@ -27,7 +28,7 @@ export type Waiting = [number, number, number, number[]];
 export interface Reach {
   patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
   /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number;
-  /** Matches with everything in them, of each hero. */ have?: Record<string, number>;
+  /** Matches that count and have everything in them, of each hero. */ have?: Record<string, number>;
 }
 
 const RANKED = 7, ALL_PICK = 22, SHORT = 900, PAGES = 3, /** Matches asked for at the same time. They still start one by one. */ AT_ONCE = 4, SAVE = 60, SKIP = /^(recipe_|tpscroll$)/;
@@ -69,6 +70,13 @@ export function slim(m: Raw, rank: number, types: Map<string, number>): Parsed |
     });
   })];
 }
+/**
+ * False when somebody has spent more by minute 5 than a normal game gives: Desolator at minute 2, for one. Of the first 1,575 matches 54 were like
+ * that, 23 of them by Clockwerk, most of them over by minute 17. What they buy and when they win is no guide for anybody, so they count nowhere.
+ * Whole matches are far on one side or the other: in the rest nobody reached 3,000, and in these somebody passed 4,500.
+ */
+const TOO_RICH = 3600; let prices: Record<string, { cost?: number | null; components?: string[] | null }> | null = null;
+export const fair = (m: Parsed) => { const all = (prices ??= disk('items') as NonNullable<typeof prices>); return m[5].every((p) => p[4].split(',').reduce((a, x) => { const [k, t] = x.split(':'), i = all[k]; return i && !i.components?.length && Number(t) <= 300 ? a + (i.cost ?? 0) : a; }, 0) < TOO_RICH); };
 export const whole = (m: Parsed) => m[5].every((p) => p[8]);
 /** The ten players of a match, in the shape the pro matches have. Minutes between two marks stay empty. */
 export function players([m, , , rw, , ten]: Parsed): Row[] {
@@ -138,7 +146,7 @@ export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, 
     read.forEach((m, k) => {
       if (m !== 'no' && 'e' in m) { fail ??= m.e; return; }
       done.add(part[k][0]); if (m === 'no') { reach.out++; return; }
-      out.push(m); got++; reach.n++; for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
+      out.push(m); got++; reach.n++; if (fair(m)) for (const p of m[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
     });
     if (done.size >= SAVE) keep();
   }
@@ -153,7 +161,7 @@ export async function given(list: number[], known: Set<number>, reach: Reach, fa
     const ranks = (m?.players ?? []).map((p) => p.rank_tier ?? 0).filter((x) => x > 0);
     // Without most of the medals nobody can say what level it is, and every number here says its level.
     const x = m && m.start_time >= since && ranks.length >= 5 ? slim(m, Math.min(75, Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length)), types) : null; if (!x || !whole(x)) continue;
-    out.push(x); reach.n++; for (const p of x[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
+    out.push(x); reach.n++; if (fair(x)) for (const p of x[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
   }
   return out;
 }

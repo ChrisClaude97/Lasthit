@@ -1,5 +1,5 @@
 import { fitsLevels, lettersOf, STATS } from '../src/creators';
-import { ENOUGH_RANKED } from '../src/config';
+import { ENOUGH_RANKED, MIN } from '../src/config';
 import { SHORTEST } from './aggregate';
 import type { HeroData, Previous, Snapshot, StaticData, Tally } from '../src/types';
 
@@ -85,6 +85,7 @@ export function check(s: Snapshot, facts: StaticData): string[] {
     must((read.full ?? 0) <= read.matches && (!read.rank || Object.values(read.rank).reduce((a, x) => a + x, 0) === read.matches), 'the matches read whole do not add up');
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
     const n = Object.values(s.norms?.ranked ?? {}).map((x) => x.all?.n ?? 0); must(n.reduce((a, b) => a + b, 0) <= 10 * (read.full ?? 0), 'what is normal counts more ranked games than were read');
+    const f = Object.values(s.norms?.first ?? {}); must(f.reduce((a, x) => a + x.n, 0) <= 10 * read.matches && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
   return bad;

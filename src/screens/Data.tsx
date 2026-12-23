@@ -47,7 +47,7 @@ export default function Data() {
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}
           </View>
           <Src title={t.rankedSrc} what={t.srcRanked} s={snap.sources.ranked} />
-          {snap.sources.parsed ? <Src title={t.readSrc} what={[t.srcRead, rank ? t.readLevel(rank.of10, t.brackets[rank.medal]) : '', snap.sources.parsed.full ? t.readFull(num(snap.sources.parsed.full, lang)) : ''].filter(Boolean).join(' ')} s={snap.sources.parsed} /> : null}
+          {snap.sources.parsed ? <Src title={t.readSrc} what={[t.srcRead, rank ? t.readLevel(rank.of10, t.brackets[rank.medal]) : '', snap.sources.parsed.full ? t.readFull(num(snap.sources.parsed.full, lang)) : '', snap.sources.parsed.odd ? t.readOdd(num(snap.sources.parsed.odd, lang), snap.sources.parsed.odd === 1) : ''].filter(Boolean).join(' ')} s={snap.sources.parsed} /> : null}
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
           {previous.fills === snap.patch.id ? <Frame old={previous.patch} label={`${t.patch} ${previous.patch}: ${t.maybe}`}><Src title={t.prevSrc(previous.patch)} what={t.srcPrev(previous.patch, snap.patch.id)} s={previous.source} /></Frame> : null}
           <View style={{ gap: 2 }}><Tx bold>{t.factsSrc}</Tx><Tx size={14} color={c.dim}>{t.factsNote(snap.patch.latest)}</Tx></View>

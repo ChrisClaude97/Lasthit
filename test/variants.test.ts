@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { assemble } from '../pipeline/assemble';
 import { readJson } from '../pipeline/files';
-import { choose, collect, damageTypes, given, GOAL, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
+import { choose, collect, damageTypes, fair, given, GOAL, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
 import { BAR, every, fromParsed, prune } from '../pipeline/variants';
 import { MIN } from '../src/config';
 import { strings } from '../src/i18n';
 import { cues, power, samples, split, type Side } from '../src/pick';
-import { norms, type Row } from '../pipeline/aggregate';
+import { norms, openers, type Row } from '../pipeline/aggregate';
 import type { Previous, Snapshot, StaticData, Variants } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json'), prev: Previous = readJson('src/data/previous.json');
@@ -41,6 +41,15 @@ test('what is normal: a hero read on purpose more often does not weigh more than
   const all = [...Array.from({ length: 300 }, () => row(1, 20, [100, 700], 7)), ...Array.from({ length: 100 }, () => row(2, 60, [1600], 7))];
   assert.equal(norms(all)[1].all.lh10[1], 20); const w = norms(all, { 1: 10, 2: 100 })[1]; assert.equal(w.all.lh10[1], 60); assert.equal(w['7'].n, 400); assert.equal(w['6'], undefined);
   assert.deepEqual(w.all.dead, [400, 0.09, 0.09, 0.91]); assert.deepEqual(norms(all.slice(0, 40))[1], {}, 'below the minimum nothing is normal');
+});
+test('the first expensive item: only the first one counts, only from 20 games, and heroes weigh what they are picked', () => {
+  const go = (h: number, buy: string, n: number) => Array.from({ length: n }, () => ({ h, pos: 1, buy })), all = [...go(1, 'boots:200,bfury:900,black_king_bar:1500', 90), ...go(2, 'black_king_bar:1200,bfury:1800', 30), ...go(2, 'radiance:1000', 19), ...go(2, 'relic:700,boots:100', 5)], f = openers(all, facts.items)[1];
+  assert.equal(f.n, 139, 'a piece alone is not an item'); assert.deepEqual(f.l, [['bfury', 90, 900, 900, 900], ['black_king_bar', 30, 1200, 1200, 1200]]); assert.equal(f.at[1], 900); assert.equal(openers(all, facts.items, { 1: 1, 2: 1000 })[1].at[1], 1200);
+  assert.equal(openers(all.slice(0, 40), facts.items)[1], undefined);
+});
+test('a match where somebody has more gold by minute 5 than a normal one gives is left out, and it is said', () => {
+  const rich = (at: number) => { const m = structuredClone(list[0]); m[0] = 77; m[5][3][4] = `boots:150,claymore:${at},mithril_hammer:${at},desolator:${at}`; return m; }; assert.equal(fair(rich(200)), true, 'some gold early is just a good start'); const odd = rich(200); odd[5][3][4] += ',relic:290'; assert.equal(fair(odd), false); const late = rich(1200); late[5][3][4] += ',relic:1290'; assert.equal(fair(late), true); assert.ok(list.every(fair));
+  const a = assemble({ pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5, pile: [...list, odd] }); assert.deepEqual([a.sources.parsed!.matches, a.sources.parsed!.odd], [list.length, 1]); assert.deepEqual(check(a, facts).filter((x) => /add up/.test(x)), []);
 });
 test('below the minimum there is no line, however large the difference looks', () => {
   assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];

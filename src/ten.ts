@@ -2,7 +2,7 @@
  * The last ten ranked games of whoever uses the app, next to what is normal in their position and medal. Everything is worked out
  * on their phone out of public matches: nothing of it goes to our server. Ten games are a trend, not the truth, and the page says so.
  */
-import { MIN } from './config';
+import { BIG, MIN } from './config';
 import { STATS } from './creators';
 import { power } from './pick';
 import { answers, phaseOf, position } from './stats';
@@ -32,13 +32,14 @@ const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), mid = (v: number[]) =
 /** How far from normal one game is. Half of the players are between -0.67 and 0.67. */
 const far = (x: number, [a, b, c]: [number, number, number]) => (c > a ? ((x - b) * 1.349) / (c - a) : 0);
 export interface Row { pos: number; n: number; lh10: number; gpm: number; norm?: Norm; /** The medal those players have, or 0: all of them. */ medal: number; pro?: Norm }
-export interface Key { g: Mine; id: string; at: number; usual: [number, number, number]; n: number; pro: boolean }
+/** Their first expensive item in one game. `by`, who it is timed against: players of the hero in that position who started with the same item, of any hero in that position with the same item, of any hero with any item, or only pro games of the hero. `pro`: the median of the pro ones, beside another. */
+export interface Key { g: Mine; id: string; at: number; usual: [number, number, number]; n: number; by: 'hero' | 'item' | 'any' | 'pro'; pro?: number }
 /** Something the enemies in that game asked for, and whether they bought it. `w`: from the hero's own games. `why`: the enemies with control that Black King Bar blocks, from Valve's data. */
 export interface Fit { g: Mine; id: string; had: boolean; w?: When; why?: number[]; /** Of every hundred players of the hero, how many buy it. */ share?: number }
 export interface Order { g: Mine; at: string; k: number; n: number; top: string; topK: number }
 export interface Took { g: Mine; id: number; level: number; k: number; n: number }
 export type Tip = { z: number } & ({ k: 'dead'; ph: number; mine: number; norm: number } | { k: 'lh' | 'gpm'; pos: number; mine: number; norm: number; low: number; n: number } | { k: 'late'; by: number; rows: Key[]; n: number } | { k: 'fit'; rows: Fit[]; n: number } | { k: 'order'; o: Order } | { k: 'wards'; mine: number; norm: number; pos: number });
-export interface Ten { games: Mine[]; won: number; rows: Row[]; dead: { mine: number[]; norm: number[] | null; pro: number | null; n: number; /** Deaths a game in the ones they won and in the ones they lost. */ won: number | null; lost: number | null }; keys: Key[]; fits: Fit[]; orders: Order[]; picks: Took[]; wards: { pos: number; n: number; mine: number[]; norm: number[] }[]; tips: Tip[]; good: Tip | null }
+export interface Ten { games: Mine[]; won: number; rows: Row[]; dead: { mine: number[]; norm: number[] | null; /** How clear the gap of each stretch is: from SURE up they die more than normal, from -SURE down less. */ z: number[]; pro: number | null; n: number; /** Deaths a game in the ones they won and in the ones they lost. */ won: number | null; lost: number | null }; keys: Key[]; fits: Fit[]; orders: Order[]; picks: Took[]; wards: { pos: number; n: number; mine: number[]; norm: number[]; /** Fewer than normal, and not by chance. */ few: boolean[] }[]; tips: Tip[]; good: Tip | null }
 
 /** The normal numbers of a position: from players with the same medal if there are enough, else from all of them. */
 export function normOf(snap: Snapshot, pos: number, medal: number): { norm?: Norm; medal: number } {
@@ -60,19 +61,21 @@ export function ten(list: Mine[], snap: Snapshot, facts: Facts, medal: number): 
   const norm = (g: Mine) => rows.find((r) => r.pos === g.pos)?.norm, tips: Tip[] = [], known = games.filter((g) => norm(g)?.dead), root = Math.sqrt;
 
   const mine = [0, 1, 2].map((ph) => sum(games.map((g) => g.dead.filter((s) => phaseOf(s) === ph).length)) / games.length), usual = known.length === games.length ? [0, 1, 2].map((ph) => sum(known.map((g) => norm(g)!.dead![ph + 1])) / known.length) : null, falls = games.flatMap((g) => snap.norms?.pro[g.pos]?.falls ?? []);
-  if (usual) usual.forEach((u, ph) => { if (u > 0) tips.push({ k: 'dead', ph, mine: mine[ph], norm: u, z: ((mine[ph] - u) * root(games.length)) / root(u) }); });
+  const far3 = mine.map((x, ph) => (usual && usual[ph] > 0 ? ((x - usual[ph]) * root(games.length)) / root(usual[ph]) : 0)); if (usual) usual.forEach((u, ph) => { if (u > 0) tips.push({ k: 'dead', ph, mine: mine[ph], norm: u, z: far3[ph] }); });
   for (const r of rows) if (r.norm) {
     const l = at.get(r.pos)!, lh = l.flatMap((g) => g.lh10 ?? []), z = (v: number[], q: [number, number, number]) => (-sum(v.map((x) => far(x, q))) / v.length) * root(v.length), low = (v: number[], x: number) => v.filter((y) => y < x).length;
     if (r.pos < 4 && lh.length) tips.push({ k: 'lh', pos: r.pos, mine: r.lh10, norm: r.norm.lh10[1], low: low(lh, r.norm.lh10[1]), n: lh.length, z: z(lh, r.norm.lh10) });
     if (r.pos < 4) tips.push({ k: 'gpm', pos: r.pos, mine: r.gpm, norm: r.norm.gpm[1], low: low(l.map((g) => g.gpm), r.norm.gpm[1]), n: l.length, z: z(l.map((g) => g.gpm), r.norm.gpm) });
     if (r.pos > 3) { const x = sum(l.map((g) => g.obs + g.sen)) / l.length, u = sum(r.norm.wards); if (u > 0) tips.push({ k: 'wards', pos: r.pos, mine: x, norm: u, z: ((u - x) * root(l.length)) / root(u) }); }
   }
-  /** The first expensive item of each game that enough players of that hero buy in that position. */
+  /** The first expensive item of each game, next to the closest group with enough games. */
   const keys = games.flatMap((g): Key[] => {
-    for (const pro of [false, true]) { const b = (pro ? data(g)?.big : data(g)?.rk?.big)?.[g.pos]; for (const [id, sec] of [...g.buy].sort((x, y) => x[1] - y[1])) { const e = b?.l.find((x) => x[0] === id); if (e) return [{ g, id, at: sec, usual: [e[2], e[3], e[4]], n: e[1], pro }]; } }
-    return [];
+    const it = [...g.buy].filter(([k]) => facts.items[k]?.c >= BIG && facts.items[k].k !== 'c').sort((x, y) => x[1] - y[1])[0], first = snap.norms?.first?.[g.pos]; if (!it) return [];
+    const [id, at] = it, find = (l?: [string, number, number, number, number][]) => l?.find((x) => x[0] === id), own = find(data(g)?.rk?.big?.[g.pos]?.l), item = find(first?.l), best = find(data(g)?.big?.[g.pos]?.l), key = (e: number[], by: Key['by']): Key[] => [{ g, id, at, usual: [e[1], e[2], e[3]], n: e[0], by, ...(best && by !== 'pro' ? { pro: best[3] } : {}) }];
+    return own ? key(own.slice(1) as number[], 'hero') : item ? key(item.slice(1) as number[], 'item') : first ? key([first.n, ...first.at], 'any') : best ? key(best.slice(1) as number[], 'pro') : [];
   });
-  const slow = keys.filter((x) => x.at > x.usual[1]); if (keys.length >= 3) tips.push({ k: 'late', by: mid(keys.map((x) => x.at - x.usual[1])), rows: slow, n: keys.length, z: (sum(keys.map((x) => far(x.at, x.usual))) / keys.length) * root(keys.length) });
+  // Another hero with another item is a reference, not a reason to say that they are late.
+  const same = keys.filter((x) => x.by !== 'any'), slow = same.filter((x) => x.at > x.usual[1]); if (same.length >= 3) tips.push({ k: 'late', by: mid(same.map((x) => x.at - x.usual[1])), rows: slow, n: same.length, z: (sum(same.map((x) => far(x.at, x.usual))) / same.length) * root(same.length) });
   const fits = games.flatMap((g) => fitsOf(g, data(g), snap, facts)), missed = fits.filter((x) => !x.had);
   if (missed.length) tips.push({ k: 'fit', rows: missed, n: fits.length, z: (missed.length - sum(fits.map((x) => 1 - (x.w ? x.w[2] / x.w[1] : x.share ?? 0)))) / root(Math.max(1, sum(fits.map((x) => { const p = x.w ? x.w[2] / x.w[1] : x.share ?? 0; return p * (1 - p); })))) });
   const orders = games.flatMap((g): Order[] => {
@@ -86,10 +89,10 @@ export function ten(list: Mine[], snap: Snapshot, facts: Facts, medal: number): 
     const hero = facts.heroes.find((h) => h.id === g.h), tal = data(g)?.rk?.tal; if (!hero || !tal) return [];
     return hero.tal.flatMap((pair, i) => { const took = g.ab.find((a) => pair.some((x) => x.id === a)), n = sum(pair.map((x) => tal[x.id]?.[0] ?? 0)); return took && n >= MIN.talentTier ? [{ g, id: took, level: 10 + 5 * i, k: tal[took]?.[0] ?? 0, n }] : []; });
   });
-  const wards = rows.filter((r) => r.pos > 3 && r.norm).map((r) => { const l = at.get(r.pos)!; return { pos: r.pos, n: l.length, mine: [sum(l.map((g) => g.obs)) / l.length, sum(l.map((g) => g.sen)) / l.length], norm: r.norm!.wards }; });
+  const wards = rows.filter((r) => r.pos > 3 && r.norm).map((r) => { const l = at.get(r.pos)!; return { pos: r.pos, n: l.length, mine: [sum(l.map((g) => g.obs)) / l.length, sum(l.map((g) => g.sen)) / l.length], norm: r.norm!.wards, few: [(g: Mine) => g.obs, (g: Mine) => g.sen].map((of, i) => { const u = r.norm!.wards[i]; return u > 0 && ((u - sum(l.map(of)) / l.length) * root(l.length)) / root(u) >= SURE; }) }; });
   const fell = (won: boolean) => { const l = games.filter((g) => g.won === won); return l.length ? sum(l.map((g) => g.dead.length)) / l.length : null; };
   const sorted = [...tips].sort((a, b) => b.z - a.z), sure = sorted.filter((x) => x.z >= SURE), best = sorted[sorted.length - 1];
-  return { games, won: games.filter((g) => g.won).length, rows, dead: { mine, norm: usual, pro: falls.length === games.length ? sum(falls) / falls.length : null, n: games.length, won: fell(true), lost: fell(false) }, keys, fits, orders, picks, wards,
+  return { games, won: games.filter((g) => g.won).length, rows, dead: { mine, norm: usual, z: far3, pro: falls.length === games.length ? sum(falls) / falls.length : null, n: games.length, won: fell(true), lost: fell(false) }, keys, fits, orders, picks, wards,
     tips: (sure.length >= 2 ? sure : sorted.filter((x) => x.z > 0)).slice(0, sure.length >= 2 ? 3 : 2), good: best && best.z <= -SURE ? best : null };
 }
 /** From here on chance alone seldom explains the gap. Below it the page says it may be chance. */

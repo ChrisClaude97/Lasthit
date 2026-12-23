@@ -2,6 +2,7 @@ import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { HeroName, ItemArt, ItemName, Portrait, Skill, Talent } from '../art';
 import { useWhen } from '../hero/Situational';
+import { BIG } from '../config';
 import { heroById, items, useStore } from '../store';
 import { SURE, type Key, type Ten, type Tip } from '../ten';
 import type { Hero } from '../types';
@@ -17,12 +18,12 @@ function TipCard({ x, d, n }: { x: Tip; d: Ten; n?: number }) {
   const { t, lang } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), pos = (p: number) => t.posName[p], pro = (p: number) => d.rows.find((r) => r.pos === p)?.pro;
   const [title, body, goal]: [string, ReactNode, string | null] = (() => {
     switch (x.k) {
-      case 'dead': return [w.dead(w.phase[x.ph]), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z > 0} />, w.deadGoal(one(Math.floor(x.norm * 2) / 2))];
-      case 'lh': case 'gpm': { const p = pro(x.pos); return [x.k === 'lh' ? w.lh(pos(x.pos)) : w.gpm(pos(x.pos)), <View key="n" style={{ gap: 6 }}><Three mine={num(x.mine, lang)} normal={num(x.norm, lang)} pro={p && num((x.k === 'lh' ? p.lh10 : p.gpm)[1], lang)} bad={x.z > 0} />{x.z > 0 ? <Tx size={14} color={c.dim}>{w.below(x.low, x.n)}</Tx> : null}</View>, x.k === 'lh' ? w.lhGoal(num(x.norm, lang)) : w.gpmGoal(num(x.norm, lang))]; }
+      case 'dead': return [w.dead(w.phase[x.ph]), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.deadGoal(one(Math.floor(x.norm * 2) / 2))];
+      case 'lh': case 'gpm': { const p = pro(x.pos); return [x.k === 'lh' ? w.lh(pos(x.pos)) : w.gpm(pos(x.pos)), <View key="n" style={{ gap: 6 }}><Three mine={num(x.mine, lang)} normal={num(x.norm, lang)} pro={p && num((x.k === 'lh' ? p.lh10 : p.gpm)[1], lang)} bad={x.z >= SURE} />{x.z > 0 ? <Tx size={14} color={c.dim}>{w.below(x.low, x.n)}</Tx> : null}</View>, x.k === 'lh' ? w.lhGoal(num(x.norm, lang)) : w.gpmGoal(num(x.norm, lang))]; }
       case 'late': return x.z > 0 ? [w.late, <Tx key="n">{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, w.lateGoal] : [w.early, <Tx key="n" color={c.dim}>{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, null];
       case 'fit': return [w.fit, <View key="n" style={{ gap: 8 }}><Tx>{w.fitBy(x.rows.length, x.n)}</Tx>{x.rows.slice(0, 3).map((f, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Portrait hero={heroById.get(f.g.h)!} w={44} /><ItemName k={f.id} /></View>)}</View>, w.fitGoal];
       case 'order': { const h = heroById.get(x.o.g.h)!, o = x.o; return [w.order(h.name), <Tx key="n">{w.orderBy(code(o.at), o.k ? pct(o.k / o.n, lang, 0) : w.rare.toLowerCase(), code(o.top), pct(o.topK / o.n, lang, 0))}</Tx>, w.orderGoal(code(o.top))]; }
-      case 'wards': return [w.wards(pos(x.pos)), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z > 0} />, w.wardsGoal(one(x.norm))];
+      case 'wards': return [w.wards(pos(x.pos)), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.wardsGoal(one(x.norm))];
     }
   })();
   return (
@@ -35,21 +36,22 @@ function TipCard({ x, d, n }: { x: Tip; d: Ten; n?: number }) {
 }
 const Line = ({ hero, children }: { hero: Hero; children: ReactNode }) => <View style={[s.line, { alignItems: 'flex-start' }]}><Portrait hero={hero} w={56} /><View style={{ flex: 1, gap: 3 }}>{children}</View></View>;
 function KeyRow({ x }: { x: Key }) {
-  const { t, lang } = useStore(), gap = Math.round((x.at - x.usual[1]) / 60);
+  const { t, lang } = useStore(), w = t.ten, hero = heroById.get(x.g.h)!, pos = t.posName[x.g.pos], wide = x.by === 'item' || x.by === 'any', [at, low, high] = [x.at, x.usual[0], x.usual[2]].map((v) => Math.round(v / 60));
   return (
-    <Line hero={heroById.get(x.g.h)!}>
-      <View style={s.between}><View style={{ flex: 1 }}><ItemName k={x.id} bold /></View><Head size={24} accessibilityRole="none" color={gap > 1 ? c.bad : gap < -1 ? c.good : c.ink}>{t.ten.at(clock(x.at))}</Head></View>
-      <Tx size={13} color={c.dim}>{t.ten.usual(clock(x.usual[1]), clock(x.usual[0]), clock(x.usual[2]), num(x.n, lang), x.pro)}</Tx>
+    <Line hero={hero}>
+      <View style={s.between}><View style={{ flex: 1 }}><ItemName k={x.id} bold /></View><Head size={24} accessibilityRole="none" color={x.by === 'any' ? c.ink : at > high ? c.bad : at < low ? c.good : c.ink}>{w.at(clock(x.at))}</Head></View>
+      <Tx testID={`key-${x.by}`} size={13} bold color={wide ? c.all : c.dim}>{w.keyBy[x.by](hero.name, pos)}</Tx>
+      <Tx size={13} color={c.dim}>{`${w.usual(clock(x.usual[1]), clock(x.usual[0]), clock(x.usual[2]), num(x.n, lang))}${x.pro ? ` ${w.keyPro(clock(x.pro))}` : ''}`}</Tx>
     </Line>
   );
 }
-/** Tells apart the bars of one block by their place under one scale. */
-const Pair = ({ mine, normal, top }: { mine: number; normal: number; top: number }) => (
-  <View style={{ gap: 4 }}>{[[mine, mine > normal * 1.15 ? c.bad : mine < normal * 0.85 ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, width: `${Math.max(2, (100 * Number(v)) / top)}%`, backgroundColor: String(color) }} />)}</View>
+/** Theirs over the normal one, on a scale where the most normal stretch fills half: a small gap looks small. Colour only when the gap is clear. */
+const Pair = ({ mine, normal, top, z }: { mine: number; normal: number; top: number; z: number }) => (
+  <View style={{ gap: 4 }}>{[[mine, z >= SURE ? c.bad : z <= -SURE ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, backgroundColor: c.raised }}><View testID={i ? 'bar-normal' : 'bar-mine'} style={{ height: 8, borderRadius: 4, width: `${(100 * Number(v)) / top}%`, backgroundColor: String(color) }} /></View>)}</View>
 );
 export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: number }) {
-  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, read = snap.sources.parsed, own = d.rows.some((r) => r.medal > 0), high = Math.max(...d.dead.mine, ...(d.dead.norm ?? [0])), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
-  const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !d.keys.some((k) => k.g === x)).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
+  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, read = snap.sources.parsed, own = d.rows.some((r) => r.medal > 0), high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
+  const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !x.buy.some(([k]) => items[k]?.c >= BIG && items[k].k !== 'c')).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
   return (
     <View style={{ gap: 28 }}>
       <View style={{ gap: 8 }}>
@@ -71,12 +73,12 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
       </Section>
       <Section title={w.deaths} note={w.deathsNote}>
         <Card testID="deaths">
-          {w.phaseShort.map((label, i) => <View key={label} style={{ gap: 6 }}><View style={s.between}><Tx bold style={{ flex: 1 }}>{label}</Tx><Tx><Tx bold>{`${w.you} ${one(d.dead.mine[i])}`}</Tx>{d.dead.norm ? <Tx color={c.dim}>{`   ${w.normal} ${one(d.dead.norm[i])}`}</Tx> : null}</Tx></View>{d.dead.norm ? <Pair mine={d.dead.mine[i]} normal={d.dead.norm[i]} top={high} /> : null}</View>)}
+          {w.phaseShort.map((label, i) => <View key={label} style={{ gap: 6 }}><View style={s.between}><Tx bold style={{ flex: 1 }}>{label}</Tx><Tx><Tx bold>{`${w.you} ${one(d.dead.mine[i])}`}</Tx>{d.dead.norm ? <Tx color={c.dim}>{`   ${w.normal} ${one(d.dead.norm[i])}`}</Tx> : null}</Tx></View>{d.dead.norm ? <Pair mine={d.dead.mine[i]} normal={d.dead.norm[i]} top={high} z={d.dead.z[i]} /> : null}</View>)}
           {d.dead.won !== null && d.dead.lost !== null ? <Tx>{w.wonLost(one(d.dead.won), one(d.dead.lost))}</Tx> : null}
           {d.dead.pro !== null ? <Tx size={13} color={c.dim}>{w.proDead(one(d.dead.pro))}</Tx> : null}
         </Card>
       </Section>
-      <Section title={w.key} note={w.keyNote}><Card style={{ gap: 10 }}>{d.keys.map((x) => <KeyRow key={x.g.m} x={x} />)}{noKey.length ? <Tx testID="no-key" size={14} color={c.dim}>{w.noKey(list(noKey))}</Tx> : null}</Card></Section>
+      <Section title={w.key} note={w.keyNote}><Card style={{ gap: 10 }}>{d.keys.map((x) => <KeyRow key={x.g.m} x={x} />)}{noKey.length ? <Tx testID="no-key" size={14} color={c.dim}>{w.noKey(list(noKey))}</Tx> : null}{d.keys.length + noKey.length < g.length ? <Tx size={14} color={c.dim}>{w.noKeyData}</Tx> : null}</Card></Section>
       <Section title={w.rival} note={w.rivalNote}>
         {d.fits.length ? <Card style={{ gap: 10 }}>{d.fits.map((x, i) => (
           <Line key={i} hero={heroById.get(x.g.h)!}>
@@ -96,7 +98,7 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
           );
         })}</View> : <NoData title={w.noSkills} />}
       </Section>
-      <Section title={w.vision}>{d.wards.length ? <View style={{ gap: 12 }}>{d.wards.map((r) => <Card key={r.pos}><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>{[w.obs, w.sen].map((label, i) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={one(r.mine[i])} normal={one(r.norm[i])} bad={r.mine[i] < r.norm[i] * 0.85} /></View>)}</Card>)}</View> : <Tx color={c.dim}>{w.visionNo}</Tx>}</Section>
+      <Section title={w.vision}>{d.wards.length ? <View style={{ gap: 12 }}>{d.wards.map((r) => <Card key={r.pos}><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>{[w.obs, w.sen].map((label, i) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={one(r.mine[i])} normal={one(r.norm[i])} bad={r.few[i]} /></View>)}</Card>)}</View> : <Tx color={c.dim}>{w.visionNo}</Tx>}</Section>
       <Section title={w.games}><Card style={{ gap: 10 }}>{g.map((x) => (
         <Line key={x.m} hero={heroById.get(x.h)!}>
           <View style={s.between}><Tx bold style={{ flex: 1 }}>{`${heroById.get(x.h)!.name}${x.pos ? `, ${t.posName[x.pos]}` : ''}`}</Tx><Tx size={14} bold color={x.won ? c.good : c.bad}>{x.won ? w.won : w.lost}</Tx></View>
