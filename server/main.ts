@@ -11,6 +11,7 @@ import { resend } from './mail';
 import { live } from './live';
 import { json } from './net';
 import { createPush } from './push';
+import { reader } from './reader';
 import { github } from './robot';
 import { files, shares } from './share';
 import { steam } from './steam';
@@ -57,11 +58,11 @@ const app = createApp({ db, facts: () => facts, patch: () => patch, twitch, cont
 const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim(), fetch, env.MAIL_FROM_BACKUP?.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
-const dota = steam({ app, origin, robot: github(origin) });
+const robot = github(origin), dota = steam({ app, origin, robot }); reader({ app, robot, key: env.OPENDOTA_API_KEY?.trim() });
 const trial = live({ app, origin });
 const server = web({ app, live: trial, steam: async (query, token) => dota.land(query, await app.who({ method: 'GET', path: '/steam/back', token })), dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
 const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
-server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}.`));
+server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}. OpenDota key: ${have(env.OPENDOTA_API_KEY)}.`));
 
 /** The newest patch is read every five minutes, without the database. The rest every half hour, so the free database can sleep in between. */
 const HALF = 30 * 60_000; let passAt = 0, told = latest;

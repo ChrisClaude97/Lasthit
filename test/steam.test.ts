@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createSign, generateKeyPairSync } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
+import { reader } from '../server/reader';
 import { github } from '../server/robot';
 import { steam } from '../server/steam';
 import { web } from '../server/web';
@@ -65,4 +66,9 @@ test('the browser goes back to its page with one word, and nothing of Steam stay
   const x = await world(), seen: (string | undefined)[] = [], server = web({ app: x.app, dist: 'nowhere', origin: 'http://site.example', share: async () => null, file: async () => null, salt: 's', steam: async (_q, t) => { seen.push(t); return 'ok'; } }); await new Promise<void>((ok) => server.listen(0, ok));
   const r = await fetch(`http://localhost:${(server.address() as AddressInfo).port}/steam/back?word=w&openid.mode=id_res`, { redirect: 'manual', headers: { cookie: 'lh=abcdefghijklmnopqrstuvwxyz' } }); server.close();
   assert.equal(r.status, 302); assert.equal(r.headers.get('location'), 'http://site.example/summary?steam=ok'); assert.deepEqual(seen, ['abcdefghijklmnopqrstuvwxyz']); assert.equal(r.headers.get('referrer-policy'), 'no-referrer'); assert.match(r.headers.get('content-security-policy') ?? '', /connect-src[^;]*api\.opendota\.com/);
+});
+test('the paid key of OpenDota goes to our own job and to nobody else, the owner included', async () => {
+  const x = await world(), boss = await x.join('Jefe', { boss: true }), ask = async (token?: string) => { const r = await x.app.handle({ method: 'GET', path: '/api/robot/key', token, who: 'x' }); return [r.status, JSON.stringify(r.body)]; };
+  reader({ app: x.app, robot: async (t) => t === 'robot', key: 'abc-123' });
+  assert.deepEqual(await ask('robot'), [200, '{"key":"abc-123"}']); for (const t of [undefined, 'x', boss.token]) { const [s, b] = await ask(t); assert.equal(s, 403); assert.ok(!String(b).includes('abc-123')); }
 });

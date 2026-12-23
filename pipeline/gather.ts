@@ -6,9 +6,9 @@
  * On GitHub those files are a branch of their own, `matches`, never part of the code (.github/workflows/matches.yml).
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { SITE } from '../src/config';
 import type { Snapshot, StaticData } from '../src/types';
 import { readJson } from './files';
+import { site } from './key';
 import { collect, fair, given, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR, pile } from './pile';
 
@@ -19,10 +19,7 @@ const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part
 const GIVEN = 100;
 /** The matches people let count. The site only tells our own job: GitHub signs who is asking (server/robot.ts). */
 async function asked(): Promise<number[]> {
-  const { ACTIONS_ID_TOKEN_REQUEST_URL: url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: pass } = process.env; if (!url || !pass) return [];
-  const { value } = await (await fetch(`${url}&audience=${encodeURIComponent(SITE)}`, { headers: { authorization: `Bearer ${pass}` }, signal: AbortSignal.timeout(20_000) })).json() as { value: string };
-  const r = await fetch(`${SITE}/api/steam/games`, { headers: { authorization: `Bearer ${value}` }, signal: AbortSignal.timeout(90_000) }); if (!r.ok) throw new Error(`the site said ${r.status}`);
-  const x = await r.json() as { matches?: unknown }; return Array.isArray(x.matches) ? x.matches.filter((n): n is number => Number.isSafeInteger(n)) : [];
+  const x = await site<{ matches?: unknown }>('/api/steam/games'); return x && Array.isArray(x.matches) ? x.matches.filter((n): n is number => Number.isSafeInteger(n)) : [];
 }
 async function main() {
   mkdirSync(DIR, { recursive: true }); const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json');

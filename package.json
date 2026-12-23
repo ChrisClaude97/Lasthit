@@ -17,6 +17,7 @@
     "static": "tsx pipeline/static.ts",
     "refresh": "tsx pipeline/refresh.ts",
     "gather": "tsx pipeline/gather.ts",
+    "probe": "tsx pipeline/probe.ts",
     "pictures": "node --import tsx pipeline/pictures.ts",
     "notify": "tsx pipeline/notify.ts"
   },
