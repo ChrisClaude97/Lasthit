@@ -84,7 +84,7 @@ test('new accounts: one guide a day and no links until three days old or verifie
 });
 test('the daily number counts only guides that are out: failed tries, lost answers and deleted guides take nothing', async () => {
   const s = await start(), a = await s.join('Creador1'), post = (x: object = {}) => s.call('POST', '/api/guides', a.token, guide(x)), left = async () => (await s.call('GET', '/api/quota', a.token)).body;
-  assert.deepEqual(await left(), { max: 1, why: null, again: Date.UTC(new Date(s.clock.t).getUTCFullYear(), new Date(s.clock.t).getUTCMonth(), new Date(s.clock.t).getUTCDate() + 1) / 1000, list: [] });
+  assert.deepEqual(await left(), { max: 1, why: null, edits: null, again: Date.UTC(new Date(s.clock.t).getUTCFullYear(), new Date(s.clock.t).getUTCMonth(), new Date(s.clock.t).getUTCDate() + 1) / 1000, list: [] });
   assert.equal(err(await post({ title: 'x' })), '422 short'); assert.equal(err(await post({ videos: [YT] })), '403 young'); assert.equal(err(await post({ title: 'GuiadepruebaMuse' })), '422 spaces');
   assert.equal(err(await post({ body: 'Estetextonotieneespaciosysellegaasidesdeelteclado' })), '422 spaces');
   assert.equal((await left()).why, null, 'four tries that failed take nothing');
@@ -103,6 +103,12 @@ test('publishing and deleting over and over has its own stop, and followers hear
   for (let i = 0; i < LIMITS.posts; i++) { const r = await s.call('POST', '/api/guides', a.token, guide({ title: `Guía de prueba ${i}` })); assert.equal(err(r), '200 ok'); await s.call('PUT', `/api/guides/${r.body.id}`, a.token, guide({ title: `Guía de prueba ${i}b` })); assert.equal((await s.db.q('select 1 from notices')).length, 1, 'one notice, however many times'); await s.call('DELETE', `/api/guides/${r.body.id}`, a.token); }
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '429 limitPosts'); assert.equal((await s.call('GET', '/api/quota', a.token)).body.why, 'limitPosts');
   s.later(DAYS); assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '200 ok');
+});
+test('the changes of a day have their own stop, said before anybody writes', async () => {
+  const s = await start(), a = await s.join('Creador1'), g = await s.call('POST', '/api/guides', a.token, guide()), edit = (i: number) => s.call('PUT', `/api/guides/${g.body.id}`, a.token, guide({ title: `Cambio número ${i}` })), left = async () => (await s.call('GET', '/api/quota', a.token)).body;
+  for (let i = 0; i < LIMITS.edits; i++) { if (i === LIMITS.edits - 1) assert.equal((await left()).edits, null); assert.equal(err(await edit(i)), '200 ok'); }
+  assert.equal((await left()).edits, 'limitEdits'); assert.equal(err(await edit(999)), '429 limitEdits'); assert.equal((await s.call('GET', `/api/guides/${g.body.id}`)).body.title, `Cambio número ${LIMITS.edits - 1}`, 'the guide stays as it was');
+  s.later(DAYS); assert.equal((await left()).edits, null); assert.equal(err(await edit(1000)), '200 ok');
 });
 test('heroes and positions are kept in the account, cleaned, and nobody else sees them', async () => {
   const s = await start(), a = await s.join('Creador1'); assert.equal((await s.call('GET', '/api/state', a.token)).body.me.prefs, null);

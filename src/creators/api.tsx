@@ -17,7 +17,7 @@ export interface Person extends By { likes: number; guides: number; followers: n
 export interface Profile extends Person { bio: string; channels: Channel[]; mine: boolean; following: boolean; blocked: boolean; list: GuideCard[] }
 export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null }
 /** What is left of today for publishing. `again`: when the next day starts. */
-export interface Quota { max: number; why: string | null; again: number; list: { id: number; hero: number; title: string }[] }
+export interface Quota { max: number; why: string | null; /** Whether today's saved changes are used up too. */ edits?: string | null; again: number; list: { id: number; hero: number; title: string }[] }
 export class ApiError extends Error { constructor(public code: string, public field?: string, public at?: number, public more: { left?: number; wait?: number; max?: number; again?: number } = {}) { super(code); } }
 
 /** A browser stays signed in with a cookie from the server that no script can read. The installed app keeps its own key. */

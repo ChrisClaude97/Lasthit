@@ -21,7 +21,7 @@ export const DAY = 86_400_000;
 export const STAY = 60;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, /** Guides somebody can publish in one day counting the ones they deleted. Only against abuse. */ posts: 12, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
+export const LIMITS = { guides: 3, guidesNew: 1, /** Guides somebody can publish in one day counting the ones they deleted. Only against abuse. */ posts: 12, /** Saved changes a day, all guides together. Only against abuse. */ edits: 60, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
 /** Questions a minute from one address, all together and searching. */
 export const FAST = { all: 600, search: 40 };
 export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
@@ -241,13 +241,13 @@ export function createApp(o: Options) {
   // Writing.
   /** What is left of today. Only guides that are really published count: a try that failed, or a guide they deleted, takes nothing. The day ends at 00:00 UTC. */
   async function quota(q: Q, u: User) {
-    const max = young(u) ? LIMITS.guidesNew : LIMITS.guides, [n] = await q('select n from limits where key = $1 and win = $2', [`posts:${u.id}`, today()]);
+    const max = young(u) ? LIMITS.guidesNew : LIMITS.guides, used = await q('select key, n from limits where key = any($1) and win = $2', [[`posts:${u.id}`, `edits:${u.id}`], today()]), n = used.find((l) => l.key === `posts:${u.id}`), e = used.find((l) => l.key === `edits:${u.id}`);
     const list = await q("select id, hero, title, state from guides where user_id = $1 and created_at >= $2::timestamptz order by id", [u.id, `${today()}T00:00:00Z`]);
     const posts = n?.n ?? 0, why = u.owner ? null : list.length >= max ? 'limitGuides' as const : posts >= LIMITS.posts ? 'limitPosts' as const : null;
-    return { max, posts, why, again: Date.parse(`${today()}T00:00:00Z`) / 1000 + 86_400, list: list.filter((g) => g.state !== 'removed').map((g) => ({ id: g.id, hero: g.hero, title: g.title })) };
+    return { max, posts, why, edits: (e?.n ?? 0) >= LIMITS.edits ? 'limitEdits' as const : null, again: Date.parse(`${today()}T00:00:00Z`) / 1000 + 86_400, list: list.filter((g) => g.state !== 'removed').map((g) => ({ id: g.id, hero: g.hero, title: g.title })) };
   }
   /** Asked when the page for a new guide opens, so nobody fills it in for nothing. */
-  on('GET', '/api/quota', async (_r, x) => { const { max, why, again, list } = await quota(db.q, need(x)); return { max, why, again, list }; });
+  on('GET', '/api/quota', async (_r, x) => { const { max, why, edits, again, list } = await quota(db.q, need(x)); return { max, why, edits, again, list }; });
   on('POST', '/api/guides', async (r, x) => {
     const u = need(x);
     type New = { hero: Hero; title: string; body: string };
@@ -276,7 +276,7 @@ export function createApp(o: Options) {
     const u = need(x), old = await guideRow(id(g0), u);
     if (old.user_id !== u.id || old.state === 'removed') no(403, 'notYours');
     const same0 = (r.body?.videos ?? []).every?.((l: unknown) => (old.videos as Video[]).some((v) => v.url === l));
-    const g = await readGuide(same0 ? { ...r.body, videos: [] } : r.body, u, async () => { if (!(await use(db.q, `edits:${u.id}`, LIMITS.edits))) no(429, 'limit'); });
+    const g = await readGuide(same0 ? { ...r.body, videos: [] } : r.body, u, async () => { if (!(await use(db.q, `edits:${u.id}`, LIMITS.edits))) no(429, 'limitEdits'); });
     if (same0) g.videos = (old.videos as Video[]).filter((v) => r.body.videos.includes(v.url));
     // Only the author can say the guide holds on the new patch. Fixing a typo doesn't.
     const patch = r.body.checked === true ? o.patch() : old.patch;

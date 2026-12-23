@@ -49,13 +49,13 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
 const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
 const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()));
 const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
-/** Today's guides are already out: which ones, and when the next one can go. */
+/** Today's guides are already out, or today's changes used up: which ones, and when the next one can go. */
 function Full({ q }: { q: Quota }) {
-  const { t, lang } = useStore(), { go } = useNav(), when = moment(q.again, lang), day = q.why === 'limitGuides';
+  const { t, lang } = useStore(), { go } = useNav(), when = moment(q.again, lang), day = q.why === 'limitGuides', edits = q.why === 'limitEdits';
   return (
     <Card testID="day-full" style={{ gap: 10, borderLeftWidth: 4, borderLeftColor: c.hot }}>
-      <Tx bold size={18}>{day ? t.say.dayFull(q.max) : t.say.postsFull}</Tx><Tx>{day ? t.say.dayFullWhy(q.max, when) : t.say.postsFullWhy(when)}</Tx>
-      {q.list.length ? <View style={{ gap: 4 }}><Tx size={14} color={c.dim}>{t.say.dayList}</Tx>{q.list.map((g) => <Pressable key={g.id} accessibilityRole="button" onPress={() => go({ k: 'guide', id: g.id })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{`${heroById.get(g.hero)?.name ?? ''}: ${g.title}`}</Tx></Pressable>)}</View> : null}
+      <Tx bold size={18}>{edits ? t.say.editsFull : day ? t.say.dayFull(q.max) : t.say.postsFull}</Tx><Tx>{edits ? t.say.editsFullWhy(when) : day ? t.say.dayFullWhy(q.max, when) : t.say.postsFullWhy(when)}</Tx>
+      {q.list.length && !edits ? <View style={{ gap: 4 }}><Tx size={14} color={c.dim}>{t.say.dayList}</Tx>{q.list.map((g) => <Pressable key={g.id} accessibilityRole="button" onPress={() => go({ k: 'guide', id: g.id })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{`${heroById.get(g.hero)?.name ?? ''}: ${g.title}`}</Tx></Pressable>)}</View> : null}
     </Card>
   );
 }
@@ -64,7 +64,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   const [d, setD] = useState(() => EMPTY(lang, start)), [q, setQ] = useState(''), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
   const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
   // Whether today still has room is said before anybody writes, not after. Without an answer from the server the page works the same.
-  const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (!id && me) call<Quota>('GET', '/api/quota').then(setQuota, () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
+  const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (me) call<Quota>('GET', '/api/quota').then((x) => setQuota(id ? { ...x, why: x.edits ?? null } : x), () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
   const user = me?.name, key = draftKey(user, id), young = !!me?.linksFrom;
   // The guide as it is published, or a blank page. Then, on top, what was written here and never published.
   useEffect(() => {
