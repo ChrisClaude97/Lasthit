@@ -80,7 +80,7 @@ export const LEGAL: Record<Lang, Record<Doc, Page>> = {
     rules: { title: 'Community rules', parts: [
       { h: 'Be respectful', p: ['No insults, racism, threats or harassment, not even hidden with numbers or spaces. This applies to guides, comments and names.'] },
       { h: 'Publish your own work', p: ["Write your own guides. Do not copy someone else's or pretend to be another person."] },
-      { h: 'Tell the truth', p: ['Do not make up numbers or results. If it is your opinion, say so. If the guide is from an old patch, update it or say it.'] },
+      { h: 'Tell the truth', p: ['Do not make up numbers or results. If it is your opinion, say so. If the guide is from an old patch, update it or say so.'] },
       { h: 'Videos and links', p: ['Links go only in their own field, and only from YouTube, Twitch and TikTok. New accounts have to wait 3 days or be verified.'] },
       { h: 'No business', p: ['No advertising, betting, account selling, paid boosting or cheats.'] },
       { h: 'No personal data', p: ["Do not publish anyone's real name, address, phone or private photos."] },
