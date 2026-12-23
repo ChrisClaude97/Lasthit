@@ -82,7 +82,7 @@ Written advice and creator guides are never rewritten, only labelled until a per
 
 ## The website
 
-The website is the product, at https://lasthit-ez7k.onrender.com: people open it, share it and add it to their home screen. One server (`server/main.ts`) gives the
+The website is the product, at https://playlasthit.com (`www` and Render's own address, https://lasthit-ez7k.onrender.com, lead there): people open it, share it and add it to their home screen. One server (`server/main.ts`) gives the
 app, the share pages and the API. It runs on a free Render web service with a free Neon database, both only for LastHit.
 
 - **Build:** `npm ci --include=dev && npm run build`. **Start:** `node --import tsx server/main.ts`. **Health check:** `/healthz`, which never touches the

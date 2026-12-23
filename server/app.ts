@@ -167,8 +167,8 @@ export function createApp(o: Options) {
       (select count(*)::int from follows where creator = $3) followers, (select channels from users where id = $3) channels`, [v, g.id, g.user_id]);
     const comments = await db.q(`select c.id, c.body, c.at, c.state, c.user_id, u.name by_name, u.photo by_photo, u.verified by_verified from comments c join users u on u.id = c.user_id
       where c.guide_id = $1 and u.banned_at is null and (c.state = 'live' or c.user_id = $2) and not exists (select 1 from blocks b where b.user_id = $2 and b.other = c.user_id) order by c.at desc limit 100`, [g.id, v]);
-    // A Twitch video saved without its picture is asked for again, behind the reader's back.
-    (g.videos as Video[]).forEach((w, i) => { if (w.p === 'twitch' && !w.thumb) thumb(g.id, i).catch(() => {}); });
+    // A Twitch video saved without its picture is asked for again, behind the reader's back, once there is a key: its public page has none.
+    if ((g.videos as Video[]).some((w) => w.p === 'twitch' && !w.thumb)) o.twitch?.().then((keys) => { if (keys) (g.videos as Video[]).forEach((w, i) => { if (w.p === 'twitch' && !w.thumb) thumb(g.id, i).catch(() => {}); }); }).catch(() => {});
     return { ...card(g), body: g.body, build: g.build, videos: shown(g.id, g.videos), liked: x.liked, following: x.following, followers: x.followers, channels: x.channels, mine: v === g.user_id,
       list: comments.map((c) => ({ id: c.id, body: c.body, at: sec(c.at), by: by(c), state: c.state, mine: c.user_id === v })) };
   });
