@@ -3,7 +3,7 @@ name: Daily data refresh
 # While a new patch settles it tries every three hours. The rules are in pipeline/update.ts.
 on:
   schedule:
-    - cron: '20 * * * *'
+    - cron: '37 * * * *'
   workflow_dispatch:
     inputs:
       force: { description: Build the data again now, type: boolean, default: true }
