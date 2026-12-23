@@ -124,3 +124,8 @@ test('a sender whose domain is not verified yet uses the other one, and only for
   from.length = 0; await assert.rejects(resend('k', 'LastHit <no-reply@new.example>', answer(no()))(m), /403/); assert.equal(from.length, 1);
   from.length = 0; await assert.rejects(resend('k', 'LastHit <no-reply@new.example>', answer(new Response('{"name":"daily_quota_exceeded","message":"x"}', { status: 429 })), 'LastHit <no-reply@old.example>')(m), /429/); assert.equal(from.length, 1, 'no second email for any other reason');
 });
+test('the contact address gets one test email when it is new or changes, and none otherwise', async () => {
+  const s = await start(), to = (n: string) => s.people.contact(n); assert.equal(await s.people.contact(null), false); s.box.length = 0;
+  s.post.down = true; await assert.rejects(to('hello@lasthit.example')); s.post.down = false; assert.equal(await to('hello@lasthit.example'), true, 'it failed, so it goes again'); assert.equal(await to('hello@lasthit.example'), false); assert.equal(await to('new@lasthit.example'), true);
+  assert.deepEqual(s.box.map((m) => m.to), ['hello@lasthit.example', 'new@lasthit.example']); assert.match(s.box[0].text, /Si lo lees, lo que escriban ahí te llega/); assert.equal(await count(s, 'users'), 0);
+});

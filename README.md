@@ -102,7 +102,7 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 | Setting | What for |
 |---|---|
 | `DATABASE_URL` | The Neon database. Without it the guide opens and the accounts say they are not ready |
-| `CONTACT_EMAIL` | Optional. The address people can write to. It is shown on the legal pages, so use one that can be public |
+| `CONTACT_EMAIL` | Optional. The address people can write to. It is shown on the legal pages, so use one that can be public. When it is new or changes, one test email is sent to it |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
 | `MAIL_FROM_BACKUP` | Optional second sender, only while Resend says the first one's domain is not verified |
 | `OWNER_EMAIL` | The account with this email is the owner |

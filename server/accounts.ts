@@ -177,5 +177,11 @@ export function accounts(o: AccountOptions) {
     if (owner) await db.q('update users set owner = (email = $1), verified = verified or email = $1 where owner <> (email = $1)', [owner]);
   };
   const tidy = async () => { await db.q('delete from signups where until < $1', [at()]); await db.q('delete from resets where until < $1', [at()]); };
-  return { settled, crown, tidy };
+  /** The public address people write to: one test email when it is new or changes. */
+  const contact = async (to: string | null) => {
+    if (!to || !o.send) return false; const h = JSON.stringify(hash(to));
+    if (!(await db.q("insert into settings (key, value) values ('contact_tried', $1) on conflict (key) do update set value = excluded.value where settings.value <> excluded.value returning key", [h])).length) return false;
+    try { await o.send(mails.contact(to, `${o.origin}/about`)); return true; } catch (e) { await db.q("delete from settings where key = 'contact_tried'"); throw e; }
+  };
+  return { settled, crown, tidy, contact };
 }

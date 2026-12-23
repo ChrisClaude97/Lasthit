@@ -1,4 +1,4 @@
-/** Every email LastHit can send. There are four, all about the person's own account, and no way to write another one. */
+/** Every email LastHit can send. Four are about the person's own account; the last one only goes to LastHit's own contact address. There is no way to write another one. */
 import type { Lang } from '../src/types';
 import { json } from './net';
 import { html } from './web';
@@ -36,6 +36,8 @@ export const mails = {
   already: (to: string, lang: Lang, link: string) => make(to, lang, lang === 'es'
     ? { subject: 'Ya tienes una cuenta de LastHit', title: 'Este correo ya tiene cuenta', lines: ['Alguien intentó crear una cuenta de LastHit con este correo, pero ya tienes una. No creamos otra ni cambiamos nada.', 'Si fuiste tú, entra con tu contraseña. Si la olvidaste, pide una nueva en la misma pantalla.'], button: 'Entrar en LastHit', link, after: ['Si no fuiste tú, no tienes que hacer nada.'] }
     : { subject: 'You already have a LastHit account', title: 'This email already has an account', lines: ['Someone tried to create a LastHit account with this email, but you already have one. We did not create another one or change anything.', 'If it was you, sign in with your password. If you forgot it, ask for a new one on the same screen.'], button: 'Sign in to LastHit', link, after: ['If it was not you, there is nothing you need to do.'] }),
+  /** To LastHit's own public address, once each time it changes: whether what people write there arrives. */
+  contact: (to: string, link: string) => make(to, 'es', { subject: 'Prueba del correo de contacto de LastHit', title: 'El correo de contacto funciona', lines: ['Este mensaje salió de LastHit hacia la dirección pública de contacto. Si lo lees, lo que escriban ahí te llega.', 'Se envía una sola vez, al poner o cambiar esa dirección. No tienes que hacer nada.'], button: 'Ver dónde se muestra', link }),
   reset: (to: string, lang: Lang, link: string) => make(to, lang, lang === 'es'
     ? { subject: 'Cambia tu contraseña de LastHit', title: 'Elige una contraseña nueva', lines: ['Pediste cambiar la contraseña de tu cuenta de LastHit. El botón vale 1 hora y funciona una sola vez.'], button: 'Elegir contraseña nueva', link, after: ['Al cambiarla se cierra la sesión en todos tus dispositivos.', 'Si no fuiste tú, ignora este correo. Tu contraseña sigue siendo la misma.'] }
     : { subject: 'Change your LastHit password', title: 'Choose a new password', lines: ['You asked to change the password of your LastHit account. The button works for 1 hour, and only once.'], button: 'Choose a new password', link, after: ['Changing it signs you out on all your devices.', 'If it was not you, ignore this email. Your password stays the same.'] }),

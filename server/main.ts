@@ -68,5 +68,8 @@ const tidy = async () => { if (url) { await app.tidyUp(); await people.tidy(); a
 const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catch((e) => console.error(`${what}:`, e.message));
 if (url) quiet('start', async () => { await people.crown(); const n = await db.q("select (select count(*) from users)::int users, (select count(*) from guides)::int guides, current_setting('statement_timeout') most"); console.log(`Database ready. Longest question: ${n[0].most}. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
 quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);
+if (url) quiet('contact', async () => { if (await people.contact(tidyEmail(env.CONTACT_EMAIL))) console.log('Test email sent to the contact address.'); })();
+// Only for this once: the test suggestion of December 23, whose test account is already gone.
+if (url) quiet('test suggestion', async () => console.log(`Test suggestions deleted: ${(await db.q("delete from feedback where kind = 'idea' and body = $1 and email is null returning id", ['Sugerencia de prueba enviada al abrir el sitio.'])).length}. Other messages kept: ${(await db.q('select count(*)::int n from feedback'))[0].n}. Open reports: ${(await db.q('select count(*)::int n from reports where done_at is null'))[0].n}.`))();
 setTimeout(quiet('tidy up', tidy), 60_000); setInterval(quiet('tidy up', tidy), 6 * 3_600_000);
 process.on('SIGTERM', () => { server.close(() => people.settled().then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });
