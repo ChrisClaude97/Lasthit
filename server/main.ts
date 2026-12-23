@@ -1,5 +1,5 @@
 /** Starts the creators server. Settings come from the environment; none of them is written in the code. */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { path, readJson } from '../pipeline/files';
 import { DATA_URL } from '../src/config';
 import type { Notes, StaticData, Status } from '../src/types';
@@ -50,7 +50,7 @@ const app = createApp({ db, facts: () => facts, patch: () => patch, twitch });
 const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
-const server = web({ app, dist: path('dist'), origin, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? randomBytes(16).toString('hex') });
+const server = web({ app, dist: path('dist'), origin, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
 const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
 server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}.`));
 

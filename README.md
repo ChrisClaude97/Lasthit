@@ -98,10 +98,9 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
 | `OWNER_EMAIL` | The account with this email is the owner |
 | `SIGNUPS` | `open` lets people create accounts until the owner uses the switch in the dashboard |
-| `VISIT_SALT` | A random text that hides visitors' addresses in the daily view counter |
 | `PUBLIC_URL` | Only with an own domain. Otherwise Render's address is used |
 | `MAILS_A_DAY` | Most emails a day, 60 if missing: the free email plan is shared with another project |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `EXPO_ACCESS_TOKEN`, `PUSH=off` | Optional |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `EXPO_ACCESS_TOKEN`, `VISIT_SALT`, `PUSH=off` | Optional |
 
 None of them belongs in this repository.
 
