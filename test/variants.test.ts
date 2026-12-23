@@ -128,7 +128,8 @@ test('reading saves as it goes, stops at its limit, and what failed is asked for
   assert.deepEqual(unpack<Waiting>(pack([[1, 2, 3, [4]]])), [[1, 2, 3, [4]]]);
 });
 test('matches given by people are read like any other: once, of this patch, with their level known, and saying nothing about who', async () => {
-  const known = { lh_t: [0, 5], gold_t: [0, 100], rank_tier: 74 }, asked: number[] = [], api = { ...fake({ top: 1, broken: 0, read: [] }), page: async <T>(p: string) => { const id = Number(p.slice(9)); asked.push(id); if (id === 404) throw new Error('OpenDota: HTTP 404'); return raw(id, id === 3 ? { start_time: 5 } : {}, id === 4 ? { ...known, rank_tier: null } : known) as T; } }, reach = begin();
+  const known = { lh_t: [0, 5], gold_t: [0, 100], rank_tier: 74 }, asked: number[] = [], api = { ...fake({ top: 1, broken: 0, read: [] }), page: async <T>(p: string) => { const id = Number(p.slice(9)); asked.push(id); if (id === 404 || id === 500) throw new Error(`OpenDota: HTTP ${id}`); return raw(id, id === 3 ? { start_time: 5 } : {}, id === 4 ? { ...known, rank_tier: null } : known) as T; } }, reach = begin();
+  const cut = begin(); assert.deepEqual((await given([7, 500, 8], new Set(), cut, facts, snap.patch.since, 9, api)).map((m) => m[0]), [7], 'a failure keeps what was already read'); assert.deepEqual([cut.asked, cut.n], [2, 1]); asked.length = 0;
   const out = await given([1, 1, 2, 3, 4, 404, 5, 6], new Set([2]), reach, facts, snap.patch.since, 5, api); assert.deepEqual(asked, [1, 3, 4, 404, 5], 'not the known one, and no more than it may'); assert.deepEqual(out.map((m) => [m[0], m[4]]), [[1, 74], [5, 74]]); assert.deepEqual([reach.asked, reach.n], [5, 2]); assert.doesNotMatch(JSON.stringify(out), /4242|Somebody/);
 });
 test('the pile counts each match once, only of its patch, and lives with a damaged file', () => {

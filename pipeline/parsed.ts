@@ -149,7 +149,8 @@ export async function given(list: number[], known: Set<number>, reach: Reach, fa
   const types = damageTypes(facts), have = (reach.have ??= {}), out: Parsed[] = [];
   for (const id of [...new Set(list)].filter((x) => !known.has(x)).slice(0, most)) {
     if (api.left() <= RESERVE) break; reach.asked++;
-    const m = await api.page<Raw>(`/matches/${id}`).catch((e) => { if (/HTTP 404/.test(String(e))) return null; throw e; }), ranks = (m?.players ?? []).map((p) => p.rank_tier ?? 0).filter((x) => x > 0);
+    let m: Raw | null; try { m = await api.page<Raw>(`/matches/${id}`); } catch (e) { if (/HTTP 404/.test(String(e))) continue; break; } // What was read before a failure is kept.
+    const ranks = (m?.players ?? []).map((p) => p.rank_tier ?? 0).filter((x) => x > 0);
     // Without most of the medals nobody can say what level it is, and every number here says its level.
     const x = m && m.start_time >= since && ranks.length >= 5 ? slim(m, Math.min(75, Math.round(ranks.reduce((a, b) => a + b, 0) / ranks.length)), types) : null; if (!x || !whole(x)) continue;
     out.push(x); reach.n++; for (const p of x[5]) have[p[0]] = (have[p[0]] ?? 0) + 1;
