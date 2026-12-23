@@ -54,11 +54,14 @@ export async function describe(link: string, get: Get, twitch?: () => Promise<Re
   }
   if (!v || 'short' in v) return null;
   const out: Video = { ...v, title: '', thumb: v.p === 'youtube' ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : null, at: now };
+  /** What the platform answered when there is no picture, for the server's log. Never an address. */
+  let said = '';
+  const heard = (r: Response) => { said = `${r.status} ${(r.headers.get('content-type') ?? '').slice(0, 40)}`; return r; };
   try {
     if (v.p !== 'twitch') {
-      const r = await ask(get, `https://www.${v.p}.com/oembed?format=json&url=${encodeURIComponent(v.url)}`);
+      const r = heard(await ask(get, `https://www.${v.p}.com/oembed?${v.p === 'tiktok' ? '' : 'format=json&'}url=${encodeURIComponent(v.url)}`));
       if ([400, 401, 403, 404].includes(r.status)) throw new Error('gone');
-      if (r.ok) { const x: any = await r.json(); out.title = clean(x.title); if (v.p === 'tiktok') out.thumb = picture(x.thumbnail_url); }
+      if (r.ok) { const x: any = await r.json(); out.title = clean(x.title); if (v.p === 'tiktok') { out.thumb = picture(x.thumbnail_url); said += ` ${typeof x.thumbnail_url === 'string' ? `picture on ${parse(x.thumbnail_url)?.hostname ?? 'nothing'}` : `only ${Object.keys(x).slice(0, 12).join(', ')}`}`; } }
     } else {
       const keys = await twitch?.(), isVod = /^\d+$/.test(v.id);
       if (keys) {
@@ -66,9 +69,13 @@ export async function describe(link: string, get: Get, twitch?: () => Promise<Re
         const x: any = r.ok ? (await r.json() as any).data?.[0] : null;
         if (r.status === 404 || (r.ok && !x)) throw new Error('gone');
         if (x) { out.title = clean(x.title); out.thumb = picture(String(x.thumbnail_url).replace('%{width}', '480').replace('%{height}', '272')); }
-      } else { const r = await ask(get, v.url); if (r.ok) { const html = await r.text(); out.title = clean(og(html, 'title')); out.thumb = picture(og(html, 'image')); } }
+      } else {
+        // Without the two Twitch settings only its public page is left. When it doesn't name the video it shows Twitch's logo, which is not the video's picture.
+        const r = heard(await ask(get, v.url)); if (r.ok) { const html = await r.text(), pic = picture(og(html, 'image')); said += pic ? ` ${new URL(pic).pathname.slice(0, 60)}` : ' no picture'; if (pic && !/twitch_logo/i.test(pic)) { out.title = clean(og(html, 'title')); out.thumb = pic; } }
+      }
     }
-  } catch (e) { if (e instanceof Error && e.message === 'gone') throw e; }
+  } catch (e) { if (e instanceof Error && e.message === 'gone') { console.log(`Video on ${v.p} not found: ${said}`); throw e; } said += ` ${e instanceof Error ? e.name : 'error'}`; }
+  if (!out.thumb) console.log(`No picture from ${v.p}: ${said.trim()}`);
   return out;
 }
 /** The creator's own channel picture. No uploads: it comes from the channel or there is none. */
