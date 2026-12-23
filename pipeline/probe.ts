@@ -11,7 +11,7 @@ const clean = (v: unknown): unknown => (Array.isArray(v) ? v.map(clean) : v && t
 async function main() {
   await bringKey(); const kept: Record<string, unknown> = {};
   for (const line of (process.env.ASK ?? '').split('\n').map((x: string) => x.trim()).filter(Boolean)) {
-    const [q, what] = line.split(' => ');
+    const cut = line.indexOf(' => '), q = cut < 0 ? line : line.slice(0, cut), what = cut < 0 ? '' : line.slice(cut + 4);
     try { const x = await (q.startsWith('/') ? page<unknown>(q) : sql<unknown>(q)), y = what ? await (new Function('x', 'kept', 'page', 'sql', `return (async () => (${what}))()`))(x, kept, page, sql) : x; console.log(`\n> ${line.slice(0, 300)}\n${JSON.stringify(clean(y)).slice(0, 30_000)}`); } catch (e) { console.log(`\n> ${line.slice(0, 300)}\n${e instanceof Error ? e.message : e}`); }
   }
 }
