@@ -1,7 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
-import Svg, { Path, Text as SvgText } from 'react-native-svg';
-import type { Hero, Lang } from './types';
+import type { Lang } from './types';
 
 export const c = {
   bg: '#082226', card: '#0F3238', raised: '#17434A', line: '#235159', ink: '#F0F4EC', dim: '#A3BDB9',
@@ -48,10 +47,10 @@ export const NoData = ({ title, why }: { title: string; why?: string }) => (
   </View>
 );
 /** `old`: tapping it shows numbers from the older patch. */
-export const Chip = ({ label, on, old, onPress }: { label: string; on?: boolean; old?: boolean; onPress: () => void }) => (
+export const Chip = ({ label, on, old, icon, onPress }: { label: string; on?: boolean; old?: boolean; icon?: ReactNode; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityState={{ selected: !!on }} onPress={onPress}
     style={({ pressed }) => [s.chip, on && { backgroundColor: c.ink, borderColor: c.ink }, old && { borderColor: c.old, borderWidth: 2 }, pressed && { opacity: 0.7 }]}>
-    <Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx>
+    {icon ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginLeft: -3 }}>{icon}<Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx></View> : <Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx>}
   </Pressable>
 );
 export const Row = ({ children }: { children: ReactNode }) => (
@@ -67,31 +66,14 @@ export const Bar = ({ v, color, back }: { v: number; color?: string; back?: stri
     </View>
   );
 };
-export const Fact = ({ label, value }: { label: string; value: string }) => (
-  <View style={s.between}><Tx style={{ flex: 1 }}>{label}</Tx><Tx bold>{value}</Tx></View>
+export const Fact = ({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) => (
+  <View style={s.between}>{icon}<Tx style={{ flex: 1 }}>{label}</Tx><Tx bold>{value}</Tx></View>
 );
 export const KeyCap = ({ k, size = 34 }: { k: string; size?: number }) => (
   <View style={{ width: size, height: size, borderRadius: 9, backgroundColor: KEYS[k] ?? c.raised, alignItems: 'center', justifyContent: 'center' }}>
     <Head size={0.62 * size} color={KEYS[k] ? '#0A1D20' : c.ink}>{k}</Head>
   </View>
 );
-
-const shape = {
-  str: 'M24 2 44 12V31L24 46 4 31V12Z', agi: 'M24 1 46 24 24 47 2 24Z', int: 'M24 2A22 22 0 1 1 23.9 2Z', all: 'M15 3H33L45 15V33L33 45H15L3 33V15Z',
-};
-const shade = { str: 'M24 2 44 12V31L24 46Z', agi: 'M24 1 46 24 24 47Z', int: 'M24 2A22 22 0 0 1 24 46Z', all: 'M24 3H33L45 15V33L33 45H24Z' };
-/** Our own badge: shape and color say the attribute. No Valve artwork is used. */
-export const Emblem = ({ hero, size = 48 }: { hero: Hero; size?: number }) => {
-  const w = hero.name.replace(/[^A-Za-z -]/g, '').split(/[ -]+/).filter((x) => x && x !== 'of' && x !== 'the');
-  const mark = w.length > 1 ? w[0][0] + w[1][0] : hero.name.slice(0, 2);
-  return (
-    <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityLabel={hero.name}>
-      <Path d={shape[hero.attr]} fill={c[hero.attr]} />
-      <Path d={shade[hero.attr]} fill="#000" opacity={0.16} />
-      <SvgText x={24} y={31} fontSize={20} fontFamily={f.head} fontWeight="800" fill="#0A1D20" textAnchor="middle">{mark.toUpperCase()}</SvgText>
-    </Svg>
-  );
-};
 
 export const pct = (v: number, lang: Lang, d = 1) => { const n = (100 * v).toFixed(d); return lang === 'es' ? `${n.replace('.', ',')} %` : `${n}%`; };
 export const dec = (v: number, lang: Lang, d = 1) => { const n = String(Number(v.toFixed(d))); return lang === 'es' ? n.replace('.', ',') : n; };

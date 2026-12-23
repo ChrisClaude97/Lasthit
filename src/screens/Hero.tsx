@@ -10,9 +10,10 @@ import Overview from '../hero/Overview';
 import Skills from '../hero/Skills';
 import { OldNote, type TabProps } from '../hero/shared';
 import HeroGuides from '../creators/HeroGuides';
+import { Attribute, Banner, Portrait, Positions } from '../art';
 import { blocks, oldTabs } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
-import { c, day, Emblem, Head, Tx } from '../ui';
+import { c, day, Head, Tx } from '../ui';
 
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
@@ -20,7 +21,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
   const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
   const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab];
-  const old = useMemo(() => oldTabs(blocks(hero, snap, previous, items)), [hero, snap]);
+  const b = useMemo(() => blocks(hero, snap, previous, items), [hero, snap]), old = oldTabs(b), pos = b.pos?.v;
   useEffect(() => { visit(id); setTab(0); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
@@ -31,7 +32,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
           <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Tx size={34} style={{ lineHeight: 38 }}>‹</Tx>
           </Pressable>
-          <Emblem hero={hero} size={46} />
+          <Portrait hero={hero} w={70} />
           <View style={{ flex: 1 }}>
             <Head size={28} numberOfLines={1}>{hero.name}</Head>
             <Tx size={13} color={c.dim} numberOfLines={1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
@@ -53,7 +54,20 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
         </ScrollView>
         {old[tab] ? <View testID="old-bar" style={{ backgroundColor: c.old, paddingHorizontal: 16, paddingVertical: 4 }}><Tx size={14} bold color="#1B1238">{t.oldBar(previous.patch)}</Tx></View> : null}
       </View>
-      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>{old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} /></ScrollView>
+      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>
+        {tab ? null : (
+          <Banner hero={hero}>
+            <View style={{ padding: 14, gap: 5, alignItems: 'flex-start' }}>
+              <Head size={34} accessibilityRole="none" style={{ maxWidth: '62%', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 8 }}>{hero.name}</Head>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, backgroundColor: 'rgba(8,34,38,0.82)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={hero.attr} /><Tx size={14} bold>{t.attr[hero.attr]}</Tx></View>
+                {pos && !b.pos!.old ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}
+              </View>
+            </View>
+          </Banner>
+        )}
+        {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} />
+      </ScrollView>
     </View>
   );
 }

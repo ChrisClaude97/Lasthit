@@ -16,6 +16,7 @@ import { renew, type Base, type Dc, type News } from './base';
 import type { Pro, RankedMatch } from './fetch';
 import { stamp } from './files';
 import { main, newest, noted, order, patchNotes } from './notes';
+import { pictures } from './pictures';
 import { build, refit } from './previous';
 import { facts as makeFacts, versionOf } from './static';
 import { check, checkPrevious, checks } from './validate';
@@ -32,6 +33,7 @@ export interface World {
   dc: Dc; valve(): Promise<Valve>; files: Files;
   /** Newest patches with their pro matches, as OpenDota labels them. */ patches(): Promise<{ patch: string; n: number; first: number }[]>;
   pro(patch: string): Promise<Pro>; ranked(want: number, since: number, until?: number): Promise<RankedMatch[]>;
+  /** Which of these official pictures don't exist. Throws if Valve's server doesn't answer. */ missing(paths: string[]): Promise<string[]>;
 }
 export interface Result {
   /** Only what changed. Empty = nothing to publish. */ files: Partial<Files>;
@@ -69,7 +71,13 @@ export async function update(w: World): Promise<Result> {
     if (known) review.push(...known.news.review, ...known.news.english.map((x) => `Sin nombre en español: ${x}`), ...(made?.dropped ?? []));
     const good = made && !stop.length ? { base: known!.base, facts: stamp(made.facts) } : null;
     const codes = Object.keys(w.dc('abilities'));
-    if (v) { const n = stamp(patchNotes(id, good?.facts ?? facts, good?.base ?? base, codes, v)); if (n.v !== w.files.notes.v && Object.keys(n.heroes).length) { files.notes = n; next.notes = n.v; } }
+    if (v) {
+      const f = good?.facts ?? facts, raw = patchNotes(id, f, good?.base ?? base, codes, v);
+      // Pictures never stop an update. If Valve's server doesn't answer, the notes we have stay, unless they are from the patch before.
+      const art = await pictures(f, raw, w.dc, (list) => w.missing(list), (good?.base ?? base).gone).catch(() => null), n = stamp(raw);
+      if (art) review.push(...art); else rows.push(['Pictures', "not checked, Valve's server did not answer"]);
+      if (n.v !== w.files.notes.v && Object.keys(n.heroes).length && (art || w.files.notes.patch !== id)) { files.notes = n; next.notes = n.v; }
+    }
     /** Each new hero and item is told once, however long the patch takes to settle. */
     const tell = (n: News) => {
       const told = (k: 'heroes' | 'items', gone = false) => new Set(before.log.flatMap((e) => (e.k === k && e.id === id ? (gone && e.k === 'items' ? e.gone : e.list) : [])));

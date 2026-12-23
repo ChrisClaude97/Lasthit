@@ -4,7 +4,8 @@ import { blocks } from '../pick';
 import type { Edge } from '../stats';
 import { heroById, items, previous, useStore } from '../store';
 import type { Hero } from '../types';
-import { c, Card, Emblem, Frame, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+import { Portrait, SkillName, TreeName, Wrap } from '../art';
+import { c, Card, Frame, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 
 export type TabProps = { hero: Hero; open: (id: number) => void };
 export function useHero(hero: Hero) {
@@ -27,11 +28,14 @@ export function OldNote({ hero, full }: { hero: Hero; full: boolean }) {
   const { t, snap, d, b, lang } = useHero(hero), chg = b.was?.chg;
   if (!b.was || !chg) return null;
   const tal = Object.keys(chg.tal), join = (x: string[]) => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ${t.and} ${x[x.length - 1]}` : x[0]);
-  const what = [...chg.ab.map((k) => `${hero.ab.find((a) => a.key === k)![lang]} (${k})`), ...(tal.length ? [t.chgTal(join(tal))] : []), ...(chg.base ? [t.chgBase] : []), ...(chg.other ? [t.chgOther] : [])];
+  const abs = chg.ab.map((k) => hero.ab.find((a) => a.key === k)!), what = [...(chg.base ? [t.chgBase] : []), ...(chg.other ? [t.chgOther] : [])];
   return (
     <View testID="old-note" style={{ borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12, gap: 4 }}>
       {full ? <Tx size={14} color={c.dim}>{t.oldWhy(num(d?.ban?.[1] ?? 0, lang), snap.patch.id, num(b.was.n, lang), previous.patch)}</Tx> : null}
-      <Tx size={14} color={c.dim}>{what.length ? <><Tx size={14} bold>{`${t.changedIn(snap.patch.id)}: `}</Tx>{`${join(what)}.`}</> : t.noChange(snap.patch.id)}</Tx>
+      {abs.length || tal.length || what.length ? (
+        <><Tx size={14} bold>{`${t.changedIn(snap.patch.id)}:`}</Tx>
+          <Wrap gap={5}>{abs.map((a) => <SkillName key={a.key} a={a} extra={` (${a.key})`} color={c.dim} />)}{tal.length ? <TreeName color={c.dim}>{t.chgTal(join(tal))}</TreeName> : null}{what.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Wrap></>
+      ) : <Tx size={14} color={c.dim}>{t.noChange(snap.patch.id)}</Tx>}
     </View>
   );
 }
@@ -39,15 +43,15 @@ export const Pending = ({ title }: { title: string }) => {
   const { t, snap } = useStore();
   return <NoData title={title} why={t.pending(snap.patch.latest)} />;
 };
-export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: string }) {
+export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: ReactNode }) {
   const { t, lang } = useStore(), h = heroById.get(e.id)!;
   return (
     <Pressable accessibilityRole="button" onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
-      <Emblem hero={h} size={42} />
+      <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={1}>{h.name}</Tx>
         <Tx size={13} color={c.dim}>{`${t.wr} ${pct(e.wr, lang)}, ${num(e.n, lang)} ${t.games}`}</Tx>
-        {extra ? <Tx size={13} color={c.dim}>{extra}</Tx> : null}
+        {extra}
       </View>
       <Head size={26} color={e.solid ? (e.lift > 0 ? c.good : c.bad) : c.dim}>{pts(e.lift, lang)}</Head>
     </Pressable>

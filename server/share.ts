@@ -1,4 +1,5 @@
 import { buildFile, hasBuild } from '../src/creators';
+import { CDN, picture } from '../src/images';
 import type { StaticData } from '../src/types';
 import type { App } from './app';
 import type { Share } from './web';
@@ -9,8 +10,8 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
   const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path);
   if (g) {
     const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return null;
-    const lang: 'es' | 'en' = x.lang, hero = facts().heroes.find((h) => h.id === x.hero)?.name ?? '';
-    return { title: `${x.title} | LastHit`, about: lang === 'es' ? `Guía de ${hero} (${POS.es[x.pos]}) de ${x.by.name}, Parche ${x.patch}.` : `${hero} guide (${POS.en[x.pos]}) by ${x.by.name}, Patch ${x.patch}.`, image: x.videos.find((v: any) => v.thumb)?.thumb ?? null };
+    const lang: 'es' | 'en' = x.lang, who = facts().heroes.find((h) => h.id === x.hero), hero = who?.name ?? '';
+    return { title: `${x.title} | LastHit`, about: lang === 'es' ? `Guía de ${hero} (${POS.es[x.pos]}) de ${x.by.name}, Parche ${x.patch}.` : `${hero} guide (${POS.en[x.pos]}) by ${x.by.name}, Patch ${x.patch}.`, image: x.videos.find((v: any) => v.thumb)?.thumb ?? (who ? CDN + picture.hero(who) : null) };
   }
   if (u) {
     const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return null;

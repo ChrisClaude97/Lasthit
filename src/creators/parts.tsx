@@ -4,7 +4,8 @@ import { ActivityIndicator, Image, Pressable, ScrollView, Share, TextInput, View
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
-import { c, Card, Emblem, f, Head, NoData, num, s, Tx } from '../ui';
+import { Portrait, Role } from '../art';
+import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
 import { ApiError, CONNECTED, useServer, type By, type GuideCard, type Person } from './api';
 
 export const INK = '#2A0B04', PLATFORM: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok' };
@@ -12,11 +13,11 @@ export const Icon = ({ d, size = 22, color = c.ink, fill }: { d: string; size?: 
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={d} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={fill ? color : 'none'} /></Svg>
 );
 export const PATHS = {
-  heart: 'M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.500 2.9c0 6.100-8.500 11.200-8.500 11.200Z', say: 'M4 5h16v11H10l-5 4v-4H4Z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15ZM10 21h4', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.500 20.500c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500', play: 'M8 5.500v13l11-6.500Z', share: 'M12 15V4M8 7.500 12 3.500l4 4M5 13v7h14v-7',
+  heart: 'M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2Z', say: 'M4 5h16v11H10l-5 4v-4H4Z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 21h4', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5', play: 'M8 5.5v13l11-6.5Z', share: 'M12 15V4M8 7.5 12 3.5l4 4M5 13v7h14v-7',
 };
 export const Verified = ({ size = 16 }: { size?: number }) => {
   const { t } = useStore();
-  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t.cr.verified}><Circle cx={12} cy={12} r={11} fill={c.int} /><Path d="m7 12.500 3.400 3.400L17.200 9" stroke="#0A1D20" strokeWidth={2.600} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t.cr.verified}><Circle cx={12} cy={12} r={11} fill={c.int} /><Path d="m7 12.5 3.4 3.4L17.2 9" stroke="#0A1D20" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
   ;
 };
 /** The channel's own picture, or initials. Never an uploaded image. */
@@ -46,10 +47,10 @@ export function GuideRow({ g, extra }: { g: GuideCard; extra?: ReactNode }) {
   return (
     <Pressable testID="creator-guide" accessibilityRole="button" onPress={() => go({ k: 'guide', id: g.id })} style={({ pressed }) => [s.card, { padding: 13, gap: 9, borderLeftWidth: 3, borderLeftColor: c.all }, pressed && { opacity: 0.75 }]}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {g.video ? <Thumb v={g.video} /> : hero ? <Emblem hero={hero} size={46} /> : null}
+        {hero ? <View style={{ gap: 6 }}><Portrait hero={hero} w={112} />{g.video ? <Thumb v={g.video} /> : null}</View> : g.video ? <Thumb v={g.video} /> : null}
         <View style={{ flex: 1, gap: 2 }}>
           <Tx bold size={17} numberOfLines={2}>{g.title}</Tx>
-          <Tx size={14} color={c.dim} numberOfLines={1}>{`${hero?.name ?? ''}, ${t.posName[g.pos]}`}</Tx>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={g.pos} size={14} /><Tx size={14} color={c.dim} numberOfLines={1} style={{ flexShrink: 1 }}>{`${hero?.name ?? ''}, ${t.posName[g.pos]}`}</Tx></View>
           <Name by={g.by} size={14} prefix={`${t.cr.by('')}`} />
         </View>
       </View>
@@ -96,7 +97,7 @@ export function Field({ label, note, error, ...p }: TextInputProps & { label: st
 }
 export const Check = ({ label, on, onPress, error }: { label: string; on: boolean; onPress: () => void; error?: string | null }) => (
   <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46 }}>
-    <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: error ? c.bad : on ? c.hot : c.dim, backgroundColor: on ? c.hot : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon d="m5 12.500 4.500 4.500L19 7.500" size={18} color={INK} /> : null}</View>
+    <View style={{ width: 26, height: 26, borderRadius: 7, borderWidth: 2, borderColor: error ? c.bad : on ? c.hot : c.dim, backgroundColor: on ? c.hot : 'transparent', alignItems: 'center', justifyContent: 'center' }}>{on ? <Icon d="m5 12.5 4.5 4.5L19 7.5" size={18} color={INK} /> : null}</View>
     <Tx style={{ flex: 1 }}>{label}</Tx>
   </Pressable>
 );

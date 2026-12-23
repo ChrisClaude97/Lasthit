@@ -42,6 +42,8 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
         (select string_agg((w->>'time') || ':' || (w->>'x') || ':' || (w->>'y'), ',') from unnest(obs_log) w) wards
       from player_matches join match_patch using (match_id) where ${where} and patch = '${patch}'`);
     const got = { matches: matches.map((x) => ({ ...x, m: Number(x.m) })).filter((x) => known.has(x.m)), players: players.map((x) => ({ ...x, m: Number(x.m) })).filter((x) => known.has(x.m)) };
+    // The database gives no order of its own. The same matches must always give the same file.
+    got.matches.sort((a, b) => a.m - b.m); got.players.sort((a, b) => a.m - b.m || a.s - b.s);
     out.matches.push(...got.matches); out.players.push(...got.players);
     store?.set(i, got);
   }

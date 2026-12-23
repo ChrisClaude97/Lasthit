@@ -4,19 +4,24 @@ import { controls, edges } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Ability, Hero, Lang } from '../types';
 import type { Strings } from '../i18n';
-import { Bar, c, Card, dec, Head, KeyCap, NoData, num, pct, s, Section, Tx } from '../ui';
+import { ItemArt, Role, Skill, SkillName } from '../art';
+import { Bar, c, Card, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { EdgeRow, From, useHero, type TabProps } from './shared';
 
 const secs = (a: Ability, lang: Lang, t: Strings) => `${t.effect[a.ctl!.e]}${a.ctl!.max ? ` ${t.upTo}` : ''} ${dec(a.ctl!.s[a.ctl!.s.length - 1], lang, 2)} s`;
-export const controlLine = (h: Hero, lang: Lang, t: Strings) => {
+const ControlLine = ({ h, lang, t }: { h: Hero; lang: Lang; t: Strings }) => {
   const list = controls(h);
-  return list.length ? list.slice(0, 2).map(({ a }) => `${a[lang]}: ${secs(a, lang, t).toLowerCase()}`).join('. ') : t.noControl;
+  return list.length ? <View style={{ gap: 3, paddingTop: 3 }}>{list.slice(0, 2).map(({ a }) => <SkillName key={a.key} a={a} size={13} color={c.dim} extra={`: ${secs(a, lang, t).toLowerCase()}`} />)}</View> : <Tx size={13} color={c.dim}>{t.noControl}</Tx>;
 };
 /** Damage sources arrive as ability codes, item codes or "attack". */
 function useSource(hero: Hero) {
   const { t, lang } = useStore();
   return (k: string) => k === 'attack' ? t.attacks : items[k]?.[lang] ?? hero.ab.find((a) => String(a.id) === k)?.[lang] ?? null;
 }
+const Source = ({ hero, k }: { hero: Hero; k: string }) => {
+  const a = hero.ab.find((x) => String(x.id) === k);
+  return <View style={{ width: 38, alignItems: 'center' }}>{a ? <Skill a={a} size={30} /> : items[k] ? <ItemArt k={k} w={38} /> : k === 'attack' ? <Role of="Carry" size={20} /> : null}</View>;
+};
 export default function Combos({ hero, open }: TabProps) {
   const { b, t, lang, snap, few, sample } = useHero(hero), own = controls(hero), name = useSource(hero);
   const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
@@ -32,7 +37,7 @@ export default function Combos({ hero, open }: TabProps) {
             <>
               {own.map(({ a }) => (
                 <View key={a.key} style={[s.between, { justifyContent: 'flex-start' }]}>
-                  <KeyCap k={a.key} /><Tx bold style={{ flex: 1 }}>{a[lang]}</Tx><Tx bold>{secs(a, lang, t)}</Tx>
+                  <Skill a={a} size={44} /><Tx bold style={{ flex: 1 }}>{a[lang]}</Tx><Tx bold>{secs(a, lang, t)}</Tx>
                 </View>
               ))}
               {own.length > 1 ? <Head size={24}>{t.chainSum(dec(sum, lang, 2))}</Head> : null}
@@ -50,7 +55,7 @@ export default function Combos({ hero, open }: TabProps) {
             ].filter(Boolean);
             return (
               <View key={a.key} style={{ flexDirection: 'row', gap: 12 }}>
-                <KeyCap k={a.key} />
+                <Skill a={a} size={48} />
                 <View style={{ flex: 1, gap: 2 }}><Tx bold>{a[lang]}</Tx>{lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}<Tx size={14} color={c.dim}>{facts.join(', ')}</Tx></View>
               </View>
             );
@@ -62,7 +67,7 @@ export default function Combos({ hero, open }: TabProps) {
           <From old={b.dmg.old}><Card style={{ gap: 12 }}>
             {dmg.map((x) => (
               <View key={x.k} style={{ gap: 5 }}>
-                <View style={s.between}><Tx style={{ flex: 1 }}>{x.n}</Tx><Tx bold>{pct(x.v, lang, 0)}</Tx></View><Bar v={x.v} />
+                <View style={s.between}><Source hero={hero} k={x.k} /><Tx style={{ flex: 1 }}>{x.n}</Tx><Tx bold>{pct(x.v, lang, 0)}</Tx></View><Bar v={x.v} />
               </View>
             ))}
             <Tx size={13} color={c.dim}>{sample(b.dmg.v.n, b.dmg.old)}</Tx>
@@ -70,7 +75,7 @@ export default function Combos({ hero, open }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.damage)} />}
       </Section>
       <Section title={t.comboAllies} note={t.comboAlliesNote}>
-        {mates.length ? <Card style={{ gap: 6, paddingVertical: 10 }}>{mates.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} extra={controlLine(heroById.get(e.id)!, lang, t)} />)}</Card>
+        {mates.length ? <Card style={{ gap: 6, paddingVertical: 10 }}>{mates.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} extra={<ControlLine h={heroById.get(e.id)!} lang={lang} t={t} />} />)}</Card>
           : <NoData title={t.noData} />}
       </Section>
       <NoData title={t.order} why={t.orderWhy} />

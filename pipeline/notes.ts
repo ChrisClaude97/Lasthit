@@ -23,7 +23,7 @@ export function patchNotes(patch: string, facts: StaticData, base: Base, codes: 
       const h = byKey.get(hero)!, rest = m[2].slice(hero.length + 1), code = rest && at(rest, skills), slot = code && h.ab.find((a) => a.code === (SAME_SKILL[code] ?? code));
       const on = !rest || /^\d+$/.test(rest) ? 'base' : /^talent/.test(rest) ? 'talent' : slot ? slot.key : 'other';
       const name = on === 'other' && code ? [v.ab.en.get(`dota_tooltip_ability_${code}`), v.ab.es.get(`dota_tooltip_ability_${code}`)] : [];
-      (out.heroes[h.id] ??= []).push({ v: version, on, en, es, ...(name[0] && name[1] ? { name: { en: name[0], es: name[1] } } : {}) });
+      (out.heroes[h.id] ??= []).push({ v: version, on, en, es, ...(name[0] && name[1] ? { name: { en: name[0], es: name[1] }, icon: code as string } : {}) });
       continue;
     }
     const item = at(m[2].replace(/^item_/, ''), items); if (item) (out.items[item] ??= []).push({ v: version, on: 'item', en, es });

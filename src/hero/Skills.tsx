@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { MIN } from '../config';
+import { letterOf, Point, Skill, Talent } from '../art';
 import { STATS } from '../creators';
-import { Bar, c, Card, Chip, Head, KeyCap, NoData, num, pct, s, Section, Tx } from '../ui';
+import { Bar, c, Card, Chip, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, Pending, useHero, type TabProps } from './shared';
 
 export default function Skills({ hero }: TabProps) {
   const { b: all, t, lang, few, sample, snap, oldPatch } = useHero(hero), [pick, setPick] = useState(0);
   const builds = all.builds?.v ?? [], old = !!all.builds?.old, b = builds[pick] ?? builds[0], tal = all.tal;
   const keyOf = (id: number) => hero.ab.find((a) => a.id === id)?.key;
-  const mark = (id: number) => (id === STATS ? '+' : keyOf(id) ?? 'T');
   return (
     <>
       <Section title={t.build} note={b ? t.buildNote : undefined}>
@@ -21,7 +21,7 @@ export default function Skills({ hero }: TabProps) {
               {b.order.map(([lvl, id, took, got], i) => (
                 <View key={i} accessibilityLabel={`${t.level} ${lvl}: ${id === STATS ? t.stats : keyOf(id) ?? t.talents}`} style={{ width: 46, alignItems: 'center', gap: 2 }}>
                   <Tx size={13} color={c.dim}>{lvl}</Tx>
-                  <KeyCap k={mark(id)} size={46} />
+                  <Point hero={hero} k={letterOf(hero, id)} size={46} />
                   <Tx size={13} color={c.dim}>{got ? `${Math.round((100 * took) / got)}%` : ''}</Tx>
                 </View>
               ))}
@@ -29,7 +29,7 @@ export default function Skills({ hero }: TabProps) {
             <Card style={{ gap: 4 }}>
               {hero.ab.map((a) => (
                 <View key={a.key} style={[s.line, { minHeight: 64 }]}>
-                  <KeyCap k={a.key} />
+                  <Skill a={a} size={48} />
                   <View style={{ flex: 1 }}>
                     <Tx bold>{a[lang]}</Tx>
                     {lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}
@@ -56,8 +56,8 @@ export default function Skills({ hero }: TabProps) {
                       const top = x.share !== null && x.share > 0.5;
                       return (
                         <View key={x.t.id} style={{ gap: 5 }}>
-                          <View style={[s.between, { alignItems: 'flex-start' }]}>
-                            <Tx bold={top} style={{ flex: 1 }} color={top ? c.ink : c.dim}>{x.t[lang]}</Tx>
+                          <View style={[s.between, { gap: 10 }]}>
+                            <Talent hero={hero} t={x.t} size={34} /><Tx bold={top} style={{ flex: 1 }} color={top ? c.ink : c.dim}>{x.t[lang]}</Tx>
                             <Tx bold={top} color={top ? c.ink : c.dim}>{x.share === null ? '' : pct(x.share, lang, 0)}</Tx>
                           </View>
                           {none ? null : <><Bar v={x.share ?? 0} color={top ? undefined : c.dim} />

@@ -22,7 +22,9 @@ import Heroes from './src/screens/Heroes';
 import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
 import PatchPage from './src/screens/Patch';
-import { heroById, StoreProvider, useStore } from './src/store';
+import { allPictures } from './src/images';
+import { saveOnWifi } from './src/pictures';
+import { heroById, heroes, items, previous, StoreProvider, useStore } from './src/store';
 import { c, Tx } from './src/ui';
 
 const Screen = ({ p }: { p: Page }) => {
@@ -42,7 +44,7 @@ const Screen = ({ p }: { p: Page }) => {
   }
 };
 function Shell() {
-  const { t, late, status, snap } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, late, status, snap, fav } = useStore(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => setStack((s) => s.slice(0, -1)), replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
   }), []);
@@ -58,6 +60,8 @@ function Shell() {
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     return () => sub.remove();
   }, [nav]);
+  // Official pictures are saved on the phone, a while after opening so the guide goes first.
+  useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   const deep = stack.length > 0;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Draft key="r" open={open} />, <MapScreen key="m" />, <Data key="d" />];
   return (

@@ -6,9 +6,9 @@ import { HeroLine, find, SearchBox } from '../heroList';
 import { useNav } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
-import { c, Card, Chip, day, Emblem, fold, KeyCap, s, Section, Tx } from '../ui';
+import { ItemArt, Point, Portrait, PosChip, StatsName, Talent, TreeName, Wrap } from '../art';
+import { c, Card, Chip, day, fold, s, Section, Tx } from '../ui';
 import { ApiError, useLoad, useServer, type Guide } from './api';
-import { cap } from './BuildView';
 import { Button, Check, Fail, Field, Page, Status, useSend } from './parts';
 
 const DRAFT = 'lh.draft';
@@ -17,16 +17,16 @@ function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build)
   return (
     <View style={{ gap: 10 }}>
       <Tx bold>{t.cr.skillOrder}</Tx>
-      {build.order ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{[...build.order].map((k, i) => <View key={i} style={{ alignItems: 'center', width: 34 }}><Tx size={12} color={c.dim}>{at[i]}</Tx><KeyCap k={cap(k)} size={34} /></View>)}</View> : null}
+      {build.order ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{[...build.order].map((k, i) => <View key={i} style={{ alignItems: 'center', width: 34 }}><Tx size={12} color={c.dim}>{at[i]}</Tx><Point hero={hero} k={k} size={34} /></View>)}</View> : null}
       <Tx size={14} color={c.dim}>{next === undefined ? t.cr.orderDone : t.cr.nextPoint(next)}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[...'QWERTS'].map((k) => {
           const ok = canTake(hero, build.order, k), label = k === 'T' ? t.talents : k === 'S' ? t.stats : k;
-          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><KeyCap k={cap(k)} size={48} /></Pressable>;
+          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !ok }} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><Point hero={hero} k={k} size={48} /></Pressable>;
         })}
         {build.order ? <Button tone="plain" label={t.cr.undo} onPress={() => set({ ...build, order: build.order.slice(0, -1) })} /> : null}
       </View>
-      <Tx size={13} color={c.dim}>{`T: ${t.talents}. +: ${t.stats}.`}</Tx>
+      <Wrap><TreeName color={c.dim}>{t.talents}</TreeName><StatsName color={c.dim}>{t.stats}</StatsName></Wrap>
     </View>
   );
 }
@@ -37,10 +37,10 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
     <View style={{ gap: 8 }}>
       <Tx bold>{t.cr.phase[phase]}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised }]}><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
+        {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
-      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} /><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
+      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} /><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );
 }
@@ -66,11 +66,11 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   return (
     <Page title={id ? t.cr.writeEdit : t.cr.writeNew}>
       <Section title={t.cr.hero}>
-        {hero ? <View style={s.line}><Emblem hero={hero} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { setHero(0); setBuild(emptyBuild()); setQ(''); }} /></View>
+        {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { setHero(0); setBuild(emptyBuild()); setQ(''); }} /></View>
           : <><SearchBox id="write-hero" value={q} onChange={setQ} placeholder={t.search} />{q ? <View>{find(q).slice(0, 5).map((h) => <HeroLine key={h.id} hero={h} onPress={() => { setHero(h.id); setFail(null); }} />)}</View> : null}</>}
         <Fail text={errorOf('hero')} />
       </Section>
-      <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <Chip key={p} label={t.posName[p]} on={pos === p} onPress={() => { setPos(p); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
+      <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { setPos(p); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
       <Field label={t.cr.guideTitle} value={title} onChangeText={setTitle} maxLength={80} placeholder={t.cr.titleHint} error={errorOf('title')} />
       <Field label={t.cr.body} value={body} onChangeText={setBody} maxLength={6000} multiline note={t.cr.bodyHint} style={{ minHeight: 220 }} error={errorOf('body')} />
       <Section title={t.cr.videoLinks} note={young ?? undefined}>
@@ -87,7 +87,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
               {hero.tal.map((tier, i) => (
                 <View key={i} style={{ gap: 6 }}>
                   <Tx size={14} color={c.dim}>{`${t.level} ${10 + 5 * i}`}</Tx>
-                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setBuild({ ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, justifyContent: 'center' }}><Tx size={15} bold={on}>{x[lang]}</Tx></Pressable>; })}
+                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setBuild({ ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
                 </View>
               ))}
             </View>

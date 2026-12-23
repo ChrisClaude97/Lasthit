@@ -1,5 +1,5 @@
 import type { Farm, GameData, HeroData, Lane, Spot, StaticData, Tally } from '../src/types';
-import { fitsLevels, lettersOf, STATS } from '../src/creators';
+import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
 /** Skills the game logs under their second form. Same skill, same points. */
@@ -10,10 +10,10 @@ export const SAME_SKILL: Record<string, string> = {
   alchemist_unstable_concoction_throw: 'alchemist_unstable_concoction', kunkka_return: 'kunkka_x_marks_the_spot',
   nevermore_shadowraze2: 'nevermore_shadowraze1', nevermore_shadowraze3: 'nevermore_shadowraze1',
 };
-/** The level at which each skill point is spent. */
-const LEVEL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 25, 26, 27, 28, 29, 30];
-/** Invoke is never skilled; Valve gives him a second orb point at levels 6, 12 and 18 instead. */
-const INVOKER = LEVEL.flatMap((l) => (l === 6 || l === 12 || l === 18 ? [l, l] : [l]));
+/** Lone Druid's bear has talents of its own. The log mixes them with his, but they cost him no point. */
+const BEAR = /^special_bonus_(unique_lone_druid_spirit_bear_|(movement_speed_15|magic_resistance_10|hp_500|attack_damage_30)$)/;
+/** An order shorter than this says too little to be called a build. */
+export const SHORTEST = 9;
 /** Meepo learns his ultimate at 3, 10 and 17; everybody else at 6, 12 and 18. */
 export const ULTIMATE: Record<string, number[]> = { meepo: [3, 10, 17] };
 /** Position 1 meets 3 in the lane, 2 meets 2, 4 meets 5. */
@@ -88,9 +88,10 @@ export function rows(pro: Pro): Row[] {
 }
 
 /** `retired`: talents Valve has replaced since. They keep their place in the order as code 0, "a talent". */
-function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, retired: Set<number>) {
-  const LEVEL_OF = hero.key === 'invoker' ? INVOKER : LEVEL, main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
-  const games = list.filter((p) => p.ab && p.ab.length >= 9).map((p) => ({ won: p.won, ab: p.ab!.map((a) => { const x = same.get(a) ?? a; return legal.has(x) || !retired.has(x) ? x : 0; }) }));
+function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, retired: Set<number>, extra: Set<number>) {
+  const LEVEL_OF = levelsOf(hero), main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id), ...(retired.size ? [0] : [])]);
+  const own = (ab: number[]) => (hero.key === 'lone_druid' ? ab.filter((a) => legal.has(a) || !extra.has(a)) : ab);
+  const games = list.filter((p) => p.ab).map((p) => ({ won: p.won, ab: own(p.ab!).map((a) => { const x = same.get(a) ?? a; return legal.has(x) || !retired.has(x) ? x : 0; }) })).filter((g) => g.ab.length >= 9);
   const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
   const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
   /** A build is how many points each basic skill has at level 9. */
@@ -103,7 +104,8 @@ function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<numbe
       return c;
     });
     const enough = (i: number) => { const got = [...seen[i].values()].reduce((a, b) => a + b, 0); return got >= 15 || (got >= 3 && got >= g.length * 0.2); };
-    const short = LEVEL_OF.findIndex((_, i) => !enough(i)), last = LEVEL_OF.indexOf(25) + 1, depth = short < 0 ? last : Math.min(last, short);
+    const short = LEVEL_OF.findIndex((_, i) => !enough(i)), depth = short < 0 ? LEVEL_OF.length : short;
+    if (depth < SHORTEST) return null;
     const ok = (order: number[]) => fitsLevels(hero, order.map(letter).join('')) && order.every((id, i) => legal.has(id)
       && (!id || points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1))
       && (id !== main[3] || LEVEL_OF[i] >= ((ULTIMATE[hero.key] ?? [6, 12, 18])[points(order.slice(0, i + 1), id) - 1] ?? 0)));
@@ -233,6 +235,7 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
 export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = new Map(Object.entries(SAME_SKILL).flatMap(([from, to]) => { const a = code.get(from), b = code.get(to); return a !== undefined && b !== undefined ? [[a, b] as const] : []; }));
+  const bear = new Set([...code].filter(([k]) => BEAR.test(k)).map(([, id]) => id));
   const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus') && k !== 'special_bonus_attributes').map(([, id]) => id) : []);
   const all = rows(pro), byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m), length = new Map(pro.matches.map((m) => [m.m, m.d]));
   const heroes: Record<number, Partial<HeroData>> = {};
@@ -244,7 +247,7 @@ export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, str
       pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
       ban: [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, list.length],
       ...(list.length ? {
-        items: bought(list, facts.items), skills: skills(list, hero, same, retired), tal, lane: lanes(list, byMatch), farm: farm(list, length),
+        items: bought(list, facts.items), skills: skills(list, hero, same, retired, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length),
         obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
         sight: sight(list), dmg: damage(list, hero, facts.items, code),
       } : {}),

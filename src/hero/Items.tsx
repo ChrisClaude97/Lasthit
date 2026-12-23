@@ -2,6 +2,7 @@ import { View } from 'react-native';
 import { MIN } from '../config';
 import { itemPlan, situational } from '../stats';
 import { items, previous, purposes } from '../store';
+import { ItemArt, ItemName, Wrap } from '../art';
 import type { HeroData } from '../types';
 import { Bar, c, Card, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, Pending, useHero, type TabProps } from './shared';
@@ -15,7 +16,8 @@ export default function Items({ hero }: TabProps) {
     <From old={old}><Card style={{ gap: 14 }}>
       {rows.map((e) => (
         <View key={e.k} style={{ gap: 5 }}>
-          <View style={[s.between, { alignItems: 'flex-start' }]}>
+          <View style={s.between}>
+            <ItemArt k={e.k} w={52} />
             <View style={{ flex: 1 }}>
               <Tx bold>{iname(e.k)}</Tx>
               {lang === 'es' && items[e.k].en !== items[e.k].es ? <Tx size={13} color={c.dim}>{items[e.k].en}</Tx> : null}
@@ -41,7 +43,7 @@ export default function Items({ hero }: TabProps) {
             <View><Tx bold size={17}>{t.purpose[g.purpose]}</Tx><Tx size={13} color={c.dim}>{t.does[g.purpose]}</Tx></View>
             {g.rows.map((r) => (
               <View key={r.k} style={s.between}>
-                <Tx style={{ flex: 1 }}>{iname(r.k)}</Tx>
+                <ItemArt k={r.k} /><Tx style={{ flex: 1 }}>{iname(r.k)}</Tx>
                 <View style={{ alignItems: 'flex-end' }}><Tx size={14}>{`${t.min} ${clock(r.at)}`}</Tx><Tx size={13} color={c.dim}>{t.of(num(r.n, lang), all)}</Tx>{chg(r.k) ? <Tx size={13} color={c.old}>{t.itemChanged(snap.patch.id)}</Tx> : null}</View>
               </View>
             ))}
@@ -52,7 +54,7 @@ export default function Items({ hero }: TabProps) {
       <Section title={t.itemsLate} note={t.lateNote}><List rows={plan.late} /></Section>
       {old ? (
         <From old><View style={{ gap: 4 }}>
-          {gone?.length ? <Tx size={14}>{`${t.itemsGone(snap.patch.id)}: ${gone.map(([k, n]) => `${previous.gone[k][lang]} (${t.of(num(n, lang), num(b.was!.n, lang))})`).join(', ')}.`}</Tx> : null}
+          {gone?.length ? <View style={{ gap: 6 }}><Tx size={14}>{`${t.itemsGone(snap.patch.id)}:`}</Tx><Wrap>{gone.map(([k, n]) => <ItemName key={k} k={k} name={previous.gone[k][lang]} extra={` (${t.of(num(n, lang), num(b.was!.n, lang))})`} />)}</Wrap></View> : null}
           <Tx size={14} color={c.dim}>{t.itemsNew(snap.patch.id, oldPatch)}</Tx>
         </View></From>
       ) : null}

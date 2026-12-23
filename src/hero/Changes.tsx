@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useStore } from '../store';
 import type { Hero, Note } from '../types';
-import { c, Card, KeyCap, Section, Tx } from '../ui';
+import { Attribute, Extra, Skill, Tree } from '../art';
+import { c, Card, Section, Tx } from '../ui';
 
 const ORDER = ['base', 'Q', 'W', 'E', 'R', 'other', 'talent'];
 /** Valve's own words about this hero in the newest patch, grouped by skill. Nothing is summed up or judged. */
@@ -16,7 +17,7 @@ export function Changes({ hero }: { hero: Hero }) {
         const on = rows[0].on, ab = hero.ab.find((a) => a.key === on);
         return (
           <View key={k} style={{ gap: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{ab ? <KeyCap k={ab.key} size={26} /> : null}<Tx bold style={{ flex: 1 }}>{ab?.[lang] ?? rows[0].name?.[lang] ?? (on === 'talent' ? t.talents : on === 'base' ? t.baseStats : t.otherChange)}</Tx></View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{ab ? <Skill a={ab} size={34} /> : on === 'talent' ? <Tree size={34} /> : on === 'base' ? <View style={{ width: 34, alignItems: 'center' }}><Attribute attr={hero.attr} size={26} /></View> : rows[0].icon ? <Extra icon={rows[0].icon} size={34} /> : null}<Tx bold style={{ flex: 1 }}>{ab?.[lang] ?? rows[0].name?.[lang] ?? (on === 'talent' ? t.talents : on === 'base' ? t.baseStats : t.otherChange)}</Tx></View>
             {rows.map((n, i) => <Tx key={i} size={15} color={c.dim}>{`${n.v !== notes.patch ? `${n.v}: ` : ''}${n[lang]}`}</Tx>)}
           </View>
         );

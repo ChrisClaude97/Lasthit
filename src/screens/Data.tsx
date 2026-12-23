@@ -1,9 +1,26 @@
-import { ScrollView, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { STALE_DAYS } from '../config';
-import { previous, useStore } from '../store';
+import { allPictures } from '../images';
+import { savedPictures, savePictures } from '../pictures';
+import { heroes, items, previous, useStore } from '../store';
 import type { Source } from '../types';
 import { c, Card, Chip, day, Frame, Head, num, Section, Tx } from '../ui';
 
+/** Official pictures kept on the phone, so the guide looks the same without a connection. */
+function Pictures() {
+  const { t, lang, snap, fav } = useStore(), list = useMemo(() => allPictures({ heroes, items, gone: previous.gone }, fav), [snap, fav]), [at, setAt] = useState<number | null>(null), [n, setN] = useState(() => savedPictures(list)), all = num(list.length, lang);
+  const go = async () => { setAt(0); const ok = await savePictures(list, setAt); setN(ok); setAt(null); };
+  return (
+    <Section title={t.pics.title} note={t.pics.note}>
+      <Card style={{ gap: 10 }}>
+        <Tx bold>{at !== null ? t.pics.saving(num(at, lang), all) : n === null ? t.pics.web(all) : n >= list.length ? t.pics.done(all) : t.pics.saved(num(n, lang), all)}</Tx>
+        {at === null && (n === null || n < list.length) ? <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Tx bold>{t.pics.save}</Tx></Pressable> : null}
+        <Tx size={14} color={c.dim}>{t.pics.wifi}</Tx>
+      </Card>
+    </Section>
+  );
+}
 export default function Data() {
   const { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
@@ -34,6 +51,7 @@ export default function Data() {
           <Tx size={14} color={c.dim}>{t.excluded}</Tx>
         </Card>
       </Section>
+      <Pictures />
       <Section title={t.thresholds}><Tx color={c.dim}>{t.thresholdsText}</Tx></Section>
       <View style={{ gap: 6 }}>
         <Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Tx size={14} color={c.dim}>{t.legal}</Tx><Tx size={14} color={c.dim}>{t.credit}</Tx>

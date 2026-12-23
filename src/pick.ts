@@ -33,7 +33,7 @@ export function blocks(hero: Hero, snap: Snapshot, prev: Previous | null, items:
   const count = [wards(now), wards(was)];
   return {
     plan,
-    builds: pick((d) => { const b = (d.skills ?? []).filter((x) => x.n >= MIN.build); return b.length ? b : null; }),
+    builds: pick((d) => { const b = (d.skills ?? []).filter((x) => x.n >= MIN.build && x.order.length >= 9); return b.length ? b : null; }),
     pos: pickPos(snap, prev, hero.id),
     steps: plan && { v: timeline(hero, (plan.old ? was : now) as HeroData, items)!, old: plan.old },
     /** Talent levels are picked one by one. A level where Valve replaced a talent never shows older games. */

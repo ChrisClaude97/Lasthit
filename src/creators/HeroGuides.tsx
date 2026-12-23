@@ -3,7 +3,8 @@ import { Pressable, View } from 'react-native';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import type { Hero } from '../types';
-import { c, Chip, Emblem, NoData, num, pct, Row, s, Section, Tx } from '../ui';
+import { Portrait, PosChip } from '../art';
+import { c, Chip, NoData, num, pct, Row, s, Section, Tx } from '../ui';
 import { CONNECTED, useLoad, useServer, type GuideCard } from './api';
 import { Button, GuideRow, Status } from './parts';
 
@@ -20,7 +21,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
     <>
       <Section title={t.cr.ours} note={t.cr.oursNote}>
         <Pressable testID="app-guide" accessibilityRole="button" disabled={inside} onPress={() => go({ k: 'hero', id: hero.id })} style={({ pressed }) => [s.card, { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3, borderLeftColor: c.hot }, pressed && { opacity: 0.75 }]}>
-          <Emblem hero={hero} size={52} />
+          <Portrait hero={hero} w={96} />
           <View style={{ flex: 1 }}>
             <Tx bold size={18}>{hero.name}</Tx>
             {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang))}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
@@ -31,7 +32,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
       <Section title={t.cr.theirs}>
         {CONNECTED ? (
           <View style={{ gap: 8 }}>
-            <Row>{[0, 1, 2, 3, 4, 5].map((p) => <Chip key={p} label={p ? t.posName[p] : t.all} on={pos === p} onPress={() => setPos(p)} />)}</Row>
+            <Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setPos(p)} />)}</Row>
             <Row><Chip label={t.cr.byLikes} on={sort === 'likes'} onPress={() => setSort('likes')} /><Chip label={t.cr.byNew} on={sort === 'new'} onPress={() => setSort('new')} /><Chip label={t.cr.nowOnly(snap.patch.id)} on={now} onPress={() => setNow(!now)} /></Row>
           </View>
         ) : null}

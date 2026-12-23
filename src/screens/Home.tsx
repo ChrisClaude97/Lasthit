@@ -7,8 +7,9 @@ import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
+import { Portrait } from '../art';
 import { heroById, useStore } from '../store';
-import { c, Chip, day, Emblem, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
+import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 
 export const BRACKETS = ['all', '1', '2', '3', '4', '5', '6', '7'];
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
@@ -24,8 +25,8 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
         {ids.map((id) => {
           const h = heroById.get(id);
           return h ? (
-            <Pressable key={id} accessibilityRole="button" onPress={() => open(id)} style={{ width: 80, alignItems: 'center', gap: 6 }}>
-              <Emblem hero={h} size={56} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
+            <Pressable key={id} accessibilityRole="button" onPress={() => open(id)} style={{ width: 104, alignItems: 'center', gap: 6 }}>
+              <Portrait hero={h} w={104} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
             </Pressable>
           ) : null;
         })}
@@ -41,7 +42,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           const h = heroById.get(r.id)!;
           return (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
-              <Emblem hero={h} size={38} />
+              <Portrait hero={h} w={60} />
               <View style={{ flex: 1, gap: 5 }}>
                 <Tx bold numberOfLines={1}>{h.name}</Tx>
                 {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}

@@ -4,7 +4,8 @@ import { pickPos } from './pick';
 import { inBracket, rate } from './stats';
 import { heroes, previous, useStore } from './store';
 import type { Hero } from './types';
-import { c, Emblem, fold, Head, pct, s, Tx, wrColor } from './ui';
+import { Attribute, Portrait, Positions } from './art';
+import { c, fold, Head, pct, s, Tx, wrColor } from './ui';
 
 /** Nicknames players type. */
 const NICK: Record<string, string> = {
@@ -47,10 +48,10 @@ export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; brack
   const pick = bracket === 'all' ? tally[0] / snap.sources.ranked.matches : null;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, pressed && { opacity: 0.6 }]}>
-      <Emblem hero={hero} />
+      <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
-        <Tx bold size={17} numberOfLines={1}>{hero.name}</Tx>
-        <Tx size={14} color={c.dim} numberOfLines={1}>{pos ? pos.v.map((p) => t.posName[p.pos]).join(', ') : t.attr[hero.attr]}</Tx>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={1} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
+        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx size={14} color={c.dim} numberOfLines={1}>{t.attr[hero.attr]}</Tx>}
         {pos?.old ? <Tx size={13} bold color={c.old}>{t.posOld(t.position, previous.patch)}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

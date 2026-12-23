@@ -4,14 +4,15 @@ import { MIN } from '../config';
 import { find, SearchBox, useQuery } from '../heroList';
 import { heroById, useStore } from '../store';
 import type { Foe } from '../pick';
-import { c, Card, Chip, Emblem, Fact, gap, Head, NoData, num, pct, s, Section, Tx } from '../ui';
+import { Portrait, PosChip } from '../art';
+import { c, Card, Fact, gap, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, useHero, type TabProps } from './shared';
 
 function FoeRow({ r, onOpen }: { r: Foe; onOpen: (id: number) => void }) {
   const { t, lang } = useStore(), h = heroById.get(r.id)!;
   return (
     <Pressable accessibilityRole="button" onPress={() => onOpen(r.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
-      <Emblem hero={h} size={42} />
+      <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={1}>{h.name}</Tx>
         <Tx size={13} color={c.dim}>{t.laneRow(pct(r.won, lang, 0), num(r.n, lang))}</Tx>
@@ -40,7 +41,7 @@ export default function Lane({ hero, open }: TabProps) {
   return (
     <>
       <Section title={t.laneTitle} note={t.laneNote}>
-        {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <Chip key={p} label={t.posName[Number(p)]} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
+        {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
         <From old={old}><Card style={{ backgroundColor: c.raised }}>
           <View style={s.between}><Tx bold>{t.laneWon}</Tx><Head size={34}>{pct(l.won / l.n, lang, 0)}</Head></View>
           <Fact label={t.lhAt(5)} value={num(l.lh[0], lang)} />

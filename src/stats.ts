@@ -68,6 +68,11 @@ export function situational(h: HeroData | undefined, items: Record<string, Item>
   })).filter((g) => g.rows.length);
 }
 
+/** The skill a talent talks about, found by its English name. Null for talents about health, speed or damage. */
+export function skillInTalent(hero: Hero, en: string) {
+  const text = ` ${en.toLowerCase().replace(/[^a-z0-9']+/g, ' ')} `;
+  return hero.ab.filter((a) => text.includes(` ${a.en.toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim()} `)).sort((a, b) => b.en.length - a.en.length)[0] ?? null;
+}
 export const talents = (hero: Hero, h?: HeroData) => hero.tal.map((side, i) => {
   const t = side.map((x) => h?.tal?.[x.id] ?? ([0, 0] as Tally)), n = t[0][0] + t[1][0];
   return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };

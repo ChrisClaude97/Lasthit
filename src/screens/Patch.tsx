@@ -2,10 +2,11 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Page } from '../creators/parts';
 import { Changes } from '../hero/Changes';
+import { Portrait } from '../art';
 import { match, SearchBox, useQuery } from '../heroList';
 import { blocks } from '../pick';
 import { heroes, items, previous, useStore } from '../store';
-import { c, Card, day, Emblem, Head, moment, num, s, Section, Tx } from '../ui';
+import { c, Card, day, Head, moment, num, s, Section, Tx } from '../ui';
 import { ENOUGH_RANKED } from '../config';
 
 const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight'] as const;
@@ -22,7 +23,7 @@ export default function PatchPage() {
     return (
       <View>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: on }} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
-          <Emblem hero={h} size={42} />
+          <Portrait hero={h} w={64} />
           <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} color={c.dim}>{t.changesN(notes.heroes[id].length)}</Tx></View>
           <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx>
         </Pressable>

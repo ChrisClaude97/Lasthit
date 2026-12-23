@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { MIN } from '../config';
+import { ItemArt, PosChip } from '../art';
 import { items } from '../store';
 import type { Farm as FarmData } from '../types';
-import { Bar, c, Card, Chip, clock, dec, Fact, Head, NoData, num, pct, s, Section, Tx } from '../ui';
+import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, HalfBars, useHero, type TabProps } from './shared';
 
 const MARK = [5, 10, 15, 20, 25, 30];
@@ -17,7 +18,7 @@ export default function Farm({ hero }: TabProps) {
       <Section title={t.farmTitle} note={t.farmNote}>
         {x ? (
           <From old={old}>
-            {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <Chip key={p} label={t.posName[Number(p)]} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
+            {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
             <Card style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row' }}>
                 <Tx size={13} color={c.dim} style={{ width: 52 }}>{t.minutes}</Tx>
@@ -58,8 +59,8 @@ export default function Farm({ hero }: TabProps) {
         {b.plan && big.length ? (
           <From old={b.plan.old}><Card>
             {big.map((e) => (
-              <View key={e.k} style={{ flexDirection: 'row', gap: 14, alignItems: 'baseline' }}>
-                <Head size={24} style={{ width: 34, textAlign: 'right' }}>{clock(e.at)}</Head>
+              <View key={e.k} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Head size={24} style={{ width: 30, textAlign: 'right' }}>{clock(e.at)}</Head><ItemArt k={e.k} />
                 <Tx style={{ flex: 1 }}>{iname(e.k)}</Tx>
                 <Tx size={14} color={c.dim}>{t.of(num(e.n, lang), num(b.plan!.v.n, lang))}</Tx>
               </View>

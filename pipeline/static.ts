@@ -18,6 +18,17 @@ const levels = (v: unknown): number[] | undefined => {
 export const disk: Dc = (file) => readJson(`node_modules/dotaconstants/build/${file}.json`);
 export const versionOf = (dc: Dc) => Object.keys(dc('patchnotes')).at(-1)!.replace('_', '.');
 
+/** Innate skills Valve never drew. The game shows one shared innate icon for them. */
+const UNDRAWN = new Set(['enigma_event_horizon', 'antimage_persectur', 'juggernaut_bladeform', 'batrider_smoldering_resin', 'lycan_pack_hunter', 'naga_siren_eelskin', 'puck_puckish', 'abyssal_underlord_raid_boss', 'silencer_brain_drain', 'slardar_seaborn_sentinel', 'weaver_threads_of_fate', 'viper_predator']);
+const words = (x: string) => ` ${x.toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim()} `;
+/** The skill a talent names when it isn't one of the four main ones: Invoker's Tornado, an innate skill, one that Aghanim's gives. */
+function side(h: any, en: string, abilities: Record<string, any>): string | null {
+  if (h.ab.some((a: any) => words(en).includes(words(a.en)))) return null;
+  const k = Object.keys(abilities).filter((k) => k.startsWith(`${h.key}_`) && !k.endsWith('_unit') && abilities[k].dname && abilities[k].img && words(en).includes(words(abilities[k].dname)))
+    .sort((a, b) => abilities[b].dname.length - abilities[a].dname.length || a.length - b.length)[0];
+  return k ? (UNDRAWN.has(k) ? 'innate' : k) : null;
+}
+
 /** `stop`: the facts can't be used. `dropped`: single claims left out because the game files no longer back them. */
 export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; dropped: string[] } {
   const abilities = dc('abilities'), ids = dc('ability_ids'), itemFacts = dc('items'), notes = dc('patchnotes'), stop: string[] = [], dropped: string[] = [];
@@ -55,7 +66,7 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
       }
       return out;
     }),
-    tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); return { ...t, code: ids[t.id] }; })),
+    tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); const icon = side(h, t.en, abilities); return { ...t, code: ids[t.id], ...(icon ? { icon } : {}) }; })),
   }));
   for (const code of [...Object.keys(CONTROL), ...INVISIBLE, ...EVASION]) if (!seen.has(code)) dropped.push(`${code}: not among the heroes' abilities`);
 

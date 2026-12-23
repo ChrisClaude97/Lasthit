@@ -1,9 +1,9 @@
-import { STATS } from '../creators';
 import { View } from 'react-native';
 import { MIN } from '../config';
 import { inBracket, rate, total, trend } from '../stats';
+import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
-import { Bar, c, Card, clock, day, Fact, Head, KeyCap, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
+import { Bar, c, Card, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
 
@@ -20,7 +20,7 @@ export default function Overview({ hero }: TabProps) {
             <View style={{ gap: 6 }}>
               <Tx size={14} color={c.dim}>{t.first5}</Tx>
               <View style={{ flexDirection: 'row', gap: 8 }}>
-                {build.order.slice(0, 5).map(([, id], i) => <KeyCap key={i} k={hero.ab.find((a) => a.id === id)?.key ?? (id === STATS ? '+' : 'T')} size={42} />)}
+                {build.order.slice(0, 5).map(([, id], i) => <Point key={i} hero={hero} k={letterOf(hero, id)} size={48} />)}
               </View>
               {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
               <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0))}.`}</Tx>
@@ -31,9 +31,9 @@ export default function Overview({ hero }: TabProps) {
           <From old={b.plan!.old}>
             <View style={{ gap: 2 }}>
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
-              <Tx bold>{plan.start.slice(0, 5).map((e) => iname(e.k)).join(', ')}</Tx>
+              <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
-            {plan.spike ? <View style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.spike}</Tx><Tx bold>{t.itemAt(iname(plan.spike.k), clock(plan.spike.at))}</Tx></View> : null}
+            {plan.spike ? <View style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.spike}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={plan.spike.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(plan.spike.k), clock(plan.spike.at))}</Tx></View></View> : null}
             <Tx size={13} color={c.dim}>{sample(plan.n, b.plan!.old)}</Tx>
           </From>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
@@ -51,8 +51,9 @@ export default function Overview({ hero }: TabProps) {
         <Section title={t.plan} note={t.planNote}>
           <From old={b.steps!.old}><Card style={{ gap: 12 }}>
             {steps.map((r, i) => (
-              <View key={i} style={{ flexDirection: 'row', gap: 14, alignItems: 'baseline' }}>
-                <Head size={24} style={{ width: 34, textAlign: 'right' }}>{clock(r.at)}</Head>
+              <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                <Head size={24} style={{ width: 30, textAlign: 'right' }}>{clock(r.at)}</Head>
+                {r.kind === 'lh' ? <View style={{ width: 44, alignItems: 'center' }}><Role of="Carry" size={22} /></View> : <ItemArt k={r.kind === 'item' ? r.k! : 'ward_observer'} />}
                 <View style={{ flex: 1 }}>
                   <Tx>{r.kind === 'item' ? iname(r.k!) : r.kind === 'lh' ? t.planLh(num(r.n!, lang)) : t.planWard}</Tx>
                   {r.kind === 'item' && lang === 'es' && items[r.k!].en !== items[r.k!].es ? <Tx size={13} color={c.dim}>{items[r.k!].en}</Tx> : null}
@@ -72,8 +73,8 @@ export default function Overview({ hero }: TabProps) {
             {pos.map((p) => (
               <View key={p.pos} style={{ gap: 4 }}>
                 <View style={s.between}>
-                  <Tx bold>{t.posName[p.pos]}</Tx>
-                  <Tx size={14} color={c.dim}>{`${pct(p.share, lang, 0)}, ${num(p.n, lang)} ${t.games}${p.wr === null ? '' : `, ${t.wr.toLowerCase()} ${pct(p.wr, lang)}`}`}</Tx>
+                  <Role of={p.pos} size={18} color={c.ink} /><Tx bold>{t.posName[p.pos]}</Tx>
+                  <Tx size={14} color={c.dim} style={{ flex: 1, textAlign: 'right' }}>{`${pct(p.share, lang, 0)}, ${num(p.n, lang)} ${t.games}${p.wr === null ? '' : `, ${t.wr.toLowerCase()} ${pct(p.wr, lang)}`}`}</Tx>
                 </View>
                 <Bar v={p.share} back={c.card} />
               </View>
@@ -86,11 +87,11 @@ export default function Overview({ hero }: TabProps) {
       <ChangesCard hero={hero} />
       <Section title={t.profile} note={t.profileNote}>
         <View style={{ gap: 8 }}>
-          <Fact label={t.attribute} value={t.attr[hero.attr]} />
+          <Fact label={t.attribute} value={t.attr[hero.attr]} icon={<Attribute attr={hero.attr} size={22} />} />
           <Fact label={t.complexity} value={t.cx[hero.cx]} />
           {[...hero.roles].sort((a, b) => b[1] - a[1]).map(([role, n]) => (
             <View key={role} style={s.between}>
-              <Tx>{(t.roles as Record<string, string>)[role] ?? role}</Tx>
+              <View style={{ width: 22, alignItems: 'center' }}><Role of={role} size={20} color={c.ink} /></View><Tx style={{ flex: 1 }}>{(t.roles as Record<string, string>)[role] ?? role}</Tx>
               <View accessibilityLabel={`${n}/3`} style={{ flexDirection: 'row', gap: 5 }}>
                 {[1, 2, 3].map((i) => <View key={i} style={{ width: 30, height: 10, borderRadius: 3, backgroundColor: i <= n ? c.ink : c.card }} />)}
               </View>

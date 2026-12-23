@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useNav } from '../nav';
+import { Portrait } from '../art';
 import { heroById, useStore } from '../store';
 import { c, Card, day, Head, num, s, Section, Tx } from '../ui';
 import { site, useLoad, useServer, type By, type Profile } from './api';
@@ -35,7 +36,7 @@ export function Notices() {
   return (
     <Page title={t.cr.notices}>
       {!data ? <Status error={error} retry={load} /> : data.list.length ? data.list.map((n) => (
-        <Pressable key={n.id} accessibilityRole="button" disabled={!n.guide} onPress={() => n.guide && go({ k: 'guide', id: n.guide })} style={[s.card, { gap: 4, borderLeftWidth: 3, borderLeftColor: n.read ? c.line : c.hot }]}><Tx bold={!n.read}>{say(n)}</Tx><Tx size={13} color={c.dim}>{day(n.at, lang)}</Tx></Pressable>
+        <Pressable key={n.id} accessibilityRole="button" disabled={!n.guide} onPress={() => n.guide && go({ k: 'guide', id: n.guide })} style={[s.card, { flexDirection: 'row', alignItems: 'center', borderLeftWidth: 3, borderLeftColor: n.read ? c.line : c.hot }]}>{heroById.get(n.hero ?? 0) ? <Portrait hero={heroById.get(n.hero!)!} w={72} /> : null}<View style={{ flex: 1, gap: 4 }}><Tx bold={!n.read}>{say(n)}</Tx><Tx size={13} color={c.dim}>{day(n.at, lang)}</Tx></View></Pressable>
       )) : <Tx color={c.dim}>{t.cr.noticeNone}</Tx>}
     </Page>
   );

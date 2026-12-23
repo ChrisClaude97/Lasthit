@@ -5,7 +5,7 @@ import type { ProMatch, ProPlayer, RankedMatch } from '../pipeline/fetch';
 import { readJson } from '../pipeline/files';
 import { check } from '../pipeline/validate';
 import { strings } from '../src/i18n';
-import type { Snapshot, StaticData } from '../src/types';
+import type { HeroData, Snapshot, StaticData } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json');
 const now: Snapshot = readJson('src/data/snapshot.json');
@@ -88,4 +88,19 @@ test('damaged data is refused, so the last good snapshot stays', () => {
   assert.ok(broken((s) => { delete s.heroes[1]; }));
   assert.ok(broken((s) => { s.heroes[16].items!.list[0][1] = 1e6; }));
   assert.ok(broken((s) => { s.game!.first.tower[1] = 1e6; }));
+});
+
+test('skill orders: Invoker has two points at 6, 12 and 18, and the talents of Lone Druid\'s bear cost him nothing', () => {
+  const by = (k: string) => facts.heroes.find((h) => h.key === k)!, code = (h: string, k: string) => { const x = by(h); return k === 'T' ? 0 : x.ab.find((a) => a.key === k)!.id; };
+  const ids: Record<string, string> = { 1690: 'special_bonus_unique_lone_druid_spirit_bear_return_cd', 5917: 'special_bonus_movement_speed_15' };
+  const play = (hero: string, letters: string, extra: (ab: number[]) => number[] = (x) => x) => Array.from({ length: 20 }, (_, i) => {
+    let n = 0; const h = by(hero), ab = [...letters].map((k) => (k === 'T' ? h.tal[n++][0].id : code(hero, k)));
+    return { m: i + 1, s: 0, h: h.id, lane: 2, role: 2, gpm: 500, xpm: 500, nw: 9000, g: null, lh: null, dn: null, xp: null, gr: null, stacks: 0, neutrals: 0, td: 0, tk: 0, rk: 0, tp: 0.5, obs: 0, sen: 0, dmg: null, ab: extra(ab), buy: null, wards: null };
+  });
+  const run = (players: any[]) => pros({ matches: players.map((p) => ({ m: p.m, rw: true, t: 1, d: 2400, tower: null, bans: null, obj: null })), players }, facts, ids).heroes[players[0].h].skills!;
+  const inv = run(play('invoker', 'EQEQEQWEQETEWWEWWEWTWW'))[0]; assert.equal(inv.order.length, 22); assert.deepEqual(inv.order.filter((o) => o[0] === 6).length, 2);
+  const bear = run(play('lone_druid', 'QWQWQERWQTWEREETRT', (ab) => [...ab.slice(0, 9), 5917, ...ab.slice(9), 1690]))[0]; assert.equal(bear.n, 20); assert.ok(bear.order.length >= 16 && bear.order.every((o) => o[1] !== 5917 && o[1] !== 1690));
+});
+test('no hero shows an empty skill order', () => {
+  for (const file of ['snapshot', 'previous']) for (const [id, h] of Object.entries((readJson(`src/data/${file}.json`) as Snapshot).heroes as Record<string, HeroData>)) for (const b of h.skills ?? []) assert.ok(b.order.length >= 9, `${file} ${id}: ${b.order.length} points`);
 });

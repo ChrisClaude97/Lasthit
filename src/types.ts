@@ -18,7 +18,7 @@ export interface Ability {
 }
 export interface Hero {
   id: number; key: string; name: string; attr: 'str' | 'agi' | 'int' | 'all'; range: number; melee: boolean; cx: 1 | 2 | 3;
-  roles: [string, number][]; ab: Ability[]; tal: { id: number; code: string; en: string; es: string }[][];
+  roles: [string, number][]; ab: Ability[]; tal: { id: number; code: string; en: string; es: string; /** It names a skill outside the four main ones: that skill's code, or `innate`. */ icon?: string }[][];
 }
 export interface Item { en: string; es: string; c: number; of: string[]; k: 'b' | 'i' | 'c'; cd?: number }
 export interface StaticData { /** Fingerprint of the file. */ v?: string; patch: string; heroes: Hero[]; items: Record<string, Item>; purposes: Record<Purpose, string[]> }
@@ -74,7 +74,7 @@ export interface GameData {
 }
 export interface Source { matches: number; from: number; to: number }
 /** One line of Valve's patch notes. `on`: which skill, the talents, the base values or something else. */
-export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string } }
+export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string }; /** Its picture: a skill's code, or `innate`. */ icon?: string }
 export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]> }
 /** What happened and when, newest first. Times in seconds. */
 export type Entry = { at: number } & (
