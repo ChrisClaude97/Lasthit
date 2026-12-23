@@ -9,7 +9,7 @@ export let calls = 0;
 export let waits = 0;
 
 export async function sql<T>(query: string): Promise<T[]> {
-  let why = '';
+  let why = ''; const start = Date.now(), say = (x: string) => { if (process.env.LOUD) console.error(`${x} ${Math.round((Date.now() - start) / 1000)} s: ${query.replace(/\s+/g, ' ').slice(0, 90)}`); };
   for (let i = 0; i < TRIES;) {
     await sleep(Math.max(0, last + GAP - Date.now()));
     last = Date.now(); calls++;
@@ -18,13 +18,13 @@ export async function sql<T>(query: string): Promise<T[]> {
       const text = await res.text();
       if (res.ok) {
         const body = JSON.parse(text);
-        if (!body.err && Array.isArray(body.rows)) return body.rows;
+        if (!body.err && Array.isArray(body.rows)) { say(`${body.rows.length} rows`); return body.rows; }
         why = String(body.err ?? 'no rows');
       } else why = `HTTP ${res.status} ${text.slice(0, 200)}`;
-      if (res.status === 429 && /minute/.test(text) && waits < MAX_WAITS) { waits++; await sleep(MINUTE); continue; }
+      if (res.status === 429 && /minute/.test(text) && waits < MAX_WAITS) { waits++; say('waiting for the limit'); await sleep(MINUTE); continue; }
       if (res.status === 400 || res.status === 429) break;
     } catch (e) { why = String(e instanceof Error && e.cause ? e.cause : e); }
-    if (++i < TRIES) await sleep(2500 * 2 ** i);
+    say(why.slice(0, 80)); if (++i < TRIES) await sleep(2500 * 2 ** i);
   }
   throw new Error(`OpenDota: ${why}`);
 }

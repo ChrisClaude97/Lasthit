@@ -46,6 +46,13 @@ export const usable = (m: RankedMatch, known: Set<number>) => {
   const all = [...m.r, ...m.e];
   return m.r.length === 5 && m.e.length === 5 && new Set(all).size === 10 && all.every((h) => known.has(h));
 };
+/** Games and wins of each hero, nothing else. */
+export function tally(matches: RankedMatch[], ids: number[]) {
+  const known = new Set(ids), ok = matches.filter((m) => usable(m, known)), h: Record<string, Tally> = Object.fromEntries(ids.map((id) => [id, [0, 0]]));
+  let from = Infinity, to = 0;
+  for (const m of ok) { from = Math.min(from, m.t); to = Math.max(to, m.t); for (const id of m.r) { h[id][0]++; if (m.rw) h[id][1]++; } for (const id of m.e) { h[id][0]++; if (!m.rw) h[id][1]++; } }
+  return { matches: ok.length, from, to, h };
+}
 export function ranked(matches: RankedMatch[], ids: number[]) {
   const at = new Map(ids.map((id, i) => [id, i])), n = ids.length;
   const grid = () => [new Int32Array(n * n), new Int32Array(n * n)] as const;

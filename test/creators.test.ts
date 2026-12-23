@@ -208,3 +208,25 @@ test('the game file has the structure Dota 2 saves, and no character it chokes o
   const order = at(at(g, 'AbilityBuild'), 'AbilityOrder'); assert.deepEqual(order.slice(0, 3), [['1', 'pudge_rot'], ['2', 'pudge_meat_hook'], ['3', 'pudge_meat_hook']]);
   assert.deepEqual(order.slice(-2).map((r: any) => r[0]), ['27', '30']); assert.equal(order.at(-2)[1], hero.tal[0][1].code);
 });
+test('feedback: anybody can write, only the owner reads, a few a day, and nothing odd gets stored', async () => {
+  const s = await start(), boss = await s.join('Jefa', { code: 'test-owner-code' }), ana = await s.join('Ana_Test');
+  const say = (b: object, token?: string | null, who?: string) => s.call('POST', '/api/feedback', token, { kind: 'error', text: 'El talento del nivel 15 no es ese', lang: 'es', ...b }, who);
+  assert.equal(err(await say({ about: { hero: ids.pudge, tab: 1, patch: '7.42', data: 1797000000, extra: '<script>' } })), '200 ok');
+  assert.equal(err(await say({ kind: 'idea', text: 'Me gustaría ver los objetos neutrales', about: { hero: 99999, tab: 'x', patch: 'DROP TABLE' } }, ana.token)), '200 ok');
+  for (const b of [{ kind: 'ad' }, { text: 'no' }, { text: 'a'.repeat(1001) }]) assert.match(err(await say(b)), /^4(00|22)/);
+  assert.match(err(await s.call('GET', '/api/owner/feedback', null)), /^40[13]/); assert.match(err(await s.call('GET', '/api/owner/feedback', ana.token)), /^403/);
+  const got = (await s.call('GET', '/api/owner/feedback', boss.token)).body; assert.equal(got.open, 2);
+  const idea = got.list.find((x: any) => x.kind === 'idea'), bug = got.list.find((x: any) => x.kind === 'error');
+  assert.deepEqual([bug.about, bug.by ?? null, idea.by?.name ?? idea.by], [{ hero: ids.pudge, tab: 1, patch: '7.42', data: 1797000000 }, null, 'Ana_Test']); assert.deepEqual(idea.about, {});
+  assert.match(err(await s.call('POST', `/api/owner/feedback/${bug.id}`, ana.token, { done: true })), /^403/); assert.equal(err(await s.call('POST', `/api/owner/feedback/${bug.id}`, boss.token, { done: true })), '200 ok');
+  assert.equal((await s.call('GET', '/api/owner/feedback', boss.token)).body.open, 1);
+  for (let i = 0; i < LIMITS.feedback; i++) assert.equal((await say({}, null, 'one-phone')).status, 200, `number ${i}`); assert.equal((await say({}, null, 'one-phone')).status, 429); s.later(DAYS); assert.equal((await say({}, null, 'one-phone')).status, 200);
+  assert.equal(err(await s.call('POST', '/api/me/delete', ana.token, { password: 'a long password' })), '200 ok'); assert.ok(!JSON.stringify((await s.call('GET', '/api/owner/feedback', boss.token)).body).includes('Ana_Test'), 'the name goes with the account');
+});
+test('invitations: a personal link counts the friends who joined, never who they are, and gives nothing', async () => {
+  const s = await start(), ana = await s.join('Ana_Test'); assert.deepEqual((await s.call('GET', '/api/invite', ana.token)).body, { friends: 0 }); assert.match(err(await s.call('GET', '/api/invite')), /^401/);
+  const page = (await s.call('GET', '/api/invite/ana_test')).body; assert.equal(page.name, 'Ana_Test'); assert.ok(!('friends' in page)); assert.equal((await s.call('GET', '/api/invite/nadie_aqui')).status, 404);
+  const beto = await s.join('Beto_Test', { from: 'ANA_test' }); await s.join('Caro_Test', { from: 'nadie_aqui' }); await s.join('Dani_Test');
+  assert.deepEqual((await s.call('GET', '/api/invite', ana.token)).body, { friends: 1 }); assert.ok(beto.token, 'a wrong or missing name never stops a sign-up');
+  assert.equal(err(await s.call('POST', '/api/me/delete', ana.token, { password: 'a long password' })), '200 ok'); assert.equal((await s.call('GET', '/api/state', beto.token)).body.me.name, 'Beto_Test');
+});

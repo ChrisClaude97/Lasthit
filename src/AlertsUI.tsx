@@ -7,7 +7,7 @@ import { useStore } from './store';
 import { c, Card, Head, s, Section, Tx } from './ui';
 
 const hour = (h: number) => `${String(h).padStart(2, '0')}:00`;
-function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   return <Switch accessibilityLabel={label} value={on} onValueChange={onChange} trackColor={{ true: c.hot, false: c.line }} thumbColor={c.ink} ios_backgroundColor={c.line} {...(Platform.OS === 'web' ? { activeThumbColor: c.ink } : {})} />;
 }
 /** Our question, over the page. It says what for, and how to turn it off. */

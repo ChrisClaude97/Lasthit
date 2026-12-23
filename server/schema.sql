@@ -50,3 +50,11 @@ create table if not exists pushes (
   title text not null, body text not null, url text not null, ref int, state text not null default 'wait', ticket text, error text, at timestamptz not null, sent_at timestamptz, unique (device_id, key)
 );
 create index if not exists pushes_state on pushes (state, at);
+-- Who invited them, by their personal link. Only the number is ever shown.
+alter table users add column if not exists invited_by int references users on delete set null;
+-- "Report an error" and "suggest an improvement", from anybody, for the owner to read.
+create table if not exists feedback (
+  id serial primary key, kind text not null check (kind in ('error', 'idea')), body text not null, about jsonb not null default '{}', lang text not null,
+  user_id int references users on delete set null, at timestamptz not null, done_at timestamptz
+);
+create index if not exists feedback_at on feedback (at);

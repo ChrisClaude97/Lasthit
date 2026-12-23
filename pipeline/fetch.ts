@@ -58,6 +58,15 @@ const PUBLIC_CHUNK = 100_000, MAX_CHUNKS = 60;
 export async function fetchRanked(want: number, since: number, until = Infinity): Promise<RankedMatch[]> {
   const out: RankedMatch[] = [];
   let below = Number((await sql<{ b: string }>('select max(match_id) + 1 b from public_matches'))[0].b);
+  // Matches of an older patch: jump to the first one after `until` instead of reading everything since.
+  if (until < Date.now() / 1000 - 3 * 86400) {
+    let lo = Number((await sql<{ b: string }>('select min(match_id) b from public_matches'))[0].b), hi = below;
+    while (hi - lo > 50_000) {
+      const mid = Math.floor((lo + hi) / 2), [x] = await sql<{ m: string; t: string }>(`select match_id m, start_time t from public_matches where match_id >= ${mid} order by match_id limit 1`);
+      if (x && Number(x.t) < until) lo = Math.max(mid, Number(x.m)); else hi = mid;
+    }
+    below = hi + 1;
+  }
   for (let i = 0; i < MAX_CHUNKS && out.length < want; i++) {
     const [row] = await sql<{ lo: string; n: number; s: string | null }>(`
       select min(match_id) lo, count(*)::int n,

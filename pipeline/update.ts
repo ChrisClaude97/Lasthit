@@ -10,7 +10,9 @@
  */
 import { ENOUGH_RANKED } from '../src/config';
 import type { Entry, Notes, Previous, Snapshot, StaticData, Status } from '../src/types';
-import { usable } from './aggregate';
+import { broken } from '../src/timings';
+import { heroOfTheWeek } from '../src/weekly';
+import { tally, usable } from './aggregate';
 import { assemble } from './assemble';
 import { renew, type Base, type Dc, type News } from './base';
 import type { Pro, RankedMatch } from './fetch';
@@ -105,15 +107,25 @@ export async function update(w: World): Promise<Result> {
       for (const [h, n] of seen) if (n >= 100) review.push(`El héroe número ${h} sale en ${n} partidas clasificatorias, pero todavía no está en los archivos del juego. Esas partidas no se cuentan.`);
     };
 
+    /** Ranked games of the patch before, to say how each hero moved. Without them there is just no hero of the week. */
+    const older = async (p: Previous, f: StaticData, end: number): Promise<Previous> => {
+      const t = tally(await w.ranked(RANKED, p.source.from, end).catch(() => []), f.heroes.map((h) => h.id));
+      return t.matches >= ENOUGH ? stamp({ ...p, ranked: t }) : p;
+    };
+    /** Choices that need the numbers just published. */
+    const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, files.previous ?? w.files.previous, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); };
+
     if (!hold) {
       if (stop.length) review.push(...stop, 'Se mantienen los datos del juego que ya teníamos.');
       const f = good?.facts ?? facts, since = snap.patch.since, inside = (t: number) => t >= since;
-      const changed = f.v !== facts.v, prev = changed ? stamp(refit(w.files.previous, f, notes, abilityIds, good!.base.gone)) : w.files.previous;
+      let prev: Previous = f.v !== facts.v ? stamp(refit(w.files.previous, f, notes, abilityIds, good!.base.gone)) : w.files.previous;
+      if (!prev.ranked) prev = await older(prev, f, since);
       const pro = only(await w.pro(id), inside), matches = await w.ranked(RANKED, since);
       strange(matches, f);
       publish(assemble({ pro, matches, facts: f, abilityIds, patch: { id, latest: f.patch, since }, history: snap.history, now }), f, prev);
       if (known && good) tell(known.news);
       live.pro = pro.matches.length; live.ranked = files.snapshot!.sources.ranked.matches; next.ok = true;
+      after(pro);
       say({ at: now, k: 'data', id, pro: live.pro, ranked: live.ranked, checks: checks - start });
       return done();
     }
@@ -138,11 +150,14 @@ export async function update(w: World): Promise<Result> {
       return done();
     }
     const old = only(await w.pro(had), (t) => t >= snap.patch.since && t < release), pro = only(await w.pro(id), (t) => t >= release);
-    const prev = stamp(build({ pro: old, facts: good.facts, ids: abilityIds, notes, gone: good.base.gone, patch: had, fills: id }));
+    let prev: Previous = stamp(build({ pro: old, facts: good.facts, ids: abilityIds, notes, gone: good.base.gone, patch: had, fills: id }));
+    if (snap.sources.ranked.to >= release) prev = await older(prev, good.facts, release);
+    else prev = stamp({ ...prev, ranked: { ...snap.sources.ranked, h: Object.fromEntries(Object.entries(snap.heroes).map(([k, h]) => [k, Object.values(h.br).reduce<[number, number]>((x, y) => [x[0] + y[0], x[1] + y[1]], [0, 0])])) } });
     publish(assemble({ pro, matches, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, history: [], now }), good.facts, prev);
     tell(known!.news);
     if (known!.news.later.length) next.soon = known!.news.later;
     live.pro = pro.matches.length; next.ok = true;
+    after(pro);
     say({ at: now, k: 'switch', id, from: had, pro: live.pro, ranked: live.ranked });
     return done();
   } catch (e) {

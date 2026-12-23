@@ -17,8 +17,8 @@ const no = (status: number, code: string, more?: Record<string, unknown>): never
 export const DAY = 86_400_000;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, signups: 5, logins: 10 };
-export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3 } as const;
+export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, signups: 5, logins: 10, feedback: 5 };
+export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
 /** This many different accounts with some age hide something until the owner looks. */
 const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];
@@ -128,6 +128,7 @@ export function createApp(o: Options) {
       const [u] = await q<User>(`insert into users (name, key, pass, recovery, lang, owner, verified, created_at, seen_at) values ($1,$2,$3,$4,$5,$6,$6,$7,$7) on conflict (key) do nothing returning *`,
         [name, key, pass, hash(tidyCode(code)), b.lang === 'en' ? 'en' : 'es', owner, at()]);
       if (!u) no(409, 'taken', { field: 'name' });
+      if (b.from) await q('update users set invited_by = (select id from users where key = $2 and banned_at is null and id <> $1) where id = $1', [u.id, plain(str(b.from, 40).trim())]);
       return { token: await open(u.id, q), me: me(u), recovery: code };
     });
   });
@@ -226,6 +227,12 @@ export function createApp(o: Options) {
     const rows = await db.q(`${CARD} and g.user_id = $1 ${mine ? '' : "and g.state = 'live'"} order by g.created_at desc limit 100`, [p.id]);
     const [x] = await db.q('select exists (select 1 from follows where follower = $1 and creator = $2) following, exists (select 1 from blocks where user_id = $1 and other = $2) blocked', [v, p.id]);
     return { ...person(p), bio: p.bio, channels: p.channels, mine, ...x, list: x.blocked ? [] : rows.map(card) };
+  });
+  // Invitations: a link with the person's name. It gives nothing in exchange, it only counts.
+  on('GET', '/api/invite', async (_r, x) => ({ friends: (await db.q('select count(*)::int n from users where invited_by = $1', [need(x).id]))[0].n }));
+  on('GET', '/api/invite/:name', async (_r, _u, [name]) => {
+    const [p] = await db.q('select name, photo, verified, lang from users where key = $1 and banned_at is null', [plain(name)]);
+    return p ?? no(404, 'none');
   });
   on('GET', '/api/ranking', async (_r, u) => {
     const b = live(u, 1), week = new Date(now() - 7 * DAY);
@@ -354,6 +361,20 @@ export function createApp(o: Options) {
 
   // The owner.
   const note = (q: Q, u: User, action: string, kind: string, ref: number | null, about: string, text = '') => q('insert into actions (by_name, action, kind, ref, about, note, at) values ($1,$2,$3,$4,$5,$6,$7)', [u.name, action, kind, ref, about, text, at()]);
+  on('POST', '/api/feedback', async (r, u) => {
+    const b = r.body ?? {}, kind = b.kind === 'error' || b.kind === 'idea' ? b.kind : no(422, 'reason'), body = tidy(b.text, SIZE.feedback[1]), a = b.about ?? {};
+    size(body, SIZE.feedback, 'text');
+    if (!(await use(db.q, `feedback:${u?.id ?? r.who}`, LIMITS.feedback)) || !(await use(db.q, 'feedback:all', 500))) no(429, 'limit');
+    // Where they were: only values the app itself writes.
+    const about = { ...(o.facts().heroes.some((h) => h.id === a.hero) ? { hero: a.hero } : {}), ...(Number.isInteger(a.tab) && a.tab >= 0 && a.tab < 12 ? { tab: a.tab } : {}), ...(/^\d+\.\d+[a-z]?$/.test(a.patch ?? '') ? { patch: a.patch } : {}), ...(Number.isInteger(a.data) && a.data > 0 ? { data: a.data } : {}) };
+    await db.q('insert into feedback (kind, body, about, lang, user_id, at) values ($1,$2,$3,$4,$5,$6)', [kind, body, JSON.stringify(about), b.lang === 'en' ? 'en' : 'es', u?.id ?? null, at()]);
+    return {};
+  });
+  on('GET', '/api/owner/feedback', async (_r, x) => {
+    boss(x); const rows = await db.q('select f.*, u.name from feedback f left join users u on u.id = f.user_id order by (f.done_at is null) desc, f.id desc limit 200');
+    return { open: (await db.q('select count(*)::int n from feedback where done_at is null'))[0].n, list: rows.map((f) => ({ id: f.id, kind: f.kind, body: f.body, about: f.about, lang: f.lang, by: f.name ?? null, at: sec(f.at), done: !!f.done_at })) };
+  });
+  on('POST', '/api/owner/feedback/:id', async (r, x, [f]) => { boss(x); await db.q('update feedback set done_at = $2 where id = $1', [id(f), r.body?.done === false ? null : at()]); return {}; });
   on('GET', '/api/owner/queue', async (_r, x) => {
     boss(x); const out: any[] = [];
     const reports = await db.q('select r.kind, r.ref, r.reason, r.note, r.at, u.name by_name from reports r left join users u on u.id = r.by_id where r.done_at is null order by r.at desc');

@@ -14,7 +14,8 @@ import { AlertsProvider } from './src/alerts';
 import { AskSheet } from './src/AlertsUI';
 import { phone } from './src/phone';
 import { Page as CreatorPage } from './src/creators/parts';
-import { Notices, OwnerPage, UserPage } from './src/creators/People';
+import { OwnerPage } from './src/creators/Owner';
+import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { NavContext, pageOf, ShownContext, useNav, type Page } from './src/nav';
@@ -26,9 +27,15 @@ import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
 import PatchPage from './src/screens/Patch';
 import Compare from './src/screens/Compare';
+import Feedback from './src/screens/Feedback';
+import Invite, { Invited } from './src/screens/Invite';
+import Learn, { MapPage } from './src/screens/Learn';
+import News from './src/screens/News';
+import Timers from './src/screens/Timers';
 import Settings from './src/screens/Settings';
 import Welcome from './src/screens/Welcome';
 import { keepOffline, useOnline } from './src/online';
+import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
 import { heroById, heroes, items, previous, StoreProvider, useStore } from './src/store';
@@ -42,7 +49,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'guide': return <GuidePage id={p.id} />;
     case 'user': return <UserPage name={p.name} />;
     case 'write': return <Write id={p.id} hero={p.hero} />;
-    case 'account': return <Account />;
+    case 'account': return <Account join={p.join} />;
     case 'mine': return <MyGuides />;
     case 'notices': return <Notices />;
     case 'owner': return <OwnerPage />;
@@ -50,6 +57,13 @@ const Screen = ({ p }: { p: Page }) => {
     case 'patch': return <PatchPage hero={p.hero} />;
     case 'settings': return <Settings />;
     case 'compare': return <Compare a={p.a} b={p.b} />;
+    case 'learn': return <Learn card={p.card} />;
+    case 'timers': return <Timers />;
+    case 'news': return <News />;
+    case 'map': return <MapPage />;
+    case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
+    case 'invite': return <Invite />;
+    case 'invited': return <Invited name={p.name} />;
   }
 };
 function Shell() {
@@ -64,7 +78,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || p.k === 'patch')) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || ['patch', 'timers', 'learn', 'news'].includes(p.k))) nav.go(p); };
     Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.
@@ -83,6 +97,7 @@ function Shell() {
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
         <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
           {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
+          {stack[stack.length - 1]?.k === 'timers' ? null : <TimerBar />}
           {late && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
               <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>
@@ -107,5 +122,5 @@ function Shell() {
 }
 export default function App() {
   const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><StatusBar style="light" /><Shell /></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><StatusBar style="light" /><Shell /></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

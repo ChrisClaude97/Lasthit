@@ -9,7 +9,9 @@ import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
+import { LearnCard } from './Learn';
 import Mine from './Mine';
+import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
 
@@ -75,8 +77,14 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       </View>
       {q ? <Results q={q} onOpen={open} /> : (
         <>
+          <Row>
+            <Chip label={t.gr.timers} onPress={() => go({ k: 'timers' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
+            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}
+          </Row>
           <AskCard />
           <Mine open={open} />
+          <HeroOfTheWeek open={open} />
+          <LearnCard />
           <Shelf title={t.me.yourHeroes} ids={fav} />
           <Shelf title={t.recent} ids={recent} />
           {CONNECTED ? <Featured /> : null}

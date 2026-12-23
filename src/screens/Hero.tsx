@@ -11,6 +11,7 @@ import Skills from '../hero/Skills';
 import { OldNote, type TabProps } from '../hero/shared';
 import HeroGuides from '../creators/HeroGuides';
 import { Attribute, Banner, Portrait, Positions } from '../art';
+import { GuideFeedback } from './Feedback';
 import { blocks, oldTabs } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
 import { c, day, Head, Tx } from '../ui';
@@ -67,6 +68,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
           </Banner>
         )}
         {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} />
+        <GuideFeedback hero={id} tab={tab} />
       </ScrollView>
     </View>
   );

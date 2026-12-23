@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { itemPlan, situational } from '../stats';
+import { situational } from '../stats';
 import { items, previous, purposes } from '../store';
 import { ItemArt, ItemName, Wrap } from '../art';
 import type { HeroData } from '../types';

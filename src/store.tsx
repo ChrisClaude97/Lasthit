@@ -23,7 +23,7 @@ function use(d: Data) {
 use(bundled);
 
 /** `roles`: positions they play, 1 to 5. `setup`: they already saw the first questions. */
-interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number }
+interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string }
 const PREFS = 'lh.prefs';
 const save = (key: string, value: unknown) => AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
 const load = async (key: string) => { try { return JSON.parse((await AsyncStorage.getItem(key)) ?? 'null'); } catch { return null; } };
@@ -74,6 +74,7 @@ function useApp() {
     setLang: (lang: Lang) => change((p) => ({ ...p, lang })),
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
     setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort(), pos: roles.length === 1 ? roles[0] : p.pos })),
+    setFrom: (from: string) => change((p) => ({ ...p, from })),
     finishSetup: () => change((p) => ({ ...p, setup: true })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),

@@ -5,12 +5,13 @@ import { useStore } from '../store';
 import { c, Card, Chip, clock, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { phasesOf, WardMap } from '../WardMap';
 
-export default function MapScreen() {
+/** `inside`: opened from another page, which already has its title. */
+export default function MapScreen({ inside }: { inside?: boolean }) {
   const { snap, t, lang } = useStore(), [side, setSide] = useState<'r' | 'd'>('r'), g = snap.game;
   const rows = (Object.keys(t.first) as (keyof typeof t.first)[]).filter((k) => (g?.first[k]?.[0] ?? 0) >= MIN.proGames);
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
-      <Head size={36}>{t.map}</Head>
+      {inside ? null : <Head size={36}>{t.map}</Head>}
       <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang)) : undefined}>
         {g && rows.length ? (
           <>

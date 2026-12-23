@@ -7,7 +7,7 @@ import { useLoad, useServer, type GuideCard, type Me, type Person } from './api'
 import { Avatar, Button, Check, CopyButton, Fail, Field, GuideRow, Name, Page, PersonRow, Status, Twice, useSend } from './parts';
 
 type In = { token: string; me: Me; recovery?: string };
-export default function Account() {
+export default function Account({ join }: { join?: boolean }) {
   const { t } = useStore(), { me, state, refresh } = useServer(), [code, setCode] = useState<string | null>(null), { back } = useNav();
   if (code) return (
     <Page title={t.cr.saveCode}>
@@ -16,13 +16,13 @@ export default function Account() {
     </Page>
   );
   if (state !== 'ok') return <Page title={t.cr.joinTitle}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
-  return me ? <Mine me={me} /> : <Join onCode={setCode} />;
+  return me ? <Mine me={me} /> : <Join onCode={setCode} join={join} />;
 }
-function Join({ onCode }: { onCode: (code: string) => void }) {
-  const { t, lang } = useStore(), { call, enter, signups, refresh } = useServer(), { back } = useNav(), { run, busy, fail, errorOf, setFail } = useSend();
-  const [how, setHow] = useState<'in' | 'up' | 'lost'>('in'), [name, setName] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(''), [boss, setBoss] = useState(false), [age, setAge] = useState(false), [rules, setRules] = useState(false), turn = (h: typeof how) => { setHow(h); setFail(null); setCode(''); };
+function Join({ onCode, join }: { onCode: (code: string) => void; join?: boolean }) {
+  const { t, lang, from } = useStore(), { call, enter, signups, refresh } = useServer(), { back } = useNav(), { run, busy, fail, errorOf, setFail } = useSend();
+  const [how, setHow] = useState<'in' | 'up' | 'lost'>(join ? 'up' : 'in'), [name, setName] = useState(''), [password, setPassword] = useState(''), [code, setCode] = useState(''), [boss, setBoss] = useState(false), [age, setAge] = useState(false), [rules, setRules] = useState(false), turn = (h: typeof how) => { setHow(h); setFail(null); setCode(''); };
   const send = async () => {
-    const x = await run(() => (how === 'in' ? call<In>('POST', '/api/login', { name, password }) : how === 'up' ? call<In>('POST', '/api/signup', { name, password, age, rules, lang, ...(boss ? { code } : {}) }) : call<In>('POST', '/api/recover', { name, password, code })), false);
+    const x = await run(() => (how === 'in' ? call<In>('POST', '/api/login', { name, password }) : how === 'up' ? call<In>('POST', '/api/signup', { name, password, age, rules, lang, ...(boss ? { code } : {}), ...(from ? { from } : {}) }) : call<In>('POST', '/api/recover', { name, password, code })), false);
     if (!x) return;
     if (x.recovery) onCode(x.recovery);
     enter(x.token, x.me); refresh(); if (!x.recovery) back();

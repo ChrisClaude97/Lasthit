@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
-import type { Lang } from './types';
+
+export * from './ui-text';
 
 export const c = {
   bg: '#082226', card: '#0F3238', raised: '#17434A', line: '#235159', ink: '#F0F4EC', dim: '#A3BDB9',
@@ -75,25 +76,7 @@ export const KeyCap = ({ k, size = 34 }: { k: string; size?: number }) => (
   </View>
 );
 
-export const pct = (v: number, lang: Lang, d = 1) => { const n = (100 * v).toFixed(d); return lang === 'es' ? `${n.replace('.', ',')} %` : `${n}%`; };
-export const dec = (v: number, lang: Lang, d = 1) => { const n = String(Number(v.toFixed(d))); return lang === 'es' ? n.replace('.', ',') : n; };
-export const pts = (v: number, lang: Lang) => {
-  const n = Math.round(1000 * v) / 10, text = Math.abs(n).toFixed(1).replace('.', lang === 'es' ? ',' : '.');
-  return (n > 0 ? '+' : n < 0 ? '\u2212' : '') + text;
-};
-export const num = (v: number, lang: Lang) => String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, lang === 'es' ? '.' : ',');
-export const gap = (v: number, lang: Lang) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + num(Math.abs(v), lang);
-export const clock = (sec: number) => String(Math.max(0, Math.round(sec / 60)));
-const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const day = (sec: number, lang: Lang) => {
-  const d = new Date(1000 * sec);
-  return lang === 'es' ? `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}` : `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-};
-/** Day and time on this phone's clock. */
-export const moment = (sec: number, lang: Lang) => { const d = new Date(1000 * sec); return `${day(sec, lang)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 export const wrColor = (v: number) => (v >= 0.51 ? c.good : v <= 0.49 ? c.bad : c.ink);
-export const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 export const s = StyleSheet.create({
   card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12 },

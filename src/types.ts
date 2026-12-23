@@ -64,6 +64,7 @@ export type OldHero = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane'
 export interface Previous {
   v?: string; schema: 1; patch: string; /** The patch whose gaps it fills. */ fills: string; source: Source;
   heroes: Record<string, OldHero>;
+  /** The last ranked matches of that patch: hero id -> [games, wins]. Only for comparing the two patches side by side. */ ranked?: Source & { h: Record<string, Tally> };
   /** Items Valve changed since, and the ones it removed. */ changed: string[]; gone: Record<string, { en: string; es: string }>;
 }
 export interface GameData {
@@ -83,6 +84,8 @@ export type Entry = { at: number } & (
   | { k: 'switch'; id: string; from: string; pro: number; ranked: number }
   | { k: 'data'; id: string; pro: number; ranked: number; checks: number }
   | { k: 'heroes'; id: string; list: string[] } | { k: 'items'; id: string; list: string[]; gone: string[] }
+  /** Hero of the week. `a`: ranked games and wins on the patch before (`from`), `b`: on this one. */
+  | { k: 'week'; id: string; from: string; hero: number; a: Tally; b: Tally }
   | { k: 'fail'; what: string } | { k: 'fixed'; since: number });
 /** A small file the daily job keeps, even when new data was refused. Phones read it first. */
 export interface Status {

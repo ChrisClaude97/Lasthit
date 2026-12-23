@@ -1,17 +1,23 @@
 import { View } from 'react-native';
 import { AlertsSettings } from '../AlertsUI';
-import { Page } from '../creators/parts';
+import { CONNECTED } from '../creators/api';
+import { Button, Page } from '../creators/parts';
 import { HeroPicker, Roles } from '../HeroPicker';
 import LangSwitch from '../LangSwitch';
+import { useNav } from '../nav';
 import { useStore } from '../store';
 import { s, Tx } from '../ui';
 
 export default function Settings() {
-  const { t } = useStore();
+  const { t } = useStore(), { go } = useNav();
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
       <AlertsSettings />
+      <View style={{ gap: 10 }}>
+        <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} />
+        {CONNECTED ? <><Button tone="plain" label={t.gr.invite} onPress={() => go({ k: 'invite' })} /><Button tone="plain" label={t.gr.idea} onPress={() => go({ k: 'feedback', kind: 'idea' })} /></> : null}
+      </View>
       <Roles /><HeroPicker id="settings-search" />
     </Page>
   );

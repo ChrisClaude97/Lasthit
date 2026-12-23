@@ -7,7 +7,7 @@ import type { Share } from './web';
 const POS = { es: ['', 'Carry', 'Medio', 'Offlane', 'Soporte 4', 'Soporte 5'], en: ['', 'Carry', 'Mid', 'Offlane', 'Support 4', 'Support 5'] };
 /** Title and picture of a shared guide or creator. Only what anybody can see. */
 export const shares = (app: App, facts: () => StaticData) => async (path: string): Promise<Share | null> => {
-  const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path);
+  const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path), i = /^\/i\/([^/]{3,60})$/.exec(path);
   if (g) {
     const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return null;
     const lang: 'es' | 'en' = x.lang, who = facts().heroes.find((h) => h.id === x.hero), hero = who?.name ?? '';
@@ -16,6 +16,10 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
   if (u) {
     const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return null;
     return { title: `${x.name} | LastHit`, about: `Dota 2. Guías / guides: ${x.guides}. Likes: ${x.likes}.`, image: x.photo };
+  }
+  if (i) {
+    const a = await app.handle({ method: 'GET', path: `/api/invite/${i[1]}` }), x: any = a.body; if (a.status !== 200) return null;
+    return x.lang === 'en' ? { title: `${x.name} invites you to LastHit`, about: 'Free, unofficial Dota 2 guide: builds, counters and patches with real data.', image: null } : { title: `${x.name} te invita a LastHit`, about: 'Guía gratis y no oficial de Dota 2: builds, counters y parches con datos reales.', image: null };
   }
   return null;
 };

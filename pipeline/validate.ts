@@ -59,6 +59,11 @@ export function checkPrevious(p: Previous, facts: StaticData): string[] {
   must(p.schema === 1 && p.patch !== p.fills, 'wrong schema or patch');
   must(facts.patch.startsWith(p.fills), `fills ${p.fills}, but the hero facts are from ${facts.patch}`);
   must(Object.values(p.heroes).reduce((a, h) => a + h.n, 0) === 10 * p.source.matches, 'games are not ten per match');
+  if (p.ranked) {
+    const all = Object.values(p.ranked.h), sum = (i: 0 | 1) => all.reduce((a, x) => a + x[i], 0);
+    must(sum(0) === 10 * p.ranked.matches && sum(1) === 5 * p.ranked.matches, 'older ranked games are not ten per match'); must(all.every((x) => x[1] <= x[0]), 'more wins than games on the older patch');
+    must(p.ranked.from <= p.ranked.to, 'older ranked dates are upside down');
+  }
   for (const [id, h] of Object.entries(p.heroes)) {
     const hero = facts.heroes.find((x) => x.id === Number(id));
     if (!hero) { bad.push(`unknown hero ${id}`); continue; }
