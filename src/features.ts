@@ -1,6 +1,9 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-23', es: 'Tus héroes, tu rol y tu idioma se guardan en tu cuenta y salen en todos tus dispositivos', en: 'Your heroes, your role and your language are saved in your account and show on all your devices', server: true },
+  { day: '2026-12-23', es: 'Cada bloque de números dice su parche y cuántas partidas cuenta', en: 'Every block of numbers says its patch and how many games it counts' },
+  { day: '2026-12-23', es: 'Cada comparación de dos héroes tiene su propio enlace', en: 'Every comparison of two heroes has its own link', server: true },
   { day: '2026-12-23', es: 'Invoker: los diez hechizos que invoca, con sus orbes, y sus dos puntos de los niveles 6, 12 y 18', en: 'Invoker: the ten spells he invokes, with their orbs, and his two points at levels 6, 12 and 18' },
   { day: '2026-12-23', es: '¿Qué elijo? y Comparar separan las muestras pequeñas y nunca juntan dos parches en una tabla', en: 'What do I pick? and Compare keep small samples apart and never put two patches in one table' },
   { day: '2026-12-23', es: 'LastHit es una página que se instala: agrégala a la pantalla de inicio de tu iPhone o Android', en: 'LastHit is a website you can install: add it to the home screen of your iPhone or Android', server: true },

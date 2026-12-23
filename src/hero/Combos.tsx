@@ -1,12 +1,13 @@
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { controls, edges, skillsOf } from '../stats';
+import { controls, edges, skillsOf, total } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Ability, Hero, Lang } from '../types';
 import type { Strings } from '../i18n';
 import { ItemArt, Role, Skill, SkillName } from '../art';
 import { Bar, c, Card, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { EdgeRow, From, useHero, type TabProps } from './shared';
+import { Stamp } from '../Stamp';
 
 const secs = (a: Ability, lang: Lang, t: Strings) => `${t.effect[a.ctl!.e]}${a.ctl!.max ? ` ${t.upTo}` : ''} ${dec(a.ctl!.s[a.ctl!.s.length - 1], lang, 2)} s`;
 const ControlLine = ({ h, lang, t }: { h: Hero; lang: Lang; t: Strings }) => {
@@ -28,7 +29,7 @@ const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }
   return <View testID="orbs" accessibilityLabel={list.map((a) => a[lang]).join(' + ')} style={{ flexDirection: 'row', gap: 3 }}>{list.map((a, i) => <Skill key={i} a={a} size={size} />)}</View>;
 };
 export default function Combos({ hero, open }: TabProps) {
-  const { b, t, lang, snap, few, sample } = useHero(hero), own = controls(hero), name = useSource(hero);
+  const { b, d, t, lang, snap, few, sample } = useHero(hero), own = controls(hero), name = useSource(hero);
   const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
   const sum = own.reduce((a, x) => a + x.secs, 0);
   const top = b.dmg ? b.dmg.v.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
@@ -42,7 +43,7 @@ export default function Combos({ hero, open }: TabProps) {
   const one = (v: Ability['cd'], say: (x: string) => string) => (v == null ? null : say(typeof v === 'string' ? v : v[v.length - 1]));
   return (
     <>
-      <Section title={t.chain}>
+      <Section title={t.chain} note={t.factsNote(snap.patch.latest)}>
         <Card style={{ backgroundColor: c.raised, gap: 10 }}>
           {own.length ? (
             <>
@@ -93,7 +94,7 @@ export default function Combos({ hero, open }: TabProps) {
           </Card></From>
         ) : <NoData title={t.noData} why={few(MIN.damage)} />}
       </Section>
-      <Section title={t.comboAllies} note={t.comboAlliesNote}>
+      <Section title={t.comboAllies} note={t.comboAlliesNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>
         {mates.length ? <Card style={{ gap: 6, paddingVertical: 10 }}>{mates.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} extra={<ControlLine h={heroById.get(e.id)!} lang={lang} t={t} />} />)}</Card>
           : <NoData title={t.noData} />}
       </Section>

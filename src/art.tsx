@@ -54,7 +54,7 @@ export function Banner({ hero, children }: { hero: Hero; children?: ReactNode })
   return (
     <View testID={`banner:${is}`} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
       <View style={all}><Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.34} /><Stop offset="1" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg></View>
-      <View accessible accessibilityRole="image" accessibilityLabel={hero.name} style={{ width: '100%', maxWidth: 520, alignSelf: 'center', aspectRatio: RENDER }}>
+      <View accessible accessibilityRole="image" accessibilityLabel={hero.name} style={{ width: '100%', aspectRatio: RENDER }}>
         {is === 'ok' ? null : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Portrait hero={hero} w={224} r={12} /></View>}
         {src && is !== 'bad' ? <Image source={{ uri: src }} resizeMode="contain" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle, is === 'ok' ? null : { opacity: 0 }]}
           onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}

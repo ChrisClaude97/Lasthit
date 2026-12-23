@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import type { Snapshot } from '../src/types';
+import { edges } from '../src/stats';
+
+const read = (f: string) => readFileSync(f, 'utf8'), files = ['src/hero', 'src/screens'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).filter((f) => f.endsWith('.tsx'));
+test('house rule: every block of ranked numbers says its patch and its games', () => {
+  const need = ['anyVs', 'comboAllies', 'byRank', 'byLen', 'meta', 'bestPicks', 'worstPicks', 'me.thinTitle', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
+  for (const f of files) {
+    for (const [tag] of read(f).matchAll(/<EdgeList [^\n]*/g)) assert.match(tag, / stamp=/, f);
+    for (const [line, , k] of read(f).matchAll(/<Section title=\{(t|m)\.([\w.]+)\}[^\n]*/g)) if (need.includes(k)) { seen.add(k); assert.match(line, / stamp=/, `${f}: ${k}`); }
+  }
+  assert.deepEqual(need.filter((k) => !seen.has(k)), [], 'a block was renamed: put it back in this list');
+  assert.match(read('src/screens/Heroes.tsx'), /<Stamp/); assert.match(read('src/heroList.tsx'), /<Stamp/);
+});
+test('Counters and Combos show the same allies with the same numbers', () => {
+  const snap: Snapshot = JSON.parse(read('src/data/snapshot.json')), rows = (f: string) => /edges\(snap, hero\.id, 'al'\)[^;\n]*/.exec(read(f)), best = edges(snap, 74, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
+  assert.ok(rows('src/hero/Counters.tsx') && rows('src/hero/Combos.tsx')); assert.ok(best.length);
+  for (const f of ['src/hero/Counters.tsx', 'src/hero/Combos.tsx']) assert.match(read(f), /filter\(\(e\) => e\.solid && e\.lift > 0\)\.reverse\(\)\.slice\(0, 6\)/, f);
+  for (const e of best) { const t = snap.heroes[74].al![e.id] ?? snap.heroes[e.id].al![74]; assert.deepEqual([e.n, e.wr], [t[0], t[1] / t[0]]); }
+});

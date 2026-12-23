@@ -2,13 +2,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { HeroLine, match, SearchBox, useQuery } from '../heroList';
 import { pickPos } from '../pick';
-import { inBracket, rate } from '../stats';
+import { bracketMatches, inBracket, rate } from '../stats';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
 import { useNav } from '../nav';
 import { heroById, heroes, previous, useStore } from '../store';
 import { c, Chip, Head, Row, s, Tx } from '../ui';
 import { BRACKETS } from './Home';
+import { Stamp } from '../Stamp';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
@@ -47,6 +48,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
             </View>
           ) : null}
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.id}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
+          <View style={{ gap: 2 }}><Stamp n={b === 'all' ? undefined : bracketMatches(snap, b)} of={b === 'all' ? undefined : t.stampIn(t.brackets[Number(b)])} /><Tx size={13} color={c.dim}>{t.posFrom(snap.patch.id)}</Tx></View>
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>
       }

@@ -3,9 +3,11 @@ import { View } from 'react-native';
 import { MIN } from '../config';
 import { ItemArt, PosChip } from '../art';
 import { items } from '../store';
+import { total } from '../stats';
 import type { Farm as FarmData } from '../types';
 import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, HalfBars, useHero, type TabProps } from './shared';
+import { Stamp } from '../Stamp';
 
 const MARK = [5, 10, 15, 20, 25, 30];
 export default function Farm({ hero }: TabProps) {
@@ -69,8 +71,8 @@ export default function Farm({ hero }: TabProps) {
           </Card></From>
         ) : <NoData title={t.noData} why={few(MIN.proGames)} />}
       </Section>
-      <Section title={t.byLen} note={t.byLenNote}>
-        {d?.len?.length ? <HalfBars rows={d.len.map(([from, n, w], i, a) => ({ label: a[i + 1] ? `${from}\u2013${a[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, wr: n >= MIN.length ? w / n : null }))} /> : <NoData title={t.noData} />}
+      <Section title={t.byLen} note={t.byLenNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>
+        {d?.len?.length ? <HalfBars rows={d.len.map(([from, n, w], i, a) => ({ label: a[i + 1] ? `${from}\u2013${a[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, wr: n >= MIN.length ? w / n : null, n }))} /> : <NoData title={t.noData} />}
       </Section>
     </>
   );

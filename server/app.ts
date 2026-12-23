@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build } from '../src/creators';
+import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build, glued } from '../src/creators';
 import type { Hero, StaticData } from '../src/types';
 import { Busy, fits, hash, tidyEmail, token } from './auth';
 import type { Db, Q } from './db';
@@ -21,7 +21,7 @@ export const DAY = 86_400_000;
 export const STAY = 60;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
+export const LIMITS = { guides: 3, guidesNew: 1, /** Guides somebody can publish in one day counting the ones they deleted. Only against abuse. */ posts: 12, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
 /** Questions a minute from one address, all together and searching. */
 export const FAST = { all: 600, search: 40 };
 export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
@@ -30,7 +30,10 @@ const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];
 export const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|moderator\w*|soporte|support|staff|oficial|official|owner|system|sistema)$/;
 
-export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string }
+export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null }
+/** What a person chose, the same on all their devices: their heroes and their positions. */
+export interface Prefs { fav: number[]; roles: number[] }
+const whole = (v: unknown, max: number, top: number) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n <= top))].slice(0, max);
 export const str = (v: unknown, max = 10_000) => (typeof v === 'string' ? v.slice(0, max + 1) : '');
 const tidy = (v: unknown, max?: number) => str(v, max).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 const id = (v: string) => (/^\d{1,9}$/.test(v) ? Number(v) : no(404, 'none'));
@@ -57,7 +60,7 @@ export function createApp(o: Options) {
   const need = (u: User | null): User => u ?? no(401, 'login');
   const boss = (u: User | null): User => (u?.owner ? u : no(403, 'owner'));
   const open = async (user: number, q: Q = db.q) => { const t = token(); await q('insert into sessions (hash, user_id, at) values ($1,$2,$3)', [hash(t), user, at()]); return t; };
-  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
+  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
 
   /** Refuses bad words. Returns true when a person must look first. */
   function words(fields: Record<string, string>, name = false) {
@@ -101,6 +104,8 @@ export function createApp(o: Options) {
     const pos = [1, 2, 3, 4, 5].includes(Number(b.pos)) ? Number(b.pos) : no(422, 'pos', { field: 'pos' });
     const title = tidy(b.title, SIZE.title[1]).replace(/\s+/g, ' '), body = tidy(b.body, SIZE.body[1]);
     size(title, SIZE.title, 'title'); size(body, SIZE.body, 'body');
+    // Some keyboards and programs lose the spaces. Nobody publishes "Guiadeprueba" without being told.
+    const stuck = glued(title, body); if (stuck) no(422, 'spaces', { field: stuck });
     const hold = words({ title, body }), raw = b.build ?? emptyBuild();
     const build: Build = { order: str(raw.order, 25), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'] };
     const problem = buildProblem(hero, build, o.facts().items); if (problem) no(422, 'build', { field: 'build', problem });
@@ -127,6 +132,7 @@ export function createApp(o: Options) {
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
+    if (b.prefs && typeof b.prefs === 'object') await db.q('update users set prefs = $2 where id = $1', [u.id, JSON.stringify({ fav: whole(b.prefs.fav, 200, 9999), roles: whole(b.prefs.roles, 5, 5) })]);
     if (typeof b.bio === 'string') {
       const bio = tidy(b.bio, SIZE.bio); size(bio, [0, SIZE.bio], 'bio');
       if (words({ bio })) no(422, 'words', { field: 'bio' });
@@ -230,19 +236,36 @@ export function createApp(o: Options) {
   on('POST', '/api/guides/:id/click', count('clicks'));
 
   // Writing.
+  /** What is left of today. Only guides that are really published count: a try that failed, or a guide they deleted, takes nothing. The day ends at 00:00 UTC. */
+  async function quota(q: Q, u: User) {
+    const max = young(u) ? LIMITS.guidesNew : LIMITS.guides, [n] = await q('select n from limits where key = $1 and win = $2', [`posts:${u.id}`, today()]);
+    const list = await q("select id, hero, title, state from guides where user_id = $1 and created_at >= $2::timestamptz order by id", [u.id, `${today()}T00:00:00Z`]);
+    const posts = n?.n ?? 0, why = u.owner ? null : list.length >= max ? 'limitGuides' as const : posts >= LIMITS.posts ? 'limitPosts' as const : null;
+    return { max, posts, why, again: Date.parse(`${today()}T00:00:00Z`) / 1000 + 86_400, list: list.filter((g) => g.state !== 'removed').map((g) => ({ id: g.id, hero: g.hero, title: g.title })) };
+  }
+  /** Asked when the page for a new guide opens, so nobody fills it in for nothing. */
+  on('GET', '/api/quota', async (_r, x) => { const { max, why, again, list } = await quota(db.q, need(x)); return { max, why, again, list }; });
   on('POST', '/api/guides', async (r, x) => {
-    const u = need(x), max = young(u) ? LIMITS.guidesNew : LIMITS.guides;
+    const u = need(x);
     type New = { hero: Hero; title: string; body: string };
-    const twin = async (q: Q, g: New) => { if ((await q("select 1 from guides where user_id = $1 and hero = $2 and state <> 'removed' and (lower(title) = lower($3) or body = $4)", [u.id, g.hero.id, g.title, g.body])).length) no(409, 'twice', { field: 'title' }); };
-    const full = async () => { if (!u.owner && ((await db.q('select n from limits where key = $1 and win = $2', [`guides:${u.id}`, today()]))[0]?.n ?? 0) >= max) no(429, 'limitGuides', { max }); };
+    /** Another guide of theirs with this title or this text. `same`: exactly this one, saved moments ago, when the answer never reached them. */
+    const twin = async (q: Q, g: New) => {
+      const [t] = await q("select id, state, title = $3 and body = $4 and created_at > $5 same from guides where user_id = $1 and hero = $2 and state <> 'removed' and (lower(title) = lower($3) or body = $4) order by (title = $3 and body = $4) desc, id desc", [u.id, g.hero.id, g.title, g.body, new Date(now() - DAY)]);
+      if (t && !t.same) no(409, 'twice', { field: 'title' }); return t ? { id: t.id, state: t.state } : null;
+    };
+    const full = async (q: Q) => { const a = await quota(q, u); if (a.why) no(429, a.why, { max: a.max, again: a.again }); return a; };
     // Asked before looking at the links, and once more inside the same step that saves it.
-    const g = await readGuide(r.body, u, async (g) => { await twin(db.q, g); await full(); });
+    const g = await readGuide(r.body, u, async (g) => { if (!(await twin(db.q, g))) await full(db.q); });
     return db.tx(async (q) => {
-      await twin(q, g);
-      if (!u.owner && !(await use(q, `guides:${u.id}`, max))) no(429, 'limitGuides', { max });
+      // Two tries at the same moment go one after the other.
+      await q('select 1 from users where id = $1 for update', [u.id]);
+      const saved = await twin(q, g);
+      if (saved) { await q('update guides set pos=$2, build=$3, videos=$4, lang=$5 where id=$1', [saved.id, g.pos, JSON.stringify(g.build), JSON.stringify(g.videos), g.lang]); return saved; }
+      const { posts, max } = await full(q); await use(q, `posts:${u.id}`, LIMITS.posts);
       const [n] = await q('insert into guides (user_id, hero, pos, title, body, build, videos, patch, lang, state, created_at, updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11) returning id, state',
         [u.id, g.hero.id, g.pos, g.title, g.body, JSON.stringify(g.build), JSON.stringify(g.videos), o.patch(), g.lang, g.hold ? 'review' : 'live', at()]);
-      await announce(q, n.id);
+      // Publishing and deleting over and over doesn't tell the followers every time.
+      if (!u.owner && posts >= max) await q('update guides set announced = true where id = $1', [n.id]); else await announce(q, n.id);
       return { id: n.id, state: n.state };
     });
   });

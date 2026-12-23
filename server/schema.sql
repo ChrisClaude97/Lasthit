@@ -55,6 +55,8 @@ create table if not exists devices (
 create index if not exists devices_user on devices (user_id);
 -- A browser: "token" is its address and "keys" what its messages are encrypted with. A phone with the installed app has no keys.
 alter table devices add column if not exists keys jsonb;
+-- The heroes and positions a person chose, so all their devices show the same.
+alter table users add column if not exists prefs jsonb;
 -- Three kinds of notification and no more. One key per phone: "creators:2026-12-23" can't exist twice.
 create table if not exists pushes (
   id serial primary key, device_id int not null references devices on delete cascade, kind text not null check (kind in ('patch', 'creators', 'mine')), key text not null,

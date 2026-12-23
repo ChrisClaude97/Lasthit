@@ -7,9 +7,10 @@ import { useNav } from '../nav';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
+import { Stamp } from '../Stamp';
 
 export default function Overview({ hero }: TabProps) {
-  const { d, b, t, lang, snap, few, iname, sample, oldPatch } = useHero(hero), { go } = useNav();
+  const { d, b, t, lang, snap, few, iname, sample, oldPatch, late } = useHero(hero), { go } = useNav();
   const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
   // Some games come without the detail that tells the position.
@@ -43,11 +44,11 @@ export default function Overview({ hero }: TabProps) {
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {([[t.wr, wr, true], [t.pr, all[0] / snap.sources.ranked.matches, false]] as const).map(([label, v, tone]) => (
+        {([[t.wr, wr, true, t.stamp(snap.patch.id, num(all[0], lang), '')], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.id, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
           <Card key={label} style={{ flex: 1, gap: 2 }}>
             <Tx size={14} color={c.dim}>{label}</Tx>
             {v === null ? <Tx bold color={c.dim}>{t.noData}</Tx> : <Head size={36} color={tone ? wrColor(v) : c.ink}>{pct(v, lang)}</Head>}
-            <Tx size={13} color={c.dim}>{t.sample(num(all[0], lang))}</Tx>
+            <Tx testID="stamp" size={13} color={c.dim}>{`${from}${late ? `, ${t.maybe}` : ''}.`}</Tx>
           </Card>
         ))}
       </View>
@@ -68,8 +69,8 @@ export default function Overview({ hero }: TabProps) {
           </Card></From>
         </Section>
       ) : null}
-      <Section title={t.byRank} note={t.byRankNote}>
-        <HalfBars rows={[1, 2, 3, 4, 5, 6, 7].map((b) => ({ label: t.brackets[b], wr: rate(inBracket(d, String(b)), MIN.bracket) }))} />
+      <Section title={t.byRank} note={t.byRankNote} stamp={<Stamp n={all[0]} of={t.stampOf(hero.name)} />}>
+        <HalfBars rows={[1, 2, 3, 4, 5, 6, 7].map((b) => ({ label: t.brackets[b], wr: rate(inBracket(d, String(b)), MIN.bracket), n: inBracket(d, String(b))[0] }))} />
       </Section>
       <Section title={t.byPos} note={t.posNote}>
         {pos ? (
@@ -107,7 +108,7 @@ export default function Overview({ hero }: TabProps) {
         {tr ? (
           <View style={{ gap: 2 }}>
             <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${day(Date.parse(`${tr.from}T12:00:00`) / 1000, lang)}`}</Head>
-            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(tr.days)}`}</Tx>
+            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(snap.patch.id, tr.days)} ${t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), day(Date.parse(`${tr.from}T12:00:00`) / 1000, lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(Date.parse(`${tr.to}T12:00:00`) / 1000, lang))}`}</Tx>
           </View>
         ) : <NoData title={t.noData} why={t.trendNo} />}
       </Section>

@@ -32,11 +32,12 @@ export const Frame = ({ old, label, children }: { old: string | null; label: str
     <View testID="old-patch" accessibilityLabel={label} style={{ borderWidth: 1.5, borderColor: c.old, backgroundColor: c.oldBack, borderRadius: 18, padding: 11, gap: 10 }}><Tag label={label} />{children}</View>
   </OldPatch.Provider>
 ) : <>{children}</>);
-export const Section = ({ title, note, children }: { title: string; note?: string; children?: ReactNode }) => (
+export const Section = ({ title, note, stamp, children }: { title: string; note?: string; /** Which patch and how many games the numbers below come from. */ stamp?: ReactNode; children?: ReactNode }) => (
   <View style={{ gap: 10 }}>
     <View style={{ gap: 2 }}>
       <Head size={25}>{title}</Head>
       {note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
+      {stamp}
     </View>
     {children}
   </View>

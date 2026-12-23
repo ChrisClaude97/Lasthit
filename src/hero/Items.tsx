@@ -47,6 +47,7 @@ export default function Items({ hero }: TabProps) {
                 <View style={{ alignItems: 'flex-end' }}><Tx size={14}>{`${t.min} ${clock(r.at)}`}</Tx><Tx size={13} color={c.dim}>{t.of(num(r.n, lang), all)}</Tx>{chg(r.k) ? <Tx size={13} color={c.old}>{t.itemChanged(snap.patch.id)}</Tx> : null}</View>
               </View>
             ))}
+            <Tx size={13} color={c.dim}>{sample(plan.n, old)}</Tx>
           </Card></From>
         )) : <NoData title={t.noData} />}
       </Section>

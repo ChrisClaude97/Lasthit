@@ -1,7 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
-import { Page } from '../creators/parts';
+import { CONNECTED, site } from '../creators/api';
+import { Button, Copied, Icon, Page, PATHS, useLink } from '../creators/parts';
 import { From } from '../hero/shared';
 import { find, SearchBox, useQuery } from '../heroList';
 import { useNav } from '../nav';
@@ -11,6 +12,7 @@ import { heroById, items, previous, useStore } from '../store';
 import type { Hero, Tally } from '../types';
 import { Attribute, ItemArt, Portrait, Role } from '../art';
 import { c, Card, clock, gap, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+import { Stamp } from '../Stamp';
 
 type Side = { text: string; n?: string; old?: boolean } | null;
 /** One fact of both heroes. The better one is brighter, only when `best` says so. */
@@ -48,6 +50,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
   const x = useMemo(() => ({ a: blocks(A, snap, previous, items), b: blocks(B, snap, previous, items), s: shared(snap, A.id, B.id), duel: pair(snap, A.id, B.id, 'vs') }), [A, B, snap]);
   const cell = (y: Tally, min: number = MIN.bracket): Side => { const r = rate(y, min); return r === null ? null : { text: pct(r, lang), n: num(y[0], lang) }; };
   const two = (p: Tally, q: Tally, min?: number) => ({ a: cell(p, min), b: cell(q, min), best: p[0] >= (min ?? MIN.bracket) && q[0] >= (min ?? MIN.bracket) ? real(p, q) : null });
+  const each = <Stamp n={inBracket(a, 'all')[0]} of={t.stampTwo(A.name, num(inBracket(b, 'all')[0], lang), B.name)} />;
   const mark = (old: boolean) => (old ? `${t.patch} ${previous.patch}` : `${t.patch} ${snap.patch.id}`);
 
   /** The same two heroes in one lane, in pro games. The current patch first; never both patches together. */
@@ -64,7 +67,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
   const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
   return (
     <>
-      <Section title={m.duel} note={m.duelNote}>
+      <Section title={m.duel} note={m.duelNote} stamp={x.duel ? <Stamp n={x.duel.n} of={t.stampDuel(A.name, B.name)} /> : null}>
         {x.duel ? (
           <Card style={{ backgroundColor: c.raised }}>
             <Both head label={m.duelIn(num(x.duel.n, lang))} a={{ text: pct(x.duel.wr, lang) }} b={{ text: pct(1 - x.duel.wr, lang) }} best={x.duel.solid ? (x.duel.lift > 0 ? 'a' : 'b') : null} />
@@ -72,14 +75,14 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           </Card>
         ) : <NoData title={m.duelNone} />}
       </Section>
-      <Section title={m.general} note={m.generalNote}>
+      <Section title={m.general} note={m.generalNote} stamp={each}>
         <Card style={{ gap: 8 }}>
           <Both head label={m.overall} {...two(inBracket(a, 'all'), inBracket(b, 'all'))} />
           <Both label={t.pr} a={{ text: pct(inBracket(a, 'all')[0] / snap.sources.ranked.matches, lang) }} b={{ text: pct(inBracket(b, 'all')[0] / snap.sources.ranked.matches, lang) }} />
           {['1', '2', '3', '4', '5', '6', '7'].map((r) => <Both key={r} label={t.brackets[Number(r)]} {...two(inBracket(a, r), inBracket(b, r))} />)}
         </Card>
       </Section>
-      <Section title={m.bothBad} note={m.bothNote}>
+      <Section title={m.bothBad} note={m.bothNote} stamp={each}>
         {x.s.both.length ? (
           <Card style={{ gap: 2, paddingVertical: 8 }}>
             {x.s.both.slice(0, 6).map((r) => {
@@ -100,6 +103,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           <From key={k + p} old={k === 'old'}><Card style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Role of={Number(p)} size={18} color={c.ink} /><Tx bold style={{ flex: 1 }}>{m.laneDuel(A.name, B.name, t.posName[Number(p)])}</Tx></View>
             <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={f.gold > 0 ? c.good : c.bad}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.goldGap}</Tx></View></View>
+            <Tx size={13} color={k === 'old' ? c.old : c.dim}>{t.samplePro(num(f.n, lang), k === 'old' ? previous.patch : snap.patch.id)}</Tx>
           </Card></From>
         )) : <NoData title={m.laneNone} />}
         {lane2 && ownA && ownB ? (
@@ -114,7 +118,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} />))}</>
         ) : <NoData title={t.noData} />}
       </Section>
-      <Section title={m.power} note={m.powerNote}>
+      <Section title={m.power} note={m.powerNote} stamp={each}>
         <Card style={{ gap: 8 }}>
           {len.map((r) => <Both key={r.label} label={r.label} {...two(r.a, r.b, MIN.length)} />)}
           {([[A, peak('a')], [B, peak('b')]] as const).map(([h, w]) => (w ? <Tx key={h.id} size={15} bold>{m.best(h.name, w)}</Tx> : null))}
@@ -132,9 +136,9 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
     </>
   );
 }
-/** Two heroes side by side. Every number carries its games. */
+/** Two heroes side by side. Every number carries its games. The two are in the address, so it can be shared and survives a reload. */
 export default function Compare({ a, b }: { a: number; b?: number }) {
-  const { t } = useStore(), [two, setTwo] = useState<[number, number | undefined]>([a, b]), [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
+  const { t } = useStore(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
   if (!A) return null;
   const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (
     <Pressable accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
@@ -145,7 +149,8 @@ export default function Compare({ a, b }: { a: number; b?: number }) {
   return (
     <Page title={t.me.compareTitle}>
       <View style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
-      {pick !== null ? <Choose skip={(pick ? two[0] : two[1]) ?? 0} onPick={(id) => { setTwo(pick ? [two[0], id] : [id, two[1]]); setPick(null); }} /> : null}
+      {pick !== null ? <Choose skip={(pick ? two[0] : two[1]) ?? 0} onPick={(id) => { setPick(null); replace({ k: 'compare', a: pick ? two[0] : id, b: pick ? id : two[1] }); }} /> : null}
+      {A && B && CONNECTED ? (() => { const url = `${site()}/compare/${A.key}/${B.key}`; return <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), url)} />{link.done ? <Copied url={url} /> : null}</View>; })() : null}
       {B ? <Body A={A} B={B} /> : null}
     </Page>
   );

@@ -49,6 +49,9 @@ export function buildProblem(h: Hero, b: Build, items: Record<string, Item>): st
 }
 export const hasBuild = (b: Build | null | undefined) => !!b && (!!b.order || b.tal.some((x) => x !== null) || PHASES.some((p) => b.items[p].length > 0));
 
+/** Which text lost the spaces between its words, if any. */
+export const glued = (title: string, body: string): 'title' | 'body' | null => (/^\S{16,}$/.test(title.trim()) ? 'title' : /\S{40,}/.test(body) ? 'body' : null);
+
 const SECTION: Record<Phase, string> = { start: '#DOTA_Item_Build_Starting_Items', early: '#DOTA_Item_Build_Early_Game', core: '#DOTA_Item_Build_Core_Items', late: '#DOTA_Item_Build_Luxury' };
 const ROLE = ['', 'Core', 'Core', 'OffLane', 'Support', 'Support'];
 const hex = (n: number) => `0x${Math.floor(n).toString(16).toUpperCase().padStart(16, '0')}`;

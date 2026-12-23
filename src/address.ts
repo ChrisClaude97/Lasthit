@@ -21,7 +21,7 @@ export function useAddress({ stack, tab }: Spot, put: (x: Spot) => void) {
   const begun = useRef(false);
   useEffect(() => {
     if (!ON) return;
-    const now = kept(), top = stack[stack.length - 1], url = addressOf(top, heroes), hero = top?.k === 'hero' ? heroById.get(top.id)?.name : null;
+    const now = kept(), top = stack[stack.length - 1], url = addressOf(top, heroes), name = (id?: number) => (id ? heroById.get(id)?.name : undefined), hero = top?.k === 'hero' ? name(top.id) : top?.k === 'compare' ? [name(top.a), name(top.b)].filter(Boolean).join(' / ') : null;
     document.title = hero ? `${hero} | LastHit` : 'LastHit';
     if (now && begun.current && text(now) === text({ stack, tab })) return;
     const next = { lh: 1, stack: stack.map(bare), tab }, more = begun.current && now && (stack.length > now.stack.length || tab !== now.tab); begun.current = true;

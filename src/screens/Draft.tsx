@@ -7,6 +7,7 @@ import { heroById, items, previous, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
 import { c, Card, Chip, Fact, Head, NoData, num, pct, pts, Row, s, Section, Tx } from '../ui';
+import { Stamp } from '../Stamp';
 
 type Side = 'foes' | 'mates';
 const LIMIT = { foes: 5, mates: 4 };
@@ -39,7 +40,9 @@ export default function Draft({ open }: { open: (id: number) => void }) {
             </Pressable>
           );
         })}
+        {kind === 'mates' ? <View testID="you" accessible accessibilityLabel={t.me.fifth} style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.raised, borderWidth: 1.5, borderColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx bold color={c.hot}>{t.me.you}</Tx></View> : null}
       </View>
+      {kind === 'mates' ? <Tx size={14} color={c.dim}>{t.me.fifth}</Tx> : null}
     </View>
   );
   /** One pairing: whose game it is, how often the suggestion wins it, and out of how many. */
@@ -115,9 +118,9 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       </View>
       {!taken.length ? <NoData title={t.draftStart} /> : !seen.length ? <NoData title={pool ? t.me.mineNone : t.draftNone} /> : (
         <>
-          {full.length ? <Section title={t.bestPicks} note={`${t.draftNote.split('. ')[1]} ${t.draftHow}${foes.length ? ` ${t.me.teamNote}` : ''}`}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(0, 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
-          {few.length ? <Section title={t.me.thinTitle} note={t.me.thinNote}><Card testID="thin-list" style={{ gap: 0, paddingVertical: 6 }}>{few.slice(0, full.length ? 3 : 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
-          {full.length > 16 ? <Section title={t.worstPicks}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
+          {full.length ? <Section title={t.bestPicks} note={`${t.draftNote.split('. ')[1]} ${t.draftHow}${foes.length ? ` ${t.me.teamNote}` : ''}`} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(0, 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
+          {few.length ? <Section title={t.me.thinTitle} note={t.me.thinNote} stamp={<Stamp />}><Card testID="thin-list" style={{ gap: 0, paddingVertical: 6 }}>{few.slice(0, full.length ? 3 : 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
+          {full.length > 16 ? <Section title={t.worstPicks} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
         </>
       )}
       {foes.length ? <Read title={t.readFoe} ids={foes} /> : null}

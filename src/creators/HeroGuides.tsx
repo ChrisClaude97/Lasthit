@@ -25,7 +25,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
           <Portrait hero={hero} w={96} />
           <View style={{ flex: 1 }}>
             <Tx bold size={18}>{hero.name}</Tx>
-            {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang))}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+            {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang), snap.patch.id)}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             <Tx size={14} color={c.dim}>{t.cr.oursPro(num(pro, lang), snap.patch.id)}</Tx>
           </View>
         </Pressable>

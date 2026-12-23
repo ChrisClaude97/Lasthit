@@ -57,25 +57,25 @@ export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) =>
     </Pressable>
   );
 }
-export function EdgeList({ title, rows, onOpen }: { title: string; rows: Edge[]; onOpen: (id: number) => void }) {
+export function EdgeList({ title, rows, onOpen, stamp }: { title: string; rows: Edge[]; onOpen: (id: number) => void; stamp: ReactNode }) {
   const { t } = useStore();
   return (
-    <Section title={title}>
+    <Section title={title} stamp={stamp}>
       {rows.length ? <Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card>
         : <NoData title={t.noData} />}
     </Section>
   );
 }
-/** Bars that grow left or right from 50%. */
-export function HalfBars({ rows }: { rows: { label: string; wr: number | null }[] }) {
+/** Bars that grow left or right from 50%, each with its games. */
+export function HalfBars({ rows }: { rows: { label: string; wr: number | null; n: number }[] }) {
   const { t, lang } = useStore();
   return (
     <View style={{ gap: 8 }}>
-      {rows.map(({ label, wr }) => {
+      {rows.map(({ label, wr, n }) => {
         const w = wr === null ? 0 : (Math.min(0.08, Math.abs(wr - 0.5)) / 0.08) * 50;
         return (
           <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Tx size={14} style={{ width: 78 }}>{label}</Tx>
+            <View style={{ width: 108 }}><Tx size={14}>{label}</Tx><Tx size={13} color={c.dim}>{`${num(n, lang)} ${t.games}`}</Tx></View>
             <View style={{ flex: 1, height: 18, borderRadius: 4, backgroundColor: c.card, overflow: 'hidden' }}>
               {wr !== null ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${wr >= 0.5 ? 50 : 50 - w}%`, width: `${w}%`, backgroundColor: wr >= 0.5 ? c.good : c.bad }} /> : null}
               <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: c.dim }} />

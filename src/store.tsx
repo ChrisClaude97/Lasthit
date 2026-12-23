@@ -21,7 +21,7 @@ function use(d: Data) {
 use(bundled);
 
 /** `roles`: positions they play, 1 to 5. `setup`: they already saw the first questions. */
-interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string }
+interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -85,20 +85,23 @@ function useApp() {
   }, [refresh, needAll]);
 
   useEffect(() => { if (loaded) setLanguage(prefs.lang); }, [loaded, prefs.lang]);
+  const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine'>>) => change((p) => ({ ...p, ...x, pos: x.roles?.length === 1 ? x.roles[0] : p.pos })), [change]);
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
     ...prefs, loaded, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
     /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
-    setLang: (lang: Lang) => change((p) => ({ ...p, lang })),
+    setLang: (lang: Lang) => change((p) => ({ ...p, lang, chose: true })),
+    /** What the person's account brought from another device. */
+    adopt,
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
     setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort(), pos: roles.length === 1 ? roles[0] : p.pos })),
     setFrom: (from: string) => change((p) => ({ ...p, from })),
     finishSetup: () => change((p) => ({ ...p, setup: true })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change]);
+  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

@@ -6,6 +6,7 @@ import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
 import { Portrait, Role } from '../art';
 import { say } from '../toast';
+import { DESK, useTyped } from '../typed';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
 import { ApiError, CONNECTED, full, useServer, type By, type GuideCard, type Person } from './api';
 
@@ -89,25 +90,12 @@ export function Twice({ label, onPress }: { label: string; onPress: () => void }
   useEffect(() => { if (!sure) return; const x = setTimeout(() => setSure(false), 5000); return () => clearTimeout(x); }, [sure]);
   return <Button tone="bad" label={sure ? t.cr.sure : label} onPress={() => (sure ? (setSure(false), onPress()) : setSure(true))} />;
 }
-/**
- * What a browser box really holds. React doesn't hear about text that an extension, a dictation tool or a password manager
- * puts straight into the box: it stayed on screen but was never saved.
- */
-function useTyped(p: TextInputProps) {
-  const box = useRef<any>(null), now = useRef(p); now.current = p;
-  useEffect(() => {
-    const el = box.current as HTMLInputElement | null; if (Platform.OS !== 'web' || !el?.addEventListener) return;
-    const read = () => { if (el.value !== (now.current.value ?? '')) now.current.onChangeText?.(el.value); }, on = ['input', 'change', 'blur'] as const;
-    on.forEach((k) => el.addEventListener(k, read)); return () => on.forEach((k) => el.removeEventListener(k, read));
-  }, []);
-  return box;
-}
 export function Field({ label, note, error, ...p }: TextInputProps & { label: string; note?: string; error?: string | null }) {
   const box = useTyped(p);
   return (
     <View style={{ gap: 6 }}>
       <Tx bold>{label}</Tx>
-      <TextInput ref={box} accessibilityLabel={label} placeholderTextColor={c.dim} {...p} style={[{ minHeight: p.multiline ? 150 : 50, borderRadius: 14, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 15, paddingVertical: 12, fontSize: 16, lineHeight: 22, fontFamily: f.body, textAlignVertical: p.multiline ? 'top' : 'center', borderWidth: 1.5, borderColor: error ? c.bad : 'transparent' }, p.style]} />
+      <TextInput ref={box} accessibilityLabel={label} placeholderTextColor={c.dim} {...DESK} {...p} style={[{ minHeight: p.multiline ? 150 : 50, borderRadius: 14, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 15, paddingVertical: 12, fontSize: 16, lineHeight: 22, fontFamily: f.body, textAlignVertical: p.multiline ? 'top' : 'center', borderWidth: 1.5, borderColor: error ? c.bad : 'transparent' }, p.style]} />
       {error ? <Tx size={14} bold color={c.bad} accessibilityRole="alert">{error}</Tx> : note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
     </View>
   );
@@ -174,5 +162,17 @@ export function useShare() {
     catch (e) { if ((e as Error)?.name === 'AbortError' || /cancel|abort/i.test(String((e as Error)?.message))) return; await copy(url).then(() => say(t.say.shareFail), () => say(t.say.copyFail, true)); }
   };
 }
+/** The link of a page behind a small icon. It is always copied and that is always shown; on a phone its share sheet opens too. */
+export function useLink() {
+  const put = useCopy(), [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const give = async (message: string, url: string) => {
+    const kept = put(url), phone = Platform.OS !== 'web' || (canShare() && matchMedia('(pointer: coarse)').matches), sheet = phone ? Share.share({ message: `${message}\n${url}` }).catch(() => {}) : null;
+    clearTimeout(timer.current); if (await kept) setDone(true); await sheet; timer.current = setTimeout(() => setDone(false), 6000);
+  };
+  return { done, give };
+}
+/** Under the icon: the link that was just copied. */
+export const Copied = ({ url }: { url: string }) => { const { t } = useStore(); return <View testID="copied" accessibilityLiveRegion="polite" style={{ backgroundColor: c.raised, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={20} color={c.good} /><Tx style={{ flex: 1 }}><Tx bold>{t.say.copied}</Tx>{` ${url.replace(/^https?:\/\//, '')}`}</Tx></View>; };
 /** Opens another site, or says that it couldn't. */
 export function useOpen() { const { t } = useStore(); return (url: string) => { Linking.openURL(url).catch(() => say(t.say.openFail, true)); }; }

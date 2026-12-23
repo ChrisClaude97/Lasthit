@@ -13,7 +13,7 @@ interface Saved { on: boolean; choice: Choice; asked: { fav?: true; follow?: tru
 const FIRST: Saved = { on: false, choice: START, asked: {}, opens: 0 };
 
 function useAlertsState() {
-  const { lang, fav, setup, loaded } = useStore(), { call, token: session, state: server } = useServer();
+  const { lang, fav, setup, loaded, mine } = useStore(), { call, token: session, state: server } = useServer();
   const [saved, setSaved] = useState<Saved>(FIRST), [ready, setReady] = useState(false), [may, setMay] = useState<'ask' | 'yes' | 'no'>('ask'), [ask, setAsk] = useState<{ why: 'fav' | 'follow'; name?: string } | null>(null), [failed, setFailed] = useState(false);
   const change = useCallback((fn: (s: Saved) => Saved) => setSaved((s) => { const next = fn(s); AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {}); return next; }), []);
   useEffect(() => { if (phone) AsyncStorage.getItem(KEY).catch(() => null).then((x) => { let old: Partial<Saved> = {}; try { old = JSON.parse(x ?? '{}'); } catch { /* Starts again. */ } change((s) => ({ ...s, ...old, choice: { ...START, ...old.choice }, opens: (old.opens ?? 0) + 1 })); setReady(true); }); }, [change]);
@@ -23,8 +23,8 @@ function useAlertsState() {
   /** Our own question, before the phone's. Once per reason, and never when notifications are already on. */
   const offer = useCallback((why: 'fav' | 'follow', name?: string) => { if (phone && ready && !saved.on && !saved.asked[why] && may !== 'no') { change((s) => ({ ...s, asked: { ...s.asked, [why]: true } })); setAsk({ why, name }); } }, [ready, saved.on, saved.asked, may, change]);
   // The first favorite. Heroes chosen on the first screen don't count: that is the first open. The home screen asks the next time.
-  const had = useRef<number | null>(null);
-  useEffect(() => { if (!loaded || !setup) return; const was = had.current; had.current = fav.length; if (was === 0 && fav.length === 1) offer('fav'); }, [fav, loaded, setup, offer]);
+  const had = useRef<number | null>(null), from = useRef(mine);
+  useEffect(() => { if (!loaded || !setup) return; const was = had.current; had.current = fav.length; const came = from.current !== mine; from.current = mine; if (was === 0 && fav.length === 1 && !came) offer('fav'); }, [fav, mine, loaded, setup, offer]);
 
   const on = saved.on && may === 'yes', wanted = on && KINDS.some((k) => saved.choice[k]);
   const allow = useCallback(async (only?: Kind) => {

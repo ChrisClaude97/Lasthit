@@ -8,6 +8,7 @@ import { rising } from '../stats';
 import { heroById, useStore } from '../store';
 import type { Hero, Note } from '../types';
 import { c, Card, day, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+import { Stamp } from '../Stamp';
 
 const DAYS = 14, at = (d: string) => Date.parse(`${d}T12:00:00`) / 1000;
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
@@ -48,7 +49,7 @@ function MyGuides() {
 function Rising({ open }: { open: (id: number) => void }) {
   const { t, lang, snap, fav } = useStore(), list = useMemo(() => rising(snap, fav.filter((x) => heroById.has(x))), [snap, fav]);
   return (
-    <Section title={t.me.rose} note={list?.length ? t.me.roseNote : undefined}>
+    <Section title={t.me.rose} note={list?.length ? t.me.roseNote : undefined} stamp={list?.length ? <Stamp /> : undefined}>
       {!list ? <NoData title={t.me.roseWait} /> : !list.length ? <NoData title={t.me.roseNone} /> : (
         <Card style={{ gap: 2, paddingVertical: 8 }}>
           {list.slice(0, 5).map(({ id, tr, on }) => {

@@ -11,28 +11,19 @@ import Skills from '../hero/Skills';
 import { OldNote, type TabProps } from '../hero/shared';
 import { CONNECTED, site } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
-import { canShare, Icon, PATHS, useCopy, useShare } from '../creators/parts';
+import { Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
 import { blocks, oldTabs } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
 
-/** The phone's own share sheet, or the link on the clipboard. */
-function ShareHero({ name, url }: { name: string; url: string }) {
-  const { t } = useStore(), [done, setDone] = useState(false), share = useShare(), copy = useCopy();
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={done ? t.cr.copied : t.cr.shareHero(name)} onPress={() => (canShare() ? share(t.cr.shareHeroText(name), url) : copy(url).then((ok) => { if (ok) { setDone(true); setTimeout(() => setDone(false), 2500); } }))} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
-      <Icon d={done ? 'm5 12.5 4.5 4.5L19 7.5' : PATHS.share} size={22} color={done ? c.good : c.dim} />
-    </Pressable>
-  );
-}
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
   const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
-  const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab];
+  const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab], link = useLink(), url = `${site()}/h/${hero.key}`;
   const b = useMemo(() => blocks(hero, snap, previous, items), [hero, snap]), old = oldTabs(b), pos = b.pos?.v;
   useEffect(() => { visit(id); setTab(0); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
@@ -53,8 +44,13 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Tx size={28} color={on ? c.hot : c.dim} style={{ lineHeight: 32 }}>{on ? '\u2605' : '\u2606'}</Tx>
           </Pressable>
-          {CONNECTED ? <ShareHero name={hero.name} url={`${site()}/h/${hero.key}`} /> : null}
+          {CONNECTED ? (
+            <Pressable testID="share-hero" accessibilityRole="button" accessibilityLabel={link.done ? t.say.copied : t.cr.shareHero(hero.name)} onPress={() => link.give(t.cr.shareHeroText(hero.name), url)} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+              <Icon d={link.done ? 'm5 12.5 4.5 4.5L19 7.5' : PATHS.share} size={22} color={link.done ? c.good : c.dim} />
+            </Pressable>
+          ) : null}
         </View>
+        {link.done ? <View style={{ paddingHorizontal: 16, paddingTop: 6 }}><Copied url={url} /></View> : null}
         <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
             {t.tabs.map((label, i) => (

@@ -12,7 +12,7 @@ export default function MapScreen({ inside }: { inside?: boolean }) {
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
       {inside ? null : <Head size={36}>{t.map}</Head>}
-      <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang)) : undefined}>
+      <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang), snap.patch.id) : undefined}>
         {g && rows.length ? (
           <>
             {rows.sort((a, b) => g.first[a][2] - g.first[b][2]).map((k) => {

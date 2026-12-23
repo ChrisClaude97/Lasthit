@@ -7,9 +7,9 @@ import { useNav } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { ItemArt, Point, Portrait, PosChip, StatsName, Talent, TreeName, Wrap } from '../art';
-import { c, Card, Chip, day, fold, s, Section, Tx } from '../ui';
+import { c, Card, Chip, day, fold, moment, s, Section, Tx } from '../ui';
 import { say } from '../toast';
-import { ApiError, stale, useLoad, useServer, type Guide } from './api';
+import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
 import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
 
@@ -48,10 +48,22 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
 const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
 const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()));
 const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
+/** Today's guides are already out: which ones, and when the next one can go. */
+function Full({ q }: { q: Quota }) {
+  const { t, lang } = useStore(), { go } = useNav(), when = moment(q.again, lang), day = q.why === 'limitGuides';
+  return (
+    <Card testID="day-full" style={{ gap: 10, borderLeftWidth: 4, borderLeftColor: c.hot }}>
+      <Tx bold size={18}>{day ? t.say.dayFull(q.max) : t.say.postsFull}</Tx><Tx>{day ? t.say.dayFullWhy(q.max, when) : t.say.postsFullWhy(when)}</Tx>
+      {q.list.length ? <View style={{ gap: 4 }}><Tx size={14} color={c.dim}>{t.say.dayList}</Tx>{q.list.map((g) => <Pressable key={g.id} accessibilityRole="button" onPress={() => go({ k: 'guide', id: g.id })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{`${heroById.get(g.hero)?.name ?? ''}: ${g.title}`}</Tx></Pressable>)}</View> : null}
+    </Card>
+  );
+}
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
   const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
   const [d, setD] = useState(() => EMPTY(lang, start)), [q, setQ] = useState(''), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
   const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
+  // Whether today still has room is said before anybody writes, not after. Without an answer from the server the page works the same.
+  const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (!id && me) call<Quota>('GET', '/api/quota').then(setQuota, () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
   const user = me?.name, key = draftKey(user, id), young = !!me?.linksFrom;
   // The guide as it is published, or a blank page. Then, on top, what was written here and never published.
   useEffect(() => {
@@ -93,12 +105,17 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
     const links = videos.map((v) => v.trim()).filter(Boolean), mine = (old?.videos ?? []).map((v) => v.url), wait = young && links.some((v) => !mine.includes(v));
     const done = await run(async () => {
-      const x = await call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: wait ? mine.filter((v) => links.includes(v)) : links, build, lang: guideLang, checked });
+      const go = () => call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: wait ? mine.filter((v) => links.includes(v)) : links, build, lang: guideLang, checked });
+      // The connection can drop after the guide was saved. Then it is among today's guides, and asking once more brings that same guide, never a copy.
+      const x = await go().catch(async (e) => {
+        if (id || !(e instanceof ApiError) || e.code !== 'net') throw e;
+        const q = await call<Quota>('GET', '/api/quota').catch(() => null); if (!q?.list.some((g) => g.hero === heroId && g.title === title.trim())) throw e; return go();
+      });
       if (!x.id) throw new ApiError('server'); return x;
     });
-    if (!done) return;
+    if (!done) { ask(); return; }
     await remove(key); if (wait) await AsyncStorage.setItem(linksKey(user, done.id), JSON.stringify(links)).catch(() => say(t.say.draftFail, true)); else await remove(linksKey(user, done.id));
-    const review = done.state === 'review'; say(id ? (review ? t.say.savedReview : t.say.saved) : review ? t.say.publishedReview : t.say.published);
+    const review = done.state === 'review'; say(`${id ? (review ? t.say.savedReview : t.say.saved) : review ? t.say.publishedReview : t.say.published}${wait ? ` ${t.say.linksKept(links.length, day(me!.linksFrom!, lang))}` : ''}`);
     stale(`/api/guides/${done.id}`); settle({ k: 'guide', id: done.id });
   };
   if (other) return (
@@ -109,6 +126,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   );
   return (
     <Page title={id ? t.cr.writeEdit : t.cr.writeNew}>
+      {quota?.why ? <Full q={quota} /> : null}
       {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>
         {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { put({ hero: 0, build: emptyBuild() }); setQ(''); }} /></View>
@@ -144,7 +162,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
       <Fail text={fail?.text} />
-      <Button label={busy ? t.cr.sending : id ? t.cr.saveChanges : t.cr.publishNow} busy={busy} onPress={send} />
+      <Button label={busy ? t.cr.sending : id ? t.cr.saveChanges : quota?.why ? t.say.notYet : t.cr.publishNow} busy={busy} disabled={!!quota?.why} onPress={send} />
       {kept ? <View style={{ gap: 10 }}><Tx testID="draft-kept" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.say.draftKept}</Tx>{back ? null : <Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} />}</View> : null}
     </Page>
   );

@@ -7,7 +7,7 @@ import type { Share } from './web';
 const POS = { es: ['', 'Carry', 'Medio', 'Offlane', 'Soporte 4', 'Soporte 5'], en: ['', 'Carry', 'Mid', 'Offlane', 'Support 4', 'Support 5'] };
 /** Title and picture of a shared guide, hero or creator. Only what anybody can see. */
 export const shares = (app: App, facts: () => StaticData) => async (path: string): Promise<Share | null> => {
-  const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path), i = /^\/i\/([^/]{3,60})$/.exec(path), h = /^\/h\/([a-z_]{2,40})$/.exec(path);
+  const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path), i = /^\/i\/([^/]{3,60})$/.exec(path), h = /^\/h\/([a-z_]{2,40})$/.exec(path), v = /^\/compare\/([a-z_]{2,40})(?:\/([a-z_]{2,40}))?$/.exec(path);
   if (g) {
     const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return null;
     const lang: 'es' | 'en' = x.lang, who = facts().heroes.find((h) => h.id === x.hero), hero = who?.name ?? '';
@@ -16,6 +16,10 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
   if (h) {
     const who = facts().heroes.find((x) => x.key === h[1]); if (!who) return null;
     return { title: `${who.name} | LastHit`, about: `Guía de Dota 2 con datos reales: build, habilidades, counters y líneas. / Dota 2 guide with real data: build, skills, counters and lanes.`, image: CDN + picture.hero(who) };
+  }
+  if (v) {
+    const [a, b] = [v[1], v[2]].map((k) => facts().heroes.find((x) => x.key === k)); if (!a) return null;
+    return { title: `${b ? `${a.name} / ${b.name}` : a.name} | LastHit`, about: 'Compara dos héroes de Dota 2 con datos reales: victorias, counters y líneas. / Compare two Dota 2 heroes with real data: win rate, counters and lanes.', image: CDN + picture.hero(a) };
   }
   if (u) {
     const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return null;

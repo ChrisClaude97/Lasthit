@@ -5,7 +5,9 @@ import { inBracket, rate } from './stats';
 import { heroes, previous, useStore } from './store';
 import type { Hero } from './types';
 import { Attribute, Portrait, Positions } from './art';
-import { c, fold, Head, pct, s, Tx, wrColor } from './ui';
+import { c, fold, Head, num, pct, s, Tx, wrColor } from './ui';
+import { Stamp } from './Stamp';
+import { useTyped } from './typed';
 
 /** Nicknames players type. */
 const NICK: Record<string, string> = {
@@ -28,10 +30,10 @@ export function find(q: string) {
 export const useQuery = () => useState('');
 
 export function SearchBox({ value, onChange, placeholder, id }: { value: string; onChange: (v: string) => void; placeholder: string; id: string }) {
-  const { t } = useStore();
+  const { t } = useStore(), box = useTyped({ value, onChangeText: onChange });
   return (
     <View>
-      <TextInput nativeID={id} accessibilityLabel={placeholder} value={value} onChangeText={onChange} placeholder={placeholder}
+      <TextInput ref={box} nativeID={id} accessibilityLabel={placeholder} value={value} onChangeText={onChange} placeholder={placeholder}
         placeholderTextColor={c.dim} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={s.input} />
       {value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={() => onChange('')}
@@ -57,11 +59,12 @@ export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; brack
       <View style={{ alignItems: 'flex-end' }}>
         {wr === null ? <Tx size={14} color={c.dim}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}
         {pick !== null ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(pick, lang)}`}</Tx> : null}
+        <Tx size={13} color={c.dim}>{`${num(tally[0], lang)} ${t.games}`}</Tx>
       </View>
     </Pressable>
   );
 }
 export function Results({ q, onOpen, max = 8 }: { q: string; onOpen: (id: number) => void; max?: number }) {
   const { t } = useStore(), list = find(q).slice(0, max);
-  return <View>{list.length ? list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />) : <Tx color={c.dim}>{t.none}</Tx>}</View>;
+  return <View>{list.length ? [<Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx color={c.dim}>{t.none}</Tx>}</View>;
 }

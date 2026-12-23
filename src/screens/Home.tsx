@@ -5,7 +5,7 @@ import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
 import { GuideRow } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
-import { bracketMatches, meta } from '../stats';
+import { meta } from '../stats';
 import { useNav } from '../nav';
 import { InstallCard } from './Install';
 import { Portrait } from '../art';
@@ -16,6 +16,7 @@ import Mine from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Head, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
+import { Stamp } from '../Stamp';
 
 export const BRACKETS = ['all', '1', '2', '3', '4', '5', '6', '7'];
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
@@ -49,8 +50,8 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           return (
             <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
               <Portrait hero={h} w={60} />
-              <View style={{ flex: 1, gap: 5 }}>
-                <Tx bold numberOfLines={1}>{h.name}</Tx>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(r.n, lang)} ${t.games}`}</Tx>
                 {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
               </View>
               <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
@@ -90,7 +91,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           <Shelf title={t.me.yourHeroes} ids={fav} />
           <Shelf title={t.recent} ids={recent} />
           {CONNECTED ? <Featured /> : null}
-          <Section title={t.meta} note={`${t.sample(num(bracketMatches(snap, b), lang))}. ${t.rankedSrc}.`}>
+          <Section title={t.meta} stamp={<Stamp n={b === 'all' ? undefined : m.matches} of={b === 'all' ? undefined : t.stampIn(t.brackets[Number(b)])} />}>
             <Row>{BRACKETS.map((x) => <Chip key={x} label={x === 'all' ? t.all : t.brackets[Number(x)]} on={x === b} onPress={() => setB(x)} />)}</Row>
             <View style={[s.card, { gap: 20 }]}>
               <Top title={t.best} rows={m.winners} show="wr" />

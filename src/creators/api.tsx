@@ -5,6 +5,7 @@ import { API_URL } from '../config';
 import type { Build } from '../creators';
 import { useShown } from '../nav';
 import { useStore } from '../store';
+import { say } from '../toast';
 import type { Lang } from '../types';
 
 export interface By { name: string; photo: string | null; verified: boolean }
@@ -14,8 +15,10 @@ export interface Channel { p: string; name: string; url: string; ok?: boolean }
 export interface Guide extends GuideCard { body: string; build: Build | null; videos: { p: string; url: string; title: string; thumb: string | null }[]; liked: boolean; following: boolean; followers: number; channels: Channel[]; mine: boolean; list: Comment[] }
 export interface Person extends By { likes: number; guides: number; followers: number; since: number | null }
 export interface Profile extends Person { bio: string; channels: Channel[]; mine: boolean; following: boolean; blocked: boolean; list: GuideCard[] }
-export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null }
-export class ApiError extends Error { constructor(public code: string, public field?: string, public at?: number, public more: { left?: number; wait?: number } = {}) { super(code); } }
+export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null }
+/** What is left of today for publishing. `again`: when the next day starts. */
+export interface Quota { max: number; why: string | null; again: number; list: { id: number; hero: number; title: string }[] }
+export class ApiError extends Error { constructor(public code: string, public field?: string, public at?: number, public more: { left?: number; wait?: number; max?: number; again?: number } = {}) { super(code); } }
 
 /** A browser stays signed in with a cookie from the server that no script can read. The installed app keeps its own key. */
 const COOKIE = Platform.OS === 'web';
@@ -40,7 +43,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 }
 
 function useApi() {
-  const { lang } = useStore();
+  const { lang, fav, roles, mine, chose, loaded, adopt, t } = useStore();
   const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail');
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {
@@ -57,8 +60,22 @@ function useApi() {
   }, [put]);
   useEffect(() => { if (COOKIE) { refresh(); return; } AsyncStorage.getItem(KEY).catch(() => null).then((t) => { if (t) { now.current = t; setToken(t); } refresh(); }); }, [refresh]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); }); return () => sub.remove(); }, [refresh]);
-  // The server writes notices in the language of the app.
-  useEffect(() => { if (me && me.lang !== lang) call<Me>('PATCH', '/api/me', { lang }).then(setMe).catch(() => {}); }, [me, lang, call]);
+  // Heroes, positions and language follow the account to every device. What changed here goes up; what changed on another device comes down; with both, this device wins.
+  const tried = useRef('');
+  useEffect(() => {
+    if (!me || !loaded) return;
+    const p = me.prefs ?? { fav: [], roles: [] }, sum = (f: number[], r: number[], l: Lang) => JSON.stringify([f, r, l]), theirs = sum(p.fav, p.roles, me.lang), here = sum(fav, roles, lang), base = { name: me.name, base: theirs };
+    if (mine?.name !== me.name) {
+      // The first time on this device. Nobody loses a hero: the two lists are joined, unless the ones here are from somebody else's account.
+      const other = !!mine && !!me.prefs, all = other ? p.fav : [...new Set([...p.fav, ...fav])];
+      adopt({ fav: all, roles: other || p.roles.length ? p.roles : roles, lang: chose && !mine ? lang : me.lang, mine: base });
+      if (!other && p.fav.some((x) => !fav.includes(x))) say(t.say.heroesBack(p.fav.length)); return;
+    }
+    if (here === theirs) { tried.current = ''; if (mine.base !== theirs) adopt({ mine: base }); return; }
+    if (here === mine.base) { tried.current = ''; adopt({ ...p, lang: me.lang, mine: base }); return; }
+    if (tried.current === here) return; // The server keeps these lists its own way (no repeats, a maximum): once is enough.
+    const x = setTimeout(() => { tried.current = here; call<Me>('PATCH', '/api/me', { lang, prefs: { fav, roles } }).then(setMe).catch(() => { tried.current = ''; }); }, 600); return () => clearTimeout(x);
+  }, [me, loaded, lang, fav, roles, mine, chose, call, adopt, t]);
   return useMemo(() => ({ token, me, setMe, signups, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
     leave: async (gone?: true) => { if (gone !== true) await call('POST', '/api/logout', {}); put(null, null); } }), [token, me, signups, contact, unread, state, call, refresh, put]);
 }

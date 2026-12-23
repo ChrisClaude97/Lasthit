@@ -57,7 +57,7 @@ test('new accounts: one guide a day and no links until three days old or verifie
   assert.equal(err(r), '403 young'); assert.equal(r.body.from, (s.clock.t + AGE) / 1000);
   assert.equal(err(await s.call('PATCH', '/api/me', a.token, { channels: ['youtube.com/@test'] })), '403 young');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '200 ok');
-  assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '409 twice');
+  assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ body: 'Otro texto de prueba con más de cuarenta letras para que valga.' }))), '409 twice');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ hero: ids.pudge }))), '429 limitGuides');
   s.later(AGE);
   const g = (await s.call('POST', '/api/guides', a.token, guide({ hero: ids.pudge, videos: [YT, 'https://vm.tiktok.com/ZMabcdef/', 'twitch.tv/videos/123456789', `${YT}?t=5`] }))).body.id;
@@ -69,6 +69,34 @@ test('new accounts: one guide a day and no links until three days old or verifie
   assert.equal((await s.call('PATCH', '/api/me', a.token, { channels: ['youtube.com/@test'] })).body.photo, 'https://yt3.googleusercontent.com/pic=s900');
   await s.call('POST', '/api/guides', a.token, guide({ hero: 2 })); await s.call('POST', '/api/guides', a.token, guide({ hero: 3 }));
   assert.equal((await s.call('POST', '/api/guides', a.token, guide({ hero: 4 }))).body.max, LIMITS.guides);
+});
+test('the daily number counts only guides that are out: failed tries, lost answers and deleted guides take nothing', async () => {
+  const s = await start(), a = await s.join('Creador1'), post = (x: object = {}) => s.call('POST', '/api/guides', a.token, guide(x)), left = async () => (await s.call('GET', '/api/quota', a.token)).body;
+  assert.deepEqual(await left(), { max: 1, why: null, again: Date.UTC(new Date(s.clock.t).getUTCFullYear(), new Date(s.clock.t).getUTCMonth(), new Date(s.clock.t).getUTCDate() + 1) / 1000, list: [] });
+  assert.equal(err(await post({ title: 'x' })), '422 short'); assert.equal(err(await post({ videos: [YT] })), '403 young'); assert.equal(err(await post({ title: 'GuiadepruebaMuse' })), '422 spaces');
+  assert.equal(err(await post({ body: 'Estetextonotieneespaciosysellegaasidesdeelteclado' })), '422 spaces');
+  assert.equal((await left()).why, null, 'four tries that failed take nothing');
+  // The answer never reached them: the second try gets the same guide, not an error and not a copy.
+  const [one, two] = await Promise.all([post(), post()]); assert.deepEqual([err(one), err(two)], ['200 ok', '200 ok']); assert.equal(one.body.id, two.body.id);
+  const again = await post({ pos: 3 }); assert.equal(again.body.id, one.body.id); assert.equal((await s.call('GET', `/api/guides/${one.body.id}`)).body.pos, 3, 'what they sent last');
+  assert.equal((await s.db.q('select 1 from guides')).length, 1);
+  const full = await left(); assert.equal(full.why, 'limitGuides'); assert.deepEqual(full.list.map((g: any) => [g.id, g.hero]), [[one.body.id, ids.invoker]]);
+  const no = await post({ hero: ids.pudge }); assert.deepEqual([err(no), no.body.max, no.body.again], ['429 limitGuides', 1, full.again]);
+  assert.equal(err(await s.call('DELETE', `/api/guides/${one.body.id}`, a.token)), '200 ok'); assert.equal((await left()).why, null, 'deleting it gives the day back');
+  assert.equal(err(await post({ hero: ids.pudge })), '200 ok'); s.later(DAYS); assert.equal((await left()).why, null);
+  assert.equal((await s.call('GET', '/api/quota')).status, 401);
+});
+test('publishing and deleting over and over has its own stop, and followers hear only of the first ones', async () => {
+  const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'); await s.call('POST', '/api/users/Creador1/follow', b.token);
+  for (let i = 0; i < LIMITS.posts; i++) { const r = await s.call('POST', '/api/guides', a.token, guide({ title: `Guía de prueba ${i}` })); assert.equal(err(r), '200 ok'); await s.call('PUT', `/api/guides/${r.body.id}`, a.token, guide({ title: `Guía de prueba ${i}b` })); assert.equal((await s.db.q('select 1 from notices')).length, 1, 'one notice, however many times'); await s.call('DELETE', `/api/guides/${r.body.id}`, a.token); }
+  assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '429 limitPosts'); assert.equal((await s.call('GET', '/api/quota', a.token)).body.why, 'limitPosts');
+  s.later(DAYS); assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '200 ok');
+});
+test('heroes and positions are kept in the account, cleaned, and nobody else sees them', async () => {
+  const s = await start(), a = await s.join('Creador1'); assert.equal((await s.call('GET', '/api/state', a.token)).body.me.prefs, null);
+  const r = await s.call('PATCH', '/api/me', a.token, { lang: 'en', prefs: { fav: [74, 14, 74, -1, 'x', 1.5], roles: [2, 9, 2] } });
+  assert.deepEqual([r.body.prefs, r.body.lang], [{ fav: [74, 14], roles: [2] }, 'en']); assert.deepEqual((await s.call('GET', '/api/state', a.token)).body.me.prefs, { fav: [74, 14], roles: [2] });
+  assert.equal(JSON.stringify((await s.call('GET', '/api/users/Creador1')).body).includes('prefs'), false);
 });
 test('comments: filter, daily limit, no copies, no floods, and the author can delete theirs', async () => {
   const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), g = (await s.call('POST', '/api/guides', a.token, guide())).body.id;

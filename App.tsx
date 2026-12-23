@@ -20,7 +20,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { Safe, watchErrors } from './src/crash';
-import { NavContext, pageOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { NavContext, pageOf, sectionOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -97,7 +97,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'patch', 'timers', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'timers', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.
@@ -107,7 +107,7 @@ function Shell() {
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []);
-  const deep = stack.length > 0;
+  const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Each tab is drawn the first time somebody opens it, and stays as they left it.
   const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, tab]);
@@ -129,9 +129,9 @@ function Shell() {
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4 }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
-              <Pressable key={label} accessibilityRole="tab" aria-selected={tab === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: tab === i ? c.hot : 'transparent' }} />
-                <Tx bold size={14} color={tab === i ? c.ink : c.dim}>{label}</Tx>
+              <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
+                <Tx bold size={14} color={lit === i ? c.ink : c.dim}>{label}</Tx>
               </Pressable>
             ))}
           </View>
