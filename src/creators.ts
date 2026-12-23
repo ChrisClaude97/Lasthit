@@ -89,8 +89,10 @@ const text = (s: string) => s.replace(/"/g, "'").replace(/\\/g, '/').replace(/\s
 /**
  * The file Dota 2 itself uses for hero guides. The game has no code to paste: it reads .build files from
  * Steam/userdata/<account>/570/remote/guides. Talents go under 27 to 30, as the in-game editor saves them.
+ * Proven inside Dota 2 on 23 December 2026: under My Guides, with Steam closed while the file is copied.
+ * The file is named after the day the guide was made, never the last edit: a new copy replaces the old one.
  */
-export function buildFile(o: { hero: Hero; title: string; pos: number; patch: string; by: string; url: string; at: number; build: Build }): { name: string; body: string } {
+export function buildFile(o: { hero: Hero; title: string; pos: number; patch: string; by: string; url: string; made: number; at: number; build: Build }): { name: string; body: string } {
   const at = levelsOf(o.hero), kv = (k: string, v: string, n: number) => `${'\t'.repeat(n)}"${k}"\t\t"${v}"`, box = (k: string, rows: string[], n: number) => [`${'\t'.repeat(n)}"${k}"`, `${'\t'.repeat(n)}{`, ...rows, `${'\t'.repeat(n)}}`];
   const code = (k: string) => o.hero.ab.find((a) => a.key === k)!.code;
   const order = [...o.build.order].flatMap((k, i) => (k === 'T' ? [] : [kv(String(at[i]), code(k), 3)]));
@@ -102,6 +104,6 @@ export function buildFile(o: { hero: Hero; title: string; pos: number; patch: st
     ...box('ItemBuild', box('Items', PHASES.filter((p) => o.build.items[p].length).flatMap((p) => box(SECTION[p], o.build.items[p].map((k) => kv('item', `item_${k}`, 4)), 3)), 2), 1),
     ...box('AbilityBuild', box('AbilityOrder', [...order, ...tal], 2), 1), '}', '',
   ].join('\n');
-  return { name: `${o.hero.key}_${Math.floor(o.at)}.build`, body };
+  return { name: `${o.hero.key}_${Math.floor(o.made)}.build`, body };
 }
 export const heroOf = (facts: StaticData, id: number) => facts.heroes.find((h) => h.id === id);

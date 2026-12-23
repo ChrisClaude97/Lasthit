@@ -216,8 +216,8 @@ test('skill orders follow the rules of the game for all heroes', () => {
 });
 test('the game file has the structure Dota 2 saves, and no character it chokes on', () => {
   const hero = facts.heroes.find((h) => h.key === 'pudge')!;
-  const f = buildFile({ hero, title: 'Mi "guía"\\', pos: 4, patch: '7.42', by: 'Creador1', url: 'https://x/g/1', at: 1_797_978_963, build: { order: 'WQQEQRQWWT', tal: [1, null, null, 0], items: { start: ['tango', 'tango'], early: [], core: ['blink'], late: [] } } });
-  assert.equal(f.name, 'pudge_1797978963.build');
+  const f = buildFile({ hero, title: 'Mi "guía"\\', pos: 4, patch: '7.42', by: 'Creador1', url: 'https://x/g/1', made: 1_797_978_963, at: 1_798_058_469, build: { order: 'WQQEQRQWWT', tal: [1, null, null, 0], items: { start: ['tango', 'tango'], early: [], core: ['blink'], late: [] } } });
+  assert.equal(f.name, 'pudge_1797978963.build'); assert.match(f.body, /"TimeUpdated"\t\t"0x000000006B2C31E5"/);
   // Same reader as the game: "key" "value" or "key" { ... }.
   const tok = [...f.body.matchAll(/"([^"\n]*)"|([{}])/g)].map((m) => m[2] ?? { s: m[1] }); let i = 0;
   const read = (): any => { const out: [string, any][] = []; while (i < tok.length && tok[i] !== '}') { const k = (tok[i++] as any).s; if (tok[i] === '{') { i++; out.push([k, read()]); i++; } else out.push([k, (tok[i++] as any).s]); } return out; };

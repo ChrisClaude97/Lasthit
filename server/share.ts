@@ -34,5 +34,5 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
 /** The .build file of a guide that anybody can read. */
 export const files = (app: App, facts: () => StaticData, origin: string) => async (id: number) => {
   const a = await app.handle({ method: 'GET', path: `/api/guides/${id}` }), x: any = a.body, hero = a.status === 200 ? facts().heroes.find((h) => h.id === x.hero) : null;
-  return hero && hasBuild(x.build) ? buildFile({ hero, title: x.title, pos: x.pos, patch: x.patch, by: x.by.name, url: `${origin}/g/${id}`, at: x.upd, build: x.build }) : null;
+  return hero && hasBuild(x.build) ? buildFile({ hero, title: x.title, pos: x.pos, patch: x.patch, by: x.by.name, url: `${origin}/g/${id}`, made: x.at, at: x.upd, build: x.build }) : null;
 };

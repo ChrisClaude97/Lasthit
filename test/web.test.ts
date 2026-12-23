@@ -43,6 +43,9 @@ test('the .build file downloads only for guides that have a build', async () => 
   const a = await call('POST', '/api/guides', ana.token, guide({ build: { order: 'QEWQEWQEQ', tal, items } })); assert.equal(a.status, 200, JSON.stringify(a.body));
   const r = await fetch(`${url}/g/${a.body.id}.build`), text = await r.text();
   assert.equal(r.status, 200); assert.match(r.headers.get('content-disposition') ?? '', /^attachment; filename="invoker_\d+\.build"$/); assert.match(text, /"guidedata"/); assert.match(text, /item_tango/); assert.equal((text.match(/\{/g) ?? []).length, (text.match(/\}/g) ?? []).length);
+  // An edit keeps the name of the file, so a new copy replaces the old one in the game's folder instead of leaving two.
+  later(3_600_000); assert.equal((await call('PUT', `/api/guides/${a.body.id}`, ana.token, guide({ title: 'Titulo cambiado de la guia', build: { order: 'QEWQEWQEQ', tal, items } }))).status, 200);
+  const r2 = await fetch(`${url}/g/${a.body.id}.build`), text2 = await r2.text(); assert.equal(r2.headers.get('content-disposition'), r.headers.get('content-disposition')); assert.match(text2, /Titulo cambiado de la guia/); assert.notEqual(/TimeUpdated.*/.exec(text2)![0], /TimeUpdated.*/.exec(text)![0]);
   later(86_400_000 * 4); const b = await call('POST', '/api/guides', ana.token, guide({ title: 'Otra guia de prueba', body: 'Un texto distinto que también pasa de cuarenta letras sin problema.' })); assert.equal(b.status, 200, JSON.stringify(b.body));
   assert.equal((await fetch(`${url}/g/${b.body.id}.build`)).status, 404); assert.equal((await fetch(`${url}/g/999.build`)).status, 404);
 });
