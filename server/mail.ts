@@ -5,11 +5,16 @@ import { html } from './web';
 export interface Mail { to: string; subject: string; text: string; html: string }
 export type Send = (m: Mail) => Promise<void>;
 
-/** Through Resend's web address: Render's free servers can't use the usual mail ports. `from` is a full sender: LastHit <address>. */
-export const resend = (key: string, from: string, get: typeof fetch = fetch): Send => async (m) => {
+/** Through Resend's web address: Render's free servers can't use the usual mail ports. `from` is a full sender: LastHit <address>.
+    `backup` is a second sender, used only while Resend refuses the first one because its domain isn't verified yet. */
+export const resend = (key: string, from: string, get: typeof fetch = fetch, backup?: string): Send => async (m) => {
   const r = await get('https://api.resend.com/emails', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify({ from, to: [m.to], subject: m.subject, text: m.text, html: m.html }), signal: AbortSignal.timeout(15_000) });
+  const where = from.split('@').pop()!.replace('>', '');
+  if (r.ok) return console.log(`Email sent from ${where}.`);
+  const x = (await r.json().catch(() => ({}))) as { name?: string; message?: string };
+  if (r.status === 403 && backup && /not verified/i.test(x.message ?? '')) { console.log(`${where} is not verified in Resend yet: using the other sender.`); return resend(key, backup, get)(m); }
   // The reason has no address in it, so it can be written down.
-  if (!r.ok) throw new Error(`Resend answered ${r.status} ${String(((await r.json().catch(() => ({}))) as { name?: string }).name ?? '').slice(0, 60)}`.trim());
+  throw new Error(`Resend answered ${r.status} ${String(x.name ?? '').slice(0, 60)}`.trim());
 };
 
 interface Body { subject: string; title: string; code?: string; lines: string[]; button?: string; link?: string; after?: string[] }

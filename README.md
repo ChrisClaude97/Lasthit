@@ -96,6 +96,7 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 |---|---|
 | `DATABASE_URL` | The Neon database. Without it the guide opens and the accounts say they are not ready |
 | `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
+| `MAIL_FROM_BACKUP` | Optional second sender, only while Resend says the first one's domain is not verified |
 | `OWNER_EMAIL` | The account with this email is the owner |
 | `SIGNUPS` | `open` lets people create accounts until the owner uses the switch in the dashboard |
 | `PUBLIC_URL` | The own domain, `https://` included. Links, emails and shared guides use it, and pages opened at Render's address move there. Without it Render's address is used |

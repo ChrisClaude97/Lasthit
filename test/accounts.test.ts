@@ -115,3 +115,11 @@ test('who is asking: only Cloudflare may say it for somebody else', () => {
   assert.equal(visitor({ 'x-forwarded-for': '203.0.113.7, 172.68.1.1', 'cf-connecting-ip': '203.0.113.7' }, '10.0.0.1'), '203.0.113.7'); assert.equal(visitor({ 'x-forwarded-for': '1.1.1.9, 198.51.100.4', 'cf-connecting-ip': '9.9.9.9' }, '10.0.0.1'), '198.51.100.4', 'a made-up header is ignored');
   assert.equal(visitor({ 'x-forwarded-for': '9.9.9.9, 198.51.100.4, 10.2.3.4' }, '10.0.0.1'), '198.51.100.4'); assert.equal(visitor({}, '::ffff:203.0.113.9'), '203.0.113.9'); assert.equal(visitor({ 'x-forwarded-for': '2606:4700::1', 'cf-connecting-ip': '2001:db8::5' }), '2001:db8::5'); assert.equal(visitor({ 'x-forwarded-for': 'junk' }), '?');
 });
+test('a sender whose domain is not verified yet uses the other one, and only for that reason', async () => {
+  const m = { to: 'a@people.example', subject: 'S', text: 'T', html: 'H' }, from: string[] = [], answer = (first: Response) => (async (_u: string, i: RequestInit) => { from.push(JSON.parse(String(i.body)).from); return from.length === 1 ? first : new Response('{"id":"1"}'); }) as unknown as typeof fetch;
+  const no = () => new Response('{"name":"validation_error","message":"The new.example domain is not verified. Please, add and verify your domain"}', { status: 403 });
+  await resend('k', 'LastHit <no-reply@new.example>', answer(no()), 'LastHit <no-reply@old.example>')(m); assert.deepEqual(from, ['LastHit <no-reply@new.example>', 'LastHit <no-reply@old.example>']);
+  from.length = 0; await resend('k', 'LastHit <no-reply@new.example>', answer(new Response('{"id":"1"}')), 'LastHit <no-reply@old.example>')(m); assert.deepEqual(from, ['LastHit <no-reply@new.example>']);
+  from.length = 0; await assert.rejects(resend('k', 'LastHit <no-reply@new.example>', answer(no()))(m), /403/); assert.equal(from.length, 1);
+  from.length = 0; await assert.rejects(resend('k', 'LastHit <no-reply@new.example>', answer(new Response('{"name":"daily_quota_exceeded","message":"x"}', { status: 429 })), 'LastHit <no-reply@old.example>')(m), /429/); assert.equal(from.length, 1, 'no second email for any other reason');
+});

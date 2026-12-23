@@ -47,7 +47,7 @@ const reach = () => (ready ??= url ? postgres(url).catch((e) => { ready = null; 
 const db: Db = { q: async (sql, args) => (await reach()).q(sql, args), tx: async (fn) => (await reach()).tx(fn), close: async () => { await ready?.then((x) => x.close()).catch(() => {}); } };
 
 const app = createApp({ db, facts: () => facts, patch: () => patch, twitch });
-const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim()) : undefined;
+const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim(), fetch, env.MAIL_FROM_BACKUP?.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
 const server = web({ app, dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
