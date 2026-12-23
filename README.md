@@ -61,6 +61,8 @@ Rules the code follows:
   are read whole, one by one, by `.github/workflows/matches.yml` and `pipeline/gather.ts`: at most 1,800 of OpenDota's 2,000 free
   requests a day. They are kept in the branch `matches`, without names or accounts. A line against an enemy needs 30 games and a
   gap that chance almost never gives (`BAR`). Ranked, pro and the patch before are never added together.
+- What each item does is Valve's own text in both languages, with the numbers of today's game files (`pipeline/about.ts`). If a
+  number is missing, the item goes without a text: half a sentence is never shown.
 - To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed. If OpenDota's free limit ever falls short,
   a key can be added as the repository secret `OPENDOTA_KEY`, and the job uses it.
 
