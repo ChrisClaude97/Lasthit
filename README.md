@@ -85,8 +85,8 @@ Written advice and creator guides are never rewritten, only labelled until a per
 The website is the product: people open it, share it and add it to their home screen. One server (`server/main.ts`) gives the
 app, the share pages and the API. It runs on a free Render web service with a free Neon database, both only for LastHit.
 
-- **Build:** `npm ci --include=dev && EXPO_PUBLIC_API_URL=/ npx expo export -p web`. **Start:** `npx tsx server/main.ts`. **Health check:** `/healthz`,
-  which never touches the database so the free one can sleep.
+- **Build:** `npm ci --include=dev && npm run build`. **Start:** `node --import tsx server/main.ts`. **Health check:** `/healthz`, which never touches the
+  database so the free one can sleep. It is not rebuilt by itself: the hourly data reaches the website without a new build.
 - **Free means it sleeps** after 15 minutes without visits, and the next visit waits up to a minute. The hourly job wakes it,
   so waiting notifications go out. The guide itself opens even when the database is off.
 - **Installing:** `public/manifest.webmanifest`, the icons, `public/sw.js` and `src/install.ts`. Android asks by itself; on iPhone the app shows

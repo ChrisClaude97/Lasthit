@@ -56,9 +56,11 @@ export function web(o: WebOptions) {
       const file = join(o.dist, normalize(decodeURIComponent(path)));
       if (extname(path) && file.startsWith(o.dist) && existsSync(file) && statSync(file).isFile()) {
         const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/_expo/') || path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
-        if (/\.(js|css|json|svg|webmanifest)$/.test(file)) {
+        if (/\.(js|css|json|svg|webmanifest|ttf)$/.test(file)) {
           r.setHeader('vary', 'accept-encoding');
-          if (/\bgzip\b/.test(String(q.headers['accept-encoding'] ?? ''))) { let z = zipped.get(file); if (!z) zipped.set(file, z = gzipSync(readFileSync(file))); r.writeHead(200, { ...head, 'content-encoding': 'gzip', 'content-length': String(z.length) }); return void r.end(q.method === 'HEAD' ? undefined : z); }
+          const takes = String(q.headers['accept-encoding'] ?? '');
+          if (/\bbr\b/.test(takes) && existsSync(`${file}.br`)) { r.writeHead(200, { ...head, 'content-encoding': 'br', 'content-length': String(statSync(`${file}.br`).size) }); return void (q.method === 'HEAD' ? r.end() : createReadStream(`${file}.br`).pipe(r)); }
+          if (/\bgzip\b/.test(takes)) { let z = zipped.get(file); if (!z) zipped.set(file, z = gzipSync(readFileSync(file))); r.writeHead(200, { ...head, 'content-encoding': 'gzip', 'content-length': String(z.length) }); return void r.end(q.method === 'HEAD' ? undefined : z); }
         }
         r.writeHead(200, head); return void createReadStream(file).pipe(r);
       }

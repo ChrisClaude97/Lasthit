@@ -1,3 +1,4 @@
+import { brotliCompressSync } from 'node:zlib';
 import assert from 'node:assert/strict';
 import type { AddressInfo } from 'node:net';
 import { mkdtempSync, writeFileSync } from 'node:fs';
@@ -56,6 +57,7 @@ test('a browser stays signed in with a cookie no script can read, and other site
 test('the health check never touches the database, scripts travel compressed, and names with a dot have a page', async () => {
   const { url, app, join } = await site(); await join('ana.b'); assert.match(await (await fetch(`${url}/u/ana.b`)).text(), /ana\.b \| LastHit/); assert.match(await (await fetch(`${url}/h/invoker`)).text(), /<title>Invoker \| LastHit<\/title>/); assert.equal((await fetch(`${url}/h/nobody`)).status, 200);
   const js = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip' } }); assert.equal(js.headers.get('content-encoding'), 'gzip'); assert.equal(await js.text(), 'let x;');
+  writeFileSync(at(dist, 'app.js.br'), brotliCompressSync('let x;')); const small = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip, br' } }); assert.equal(small.headers.get('content-encoding'), 'br'); assert.equal(await small.text(), 'let x;'); assert.equal((await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'identity' } })).headers.get('content-encoding'), null);
   app.db.q = async () => { throw new Error('asleep'); }; assert.equal((await fetch(`${url}/healthz`)).status, 200); assert.equal((await fetch(`${url}/`)).status, 200);
 });
 test('TikTok pictures go through our address, which asks again when theirs runs out', async () => {
