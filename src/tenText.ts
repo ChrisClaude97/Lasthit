@@ -28,6 +28,7 @@ export const es = {
   acc: {
     connect: 'Conectar Steam', why: 'Conecta tu cuenta de Dota y cada 10 clasificatorias nuevas te decimos qué mejorar, con tus números al lado de lo normal en tu posición y tu medalla.',
     how: ['Se abre la página oficial de Steam. Tu contraseña la escribes allí: LastHit no la pide ni la ve.', 'Steam solo nos dice tu número público de Dota. Es lo único que guardamos.', 'Puedes desconectarla cuando quieras y se borra al momento.'],
+    safe: 'Se abre la página oficial de Steam. LastHit nunca pide ni ve tu contraseña: solo guarda tu número público de Dota, y lo puedes borrar cuando quieras.',
     account: 'Para conectar Steam primero necesitas tu cuenta de LastHit.', signIn: 'Entrar o crear cuenta', soon: 'Tu resumen personal todavía está en pruebas. Pronto podrás conectar tu cuenta de Steam.', web: 'Steam se conecta desde la web. Al volver aquí ya estará.', openWeb: 'Abrir la web',
     ok: 'Steam conectado.', no: 'Steam no confirmó el inicio de sesión. No se conectó nada.', late: 'El inicio de sesión caducó o se abrió en otro navegador. Inténtalo otra vez.', fail: 'No pudimos hablar con Steam. Inténtalo en un rato.',
     yours: 'Tu cuenta de Dota', id: (n: number) => `Número público de Dota: ${n}`, off: 'Desconectar y borrar', gone: 'Listo. Borramos tu número de Dota y tus partidas de este dispositivo.',
@@ -70,6 +71,7 @@ export const en: TenText = {
   acc: {
     connect: 'Connect Steam', why: 'Connect your Dota account and every 10 new ranked games we tell you what to improve, with your numbers next to what is normal in your position and medal.',
     how: ["Steam's official page opens. You write your password there: LastHit never asks for it or sees it.", 'Steam only tells us your public Dota number. It is the only thing we keep.', 'You can disconnect it at any time and it is deleted right away.'],
+    safe: "Steam's official page opens. LastHit never asks for or sees your password: it only keeps your public Dota number, and you can delete it at any time.",
     account: 'To connect Steam you first need your LastHit account.', signIn: 'Sign in or create an account', soon: 'Your personal summary is still being tested. You will be able to connect your Steam account soon.', web: 'Steam is connected from the website. It will be ready when you come back here.', openWeb: 'Open the website',
     ok: 'Steam connected.', no: 'Steam did not confirm the sign-in. Nothing was connected.', late: 'The sign-in ran out or was opened in another browser. Try again.', fail: 'We could not reach Steam. Try again in a while.',
     yours: 'Your Dota account', id: (n) => `Public Dota number: ${n}`, off: 'Disconnect and delete', gone: 'Done. We deleted your Dota number, and your games from this device.',

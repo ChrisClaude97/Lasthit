@@ -20,8 +20,8 @@ function use(d: Data) {
 }
 use(bundled);
 
-/** `roles`: positions they play, 1 to 5. `setup`: they already saw the first questions. */
-interface Prefs { lang: Lang; roles: number[]; setup: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
+/** `roles`: positions they play, 1 to 5. `door`: how they came in the last time on this device, with their account or on purpose without one. Nothing: the app opens on the sign-in. */
+interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -35,7 +35,7 @@ function useApp() {
   /** The published data needs a newer version of the app. */
   const [oldApp, setOldApp] = useState(false), lastTry = useRef(0);
   /** The phone's saved choices were read. */ const [loaded, setLoaded] = useState(false);
-  const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', roles: [], setup: false, fav: [], recent: [], foes: [], mates: [], pos: 0 });
+  const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', roles: [], fav: [], recent: [], foes: [], mates: [], pos: 0 });
   /** A shared link can change something before the saved choices were read. Those changes wait, or they would erase what was saved. */
   const early = useRef<((p: Prefs) => Prefs)[] | null>([]);
   const change = useCallback((fn: (p: Prefs) => Prefs) => { early.current?.push(fn); setPrefs((p) => { const next = fn(p); if (!early.current) save(PREFS, next); return next; }); }, []);
@@ -70,9 +70,8 @@ function useApp() {
   useEffect(() => {
     (async () => {
       const p = await load(PREFS);
-      // Somebody who already saved heroes doesn't need the questions.
       const did = early.current ?? []; early.current = null;
-      setPrefs((old) => { if (!p) { if (did.length) save(PREFS, old); return old; } const next = did.reduce((x, fn) => fn(x), { ...old, ...p, recent: p.recent ?? [], setup: p.setup ?? !!p.fav?.length } as Prefs); if (did.length) save(PREFS, next); return next; });
+      setPrefs((old) => { if (!p) { if (did.length) save(PREFS, old); return old; } const next = did.reduce((x, fn) => fn(x), { ...old, ...p, recent: p.recent ?? [], door: p.door ?? (p.mine ? 'in' : undefined) } as Prefs); if (did.length) save(PREFS, next); return next; });
       setLoaded(true);
       const stored = await kept(AsyncStorage, bundled).catch(() => null);
       if (stored) put(stored, 'saved', stored.snapshot.generatedAt !== bundled.snapshot.generatedAt);
@@ -98,7 +97,7 @@ function useApp() {
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
     setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort(), pos: roles.length === 1 ? roles[0] : p.pos })),
     setFrom: (from: string) => change((p) => ({ ...p, from })),
-    finishSetup: () => change((p) => ({ ...p, setup: true })),
+    setDoor: (door?: 'in' | 'guest') => change((p) => (p.door === door ? p : { ...p, door })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
   }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt]);

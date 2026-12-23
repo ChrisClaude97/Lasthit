@@ -39,7 +39,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
         ) : null}
         {!data ? <Status error={error} retry={load} /> : list.length ? <View style={{ gap: 12 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : <NoData title={t.cr.none} why={t.cr.first} />}
         {more ? <Button tone="plain" label={t.cr.more} onPress={next} /> : null}
-        {CONNECTED ? <Button label={t.cr.publishFor(hero.name)} onPress={() => go(me ? { k: 'write', hero: hero.id } : { k: 'account' })} /> : null}
+        {CONNECTED ? <Button label={t.cr.publishFor(hero.name)} onPress={() => go(me ? { k: 'write', hero: hero.id } : { k: 'account', act: true })} /> : null}
       </Section>
     </>
   );

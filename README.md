@@ -45,7 +45,8 @@ Rules the code follows:
 
 ## The person's own heroes, and no connection
 
-- **First open** (`src/screens/Welcome.tsx`): positions and heroes, all optional. Kept on the phone (`lh.prefs`), changed in Settings.
+- **First open** (`atTheDoor` in `src/nav.tsx`, `src/creators/Account.tsx`): with nobody signed in, LastHit opens on the sign-in, with "Continue without an account" below, remembered on that device. A shared link opens its own page first. A slow or missing server never hides the guide from somebody who was signed in.
+- **Profile** (`src/creators/Profile.tsx`): what they see after signing in: Steam, their summary, their heroes and positions (chosen in `src/screens/Picks.tsx`, kept in the account), their guides and the account. Signing out takes the heroes and the games off that device; the heroes come back with the account.
 - **Home** (`src/screens/Mine.tsx`): patch changes on their heroes, new creator guides for them, and counters on the rise. A counter is on the rise only with a proven edge over one of their heroes and a win rate that went up beyond the margin of error since the first saved day of this patch.
 - **What do I pick?** (`src/screens/Draft.tsx`): hardly any match has that exact enemy team, so the win rate against it is every one-to-one game against each enemy, added up, with its count.
 - **Compare** (`src/screens/Compare.tsx`): two heroes side by side. Pro numbers of 7.41 keep their label.
@@ -164,7 +165,7 @@ The database refuses a fourth kind.
 - Every page of a hero guide ends with "Report an error" and "Suggest an improvement". No account is needed, five a day per person.
   They arrive in the owner dashboard with the hero, the page, the patch and the date of the numbers.
 - A personal link is `/i/<name>`. Its owner sees how many friends joined, never who, and nobody gets a reward.
-- The dashboard (Creators, My account, Owner dashboard) shows the daily update with its failures, users, published guides,
+- The dashboard (My profile, Owner dashboard) shows the daily update with its failures, users, published guides,
   pending reports, feedback, active creators, devices with notifications, whether sign-ups are open and emails go out, the
   review queue and the moderation history.
 

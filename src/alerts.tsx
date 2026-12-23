@@ -14,7 +14,7 @@ const flat = (c: Choice) => JSON.stringify([c.patch, c.creators, c.mine, c.quiet
 const FIRST: Saved = { on: false, choice: START, asked: {}, opens: 0 };
 
 function useAlertsState() {
-  const { lang, fav, setup, loaded, mine } = useStore(), { call, token: session, state: server, me, setMe } = useServer();
+  const { lang, fav, loaded, mine } = useStore(), { call, token: session, state: server, me, setMe } = useServer();
   const [saved, setSaved] = useState<Saved>(FIRST), [ready, setReady] = useState(false), [may, setMay] = useState<'ask' | 'yes' | 'no'>('ask'), [ask, setAsk] = useState<{ why: 'fav' | 'follow'; name?: string } | null>(null), [failed, setFailed] = useState(false);
   const change = useCallback((fn: (s: Saved) => Saved) => setSaved((s) => { const next = fn(s); AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {}); return next; }), []);
   useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((x) => { let old: Partial<Saved> = {}; try { old = JSON.parse(x ?? '{}'); } catch { /* Starts again. */ } change((s) => ({ ...s, ...old, choice: { ...START, ...old.choice }, opens: (old.opens ?? 0) + 1 })); setReady(true); }); }, [change]);
@@ -23,9 +23,9 @@ function useAlertsState() {
 
   /** Our own question, before the phone's. Once per reason, and never when notifications are already on. */
   const offer = useCallback((why: 'fav' | 'follow', name?: string) => { if (phone && ready && !saved.on && !saved.asked[why] && may !== 'no') { change((s) => ({ ...s, asked: { ...s.asked, [why]: true } })); setAsk({ why, name }); } }, [ready, saved.on, saved.asked, may, change]);
-  // The first favorite. Heroes chosen on the first screen don't count: that is the first open. The home screen asks the next time.
-  const had = useRef<number | null>(null), from = useRef(mine);
-  useEffect(() => { if (!loaded || !setup) return; const was = had.current; had.current = fav.length; const came = from.current !== mine; from.current = mine; if (was === 0 && fav.length === 1 && !came) offer('fav'); }, [fav, mine, loaded, setup, offer]);
+  // The first favorite. On the page for choosing heroes nothing jumps in the middle: the home screen asks the next time.
+  const picking = useRef(false), had = useRef<number | null>(null), from = useRef(mine);
+  useEffect(() => { if (!loaded) return; const was = had.current; had.current = fav.length; const came = from.current !== mine; from.current = mine; if (was === 0 && fav.length === 1 && !came && !picking.current) offer('fav'); }, [fav, mine, loaded, offer]);
 
   const on = saved.on && may === 'yes', wanted = on && chose(saved.choice);
   const allow = useCallback(async () => {
@@ -73,7 +73,7 @@ function useAlertsState() {
   /** Heroes were chosen on the first open: a card on the home screen asks from the second one. */
   const card = ready && !saved.on && !saved.asked.fav && may === 'ask' && saved.opens > 1 && fav.length > 0 && !!phone;
   const refuse = useCallback(() => { setAsk(null); change((s) => ({ ...s, asked: { ...s.asked, fav: true } })); }, [change]);
-  return useMemo(() => ({ available: !!phone, on, may, choice: saved.choice, ask, card, failed, offer, allow, off, refuse, close: () => setAsk(null), set }), [on, may, saved.choice, ask, card, failed, offer, allow, off, refuse, set]);
+  return useMemo(() => ({ available: !!phone, on, may, choice: saved.choice, ask, card, failed, offer, allow, off, refuse, close: () => setAsk(null), set, /** True while they are on the page for choosing heroes. */ picking }), [on, may, saved.choice, ask, card, failed, offer, allow, off, refuse, set]);
 }
 const Context = createContext<ReturnType<typeof useAlertsState> | null>(null);
 export const AlertsProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useAlertsState()}>{children}</Context.Provider>;

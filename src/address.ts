@@ -13,7 +13,8 @@ const kept = () => { const x = history.state as Kept | null; return x?.lh ? x : 
 export function first(): Spot {
   if (!ON) return { stack: [], tab: 0 };
   const page = pageOf(location.href, heroes), was = kept(); if (was && !(page && 'token' in page)) return { stack: was.stack, tab: was.tab };
-  return { stack: page ? [page] : [], tab: 0 };
+  // The summary belongs to the profile, and Steam sends people back to it: the arrow goes to the profile.
+  return { stack: !page ? [] : page.k === 'summary' ? [{ k: 'account' }, page] : [page], tab: 0 };
 }
 /** The secret of an email link never stays in the browser's history. */
 const bare = (p: Page): Page => (p.k === 'verify' || p.k === 'reset' ? { k: p.k } : p), text = (x: Spot) => JSON.stringify([x.stack.map(bare), x.tab]);

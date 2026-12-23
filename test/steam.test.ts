@@ -40,7 +40,7 @@ test('answers that Steam did not give, or not for us, connect nothing', async ()
 });
 test('while it is closed only the owner can', async () => {
   const x = await world(false), a = await x.join('Ana'), boss = await x.join('Jefe', { boss: true }); assert.equal((await x.call('POST', '/api/steam/start', a.token)).body.error, 'steamClosed'); assert.equal((await x.call('POST', '/api/steam/start')).status, 401); assert.equal(a.me.steam, false);
-  assert.equal((await x.call('GET', '/api/state', boss.token)).body.me.steam, true); assert.equal(await x.land(answer(x.word(await x.begin(boss.token))), boss.token), 'ok');
+  assert.equal((await x.call('GET', '/api/state', boss.token)).body.me.steam, true); assert.equal((await x.call('GET', '/api/state')).body.steam, false, 'the first screen does not promise Steam yet'); assert.equal(await x.land(answer(x.word(await x.begin(boss.token))), boss.token), 'ok');
 });
 test('disconnecting deletes it, and so does deleting the account', async () => {
   const x = await world(), { token } = await x.join('Ana'); await x.land(answer(x.word(await x.begin(token))), token); await x.call('POST', '/api/steam/gift', token, { on: true }); await x.begin(token);

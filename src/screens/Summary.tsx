@@ -15,19 +15,20 @@ import { c, Card, Head, NoData, s, Section, Tx } from '../ui';
 /** How it went at Steam's page: our server sends the browser back with one word. Read once. */
 let landed = Platform.OS === 'web' && typeof location !== 'undefined' ? /^\/summary$/.test(location.pathname) && (/[?&]steam=(ok|no|late|fail)\b/.exec(location.search)?.[1] as 'ok' | 'no' | 'late' | 'fail' | undefined) : undefined;
 
-function Connect() {
+/** The way to Steam. `short`: on the profile, without the three steps. */
+export function Connect({ short }: { short?: boolean }) {
   const { t } = useStore(), w = t.ten.acc, { call } = useServer(), { run, busy, fail } = useSend(), open = useOpen(), web = Platform.OS === 'web';
   const start = async () => { if (!web) return open(`${site()}/summary`); const x = await run(() => call<{ url: string }>('POST', '/api/steam/start', {})); if (x) location.assign(x.url); };
   return (
     <View style={{ gap: 16 }}>
       <Tx size={17}>{w.why}</Tx>
-      <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} accessibilityRole="none" color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>
+      {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} accessibilityRole="none" color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>}
       {web ? null : <Tx color={c.dim}>{w.web}</Tx>}<Fail text={fail?.text} /><Button label={web ? w.connect : w.openWeb} busy={busy} onPress={start} />
-      <Tx size={14} color={c.dim}>{w.where}</Tx>
+      {short ? null : <Tx size={14} color={c.dim}>{w.where}</Tx>}
     </View>
   );
 }
-function Yours({ me, id }: { me: Me; id: number }) {
+export function Yours({ me, id }: { me: Me; id: number }) {
   const { t } = useStore(), w = t.ten.acc, { call, setMe } = useServer(), { run, busy, fail } = useSend();
   const gift = async (on: boolean) => { const x = await run(() => call<Me>('POST', '/api/steam/gift', { on })); if (x) setMe(x); };
   const off = async () => { const x = await run(() => call<Me>('DELETE', '/api/steam')); if (x) { forget(); setMe(x); say(w.gone); } };
@@ -49,7 +50,7 @@ export default function Summary() {
   return (
     <Page title={t.ten.title}>
       {told ? <Card><Tx testID="steam-told" bold color={c.bad} accessibilityRole="alert">{w[told]}</Tx></Card> : null}
-      {!me ? <View style={{ gap: 16 }}><Tx size={17}>{w.why}</Tx><Tx>{w.account}</Tx><Button label={w.signIn} onPress={() => go({ k: 'account' })} /></View> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
+      {!me ? <View style={{ gap: 16 }}><Tx size={17}>{w.why}</Tx><Tx>{w.account}</Tx><Button label={w.signIn} onPress={() => go({ k: 'account', act: true })} /></View> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
         <>
           {st && (!g.sum || st.fresh > 0 || st.wait > 0 || g.busy || g.fail) ? (
             <Card style={{ gap: 10 }}>

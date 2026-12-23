@@ -4,6 +4,7 @@ import { HeroName, ItemArt, ItemName, Portrait, Skill, Talent } from '../art';
 import { useWhen } from '../hero/Situational';
 import { BIG } from '../config';
 import { heroById, items, useStore } from '../store';
+import type { Strings } from '../i18n';
 import { SURE, type Key, type Ten, type Tip } from '../ten';
 import type { Hero } from '../types';
 import { c, Card, clock, day, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
@@ -14,16 +15,21 @@ function Three({ mine, normal, pro, bad }: { mine: string; normal: string; pro?:
   const { t } = useStore(), Box = ({ label, x, color, size = 26 }: { label: string; x: string; color?: string; size?: number }) => <View style={{ flex: 1, gap: 2 }}><Tx size={13} color={c.dim}>{label}</Tx><Head size={size} accessibilityRole="none" color={color}>{x}</Head></View>;
   return <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}><Box label={t.ten.you} x={mine} color={bad ? c.bad : undefined} size={38} /><Box label={t.ten.normal} x={normal} />{pro ? <Box label={t.ten.pro} x={pro} /> : null}</View>;
 }
+/** What to improve, or what goes well, in a few words. */
+export function titleOf(x: Tip, t: Strings): string {
+  const w = t.ten;
+  switch (x.k) { case 'dead': return w.dead(w.phase[x.ph]); case 'lh': return w.lh(t.posName[x.pos]); case 'gpm': return w.gpm(t.posName[x.pos]); case 'late': return x.z > 0 ? w.late : w.early; case 'fit': return w.fit; case 'order': return w.order(heroById.get(x.o.g.h)!.name); case 'wards': return w.wards(t.posName[x.pos]); }
+}
 function TipCard({ x, d, n }: { x: Tip; d: Ten; n?: number }) {
   const { t, lang } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), pos = (p: number) => t.posName[p], pro = (p: number) => d.rows.find((r) => r.pos === p)?.pro;
-  const [title, body, goal]: [string, ReactNode, string | null] = (() => {
+  const title = titleOf(x, t), [body, goal]: [ReactNode, string | null] = (() => {
     switch (x.k) {
-      case 'dead': return [w.dead(w.phase[x.ph]), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.deadGoal(one(Math.floor(x.norm * 2) / 2))];
-      case 'lh': case 'gpm': { const p = pro(x.pos); return [x.k === 'lh' ? w.lh(pos(x.pos)) : w.gpm(pos(x.pos)), <View key="n" style={{ gap: 6 }}><Three mine={num(x.mine, lang)} normal={num(x.norm, lang)} pro={p && num((x.k === 'lh' ? p.lh10 : p.gpm)[1], lang)} bad={x.z >= SURE} />{x.z > 0 ? <Tx size={14} color={c.dim}>{w.below(x.low, x.n)}</Tx> : null}</View>, x.k === 'lh' ? w.lhGoal(num(x.norm, lang)) : w.gpmGoal(num(x.norm, lang))]; }
-      case 'late': return x.z > 0 ? [w.late, <Tx key="n">{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, w.lateGoal] : [w.early, <Tx key="n" color={c.dim}>{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, null];
-      case 'fit': return [w.fit, <View key="n" style={{ gap: 8 }}><Tx>{w.fitBy(x.rows.length, x.n)}</Tx>{x.rows.slice(0, 3).map((f, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Portrait hero={heroById.get(f.g.h)!} w={44} /><ItemName k={f.id} /></View>)}</View>, w.fitGoal];
-      case 'order': { const h = heroById.get(x.o.g.h)!, o = x.o; return [w.order(h.name), <Tx key="n">{w.orderBy(code(o.at), o.k ? pct(o.k / o.n, lang, 0) : w.rare.toLowerCase(), code(o.top), pct(o.topK / o.n, lang, 0))}</Tx>, w.orderGoal(code(o.top))]; }
-      case 'wards': return [w.wards(pos(x.pos)), <Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.wardsGoal(one(x.norm))];
+      case 'dead': return [<Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.deadGoal(one(Math.floor(x.norm * 2) / 2))];
+      case 'lh': case 'gpm': { const p = pro(x.pos); return [<View key="n" style={{ gap: 6 }}><Three mine={num(x.mine, lang)} normal={num(x.norm, lang)} pro={p && num((x.k === 'lh' ? p.lh10 : p.gpm)[1], lang)} bad={x.z >= SURE} />{x.z > 0 ? <Tx size={14} color={c.dim}>{w.below(x.low, x.n)}</Tx> : null}</View>, x.k === 'lh' ? w.lhGoal(num(x.norm, lang)) : w.gpmGoal(num(x.norm, lang))]; }
+      case 'late': return x.z > 0 ? [<Tx key="n">{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, w.lateGoal] : [<Tx key="n" color={c.dim}>{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, null];
+      case 'fit': return [<View key="n" style={{ gap: 8 }}><Tx>{w.fitBy(x.rows.length, x.n)}</Tx>{x.rows.slice(0, 3).map((f, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Portrait hero={heroById.get(f.g.h)!} w={44} /><ItemName k={f.id} /></View>)}</View>, w.fitGoal];
+      case 'order': { const o = x.o; return [<Tx key="n">{w.orderBy(code(o.at), o.k ? pct(o.k / o.n, lang, 0) : w.rare.toLowerCase(), code(o.top), pct(o.topK / o.n, lang, 0))}</Tx>, w.orderGoal(code(o.top))]; }
+      case 'wards': return [<Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.wardsGoal(one(x.norm))];
     }
   })();
   return (

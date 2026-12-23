@@ -133,7 +133,7 @@ export function createApp(o: Options) {
   const on = (method: string, path: string, fn: Handler) => routes.push([method, new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), fn]);
 
   // Signing up, in and out is in accounts.ts.
-  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
+  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), steam: !!o.steam, patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);

@@ -48,7 +48,7 @@ export default function CreatorsTab() {
       {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
-          <View style={{ gap: 10 }}><Button label={t.cr.publish} onPress={() => go(me ? { k: 'write' } : { k: 'account' })} />{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>
+          <View style={{ gap: 10 }}><Button label={t.cr.publish} onPress={() => go(me ? { k: 'write' } : { k: 'account', act: true })} />{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>
           <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
             <Row>{(['top', 'week', 'fresh'] as const).map((k) => <Chip key={k} label={t.cr[k]} on={by === k} onPress={() => setBy(k)} />)}</Row>
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>

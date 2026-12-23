@@ -44,8 +44,8 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 }
 
 function useApi() {
-  const { lang, fav, roles, mine, chose, loaded, adopt, t } = useStore();
-  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
+  const { lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, t } = useStore();
+  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [steam, setSteam] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {
     setMe(m); if (!m) setUnread(0); if (COOKIE) { setToken(m ? 'cookie' : null); return; }
@@ -55,14 +55,16 @@ function useApi() {
   const refresh = useCallback(async () => {
     if (!CONNECTED) return;
     try {
-      const s = await ask<{ signups: boolean; me: Me | null; unread: number; contact?: string | null }>('GET', '/api/state', now.current);
-      setSignups(s.signups); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); setFails(0); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
+      const s = await ask<{ signups: boolean; steam?: boolean; me: Me | null; unread: number; contact?: string | null }>('GET', '/api/state', now.current);
+      setSignups(s.signups); setSteam(!!s.steam); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); setFails(0); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
     } catch { setState('fail'); setFails((n) => n + 1); }
   }, [put]);
   useEffect(() => { if (COOKIE) { refresh(); return; } AsyncStorage.getItem(KEY).catch(() => null).then((t) => { if (t) { now.current = t; setToken(t); } refresh(); }); }, [refresh]);
   useEffect(() => { const sub = AppState.addEventListener('change', (s) => { if (s === 'active') refresh(); }); return () => sub.remove(); }, [refresh]);
   // The free server may be asleep, or the connection gone: it asks again by itself instead of leaving somebody signed out on the screen.
   useEffect(() => { if (!fails || fails > 12) return; const x = setTimeout(refresh, 5000 * Math.min(fails, 6)); return () => clearTimeout(x); }, [fails, refresh]);
+  // Remembers on this device whether they were in, so that a slow server never shows the sign-in to somebody who is in.
+  useEffect(() => { if (!loaded) return; if (me) setDoor('in'); else if (state === 'ok' && door === 'in') setDoor(); }, [loaded, me, state, door, setDoor]);
   // Heroes, positions and language follow the account to every device. What changed here goes up; what changed on another device comes down; with both, this device wins.
   const tried = useRef('');
   useEffect(() => {
@@ -70,7 +72,7 @@ function useApi() {
     const p = me.prefs ?? { fav: [], roles: [] }, sum = (f: number[], r: number[], l: Lang) => JSON.stringify([f, r, l]), theirs = sum(p.fav, p.roles, me.lang), here = sum(fav, roles, lang), base = { name: me.name, base: theirs };
     if (mine?.name !== me.name) {
       // The first time on this device. Nobody loses a hero: the two lists are joined, unless the ones here are from somebody else's account.
-      const other = !!mine && !!me.prefs, all = other ? p.fav : [...new Set([...p.fav, ...fav])];
+      const other = !!mine && (!!me.prefs || here === mine.base), all = other ? p.fav : [...new Set([...p.fav, ...fav])];
       adopt({ fav: all, roles: other || p.roles.length ? p.roles : roles, lang: chose && !mine ? lang : me.lang, mine: base });
       if (!other && p.fav.some((x) => !fav.includes(x))) say(t.say.heroesBack(p.fav.length)); return;
     }
@@ -79,8 +81,12 @@ function useApi() {
     if (tried.current === here) return; // The server keeps these lists its own way (no repeats, a maximum): once is enough.
     const x = setTimeout(() => { tried.current = here; call<Me>('PATCH', '/api/me', { lang, prefs: { fav, roles } }).then(setMe).catch(() => { tried.current = ''; }); }, 600); return () => clearTimeout(x);
   }, [me, loaded, lang, fav, roles, mine, chose, call, adopt, t]);
-  return useMemo(() => ({ token, me, setMe, signups, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
-    leave: async (gone?: true) => { if (gone !== true) await call('POST', '/api/logout', {}); put(null, null); } }), [token, me, signups, contact, unread, state, call, refresh, put]);
+  return useMemo(() => ({ token, me, setMe, signups, /** Everybody can connect Steam, not only the owner. */ steam, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
+    leave: async (gone?: true) => {
+      if (gone !== true) { if (me && loaded && JSON.stringify([fav, roles]) !== JSON.stringify([me.prefs?.fav ?? [], me.prefs?.roles ?? []])) await call('PATCH', '/api/me', { prefs: { fav, roles } }); await call('POST', '/api/logout', {}); }
+      // Their heroes are in the account and come back with it. The next person on this device doesn't get them.
+      adopt({ fav: [], roles: [], mine: undefined }); put(null, null);
+    } }), [token, me, signups, steam, contact, unread, state, call, refresh, put, loaded, fav, roles, adopt]);
 }
 const Context = createContext<ReturnType<typeof useApi> | null>(null);
 export const ApiProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApi()}>{children}</Context.Provider>;

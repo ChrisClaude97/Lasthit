@@ -1,8 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Share, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useNav } from '../nav';
+import { APP_NAME } from '../config';
+import LangSwitch from '../LangSwitch';
 import { heroById, useStore } from '../store';
 import { Portrait, Role } from '../art';
 import { say } from '../toast';
@@ -106,9 +108,20 @@ export const Check = ({ label, on, onPress, error }: { label: string; on: boolea
     <Tx style={{ flex: 1 }}>{label}</Tx>
   </Pressable>
 );
+/** On the first screen there is nowhere to go back to: the name of the app takes the place of the arrow, and the way in without an account goes at the end. */
+export const FrontContext = createContext<(() => void) | null>(null);
 /** Top bar and scroll of every page in this section. */
 export function Page({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
-  const { t } = useStore(), { back } = useNav();
+  const { t } = useStore(), { back } = useNav(), skip = useContext(FrontContext);
+  if (skip) return (
+    <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
+      <View style={s.between}><Head size={42} accessibilityRole="none">{APP_NAME}</Head><LangSwitch /></View>
+      <Head size={32}>{title}</Head>
+      {children}
+      <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 18, gap: 10 }}><Tx color={c.dim}>{t.cr.gateFree}</Tx><Button tone="plain" label={t.cr.gateSkip} onPress={skip} /></View>
+      <Tx size={14} color={c.dim}>{t.legal}</Tx>
+    </ScrollView>
+  );
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingHorizontal: 8, minHeight: 62, borderBottomWidth: 1, borderBottomColor: c.line }}>
@@ -132,14 +145,14 @@ export function useSend() {
   const { t } = useStore(), { go } = useNav(), { me } = useServer(), [busy, setBusy] = useState(false), [fail, setFail] = useState<{ code: string; text: string; field?: string; at?: number; more: ApiError['more'] } | null>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const run = async <T,>(fn: () => Promise<T>, member = true): Promise<T | undefined> => {
-    if (member && !me) { go({ k: 'account' }); return; }
+    if (member && !me) { go({ k: 'account', act: true }); return; }
     setBusy(true); setFail(null);
     try { return await fn(); } catch (e) {
       const x = e instanceof ApiError ? e : new ApiError('server');
       if (alive.current) setFail({ code: x.code, text: x.code === 'badCode' && x.more.left !== undefined ? t.cr.codeLeft(x.more.left) : x.code === 'wait' ? t.cr.waitSec(x.more.wait ?? 60) : t.cr.err[x.code] ?? t.cr.err.server, field: x.field, at: x.at, more: x.more });
       // Never in silence: what belongs to a box is said there, the rest where everybody sees it.
       if (!x.field && x.code !== 'wait') say(t.cr.err[x.code] ?? t.cr.err.server, true);
-      if (x.code === 'login') go({ k: 'account' });
+      if (x.code === 'login') go({ k: 'account', act: true });
     } finally { if (alive.current) setBusy(false); }
   };
   const errorOf = (field: string) => (fail?.field === field ? fail.text : null);

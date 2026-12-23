@@ -1,9 +1,9 @@
 /** Texts for the person's own heroes, the draft, comparing heroes and using the app without a connection. */
 export const es = {
-  welcome: 'Hazla tuya', welcomeNote: 'Elige tu rol y tus héroes. Así verás primero lo que cambia para ti. Puedes cambiarlo cuando quieras en Ajustes.',
+  welcomeNote: 'Elige tu posición y tus héroes, y verás primero lo que cambia para ti.', enter: 'Entrar o crear cuenta',
   role: '¿En qué posición juegas?', roleNote: 'Puedes marcar varias.', heroesQ: '¿Qué héroes juegas?', chosen: (n: number) => (n === 1 ? '1 héroe elegido' : `${n} héroes elegidos`),
   ideas: (p: string) => `Los más jugados por profesionales en ${p}`, ideasAll: 'Los más elegidos en clasificatorias', ideaN: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
-  skip: 'Saltar por ahora', skipTop: 'Saltar', done: 'Listo', settings: 'Ajustes', yourHeroes: 'Tus héroes', noHeroes: 'Todavía no has elegido héroes.', editHeroes: 'Elegir héroes', chooseCard: 'Elige tus héroes y verás aquí sus cambios de parche, sus guías nuevas y los counters que suben.',
+  done: 'Listo', settings: 'Ajustes', yourHeroes: 'Tus héroes', noHeroes: 'Todavía no has elegido héroes.', editHeroes: 'Elegir héroes', chooseCard: 'Elige tus héroes y verás aquí sus cambios de parche, sus guías nuevas y los counters que suben.',
   changes: 'Cambios en tus héroes', changesNote: (p: string) => `Notas de Valve del Parche ${p}.`, noChanges: (p: string) => `Valve no cambió ninguno de tus héroes en el Parche ${p}.`, noNotes: (p: string) => `Todavía no tenemos las notas del Parche ${p}.`, seeAllChanges: 'Ver todos los cambios',
   newGuides: 'Guías nuevas de tus héroes', newGuidesNote: 'De creadores, en los últimos 14 días.', noGuides: 'Ningún creador ha subido guías de tus héroes en los últimos 14 días.', guidesFail: 'No pudimos cargar las guías. Revisa tu conexión.',
   rose: 'Counters que subieron', roseNote: 'Héroes a los que les va mejor de lo esperado contra los tuyos, y que ahora ganan más partidas que el primer día que contamos de este parche.', roseNone: 'Ningún counter de tus héroes subió más allá del margen de error.',
@@ -23,10 +23,10 @@ export const es = {
 };
 type Words = typeof es;
 export const en: Words = {
-  welcome: 'Make it yours', welcomeNote: 'Choose your role and your heroes. You will see what changes for you first. You can change this any time in Settings.',
+  welcomeNote: 'Choose your position and your heroes, and you will see what changes for you first.', enter: 'Sign in or create an account',
   role: 'Which position do you play?', roleNote: 'You can choose several.', heroesQ: 'Which heroes do you play?', chosen: (n) => (n === 1 ? '1 hero chosen' : `${n} heroes chosen`),
   ideas: (p) => `Most played by pros as ${p}`, ideasAll: 'Most picked in ranked', ideaN: (n) => (n === '1' ? '1 game' : `${n} games`),
-  skip: 'Skip for now', skipTop: 'Skip', done: 'Done', settings: 'Settings', yourHeroes: 'Your heroes', noHeroes: 'You have not chosen any heroes yet.', editHeroes: 'Choose heroes', chooseCard: 'Choose your heroes to see their patch changes, their new guides and the counters on the rise here.',
+  done: 'Done', settings: 'Settings', yourHeroes: 'Your heroes', noHeroes: 'You have not chosen any heroes yet.', editHeroes: 'Choose heroes', chooseCard: 'Choose your heroes to see their patch changes, their new guides and the counters on the rise here.',
   changes: 'Changes to your heroes', changesNote: (p) => `Valve's notes for Patch ${p}.`, noChanges: (p) => `Valve did not change any of your heroes in Patch ${p}.`, noNotes: (p) => `We don't have the notes for Patch ${p} yet.`, seeAllChanges: 'See all changes',
   newGuides: 'New guides for your heroes', newGuidesNote: 'From creators, in the last 14 days.', noGuides: 'No creator has posted guides for your heroes in the last 14 days.', guidesFail: 'We could not load the guides. Check your connection.',
   rose: 'Counters on the rise', roseNote: 'Heroes that do better than expected against yours, and now win more games than on the first day we counted in this patch.', roseNone: 'No counter of your heroes rose beyond the margin of error.',

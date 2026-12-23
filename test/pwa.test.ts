@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { addressOf, pageOf, sectionOf, type Page } from '../src/nav';
+import { addressOf, atTheDoor, pageOf, sectionOf, type Page } from '../src/nav';
 import { facts } from './server';
 
 const png = (f: string) => { const b = readFileSync(`public/${f}`); assert.equal(b.toString('latin1', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -28,4 +28,9 @@ test('every address opens its page, and every page knows its address', () => {
   for (const [url, p] of all) { assert.deepEqual(pageOf(url, h), p, url); assert.deepEqual(pageOf(`https://lasthit.example${url}/?x=1`, h), p); assert.deepEqual(pageOf(`lasthit:/${url}`, h), p); assert.equal(addressOf(p, h), url); }
   for (const x of h) assert.deepEqual(pageOf(addressOf({ k: 'hero', id: x.id }, h), h), { k: 'hero', id: x.id });
   assert.deepEqual(pageOf('https://lasthit.example/verify#token=abc-_9', h), { k: 'verify', token: 'abc-_9' }); assert.equal(addressOf({ k: 'reset', token: 'secret' }, h), '/reset'); for (const x of ['/', '', null, '/g/x', '/h/nobody', '/u/%E0%A4', 'https://lasthit.example', '/other']) assert.equal(pageOf(x, h), null, String(x));
+});
+test('with nobody signed in LastHit opens on the sign-in, and a slow server never looks like a closed session', () => {
+  const at = (inside: boolean, door: 'in' | 'guest' | undefined, server: 'wait' | 'ok' | 'fail') => atTheDoor({ inside, door, server });
+  for (const server of ['wait', 'ok', 'fail'] as const) { assert.equal(at(false, undefined, server), true, `new here, ${server}`); assert.equal(at(false, 'guest', server), false, `chose no account, ${server}`); for (const d of ['in', 'guest', undefined] as const) assert.equal(at(true, d, server), false, 'signed in'); }
+  assert.equal(at(false, 'in', 'wait'), false); assert.equal(at(false, 'in', 'fail'), false); assert.equal(at(false, 'in', 'ok'), true, 'their session is over');
 });

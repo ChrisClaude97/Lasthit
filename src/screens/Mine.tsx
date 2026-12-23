@@ -78,6 +78,6 @@ export default function Mine({ open }: { open: (id: number) => void }) {
   const { t, fav, loaded, full, needAll } = useStore(), { go } = useNav();
   useEffect(() => { if (loaded && fav.length && !full) needAll(); }, [loaded, fav.length, full, needAll]);
   if (!loaded) return null;
-  if (!fav.length) return <Card><Tx>{t.me.chooseCard}</Tx><Link label={t.me.editHeroes} onPress={() => go({ k: 'settings' })} /></Card>;
+  if (!fav.length) return <Card><Tx>{t.me.chooseCard}</Tx><Link label={t.me.editHeroes} onPress={() => go({ k: 'picks' })} /></Card>;
   return <>{full ? <MyChanges /> : <Wait title={t.me.changes} />}{CONNECTED ? <MyGuides /> : null}{full ? <Rising open={open} /> : <Wait title={t.me.rose} />}</>;
 }
