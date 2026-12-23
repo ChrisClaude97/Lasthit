@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createPush, newer, PATIENCE, type News } from '../server/push';
 import { creatorsText, isQuiet, local, mineText, names, patchText } from '../src/notify';
 import type { Notes } from '../src/types';
-import { DAYS, facts, guide, HOUR, ids, start } from './server';
+import { DAYS, facts, guide, HOUR, ids, ORIGIN, start } from './server';
 
 const MIN = 60_000, NY = 'America/New_York', phone = (n: string | number) => `ExponentPushToken[test-phone-${n}]`;
 interface Sent { to: string; title: string; body: string; data: { url: string }; channelId: string; ttl: number; sound?: string; priority: string }
@@ -17,7 +17,7 @@ async function world(news: News = { latest: '7.42a', notes: null }) {
     if (url.endsWith('getReceipts')) { state.receipts++; return new Response(JSON.stringify({ data: Object.fromEntries(body.ids.filter((i: string) => answers[i]).map((i: string) => [i, answers[i]])) })); }
     assert.ok(body.length <= 100); return new Response(JSON.stringify({ data: body.map((m: Sent) => { if (state.gone.has(m.to)) return { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } }; sent.push(m); return { status: 'ok', id: `ticket-${sent.length}` }; }) }));
   }) as unknown as typeof fetch;
-  const push = createPush({ app: s.app, heroes: () => facts.heroes, news: () => state.news, get });
+  const push = createPush({ app: s.app, origin: ORIGIN, heroes: () => facts.heroes, news: () => state.news, get });
   const on = (n: string | number, token: string | null, more = {}) => s.call('PUT', '/api/push', token, { token: phone(n), lang: 'es', tz: NY, fav: [], patch: true, creators: true, mine: true, quiet: [22, 8], ...more });
   const take = async () => { await push.pass(); return sent.splice(0); };
   await push.pass();
@@ -85,7 +85,7 @@ test('Expo down: it goes later, once. A deleted app: the phone is forgotten', as
   w.later(181 * DAYS); await w.push.tidy(); assert.equal((await w.db.q('select count(*)::int n from devices'))[0].n, 0, 'half a year without opening the app');
 });
 test('two servers at the same time send one message', async () => {
-  const w = await world(); await w.on(1, null, { fav: [ids.invoker] }); const other: Sent[] = [], twin = createPush({ app: w.app, heroes: () => facts.heroes, news: () => w.state.news, get: (async (_u: string, i: RequestInit) => { const b = JSON.parse(String(i.body)); other.push(...b); return new Response(JSON.stringify({ data: b.map(() => ({ status: 'ok', id: 'z' })) })); }) as unknown as typeof fetch });
+  const w = await world(); await w.on(1, null, { fav: [ids.invoker] }); const other: Sent[] = [], twin = createPush({ app: w.app, origin: ORIGIN, heroes: () => facts.heroes, news: () => w.state.news, get: (async (_u: string, i: RequestInit) => { const b = JSON.parse(String(i.body)); other.push(...b); return new Response(JSON.stringify({ data: b.map(() => ({ status: 'ok', id: 'z' })) })); }) as unknown as typeof fetch });
   w.state.news = { latest: '7.43', notes: notes('7.43', { [ids.invoker]: '7.43' }) }; await Promise.all([w.push.pass(), twin.pass()]); assert.equal(w.sent.length + other.length, 1);
 });
 test('there is no fourth kind of notification', async () => {

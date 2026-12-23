@@ -4,42 +4,10 @@ import { readJson } from '../pipeline/files';
 import { AGE, LIMITS } from '../server/app';
 import { channel, picture, video } from '../server/videos';
 import { buildFile, buildProblem, canTake, emptyBuild, lettersOf, levelsOf } from '../src/creators';
-import { DAYS, facts, guide, HOUR, ids, start, YT } from './server';
+import { DAYS, facts, guide, HOUR, ids, mailOf, start, YT } from './server';
 
 const err = (r: { status: number; body: any }) => `${r.status} ${r.body.error ?? 'ok'}`;
 
-test('accounts: sign up, log in, recover with the code, change password, delete', async () => {
-  const s = await start(), a = await s.join('Niño_Test');
-  assert.equal(a.me.name, 'Niño_Test'); assert.match(a.recovery, /^(\w{4}-){3}\w{4}$/);
-  assert.equal(err(await s.call('POST', '/api/signup', null, { name: 'niño_test', password: 'a long password', age: true, rules: true })), '409 taken');
-  const all: [object, string][] = [[{ name: 'ab' }, 'name'], [{ name: 'LastHit' }, 'reserved'], [{ name: 'a b c' }, 'name'], [{ name: 'Fu ck'.replace(' ', '') }, 'words'], [{ password: 'short' }, 'password'], [{ age: false }, 'age'], [{ rules: undefined }, 'rules']];
-  for (const [b, e] of all) assert.equal((await s.call('POST', '/api/signup', null, { ...{ name: 'Prueba', password: 'a long password', age: true, rules: true }, ...b })).body.error, e);
-  assert.equal(err(await s.call('POST', '/api/login', null, { name: 'NIÑO_test', password: 'wrong password' })), '403 wrong');
-  assert.equal(err(await s.call('POST', '/api/login', null, { name: 'nobody', password: 'wrong password' })), '403 wrong');
-  const b = (await s.call('POST', '/api/login', null, { name: 'NIÑO_test', password: 'a long password' })).body;
-  assert.equal((await s.call('GET', '/api/state', b.token)).body.me.name, 'Niño_Test');
-  assert.equal(err(await s.call('POST', '/api/recover', null, { name: 'Niño_Test', code: 'AAAA-AAAA-AAAA-AAAA', password: 'another password' })), '403 wrongCode');
-  const c = (await s.call('POST', '/api/recover', null, { name: 'Niño_Test', code: a.recovery.toLowerCase().replaceAll('-', ' '), password: 'another password' })).body;
-  assert.notEqual(c.recovery, a.recovery);
-  assert.equal((await s.call('GET', '/api/state', b.token)).body.me, null, 'other devices are signed out');
-  assert.equal(err(await s.call('POST', '/api/recover', null, { name: 'Niño_Test', code: a.recovery, password: 'another password' })), '403 wrongCode', 'a code works once');
-  assert.equal(err(await s.call('POST', '/api/me/delete', c.token, { password: 'no' })), '403 wrong');
-  assert.equal(err(await s.call('POST', '/api/me/delete', c.token, { password: 'another password' })), '200 ok');
-  assert.equal(Number((await s.db.q('select count(*) n from users'))[0].n), 0);
-});
-test('passwords, tokens and recovery codes are never stored as they are', async () => {
-  const s = await start(), a = await s.join('Prueba1');
-  const all = JSON.stringify([await s.db.q('select * from users'), await s.db.q('select * from sessions')]);
-  for (const x of ['a long password', a.token, a.recovery, a.recovery.replaceAll('-', '')]) assert.ok(!all.includes(x));
-});
-test('with sign-ups closed nobody gets in except the owner with the code', async () => {
-  const s = await start({ signups: false });
-  assert.equal(err(await s.call('POST', '/api/signup', null, { name: 'Prueba', password: 'a long password', age: true, rules: true })), '403 closed');
-  assert.equal(err(await s.call('POST', '/api/signup', null, { name: 'Prueba', password: 'a long password', age: true, rules: true, code: 'guess' })), '403 code');
-  assert.equal((await s.join('Prueba', { code: 'test-owner-code' })).me.owner, true);
-  for (let i = 0; i < 5; i++) await s.call('POST', '/api/signup', null, { code: `guess${i}` });
-  assert.equal(err(await s.call('POST', '/api/signup', null, { code: 'guess' })), '429 limit');
-});
 test('publishing: needs an account, checks every field, and shows up in searches', async () => {
   const s = await start(), a = await s.join('Creador1');
   assert.equal(err(await s.call('POST', '/api/guides', null, guide())), '401 login');
@@ -64,7 +32,7 @@ test('one like per account, even many at once, and never on your own guide', asy
   assert.equal((await s.call('GET', `/api/guides/${g}`)).body.likes, 0, 'a deleted account takes its likes along');
 });
 test('order and filters: most liked, newest, role, current patch', async () => {
-  const s = await start(), a = await s.join('Creador1', { code: 'test-owner-code' }), b = await s.join('Lector1');
+  const s = await start(), a = await s.join('Creador1', { boss: true }), b = await s.join('Lector1');
   s.world.patch = '7.41'; const old = (await s.call('POST', '/api/guides', a.token, guide({ title: 'Guía del parche viejo' }))).body.id;
   s.world.patch = '7.42'; s.later(HOUR); const now = (await s.call('POST', '/api/guides', a.token, guide({ title: 'Guía del parche nuevo', pos: 4, body: `${guide().body} Otra.` }))).body.id;
   await s.call('POST', `/api/guides/${old}/like`, b.token);
@@ -94,7 +62,8 @@ test('new accounts: one guide a day and no links until three days old or verifie
   s.later(AGE);
   const g = (await s.call('POST', '/api/guides', a.token, guide({ hero: ids.pudge, videos: [YT, 'https://vm.tiktok.com/ZMabcdef/', 'twitch.tv/videos/123456789', `${YT}?t=5`] }))).body.id;
   const v = (await s.call('GET', `/api/guides/${g}`)).body.videos;
-  assert.deepEqual(v.map((x: any) => [x.p, x.thumb]), [['youtube', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'], ['tiktok', 'https://p16-sign.tiktokcdn-us.com/x.jpg'], ['twitch', null]], 'the same video once, and no picture from other places');
+  assert.deepEqual(v.map((x: any) => [x.p, x.thumb]), [['youtube', 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg'], ['tiktok', `/t/${g}/1?v=7234567890123456789`], ['twitch', `/t/${g}/2?v=123456789`]], 'the same video once');
+  assert.equal(await s.app.thumb(g, 1), 'https://p16-sign.tiktokcdn-us.com/x.jpg'); assert.equal(await s.app.thumb(g, 2), null, 'no picture from other places');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ hero: 1, videos: ['https://evil.example/watch?v=dQw4w9WgXcQ'] }))), '422 video');
   assert.equal(err(await s.call('POST', '/api/guides', a.token, guide({ hero: 1, videos: ['https://youtu.be/AAAAAAAAAAA'] }))), '422 gone');
   assert.equal((await s.call('PATCH', '/api/me', a.token, { channels: ['youtube.com/@test'] })).body.photo, 'https://yt3.googleusercontent.com/pic=s900');
@@ -112,7 +81,7 @@ test('comments: filter, daily limit, no copies, no floods, and the author can de
   assert.equal(err(await s.call('DELETE', `/api/comments/${list.list[0].id}`, a.token)), '404 none'); assert.equal(err(await s.call('DELETE', `/api/comments/${list.list[0].id}`, b.token)), '200 ok');
 });
 test('following: one notice per new guide, only once it can be read', async () => {
-  const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), o = await s.join('Jefe', { code: 'test-owner-code' });
+  const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), o = await s.join('Jefe', { boss: true });
   assert.equal(err(await s.call('POST', '/api/users/Lector1/follow', b.token)), '403 self');
   await s.call('POST', '/api/users/creador1/follow', b.token); await s.call('POST', '/api/users/creador1/follow', b.token);
   const g = (await s.call('POST', '/api/guides', a.token, guide({ title: 'El caballero negro del mid' }))).body;
@@ -150,12 +119,12 @@ test('reports: five accounts with some age hide a guide, the owner decides, and 
   const report = (x: any) => s.call('POST', '/api/report', x.token, { kind: 'guide', ref: g, reason: 'spam' }), seen = async () => (await s.call('GET', `/api/guides/${g}`)).status;
   for (const x of r) await report(x); assert.equal(await seen(), 200, 'brand-new accounts cannot take a guide down');
   s.later(AGE); for (let i = 0; i < 3; i++) await report(r[0]); assert.equal(await seen(), 404);
-  const o = await s.join('Jefe', { code: 'test-owner-code' }), q = (await s.call('GET', '/api/owner/queue', o.token)).body.list; assert.equal(q[0].reports.length, 6);
+  const o = await s.join('Jefe', { boss: true }), q = (await s.call('GET', '/api/owner/queue', o.token)).body.list; assert.equal(q[0].reports.length, 6);
   await s.call('POST', '/api/owner/act', o.token, { action: 'approve', kind: 'guide', ref: g }); assert.equal(await seen(), 200);
   for (const x of r) await report(x); assert.equal(await seen(), 200, 'already checked by a person');
 });
 test('owner tools: only the owner, and ban, verify, feature and delete do what they say', async () => {
-  const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), o = await s.join('Jefe', { code: 'test-owner-code' }), act = (action: string, kind: string, ref: unknown, t = o.token) => s.call('POST', '/api/owner/act', t, { action, kind, ref });
+  const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), o = await s.join('Jefe', { boss: true }), act = (action: string, kind: string, ref: unknown, t = o.token) => s.call('POST', '/api/owner/act', t, { action, kind, ref });
   const g = (await s.call('POST', '/api/guides', a.token, guide())).body.id; await s.call('POST', `/api/guides/${g}/comments`, b.token, { body: 'Un comentario' });
   for (const p of ['queue', 'log']) assert.equal(err(await s.call('GET', `/api/owner/${p}`, b.token)), '403 owner');
   assert.equal(err(await act('ban', 'user', 'Creador1', b.token)), '403 owner'); assert.equal(err(await act('ban', 'user', 'Jefe')), '403 self');
@@ -164,7 +133,7 @@ test('owner tools: only the owner, and ban, verify, feature and delete do what t
   await act('feature', 'guide', g); assert.equal((await s.call('GET', '/api/home')).body.featured.id, g);
   await act('ban', 'user', 'Creador1');
   assert.equal((await s.call('GET', `/api/guides/${g}`)).status, 404); assert.equal((await s.call('GET', '/api/home')).body.featured, null); assert.equal((await s.call('GET', '/api/users/Creador1')).status, 404);
-  assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '401 login'); assert.equal(err(await s.call('POST', '/api/login', null, { name: 'Creador1', password: 'a long password' })), '403 banned');
+  assert.equal(err(await s.call('POST', '/api/guides', a.token, guide())), '401 login'); assert.equal(err(await s.call('POST', '/api/login', null, { email: mailOf('Creador1'), password: 'a long password' })), '403 banned');
   await act('unban', 'user', 'Creador1'); assert.equal((await s.call('GET', `/api/guides/${g}`)).status, 200);
   await act('delete', 'guide', g); assert.equal((await s.call('GET', `/api/guides/${g}`)).status, 404); assert.equal((await s.call('GET', '/api/home')).body.featured, null);
   assert.deepEqual((await s.call('GET', '/api/owner/log', o.token)).body.list.map((x: any) => x.action), ['delete', 'unban', 'ban', 'feature', 'verify']);
@@ -177,8 +146,12 @@ test('blocking hides a person both ways of writing', async () => {
 test('nobody touches somebody else\'s guide, and guessing passwords is slowed down', async () => {
   const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), g = (await s.call('POST', '/api/guides', a.token, guide())).body.id;
   assert.equal(err(await s.call('PUT', `/api/guides/${g}`, b.token, guide())), '403 notYours'); assert.equal(err(await s.call('DELETE', `/api/guides/${g}`, b.token)), '403 notYours'); assert.equal((await s.call('GET', '/api/guides/1%27')).status, 404);
-  for (let i = 0; i < LIMITS.logins; i++) await s.call('POST', '/api/login', null, { name: 'Creador1', password: `guess ${i} guess` }, `ip${i}`);
-  assert.equal(err(await s.call('POST', '/api/login', null, { name: 'Creador1', password: 'a long password' }, 'x')), '429 limit');
+  // Ten tries from one place, and twenty from everywhere together.
+  const email = mailOf('Creador1'), guess = (i: number, who: string) => s.call('POST', '/api/login', null, { email, password: `guess ${i} guess` }, who);
+  for (let i = 0; i < 10; i++) await guess(i, 'one place');
+  assert.equal(err(await s.call('POST', '/api/login', null, { email, password: 'a long password' }, 'one place')), '429 limit'); assert.equal((await s.call('POST', '/api/login', null, { email, password: 'a long password' }, 'home')).status, 200);
+  for (let i = 0; i < 10; i++) await guess(i, `ip${i}`);
+  assert.equal(err(await s.call('POST', '/api/login', null, { email, password: 'a long password' }, 'x')), '429 limit');
 });
 test('only YouTube, Twitch and TikTok links, rebuilt from their id', () => {
   assert.deepEqual(video('https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=x'), { p: 'youtube', id: 'dQw4w9WgXcQ', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
@@ -209,7 +182,7 @@ test('the game file has the structure Dota 2 saves, and no character it chokes o
   assert.deepEqual(order.slice(-2).map((r: any) => r[0]), ['27', '30']); assert.equal(order.at(-2)[1], hero.tal[0][1].code);
 });
 test('feedback: anybody can write, only the owner reads, a few a day, and nothing odd gets stored', async () => {
-  const s = await start(), boss = await s.join('Jefa', { code: 'test-owner-code' }), ana = await s.join('Ana_Test');
+  const s = await start(), boss = await s.join('Jefa', { boss: true }), ana = await s.join('Ana_Test');
   const say = (b: object, token?: string | null, who?: string) => s.call('POST', '/api/feedback', token, { kind: 'error', text: 'El talento del nivel 15 no es ese', lang: 'es', ...b }, who);
   assert.equal(err(await say({ about: { hero: ids.pudge, tab: 1, patch: '7.42', data: 1797000000, extra: '<script>' } })), '200 ok');
   assert.equal(err(await say({ kind: 'idea', text: 'Me gustaría ver los objetos neutrales', about: { hero: 99999, tab: 'x', patch: 'DROP TABLE' } }, ana.token)), '200 ok');

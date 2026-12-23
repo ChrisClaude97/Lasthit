@@ -1,5 +1,5 @@
 /**
- * Phone notifications, through Expo's free service. Three kinds, each one can be turned off by itself:
+ * Notifications. Browsers get them straight from here (webpush.ts); phones with the installed app, through Expo's free service. Three kinds, each one can be turned off by itself:
  *  patch     a new patch. The only one without a daily limit. It still waits for the end of the person's quiet hours.
  *  creators  new guides by people they follow, at most one a day with all of them together.
  *  mine      what their own guides received, at most one a day, in the evening.
@@ -9,8 +9,9 @@ import { creatorsText, isQuiet, local, mineText, patchText, type Choice, type Ki
 import type { Lang, Notes } from '../src/types';
 import type { App } from './app';
 import { Refused } from './app';
+import { newKeys, subscription, toBrowser, type Keys, type Vapid } from './webpush';
 
-const URL = 'https://exp.host/--/api/v2/push', MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
+const EXPO = 'https://exp.host/--/api/v2/push', MIN = 60_000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 /** Guides published close together go in one message. */
 export const GROUP = 30 * MIN;
 /** Hour of the creators' summary, in their own time. */
@@ -18,28 +19,46 @@ export const EVENING = 19;
 /** How long a new patch waits for Valve's list of changes before it is told without it. */
 export const PATIENCE = 3 * HOUR;
 export interface News { latest: string; notes: Notes | null }
-interface Device { id: number; token: string; user_id: number | null; lang: Lang; tz: string; fav: number[]; patch: boolean; creators: boolean; mine: boolean; quiet_from: number | null; quiet_to: number | null; created_at: Date }
+interface Device { id: number; token: string; keys: Keys | null; user_id: number | null; lang: Lang; tz: string; fav: number[]; patch: boolean; creators: boolean; mine: boolean; quiet_from: number | null; quiet_to: number | null; created_at: Date }
 const quietOf = (d: Pick<Device, 'quiet_from' | 'quiet_to'>): Choice['quiet'] => (d.quiet_from === null || d.quiet_to === null ? null : [d.quiet_from, d.quiet_to]);
 /** 7.42 < 7.42a < 7.42b < 7.43 */
 export const newer = (a: string, b: string) => { const p = (x: string) => { const m = /^(\d+)\.(\d+)([a-z]?)$/.exec(x); return m ? [Number(m[1]), Number(m[2]), m[3] ? m[3].charCodeAt(0) : 0] : [0, 0, 0]; }, x = p(a), y = p(b), i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] > y[i]; };
 
-export function createPush(o: { app: App; heroes: () => { id: number; name: string }[]; news: () => News; get?: typeof fetch; key?: string }) {
+export function createPush(o: { app: App; heroes: () => { id: number; name: string }[]; news: () => News; origin: string; get?: typeof fetch; key?: string }) {
   const { app } = o, { db, now, at } = app, get = o.get ?? fetch, name = (id: number) => o.heroes().find((h) => h.id === id)?.name ?? '';
   const no = (status: number, code: string): never => { throw new Refused(status, code); };
-  const okToken = (t: unknown): t is string => typeof t === 'string' && /^Expo(nent)?PushToken\[[\w-]{8,100}\]$/.test(t);
+  /** A phone's address from Expo, or what a browser gives: its service's address and its keys. */
+  const device = (t: unknown): { token: string; keys: Keys | null } => (typeof t === 'string' && /^Expo(nent)?PushToken\[[\w-]{8,100}\]$/.test(t) ? { token: t, keys: null } : typeof t === 'string' && t.startsWith('{') ? subscription(t) : null) ?? no(422, 'token');
+  let own: Promise<Vapid> | null = null;
+  /** This server's key pair, made once and kept in the database. Two servers at once end up with the same one. */
+  const vapid = () => (own ??= (async () => { await db.q("insert into settings (key, value) values ('vapid', $1) on conflict (key) do nothing", [JSON.stringify(newKeys())]); return (await db.q("select value from settings where key = 'vapid'"))[0].value as Vapid; })().catch((e) => { own = null; throw e; }));
+  app.on('GET', '/api/push/key', async () => ({ key: (await vapid()).pub }));
 
   app.on('PUT', '/api/push', async (r, u) => {
-    const b = r.body ?? {}; if (!okToken(b.token)) no(422, 'token');
+    const b = r.body ?? {}, d = device(b.token);
     if (!(await app.use(db.q, `push:${r.who}`, 200))) no(429, 'limit');
     let tz = 'UTC'; try { if (typeof b.tz === 'string' && b.tz.length < 64) { local(now(), b.tz); tz = b.tz; } } catch { /* An unknown place: UTC. */ }
     const hour = (x: unknown) => (Number.isInteger(x) && (x as number) >= 0 && (x as number) < 24 ? (x as number) : no(422, 'quiet')), q = Array.isArray(b.quiet) ? [hour(b.quiet[0]), hour(b.quiet[1])] : [null, null];
     const real = new Set(o.heroes().map((h) => h.id)), fav = [...new Set((Array.isArray(b.fav) ? b.fav : []).map(Number))].filter((x) => real.has(x as number)).slice(0, 200);
-    await db.q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)
-      on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at`,
-      [b.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q[0], q[1], at()]);
+    await db.q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at, keys) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12)
+      on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at, keys = excluded.keys`,
+      [d.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q[0], q[1], at(), d.keys ? JSON.stringify(d.keys) : null]);
     return {};
   });
-  app.on('DELETE', '/api/push', async (r) => { if (!okToken(r.body?.token)) no(422, 'token'); await db.q('delete from devices where token = $1', [r.body.token]); return {}; });
+  app.on('DELETE', '/api/push', async (r) => { await db.q('delete from devices where token = $1', [device(r.body?.token).token]); return {}; });
+  /** Only for the owner, to their own devices, when they press the button: whether notifications really arrive. */
+  app.on('POST', '/api/owner/push-test', async (_r, x) => {
+    const u = app.boss(x); if (!(await app.use(db.q, `pushtest:${u.id}`, 20))) no(429, 'limit');
+    const list = await db.q<Device>('select * from devices where user_id = $1 order by seen_at desc limit 10', [u.id]), out: { via: string; status: string }[] = [];
+    for (const d of list) {
+      const title = d.lang === 'en' ? 'LastHit: test' : 'LastHit: prueba', body = d.lang === 'en' ? 'Notifications work on this device.' : 'Las notificaciones funcionan en este dispositivo.';
+      const status = await (d.keys ? web(d as Device & { keys: Keys }, { title, body, url: '/settings', tag: 'test' }, 3600, true).then(String) : post('send', [{ to: d.token, title, body, data: { url: '/settings' }, channelId: 'patch' }]).then(async (r) => String(((await r.json().catch(() => ({}))) as any).data?.[0]?.status ?? r.status))).catch((e) => (e as Error).name);
+      if (d.keys && (status === '404' || status === '410')) await db.q('delete from devices where id = $1', [d.id]);
+      out.push({ via: d.keys ? new URL(d.token).hostname : 'Expo', status });
+    }
+    console.log(`Test notification: ${out.map((x) => `${x.via} ${x.status}`).join(', ') || 'no devices'}.`); return { list: out };
+  });
+  const web = async (d: { token: string; keys: Keys }, note: { title: string; body: string; url: string; tag: string }, ttl: number, urgent: boolean) => toBrowser({ v: await vapid(), subject: o.origin, token: d.token, keys: d.keys, note, ttl, urgent, now: now(), get });
 
   const put = async (q: typeof db.q, d: number, kind: Kind, key: string, x: Text, url: string, ref: number | null = null) =>
     (await q('insert into pushes (device_id, kind, key, title, body, url, at, ref) values ($1,$2,$3,$4,$5,$6,$7,$8) on conflict (device_id, key) do nothing returning id', [d, kind, `${kind}:${key}`, x.title, x.body, url, at(), ref])).length;
@@ -85,22 +104,33 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
       await put(db.q, d.id, 'mine', l.day, mineText(d.lang, list, got.every((g) => local(new Date(g.first).getTime(), d.tz).day === l.day)), list.length === 1 ? `/g/${list[0].id}` : '/mine');
     }
   }
-  const post = (path: string, body: unknown) => get(`${URL}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', ...(o.key ? { authorization: `Bearer ${o.key}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
+  const post = (path: string, body: unknown) => get(`${EXPO}/${path}`, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json', ...(o.key ? { authorization: `Bearer ${o.key}` } : {}) }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
   /** Phones where the app was deleted are forgotten. */
   const bad = async (id: number, why: string) => (why === 'DeviceNotRegistered' ? db.q('delete from devices where id = (select device_id from pushes where id = $1)', [id]) : db.q("update pushes set state = 'failed', error = $2 where id = $1", [id, why.slice(0, 200)]));
 
   async function send() {
     const t = now(); await db.q("update pushes set state = 'failed', error = 'interrupted' where state = 'sending' and sent_at < $1", [new Date(t - 10 * MIN)]);
-    const rows = await db.q('select p.*, d.token, d.tz, d.quiet_from, d.quiet_to, d.patch, d.creators, d.mine from pushes p join devices d on d.id = p.device_id where p.state = $1 order by p.id limit 1000', ['wait']);
+    const rows = await db.q('select p.*, d.token, d.keys, d.tz, d.quiet_from, d.quiet_to, d.patch, d.creators, d.mine from pushes p join devices d on d.id = p.device_id where p.state = $1 order by p.id limit 1000', ['wait']);
     const old = rows.filter((r) => !r[r.kind] || t - new Date(r.at).getTime() > 2 * DAY).map((r) => r.id); if (old.length) await db.q("update pushes set state = 'dropped' where id = any($1::int[])", [old]);
     const ready = rows.filter((r) => !old.includes(r.id) && !isQuiet(local(t, r.tz).hour, quietOf(r)));
+    /** A device that was off doesn't ring in the middle of the night: the message expires when the quiet hours start. */
+    const life = (r: any) => { const l = local(t, r.tz), q = quietOf(r); return Math.max(60, q && q[0] !== q[1] ? ((q[0] - l.hour + 24) % 24) * 3600 - l.minute * 60 : 2 * 86_400); };
+    // Browsers, a few at a time. Each one has its own service and its own answer.
+    const browsers = ready.filter((r) => r.keys);
+    for (let i = 0; i < browsers.length; i += 20) await Promise.all(browsers.slice(i, i + 20).map(async (r) => {
+      if (!(await db.q("update pushes set state = 'sending', sent_at = $2 where id = $1 and state = 'wait' returning id", [r.id, at()])).length) return;
+      const code = await web(r, { title: r.title, body: r.body, url: r.url, tag: r.key }, life(r), r.kind === 'patch').catch((e) => ((e as Error).name === 'TimeoutError' ? -1 : 0));
+      if (code >= 200 && code < 300) await db.q("update pushes set state = 'taken' where id = $1", [r.id]);
+      else if (code === 404 || code === 410) await db.q('delete from devices where id = $1', [r.device_id]);
+      else if (code === 0 || code === 429 || code >= 500) await db.q("update pushes set state = 'wait', sent_at = null where id = $1", [r.id]);
+      else await bad(r.id, `${new URL(r.token).hostname} ${code < 0 ? 'timeout' : code}`);
+    }));
+    ready.splice(0, ready.length, ...ready.filter((r) => !r.keys));
     for (let i = 0; i < ready.length; i += 100) {
       const mineNow = new Set((await db.q("update pushes set state = 'sending', sent_at = $2 where id = any($1::int[]) and state = 'wait' returning id", [ready.slice(i, i + 100).map((r) => r.id), at()])).map((r) => r.id)), part = ready.slice(i, i + 100).filter((r) => mineNow.has(r.id)); if (!part.length) continue;
       const back = () => db.q("update pushes set state = 'wait', sent_at = null where id = any($1::int[])", [part.map((r) => r.id)]);
       const messages = part.map((r) => {
-        // A phone that was off doesn't ring in the middle of the night: the message expires when the quiet hours start.
-        const l = local(t, r.tz), q = quietOf(r), left = q && q[0] !== q[1] ? ((q[0] - l.hour + 24) % 24) * 3600 - l.minute * 60 : 2 * 86_400;
-        return { to: r.token, title: r.title, body: r.body, data: { url: r.url }, channelId: r.kind, priority: r.kind === 'patch' ? 'high' : 'normal', ...(r.kind === 'mine' ? {} : { sound: 'default' }), ttl: Math.max(60, left) };
+        return { to: r.token, title: r.title, body: r.body, data: { url: r.url }, channelId: r.kind, priority: r.kind === 'patch' ? 'high' : 'normal', ...(r.kind === 'mine' ? {} : { sound: 'default' }), ttl: life(r) };
       });
       let res: Response; try { res = await post('send', messages); } catch (e) { if ((e as Error).name === 'TimeoutError') throw e; await back(); throw e; }
       if (!res.ok) { await back(); throw new Error(`Expo answered ${res.status}`); }

@@ -44,3 +44,22 @@ test('the .build file downloads only for guides that have a build', async () => 
   later(86_400_000 * 4); const b = await call('POST', '/api/guides', ana.token, guide({ title: 'Otra guia de prueba', body: 'Un texto distinto que también pasa de cuarenta letras sin problema.' })); assert.equal(b.status, 200, JSON.stringify(b.body));
   assert.equal((await fetch(`${url}/g/${b.body.id}.build`)).status, 404); assert.equal((await fetch(`${url}/g/999.build`)).status, 404);
 });
+test('a browser stays signed in with a cookie no script can read, and other sites can\'t use it', async () => {
+  const { url, form, code } = await site(), f = form('Beto_Test'), send = (path: string, body: unknown, more: Record<string, string> = { origin: url }, method = 'POST') => fetch(`${url}${path}`, { method, headers: { 'content-type': 'application/json', ...more }, body: JSON.stringify(body) });
+  await send('/api/signup', f); const r = await send('/api/verify', { email: f.email, password: f.password, code: code(f.email) }), set = r.headers.get('set-cookie') ?? '', body: any = await r.json();
+  assert.match(set, /^__Host-lh=[\w-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=5184000; Secure$/); assert.equal(body.token, undefined); assert.equal(body.me.name, 'Beto_Test'); const cookie = set.split(';')[0], me = async (h: Record<string, string>) => ((await (await fetch(`${url}/api/state`, { headers: h })).json()) as any).me?.name;
+  assert.equal(await me({ cookie }), 'Beto_Test'); assert.equal((await send('/api/me', { bio: 'hola' }, { cookie, origin: 'https://evil.example' }, 'PATCH')).status, 401); assert.equal((await send('/api/me', { bio: 'hola' }, { cookie }, 'PATCH')).status, 401); assert.equal((await send('/api/me', { bio: 'hola' }, { cookie, origin: url }, 'PATCH')).status, 200);
+  // The installed app has no page behind it: it gets its key and keeps it itself.
+  const app: any = await (await send('/api/login', { email: f.email, password: f.password }, {})).json(); assert.equal(await me({ authorization: `Bearer ${app.token}` }), 'Beto_Test');
+  const out = await send('/api/logout', {}, { cookie, origin: url }); assert.match(out.headers.get('set-cookie') ?? '', /^__Host-lh=; .*Max-Age=0/); assert.equal(await me({ cookie }), undefined);
+});
+test('the health check never touches the database, scripts travel compressed, and names with a dot have a page', async () => {
+  const { url, app, join } = await site(); await join('ana.b'); assert.match(await (await fetch(`${url}/u/ana.b`)).text(), /ana\.b \| LastHit/); assert.match(await (await fetch(`${url}/h/invoker`)).text(), /<title>Invoker \| LastHit<\/title>/); assert.equal((await fetch(`${url}/h/nobody`)).status, 200);
+  const js = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip' } }); assert.equal(js.headers.get('content-encoding'), 'gzip'); assert.equal(await js.text(), 'let x;');
+  app.db.q = async () => { throw new Error('asleep'); }; assert.equal((await fetch(`${url}/healthz`)).status, 200); assert.equal((await fetch(`${url}/`)).status, 200);
+});
+test('TikTok pictures go through our address, which asks again when theirs runs out', async () => {
+  const { url, call, ana, later, asked, db } = await site(); later(86_400_000 * 4); const g = (await call('POST', '/api/guides', ana.token, guide({ videos: ['https://www.tiktok.com/@test/video/7234567890123456789'] }))).body, x = (await call('GET', `/api/guides/${g.id}`)).body, go = () => fetch(url + x.videos[0].thumb, { redirect: 'manual' }), n = () => asked.filter((u) => u.includes('tiktok.com/oembed')).length;
+  assert.equal(x.videos[0].thumb, `/t/${g.id}/0?v=7234567890123456789`); const a = await go(); assert.equal(a.status, 302); assert.equal(a.headers.get('location'), 'https://p16-sign.tiktokcdn-us.com/x.jpg'); assert.equal(n(), 1);
+  later(13 * 3_600_000); await go(); await go(); assert.equal(n(), 2); assert.equal((await db.q('select videos from guides'))[0].videos[0].url, 'https://www.tiktok.com/@test/video/7234567890123456789'); assert.equal((await fetch(`${url}/t/${g.id}/3`)).status, 404); assert.match(await (await fetch(`${url}/g/${g.id}`)).text(), new RegExp(`og:image" content="${ORIGIN}/t/${g.id}/0`));
+});

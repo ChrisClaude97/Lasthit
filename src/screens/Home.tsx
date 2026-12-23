@@ -7,6 +7,7 @@ import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { bracketMatches, meta } from '../stats';
 import { useNav } from '../nav';
+import { InstallCard } from './Install';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
 import { Footer } from './Legal';
@@ -82,7 +83,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             <Chip label={t.gr.timers} onPress={() => go({ k: 'timers' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}
           </Row>
-          <AskCard />
+          <AskCard /><InstallCard />
           <Mine open={open} />
           <HeroOfTheWeek open={open} />
           <LearnCard />

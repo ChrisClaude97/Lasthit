@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
+import { Toggle } from '../AlertsUI';
 import { Portrait } from '../art';
 import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
@@ -33,7 +34,7 @@ function Feedback({ changed }: { changed: () => void }) {
     </Section>
   );
 }
-interface Summary { users: number; users_week: number; seen_week: number; verified: number; banned: number; invited: number; guides: number; guides_week: number; creators: number; comments_week: number; likes_week: number; feedback: number; devices: number; sent_week: number; failed_week: number; signups: boolean }
+interface Summary { users: number; users_week: number; seen_week: number; verified: number; banned: number; invited: number; guides: number; guides_week: number; creators: number; comments_week: number; likes_week: number; feedback: number; devices: number; sent_week: number; failed_week: number; signups: boolean; mail: { on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number } }
 const RUNS = 'https://github.com/ChrisClaude97/Lasthit/actions', LATE = 30;
 /** What the daily job says about itself. It reaches the phone with the data, so it is there even if our server is not. */
 function Daily() {
@@ -58,7 +59,22 @@ function Glance({ x, queue }: { x: Summary; queue?: number }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {tiles.map(([k, v, more, alert]) => <View key={k} testID={`tile-${k}`} style={{ flexGrow: 1, flexBasis: 150 }}><Card style={{ gap: 2, flex: 1, borderWidth: 1.5, borderColor: alert ? c.all : c.card }}><Head size={38} accessibilityRole="none" color={alert ? c.all : c.ink}>{v === undefined ? '...' : n(v)}</Head><Tx bold size={14}>{g.nums[k]}</Tx>{more ? <Tx size={14} color={c.dim}>{more}</Tx> : null}</Card></View>)}
       </View>
-      <Tx size={14} color={c.dim}>{`${g.more2(n(x.verified), n(x.invited), n(x.banned))} ${g.activity(n(x.comments_week), n(x.likes_week))}`}</Tx><Tx size={14} bold>{x.signups ? g.open : g.shut}</Tx>
+      <Tx size={14} color={c.dim}>{`${g.more2(n(x.verified), n(x.invited), n(x.banned))} ${g.activity(n(x.comments_week), n(x.likes_week))}`}</Tx>
+    </Section>
+  );
+}
+/** Who may come in, whether the emails go out, and one test notification for the owner's own devices. */
+function Doors({ x, changed }: { x: Summary; changed: () => void }) {
+  const { t, lang } = useStore(), g = t.gr, { call, refresh } = useServer(), door = useSend(), push = useSend(), [open, setOpen] = useState(x.signups), [got, setGot] = useState<{ status: string }[] | null>(null), n = (v: number) => num(v, lang), m = x.mail;
+  const flip = async (v: boolean) => { setOpen(v); if (await door.run(() => call('POST', '/api/owner/signups', { open: v }))) { changed(); refresh(); } else setOpen(!v); };
+  return (
+    <Section title={g.doors}>
+      <Card style={{ gap: 14 }}>
+        <View style={s.between}><View style={{ flex: 1, paddingRight: 12, gap: 2 }}><Tx bold>{g.doorsOn}</Tx><Tx size={14} color={c.dim}>{open ? g.open : g.shut}</Tx></View><Toggle label={g.doorsOn} on={open} onChange={flip} /></View><Fail text={door.fail?.text} />
+        <Tx testID="mail-state" bold={!m.on || !!m.fail} color={!m.on || m.fail ? c.bad : c.ink}>{!m.on ? g.mailOff : m.fail ? g.mailBad(moment(m.fail.at, lang), m.fail.why) : `${g.mailOk(n(m.today), n(m.most))}${m.last ? ` ${g.mailLast(moment(m.last, lang))}` : ''}`}</Tx>
+        <Button tone="plain" label={g.tryPush} busy={push.busy} onPress={async () => { setGot(null); const r = await push.run(() => call<{ list: { status: string }[] }>('POST', '/api/owner/push-test', {})); if (r) setGot(r.list); }} /><Fail text={push.fail?.text} />
+        {got ? <Tx testID="push-test" size={14} bold>{got.length ? g.trySent(n(got.filter((y) => /^(201|200|ok)$/.test(y.status)).length), n(got.length)) : g.tryNone}</Tx> : null}
+      </Card>
     </Section>
   );
 }
@@ -70,7 +86,7 @@ export function OwnerPage() {
   return (
     <Page title={t.gr.board}>
       <Daily />
-      {sum.data ? <Glance x={sum.data} queue={q.data?.list.length} /> : <Status error={sum.error} retry={sum.load} />}
+      {sum.data ? <><Glance x={sum.data} queue={q.data?.list.length} /><Doors x={sum.data} changed={sum.load} /></> : <Status error={sum.error} retry={sum.load} />}
       <Fail text={fail?.text} />
       <Section title={q.data ? `${t.cr.queue} (${q.data.list.length})` : t.cr.queue}>
         {!q.data ? <Status error={q.error} retry={q.load} /> : q.data.list.length ? q.data.list.map((x) => (

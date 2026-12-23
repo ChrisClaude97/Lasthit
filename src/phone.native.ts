@@ -9,6 +9,7 @@ import type { Phone } from './phone';
 N.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }) });
 const read = (r: N.NotificationResponse | null) => { const u = r?.notification.request.content.data?.url; return typeof u === 'string' ? u : null; };
 
+export const FIRST_INSTALL = false;
 export const phone: Phone | null = PUSH_ID ? {
   async state() { const p = await N.getPermissionsAsync(); return p.granted || p.ios?.status === N.IosAuthorizationStatus.PROVISIONAL ? 'yes' : p.canAskAgain ? 'ask' : 'no'; },
   async allow() { return (await N.requestPermissionsAsync({ ios: { allowAlert: true, allowSound: true, allowBadge: false } })).granted; },

@@ -54,8 +54,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   const hero = heroById.get(heroId);
   if (!ready) return <Page title={t.cr.writeEdit}><Status error={error} retry={load} /></Page>;
   const send = async () => {
-    if (!hero) return setFail({ text: t.cr.err.hero, field: 'hero' });
-    if (!pos) return setFail({ text: t.cr.err.pos, field: 'pos' });
+    if (!hero) return setFail({ code: 'hero', text: t.cr.err.hero, field: 'hero', more: {} });
+    if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
     const done = await run(async () => {
       const x = await call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: videos.map((v) => v.trim()).filter(Boolean), build, lang: guideLang, checked });
       if (!x.id) throw new ApiError('server'); return x;

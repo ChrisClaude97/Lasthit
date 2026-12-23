@@ -11,8 +11,8 @@ You need Node 22.
 
 ```
 npm install
-npm start          # scan the code with the Expo Go app on your phone
-npm run web        # or open it in the browser
+npm run web        # opens it in the browser, without accounts
+npm start          # the phone app: scan the code with Expo Go
 npm test           # checks the data, the math, the server, patch changes and both languages
 ```
 
@@ -80,6 +80,38 @@ New and removed heroes and items, new talents and their Spanish names are read f
 certainty is left out and listed for a person in the issue. If a hero we already have can't be read, nothing changes at all.
 Written advice and creator guides are never rewritten, only labelled until a person updates them.
 
+## The website
+
+The website is the product: people open it, share it and add it to their home screen. One server (`server/main.ts`) gives the
+app, the share pages and the API. It runs on a free Render web service with a free Neon database, both only for LastHit.
+
+- **Build:** `npm ci --include=dev && EXPO_PUBLIC_API_URL=/ npx expo export -p web`. **Start:** `npx tsx server/main.ts`. **Health check:** `/healthz`,
+  which never touches the database so the free one can sleep.
+- **Free means it sleeps** after 15 minutes without visits, and the next visit waits up to a minute. The hourly job wakes it,
+  so waiting notifications go out. The guide itself opens even when the database is off.
+- **Installing:** `public/manifest.webmanifest`, the icons, `public/sw.js` and `src/install.ts`. Android asks by itself; on iPhone the app shows
+  the steps. Every guide (`/g/12`), hero (`/h/invoker`), creator (`/u/name`) and invitation (`/i/name`) has an address with its own title and picture.
+
+| Setting | What for |
+|---|---|
+| `DATABASE_URL` | The Neon database. Without it the guide opens and the accounts say they are not ready |
+| `RESEND_API_KEY`, `MAIL_FROM` | Emails, through Resend. Render's free plan blocks normal email, so it goes over HTTPS |
+| `OWNER_EMAIL` | The account with this email is the owner |
+| `SIGNUPS` | `open` lets people create accounts until the owner uses the switch in the dashboard |
+| `VISIT_SALT` | A random text that hides visitors' addresses in the daily view counter |
+| `PUBLIC_URL` | Only with an own domain. Otherwise Render's address is used |
+| `MAILS_A_DAY` | Most emails a day, 60 if missing: the free email plan is shared with another project |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `EXPO_ACCESS_TOKEN`, `PUSH=off` | Optional |
+
+None of them belongs in this repository.
+
+## Accounts
+
+Email, username and password (`server/accounts.ts`). There is no account until the six-digit code from the email is written, or its link
+opened with the password. A code lasts 15 minutes and five tries, a link a day, a new password's link an hour. Throwaway email
+domains are refused (`server/data/disposable.txt`). The screens never say whether an email has an account. Browsers stay
+signed in for 60 days since the last visit, with a cookie no script can read. Passwords, codes, links and sessions are stored only as hashes.
+
 ## Notifications
 
 Exactly three kinds, each with its own switch in Settings: a new patch, new guides by creators they follow, and a summary of
@@ -91,11 +123,14 @@ The database refuses a fourth kind.
 - **How many:** a patch is told as soon as the server knows it (a letter patch only to who has a hero that changed). Guides by
   creators, one a day at most, grouped. Likes and comments, one summary a day from 19:00, their time.
 - **Night:** nothing from 22:00 to 8:00, their time, unless they change it. That includes patches.
-- **What it needs:** the server running, a free Expo account with `EXPO_PUBLIC_PUSH_ID` (the project id) set when the app is
-  built, and the keys of Apple and Google in that Expo account. Without the id the app never asks. On the server,
-  `EXPO_ACCESS_TOKEN` is optional and `PUSH=off` stops them all.
+- **In the browser** they need no outside account: `server/webpush.ts` encrypts and signs each message and hands it to the
+  browser's own service. The server makes its keys the first time and keeps them in the database. On an iPhone they only
+  exist when LastHit is on the home screen, and the app says so.
+- **In a store app** they go through Expo: a free Expo account with `EXPO_PUBLIC_PUSH_ID` set when the app is built, and the
+  keys of Apple and Google in it. Without the id that app never asks.
+- The owner dashboard can send one test notification to the owner's own devices. `PUSH=off` stops all the others.
 - A phone's row holds its address, heroes, language, time zone and switches. Turning the three off deletes it, and so do
-  deleting the app or 180 days without opening it.
+  removing the app or 180 days without opening it.
 
 ## Timers, learning cards, hero of the week, changelog
 
@@ -118,7 +153,8 @@ The database refuses a fourth kind.
   They arrive in the owner dashboard with the hero, the page, the patch and the date of the numbers.
 - A personal link is `/i/<name>`. Its owner sees how many friends joined, never who, and nobody gets a reward.
 - The dashboard (Creators, My account, Owner dashboard) shows the daily update with its failures, users, published guides,
-  pending reports, feedback, active creators, phones with notifications, the review queue and the moderation history.
+  pending reports, feedback, active creators, devices with notifications, whether sign-ups are open and emails go out, the
+  review queue and the moderation history.
 
 ## Legal texts
 
@@ -127,6 +163,6 @@ terms, privacy and community rules. On the web they live at `/about`, `/terms`, 
 stores ask for. `test/legal.test.ts` fails if the server starts keeping something the privacy text doesn't mention or
 changes a waiting time. They describe what the app does; they were not written by a lawyer.
 
-## Before the app stores
+## Later: the app stores
 
-`app.lasthit.guide` in `app.json` is a placeholder. Set your own bundle id, icon and store accounts first.
+The iPhone and Android app is in this repository too and shares its code (`*.native.ts` files are only for it). `app.lasthit.guide` in `app.json` is a placeholder. Set your own bundle id, icon and store accounts first.

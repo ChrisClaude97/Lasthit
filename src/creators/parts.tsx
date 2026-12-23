@@ -6,7 +6,7 @@ import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
 import { Portrait, Role } from '../art';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
-import { ApiError, CONNECTED, useServer, type By, type GuideCard, type Person } from './api';
+import { ApiError, CONNECTED, full, useServer, type By, type GuideCard, type Person } from './api';
 
 export const INK = '#2A0B04', PLATFORM: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok' };
 export const Icon = ({ d, size = 22, color = c.ink, fill }: { d: string; size?: number; color?: string; fill?: boolean }) => (
@@ -37,7 +37,7 @@ export function Thumb({ v, w = 112, big }: { v: { p: string; thumb: string | nul
   const [bad, setBad] = useState(false);
   return (
     <View style={[{ aspectRatio: 16 / 9, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }, big ? { width: '100%' } : { width: w }]}>
-      {v.thumb && !bad ? <Image source={{ uri: v.thumb }} onError={() => setBad(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Tx size={big ? 17 : 13} bold color={c.dim} style={big ? { position: 'absolute', bottom: 12 } : { display: 'none' }}>{PLATFORM[v.p]}</Tx>}
+      {v.thumb && !bad ? <Image source={{ uri: full(v.thumb) }} onError={() => setBad(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Tx size={big ? 17 : 13} bold color={c.dim} style={big ? { position: 'absolute', bottom: 12 } : { display: 'none' }}>{PLATFORM[v.p]}</Tx>}
       <View style={{ width: big ? 56 : 32, height: big ? 56 : 32, borderRadius: 28, backgroundColor: 'rgba(8,34,38,0.82)', alignItems: 'center', justifyContent: 'center' }}><Icon d={PATHS.play} size={big ? 28 : 16} fill /></View>
     </View>
   );
@@ -116,21 +116,22 @@ export function Page({ title, right, children }: { title: string; right?: ReactN
 }
 /** What to show while there is nothing to show: loading, no server or an error. */
 export function Status({ error, retry }: { error: string | null; retry: () => void }) {
-  const { t } = useStore();
-  if (!CONNECTED) return <NoData title={t.cr.offTitle} why={t.cr.offText} />;
-  if (!error) return <View style={{ padding: 24, alignItems: 'center', gap: 10 }}><ActivityIndicator color={c.hot} /><Tx size={14} color={c.dim}>{t.cr.loading}</Tx></View>;
+  const { t } = useStore(), [slow, setSlow] = useState(false), waiting = CONNECTED && !error;
+  useEffect(() => { setSlow(false); if (!waiting) return; const x = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(x); }, [waiting]);
+  if (!CONNECTED || error === 'off') return <NoData title={t.cr.offTitle} why={t.cr.offText} />;
+  if (!error) return <View style={{ padding: 24, alignItems: 'center', gap: 10 }}><ActivityIndicator color={c.hot} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{slow ? t.cr.waking : t.cr.loading}</Tx></View>;
   return <Card><Tx bold>{error === 'net' ? t.cr.noNet : t.cr.err[error] ?? t.cr.err.server}</Tx>{error === 'none' ? null : <Button tone="plain" label={t.cr.retry} onPress={retry} />}</Card>;
 }
 /** Runs something on the server and keeps its error in words. `field` says which box it belongs to. */
 export function useSend() {
-  const { t } = useStore(), { go } = useNav(), { me } = useServer(), [busy, setBusy] = useState(false), [fail, setFail] = useState<{ text: string; field?: string; at?: number } | null>(null), alive = useRef(true);
+  const { t } = useStore(), { go } = useNav(), { me } = useServer(), [busy, setBusy] = useState(false), [fail, setFail] = useState<{ code: string; text: string; field?: string; at?: number; more: ApiError['more'] } | null>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const run = async <T,>(fn: () => Promise<T>, member = true): Promise<T | undefined> => {
     if (member && !me) { go({ k: 'account' }); return; }
     setBusy(true); setFail(null);
     try { return await fn(); } catch (e) {
       const x = e instanceof ApiError ? e : new ApiError('server');
-      if (alive.current) setFail({ text: t.cr.err[x.code] ?? t.cr.err.server, field: x.field, at: x.at });
+      if (alive.current) setFail({ code: x.code, text: x.code === 'badCode' && x.more.left !== undefined ? t.cr.codeLeft(x.more.left) : x.code === 'wait' ? t.cr.waitSec(x.more.wait ?? 60) : t.cr.err[x.code] ?? t.cr.err.server, field: x.field, at: x.at, more: x.more });
       if (x.code === 'login') go({ k: 'account' });
     } finally { if (alive.current) setBusy(false); }
   };
@@ -142,5 +143,6 @@ export function CopyButton({ label, text }: { label: string; text: string }) {
   const { t } = useStore(), [done, setDone] = useState(false);
   return <Button tone="plain" label={done ? t.cr.copied : label} onPress={() => { Clipboard.setStringAsync(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2500); }).catch(() => {}); }} />;
 }
+export const copy = (text: string) => Clipboard.setStringAsync(text);
 export const canShare = () => typeof navigator === 'undefined' || typeof document === 'undefined' || typeof (navigator as any).share === 'function';
 export const share = (message: string, url: string) => Share.share({ message: `${message}\n${url}` }).catch(() => {});

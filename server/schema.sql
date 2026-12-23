@@ -1,9 +1,18 @@
+-- "email" is only for signing in, the code and the password. Nobody else ever sees it.
 create table if not exists users (
-  id serial primary key, name text not null, key text not null unique, pass text not null, recovery text not null,
+  id serial primary key, name text not null, key text not null unique, email text not null unique, pass text not null,
   lang text not null default 'es', bio text not null default '', channels jsonb not null default '[]', photo text,
   verified boolean not null default false, owner boolean not null default false,
   banned_at timestamptz, ban_reason text, created_at timestamptz not null, seen_at timestamptz not null
 );
+-- A sign-up waiting for its code. There is no account until the email is confirmed; the row goes after a day.
+-- "decoy": that email already has an account. The screen looks the same, and no code opens it.
+create table if not exists signups (
+  email text primary key, name text not null, key text not null unique, pass text not null, lang text not null, inviter text, decoy boolean not null default false,
+  code text not null, code_until timestamptz not null, link text not null unique, until timestamptz not null, tries int not null default 0
+);
+-- A forgotten password. One link per person, for one hour, once.
+create table if not exists resets (user_id int primary key references users on delete cascade, hash text not null unique, until timestamptz not null);
 create table if not exists sessions (hash text primary key, user_id int not null references users on delete cascade, at timestamptz not null);
 create table if not exists guides (
   id serial primary key, user_id int not null references users on delete cascade, hero int not null, pos int not null,
@@ -38,12 +47,14 @@ create index if not exists notices_user on notices (user_id, at);
 create table if not exists actions (id serial primary key, by_name text not null, action text not null, kind text not null, ref int, about text not null, note text not null default '', at timestamptz not null);
 create table if not exists limits (key text, win text, n int not null, at timestamptz not null, primary key (key, win));
 create table if not exists settings (key text primary key, value jsonb not null);
--- Phones that asked for notifications. Turning them off deletes the row.
+-- Phones and browsers that asked for notifications. Turning them off deletes the row.
 create table if not exists devices (
   id serial primary key, token text not null unique, user_id int references users on delete set null, lang text not null, tz text not null, fav jsonb not null default '[]',
   patch boolean not null, creators boolean not null, mine boolean not null, quiet_from smallint, quiet_to smallint, created_at timestamptz not null, seen_at timestamptz not null
 );
 create index if not exists devices_user on devices (user_id);
+-- A browser: "token" is its address and "keys" what its messages are encrypted with. A phone with the installed app has no keys.
+alter table devices add column if not exists keys jsonb;
 -- Three kinds of notification and no more. One key per phone: "creators:2026-12-23" can't exist twice.
 create table if not exists pushes (
   id serial primary key, device_id int not null references devices on delete cascade, kind text not null check (kind in ('patch', 'creators', 'mine')), key text not null,

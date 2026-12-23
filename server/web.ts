@@ -2,10 +2,12 @@
 import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { hash } from './auth';
-import type { App } from './app';
+import { STAY, type App, type Request } from './app';
+import { visitor } from './ip';
 
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 const MAX = 64 * 1024;
 export const html = (s: string) => s.replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
@@ -17,39 +19,57 @@ const read = (q: IncomingMessage) => new Promise<any>((ok, no) => {
 });
 /** What chat apps show when somebody shares a guide. */
 export interface Share { title: string; about: string; image: string | null }
-const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(s.image)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
+const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
+const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
-export interface WebOptions { app: App; dist: string; origin: string; ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string }
+export interface WebOptions { app: App; dist: string; origin: string; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
+  /** Browsers stay signed in with a cookie that no script can read. The installed app keeps its own key. */
+  const COOKIE = o.origin.startsWith('https:') ? '__Host-lh' : 'lh', cookie = (v: string, days: number) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86_400}${o.origin.startsWith('https:') ? '; Secure' : ''}`;
+  const zipped = new Map<string, Buffer>();
   return createServer(async (q, r) => {
     r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('content-security-policy', CSP);
     if (o.origin.startsWith('https:')) r.setHeader('strict-transport-security', 'max-age=31536000');
     try {
       const url = new URL(q.url ?? '/', 'http://x'), path = url.pathname;
-      if (path === '/healthz') { await o.app.db.q('select 1'); return send(r, 200, 'text/plain', 'ok'); }
+      // Render asks this every few seconds. It must not touch the database, or the free one would never sleep.
+      if (path === '/healthz') return send(r, 200, 'text/plain', 'ok');
       if (path.startsWith('/api/')) {
         r.setHeader('access-control-allow-origin', '*');
         if (q.method === 'OPTIONS') { r.writeHead(204, { 'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE', 'access-control-allow-headers': 'authorization, content-type', 'access-control-max-age': '86400' }); return r.end(); }
-        const ip = (o.ipHeader && String(q.headers[o.ipHeader] ?? '').split(',')[0].trim()) || q.socket.remoteAddress || '';
+        const ip = (o.ipHeader && String(q.headers[o.ipHeader] ?? '')) || visitor(q.headers, q.socket.remoteAddress);
         // The address itself is never stored, only a mark that changes every day.
         const who = hash(`${ip}|${o.app.today()}|${o.salt}`).slice(0, 24);
         let body = {}; if (q.method !== 'GET') { try { body = await read(q); } catch (e) { return send(r, (e as Error).message === 'big' ? 413 : 400, 'application/json', '{"error":"body"}'); } }
-        const a = await o.app.handle({ method: q.method ?? 'GET', path, query: Object.fromEntries(url.searchParams), token: /^Bearer ([\w-]{20,100})$/.exec(q.headers.authorization ?? '')?.[1], who, body });
+        // The cookie only counts for our own pages: another site can't act in somebody's name.
+        let ours = false; try { ours = new URL(q.headers.origin ?? '').host === q.headers.host; } catch { /* No page behind it. */ }
+        const kept = q.method === 'GET' || ours ? new RegExp(`(?:^|; )${COOKIE}=([\\w-]{20,100})(?:;|$)`).exec(q.headers.cookie ?? '')?.[1] : undefined, bearer = /^Bearer ([\w-]{20,100})$/.exec(q.headers.authorization ?? '')?.[1];
+        const ask: Request = { method: q.method ?? 'GET', path, query: Object.fromEntries(url.searchParams), token: bearer ?? kept, who, body }, a = await o.app.handle(ask), out = a.body as { token?: string };
+        if (ours && a.status === 200 && out.token) { r.setHeader('set-cookie', cookie(out.token, STAY)); delete out.token; }
+        else if (kept && !bearer && a.status === 200 && (path === '/api/logout' || path === '/api/me/delete')) r.setHeader('set-cookie', cookie('', 0));
+        else if (kept && !bearer && ask.renewed) r.setHeader('set-cookie', cookie(kept, STAY));
         return send(r, a.status, 'application/json', JSON.stringify(a.body));
       }
       if (q.method !== 'GET' && q.method !== 'HEAD') return send(r, 405, 'text/plain', '');
       const file = join(o.dist, normalize(decodeURIComponent(path)));
       if (extname(path) && file.startsWith(o.dist) && existsSync(file) && statSync(file).isFile()) {
-        r.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/_expo/') || path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' });
-        return void createReadStream(file).pipe(r);
+        const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/_expo/') || path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+        if (/\.(js|css|json|svg|webmanifest)$/.test(file)) {
+          r.setHeader('vary', 'accept-encoding');
+          if (/\bgzip\b/.test(String(q.headers['accept-encoding'] ?? ''))) { let z = zipped.get(file); if (!z) zipped.set(file, z = gzipSync(readFileSync(file))); r.writeHead(200, { ...head, 'content-encoding': 'gzip', 'content-length': String(z.length) }); return void r.end(q.method === 'HEAD' ? undefined : z); }
+        }
+        r.writeHead(200, head); return void createReadStream(file).pipe(r);
       }
       const build = /^\/g\/(\d{1,9})\.build$/.exec(path), f = build && (await o.file(Number(build[1])));
       if (f) return send(r, 200, 'text/plain; charset=utf-8', f.body, { 'content-disposition': `attachment; filename="${f.name}"` });
-      if (extname(path)) return send(r, 404, 'text/plain', '');
+      // A platform's picture whose address runs out: this one always leads to a good one.
+      const pic = /^\/t\/(\d{1,9})\/([0-3])$/.exec(path);
+      if (pic) { const to = await o.app.thumb(Number(pic[1]), Number(pic[2])).catch(() => null); if (!to) return send(r, 404, 'text/plain', ''); r.writeHead(302, { location: to, 'cache-control': 'public, max-age=3600' }); return void r.end(); }
+      if (extname(path) && !/^\/[ui]\/[^/]+$/.test(path)) return send(r, 404, 'text/plain', '');
       const s = await o.share(path);
-      send(r, 200, TYPES['.html'], s ? head(index, s, o.origin + path) : index);
+      send(r, 200, TYPES['.html'], head(index, s ?? HOME, o.origin + path));
     } catch (e) { console.error('web:', e); if (!r.headersSent) send(r, 500, 'application/json', '{"error":"server"}'); else r.end(); }
   });
 }

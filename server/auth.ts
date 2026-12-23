@@ -9,7 +9,5 @@ export async function fits(password: string, sealed: string) {
   return timingSafeEqual(await derive(password, Buffer.from(salt, 'hex')), Buffer.from(key, 'hex'));
 }
 export const token = () => randomBytes(32).toString('base64url');
-/** No letters or numbers that look alike. 80 bits. */
-const SIGNS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const recoveryCode = () => Array.from({ length: 4 }, () => Array.from({ length: 4 }, () => SIGNS[randomInt(32)]).join('')).join('-');
-export const tidyCode = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]/g, '');
+/** Six digits, for the email. */
+export const sixDigits = () => String(randomInt(1_000_000)).padStart(6, '0');

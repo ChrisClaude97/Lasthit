@@ -45,6 +45,10 @@ jobs:
         if: ${{ !cancelled() && hashFiles('cache/round.json') != '' }}
         env: { GITHUB_TOKEN: '${{ github.token }}' }
         run: npm run notify
+      # The free server sleeps when nobody visits. Waking it once an hour lets waiting notifications go out on time.
+      - name: Wake up the website
+        if: ${{ !cancelled() }}
+        run: curl -sS --max-time 100 --retry 2 -o /dev/null -w 'Website %{http_code} in %{time_total} s\n' https://lasthit.onrender.com/healthz || true
       - name: Send one test notice
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.notice_test }}
         env: { GITHUB_TOKEN: '${{ github.token }}' }

@@ -1,6 +1,9 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-23', es: 'LastHit es una página que se instala: agrégala a la pantalla de inicio de tu iPhone o Android', en: 'LastHit is a website you can install: add it to the home screen of your iPhone or Android', server: true },
+  { day: '2026-12-23', es: 'Cuentas con correo, código de confirmación y contraseña nueva por correo', en: 'Accounts with email, a confirmation code, and a new password by email', server: true },
+  { day: '2026-12-23', es: 'Cada héroe tiene su propio enlace para compartir', en: 'Every hero has its own link to share', server: true },
   { day: '2026-12-23', es: 'Cronómetros de partida con avisos de voz, Aprende en 1 minuto, héroe de la semana y esta pantalla de novedades', en: 'Match timers with voice alerts, Learn in 1 minute, hero of the week, and this list of changes' },
   { day: '2026-12-23', es: 'Reportar un error, sugerir una mejora e invitar amigos con tu enlace', en: 'Report an error, suggest an improvement, and invite friends with your link', server: true },
   { day: '2026-12-23', es: 'Notificaciones de tres tipos, cada una con su interruptor', en: 'Three kinds of notifications, each with its own switch', server: true },

@@ -3,15 +3,16 @@ import { randomBytes } from 'node:crypto';
 import { path, readJson } from '../pipeline/files';
 import { DATA_URL } from '../src/config';
 import type { Notes, StaticData, Status } from '../src/types';
-import { createApp } from './app';
-import { postgres } from './db';
+import { accounts } from './accounts';
+import { createApp, Refused } from './app';
+import { postgres, type Db } from './db';
+import { resend } from './mail';
 import { createPush } from './push';
 import { files, shares } from './share';
 import { web } from './web';
 
 const env = process.env; let factsAt = 0;
 let facts: StaticData = readJson('src/data/static.json');
-if (!env.DATABASE_URL) { console.error('DATABASE_URL is missing.'); process.exit(1); }
 let patch: string = readJson('src/data/status.json').live.id, latest: string = readJson('src/data/status.json').live.latest, notes: Notes = readJson('src/data/notes.json'), notesV: string = readJson('src/data/status.json').notes;
 const read = async <T>(name: string): Promise<T | null> => { const r = await fetch(`${DATA_URL}${name}.json`, { signal: AbortSignal.timeout(20_000) }); return r.ok ? (await r.json()) as T : null; };
 /** The update job decides what the newest patch is, and which skills and items exist. The server only reads it. */
@@ -39,16 +40,29 @@ const twitch = async () => {
   return twitchKeys.keys;
 };
 
-async function main(url: string) {
-  const db = await postgres(url), origin = (env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(/\/$/, '');
-  const app = createApp({ db, facts: () => facts, patch: () => patch, signups: env.SIGNUPS === 'open', ownerCode: env.OWNER_CODE, twitch });
-  const push = createPush({ app, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
-  const server = web({ app, dist: path('dist'), origin, ipHeader: env.IP_HEADER, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? randomBytes(16).toString('hex') });
-  const port = Number(env.PORT ?? 8080);
-  server.listen(port, () => console.log(`LastHit on port ${port}. Sign-ups: ${env.SIGNUPS === 'open' ? 'open' : 'closed'}. Patch ${patch}.`));
-  const round = () => readPatch().then(() => (env.PUSH === 'off' ? undefined : push.pass())); void round(); setInterval(round, 5 * 60_000);
-  void app.tidyUp().catch((e) => console.error('tidy up:', e.message));
-  setInterval(() => app.tidyUp().then(push.tidy).catch((e) => console.error('tidy up:', e.message)), 6 * 3_600_000);
-  process.on('SIGTERM', () => { server.close(() => db.close().then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });
-}
-main(env.DATABASE_URL).catch((e) => { console.error('could not start:', e.message); process.exit(1); });
+const url = env.DATABASE_URL, origin = (env.PUBLIC_URL ?? env.RENDER_EXTERNAL_URL ?? 'http://localhost:8080').replace(/\/$/, '');
+let ready: Promise<Db> | null = null;
+/** The guide itself opens even if the database is asleep, down or not chosen yet. Each question tries again. */
+const reach = () => (ready ??= url ? postgres(url).catch((e) => { ready = null; console.error('database:', e.message); throw new Refused(503, 'off'); }) : Promise.reject(new Refused(503, 'off')));
+const db: Db = { q: async (sql, args) => (await reach()).q(sql, args), tx: async (fn) => (await reach()).tx(fn), close: async () => { await ready?.then((x) => x.close()).catch(() => {}); } };
+
+const app = createApp({ db, facts: () => facts, patch: () => patch, twitch });
+const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim()) : undefined;
+const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
+const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
+const server = web({ app, dist: path('dist'), origin, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? randomBytes(16).toString('hex') });
+const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
+server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}.`));
+
+/** The newest patch is read every five minutes, without the database. The rest every half hour, so the free database can sleep in between. */
+const HALF = 30 * 60_000; let passAt = 0, told = latest;
+const round = async () => {
+  await readPatch(); if (!url || env.PUSH === 'off' || (Date.now() - passAt < HALF - 30_000 && told === latest)) return;
+  passAt = Date.now(); told = latest; await push.pass();
+};
+const tidy = async () => { if (url) { await app.tidyUp(); await people.tidy(); await push.tidy(); } };
+const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catch((e) => console.error(`${what}:`, e.message));
+if (url) quiet('start', async () => { await people.crown(); const n = await db.q('select (select count(*) from users)::int users, (select count(*) from guides)::int guides'); console.log(`Database ready. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
+quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);
+setTimeout(quiet('tidy up', tidy), 60_000); setInterval(quiet('tidy up', tidy), 6 * 3_600_000);
+process.on('SIGTERM', () => { server.close(() => people.settled().then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });

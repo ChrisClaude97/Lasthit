@@ -2,7 +2,8 @@ import { Platform, Pressable, Switch, View } from 'react-native';
 import { useAlerts } from './alerts';
 import { Button } from './creators/parts';
 import { KINDS, type Kind } from './notify';
-import { phone } from './phone';
+import { useNav } from './nav';
+import { FIRST_INSTALL, phone } from './phone';
 import { useStore } from './store';
 import { c, Card, Head, s, Section, Tx } from './ui';
 
@@ -28,7 +29,8 @@ export function AskCard() {
   return <View testID="ask-card"><Card style={{ gap: 10 }}><Tx bold size={18}>{t.push.askTitle}</Tx><Tx>{t.push.askFav}</Tx><Tx size={14} color={c.dim}>{t.push.askRules}</Tx><View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><Button label={t.push.yes} onPress={() => allow()} /><Button tone="plain" label={t.push.no} onPress={refuse} /></View></Card></View>;
 }
 export function AlertsSettings() {
-  const { t } = useStore(), a = useAlerts(), p = t.push, q = a.choice.quiet;
+  const { t } = useStore(), a = useAlerts(), { go } = useNav(), p = t.push, q = a.choice.quiet;
+  if (FIRST_INSTALL) return <Section title={p.title} note={p.intro}><Card style={{ gap: 10 }}><Tx testID="push-install">{p.firstInstall}</Tx><Button label={t.gr.put.see} onPress={() => go({ k: 'install' })} /></Card></Section>;
   if (!a.available) return <Section title={p.title}><Tx color={c.dim}>{Platform.OS === 'web' ? p.browser : p.notYet}</Tx></Section>;
   const flip = (k: Kind) => (v: boolean) => { if (a.on) a.set({ [k]: v }); else if (v) a.allow(k); };
   const Step = ({ i, w }: { i: 0 | 1; w: string }) => {
@@ -38,7 +40,7 @@ export function AlertsSettings() {
   };
   return (
     <Section title={p.title} note={p.intro}>
-      {a.may === 'no' ? <Card style={{ gap: 10 }}><Tx>{p.blocked}</Tx><Button tone="plain" label={p.openPhone} onPress={() => phone?.settings()} /></Card> : (
+      {a.may === 'no' ? <Card style={{ gap: 10 }}><Tx>{phone?.settings ? p.blocked : p.blockedWeb}</Tx>{phone?.settings ? <Button tone="plain" label={p.openPhone} onPress={() => phone?.settings?.()} /> : null}</Card> : (
         <>
           <Card style={{ gap: 16 }}>
             {KINDS.map((k) => (

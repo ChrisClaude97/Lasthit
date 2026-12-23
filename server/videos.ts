@@ -35,6 +35,8 @@ export function channel(link: string): Channel | null {
 /** Pictures may only come from the platforms' own servers. */
 const PICTURES = /(^|\.)(ytimg\.com|ggpht\.com|googleusercontent\.com|jtvnw\.net|tiktokcdn\.com|tiktokcdn-us\.com|tiktokcdn-eu\.com|clips-media-assets2\.twitch\.tv)$/;
 export const picture = (s: unknown): string | null => { if (typeof s !== 'string') return null; const u = parse(s); return u && u.protocol === 'https:' && PICTURES.test(u.hostname) ? u.href : null; };
+/** TikTok's picture addresses stop working after a day or two; the date is written in them. */
+export const runsOut = (v: Video, now: number) => { const x = Number(/[?&]x-expires=(\d{9,11})/.exec(v.thumb ?? '')?.[1] ?? 0); return !v.thumb || (x ? x * 1000 < now + 3_600_000 : v.p === 'tiktok' && now - (v.at ?? 0) > 12 * 3_600_000); };
 const clean = (s: unknown) => (typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, 120) : '');
 const og = (html: string, what: string) => {
   const tag = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']og:${what}["'][^>]*>`, 'i'))?.[0], v = tag?.match(/content=["']([^"']*)["']/i)?.[1];
@@ -44,14 +46,14 @@ type Get = typeof fetch;
 const ask = (get: Get, url: string, o: RequestInit = {}) => get(url, { signal: AbortSignal.timeout(6000), headers: { 'user-agent': 'LastHit/1.0', 'accept-language': 'en' }, ...o });
 
 /** Title and picture, asked to the platform itself. Throws 'gone' when the platform says the video isn't there. */
-export async function describe(link: string, get: Get, twitch?: () => Promise<Record<string, string> | null>): Promise<Video | null> {
+export async function describe(link: string, get: Get, twitch?: () => Promise<Record<string, string> | null>, now = Date.now()): Promise<Video | null> {
   let v = video(link);
   if (v && 'short' in v) {
     const to = await ask(get, v.short, { redirect: 'manual' }).then((r) => r.headers.get('location')).catch(() => null);
     v = to ? video(to) : null;
   }
   if (!v || 'short' in v) return null;
-  const out: Video = { ...v, title: '', thumb: v.p === 'youtube' ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : null, at: Date.now() };
+  const out: Video = { ...v, title: '', thumb: v.p === 'youtube' ? `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg` : null, at: now };
   try {
     if (v.p !== 'twitch') {
       const r = await ask(get, `https://www.${v.p}.com/oembed?format=json&url=${encodeURIComponent(v.url)}`);

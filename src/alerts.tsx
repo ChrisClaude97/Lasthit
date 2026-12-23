@@ -28,10 +28,14 @@ function useAlertsState() {
 
   const on = saved.on && may === 'yes', wanted = on && KINDS.some((k) => saved.choice[k]);
   const allow = useCallback(async (only?: Kind) => {
-    setAsk(null); if (!phone) return false; const ok = (await phone.state()) === 'yes' || (await phone.allow()); look();
+    setAsk(null); if (!phone) return false; const ok = await phone.allow().catch(() => false); look();
     change((s) => ({ ...s, on: ok, asked: { fav: true, follow: true }, choice: only ? { ...s.choice, patch: false, creators: false, mine: false, [only]: true } : s.choice })); return ok;
   }, [change, look]);
   const set = useCallback((c: Partial<Choice>) => change((s) => ({ ...s, choice: { ...s.choice, ...c } })), [change]);
+
+  // A browser changes its own address now and then. Looked at once per visit.
+  const looked = useRef(false);
+  useEffect(() => { if (!phone || !ready || !on || !saved.token || looked.current) return; looked.current = true; phone.token().then((x) => { if (x && x !== saved.token) change((s) => ({ ...s, sent: undefined })); }).catch(() => {}); }, [ready, on, saved.token, change]);
 
   // Tells the server what changed, and once a week that the phone is still here.
   useEffect(() => {
@@ -42,6 +46,7 @@ function useAlertsState() {
       try {
         if (!wanted) { await call('DELETE', '/api/push', { token: saved.token }); change((s) => ({ ...s, token: undefined, sent: undefined })); setFailed(false); return; }
         await p.names(lang); const token = await p.token(); if (!token) throw new Error('no address');
+        if (saved.token && saved.token !== token) await call('DELETE', '/api/push', { token: saved.token }).catch(() => {});
         await call('PUT', '/api/push', { token, lang, tz, fav, ...saved.choice }); change((s) => ({ ...s, token, sent: now, sentAt: Date.now() })); setFailed(false);
       } catch { setFailed(true); }
     }, 1500);

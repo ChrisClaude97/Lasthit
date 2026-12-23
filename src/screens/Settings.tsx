@@ -4,17 +4,19 @@ import { CONNECTED } from '../creators/api';
 import { Button, Page } from '../creators/parts';
 import { HeroPicker, Roles } from '../HeroPicker';
 import LangSwitch from '../LangSwitch';
+import { useInstall } from '../install';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { s, Tx } from '../ui';
 
 export default function Settings() {
-  const { t } = useStore(), { go } = useNav();
+  const { t } = useStore(), { go } = useNav(), how = useInstall();
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
       <AlertsSettings />
       <View style={{ gap: 10 }}>
+        {how ? <Button tone="plain" label={t.gr.put.title} onPress={() => go({ k: 'install' })} /> : null}{CONNECTED ? <Button tone="plain" label={t.cr.account} onPress={() => go({ k: 'account' })} /> : null}
         <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} />
         {CONNECTED ? <><Button tone="plain" label={t.gr.invite} onPress={() => go({ k: 'invite' })} /><Button tone="plain" label={t.gr.idea} onPress={() => go({ k: 'feedback', kind: 'idea' })} /></> : null}
         <Button tone="plain" label={t.gr.legal} onPress={() => go({ k: 'legal', doc: 'about' })} />

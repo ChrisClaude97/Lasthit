@@ -36,7 +36,9 @@ function useApp() {
   const [oldApp, setOldApp] = useState(false), lastTry = useRef(0);
   /** The phone's saved choices were read. */ const [loaded, setLoaded] = useState(false);
   const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', roles: [], setup: false, fav: [], recent: [], foes: [], mates: [], pos: 0 });
-  const change = useCallback((fn: (p: Prefs) => Prefs) => setPrefs((p) => { const next = fn(p); save(PREFS, next); return next; }), []);
+  /** A shared link can change something before the saved choices were read. Those changes wait, or they would erase what was saved. */
+  const early = useRef<((p: Prefs) => Prefs)[] | null>([]);
+  const change = useCallback((fn: (p: Prefs) => Prefs) => { early.current?.push(fn); setPrefs((p) => { const next = fn(p); if (!early.current) save(PREFS, next); return next; }); }, []);
 
   const put = useCallback((d: Data, from: 'saved' | 'fresh', numbers: boolean) => { use(d); setData(d); if (numbers) setOrigin(from); }, []);
   const refresh = useCallback(async (current: Data) => {
@@ -54,7 +56,8 @@ function useApp() {
     (async () => {
       const p = await load(PREFS);
       // Somebody who already saved heroes doesn't need the questions.
-      if (p) setPrefs((old) => ({ ...old, ...p, setup: p.setup ?? !!p.fav?.length }));
+      const did = early.current ?? []; early.current = null;
+      setPrefs((old) => { if (!p) { if (did.length) save(PREFS, old); return old; } const next = did.reduce((x, fn) => fn(x), { ...old, ...p, recent: p.recent ?? [], setup: p.setup ?? !!p.fav?.length } as Prefs); if (did.length) save(PREFS, next); return next; });
       setLoaded(true);
       const stored = await kept(AsyncStorage, bundled).catch(() => null);
       if (stored) put(stored, 'saved', stored.snapshot !== bundled.snapshot);

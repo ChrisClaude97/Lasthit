@@ -3,10 +3,11 @@ import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import Account, { Following, MyGuides } from './src/creators/Account';
+import { first, goBack, READS, useAddress, type Spot } from './src/address';
+import Account, { Following, MyGuides, Reset, Verify } from './src/creators/Account';
 import { ApiProvider, CONNECTED } from './src/creators/api';
 import GuidePage from './src/creators/GuidePage';
 import HeroGuides from './src/creators/HeroGuides';
@@ -28,6 +29,7 @@ import MapScreen from './src/screens/MapScreen';
 import PatchPage from './src/screens/Patch';
 import Compare from './src/screens/Compare';
 import Feedback from './src/screens/Feedback';
+import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
 import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
@@ -51,6 +53,9 @@ const Screen = ({ p }: { p: Page }) => {
     case 'user': return <UserPage name={p.name} />;
     case 'write': return <Write id={p.id} hero={p.hero} />;
     case 'account': return <Account join={p.join} />;
+    case 'verify': return <Verify token={p.token} />;
+    case 'reset': return <Reset token={p.token} />;
+    case 'install': return <Install />;
     case 'mine': return <MyGuides />;
     case 'notices': return <Notices />;
     case 'owner': return <OwnerPage />;
@@ -69,10 +74,11 @@ const Screen = ({ p }: { p: Page }) => {
   }
 };
 function Shell() {
-  const { t, lang, late, status, snap, fav, loaded, setup } = useStore(), online = useOnline(), [tab, setTab] = useState(0), [stack, setStack] = useState<Page[]>([]), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, lang, late, status, snap, fav, loaded, setup } = useStore(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav = useMemo(() => ({
-    go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => setStack((s) => s.slice(0, -1)), replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
+    go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
   }), []);
+  const put = useCallback((x: Spot) => { setStack(x.stack); setTab(x.tab); }, []); useAddress({ stack, tab }, put);
   const open = (id: number) => nav.go({ k: 'hero', id });
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => (stack.length ? (nav.back(), true) : tab ? (setTab(0), true) : false));
@@ -80,8 +86,8 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url); if (p && (CONNECTED || ['patch', 'timers', 'learn', 'news', 'legal'].includes(p.k))) nav.go(p); };
-    Linking.getInitialURL().then(follow).catch(() => {});
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'patch', 'timers', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
+    if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.
     const off = phone?.onTap(follow);

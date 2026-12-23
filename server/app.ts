@@ -1,31 +1,33 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
 import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build } from '../src/creators';
 import type { StaticData } from '../src/types';
-import { fits, hash, recoveryCode, same, seal, tidyCode, token } from './auth';
+import { fits, hash, token } from './auth';
 import type { Db, Q } from './db';
-import { avatar, channel, describe, type Channel, type Video } from './videos';
+import { avatar, channel, describe, runsOut, type Channel, type Video } from './videos';
 import { hasLink, judge, plain } from './words';
 
-export interface Request { method: string; path: string; query?: Record<string, string>; token?: string; who?: string; body?: any }
+export interface Request { method: string; path: string; query?: Record<string, string>; token?: string; who?: string; body?: any; /** Their session was made longer: a browser gets its cookie again. */ renewed?: boolean }
 export interface Options {
   db: Db; facts: () => StaticData; patch: () => string; now?: () => number; get?: typeof fetch;
-  signups?: boolean; ownerCode?: string; twitch?: () => Promise<Record<string, string> | null>;
+  twitch?: () => Promise<Record<string, string> | null>;
 }
 export class Refused extends Error { constructor(public status: number, public code: string, public more: Record<string, unknown> = {}) { super(code); } }
 const no = (status: number, code: string, more?: Record<string, unknown>): never => { throw new Refused(status, code, more); };
 
 export const DAY = 86_400_000;
+/** Days a device stays signed in without opening LastHit. Every visit counts again. */
+export const STAY = 60;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, signups: 5, logins: 10, feedback: 5 };
+export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5 };
 export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
 /** This many different accounts with some age hide something until the owner looks. */
 const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];
-const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|moderator\w*|soporte|support|staff|oficial|official|owner|system|sistema)$/;
+export const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|moderator\w*|soporte|support|staff|oficial|official|owner|system|sistema)$/;
 
-interface User { id: number; name: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string }
-const str = (v: unknown, max = 10_000) => (typeof v === 'string' ? v.slice(0, max + 1) : '');
+export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string }
+export const str = (v: unknown, max = 10_000) => (typeof v === 'string' ? v.slice(0, max + 1) : '');
 const tidy = (v: unknown, max?: number) => str(v, max).replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 const id = (v: string) => (/^\d{1,9}$/.test(v) ? Number(v) : no(404, 'none'));
 const sec = (d: Date | null) => (d ? Math.floor(new Date(d).getTime() / 1000) : null);
@@ -41,15 +43,17 @@ export function createApp(o: Options) {
   const young = (u: User) => !u.verified && !u.owner && now() - new Date(u.created_at).getTime() < AGE;
   async function who(r: Request): Promise<User | null> {
     if (!r.token) return null;
-    const [u] = await db.q<User>('select u.* from sessions s join users u on u.id = s.user_id where s.hash = $1 and s.at > $2', [hash(r.token), new Date(now() - 180 * DAY)]);
+    const h = hash(r.token), [u] = await db.q<User & { since: Date }>('select u.*, s.at since from sessions s join users u on u.id = s.user_id where s.hash = $1 and s.at > $2', [h, new Date(now() - STAY * DAY)]);
     if (!u || u.banned_at) return null;
+    // Who keeps coming stays signed in.
+    if (new Date(u.since).getTime() < now() - 15 * DAY) { await db.q('update sessions set at = $2 where hash = $1', [h, at()]); r.renewed = true; }
     await db.q('update users set seen_at = $2 where id = $1 and seen_at < $3', [u.id, at(), new Date(now() - 15 * 60_000)]);
     return u;
   }
   const need = (u: User | null): User => u ?? no(401, 'login');
   const boss = (u: User | null): User => (u?.owner ? u : no(403, 'owner'));
   const open = async (user: number, q: Q = db.q) => { const t = token(); await q('insert into sessions (hash, user_id, at) values ($1,$2,$3)', [hash(t), user, at()]); return t; };
-  const me = (u: User) => ({ name: u.name, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
+  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
 
   /** Refuses bad words. Returns true when a person must look first. */
   function words(fields: Record<string, string>, name = false) {
@@ -63,8 +67,10 @@ export function createApp(o: Options) {
   const size = (text: string, [min, max]: readonly [number, number], field: string) => { if (text.length < min) no(422, 'short', { field, min }); if (text.length > max) no(422, 'long', { field, max }); };
 
   const by = (r: any) => ({ name: r.by_name, photo: r.by_photo, verified: r.by_verified });
+  /** TikTok's pictures change address every day or two, so they go through this server, which knows the current one. */
+  const shown = (gid: number, list: Video[]) => list.map((v, i) => ({ ...v, thumb: v.p === 'tiktok' || !v.thumb ? `/t/${gid}/${i}?v=${v.id}` : v.thumb }));
   const card = (r: any) => {
-    const v = (r.videos as Video[])[0];
+    const v = shown(r.id, r.videos)[0];
     return { id: r.id, hero: r.hero, pos: r.pos, title: r.title, by: by(r), patch: r.patch, old: r.patch !== o.patch(), lang: r.lang, likes: r.likes, comments: r.n_comments, at: sec(r.created_at), upd: sec(r.updated_at), video: v ? { p: v.p, thumb: v.thumb } : null, state: r.state };
   };
   const CARD = `select g.*, u.name by_name, u.photo by_photo, u.verified by_verified, (select count(*)::int from comments c join users cu on cu.id = c.user_id where c.guide_id = g.id and c.state = 'live' and cu.banned_at is null) n_comments
@@ -97,7 +103,7 @@ export function createApp(o: Options) {
     if (links.length > SIZE.videos) no(422, 'videos', { field: 'videos', max: SIZE.videos });
     if (links.length && young(u)) no(403, 'young', { field: 'videos', from: me(u).linksFrom });
     const videos: Video[] = await Promise.all(links.map(async (x: string, i: number) => {
-      const v = await describe(x, get, o.twitch).catch(() => no(422, 'gone', { field: 'videos', at: i }));
+      const v = await describe(x, get, o.twitch, now()).catch(() => no(422, 'gone', { field: 'videos', at: i }));
       if (!v) return no(422, 'video', { field: 'videos', at: i });
       // A video title is somebody else's text: it is only shown when it is clean.
       return judge(v.title) === 'ok' ? v : { ...v, title: '' };
@@ -109,51 +115,8 @@ export function createApp(o: Options) {
   const routes: [string, RegExp, Handler][] = [];
   const on = (method: string, path: string, fn: Handler) => routes.push([method, new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), fn]);
 
-  // Accounts. No email is asked for: a recovery code replaces it.
-  on('GET', '/api/state', async (_r, u) => ({ signups: !!o.signups, patch: o.patch(), me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
-  on('POST', '/api/signup', async (r) => {
-    const b = r.body ?? {}, name = str(b.name, 40).trim(), password = str(b.password, 200), owner = !!(o.ownerCode && b.code && same(String(b.code), o.ownerCode));
-    if (b.code && !owner) { if (!(await use(db.q, `code:${r.who}`, 5))) no(429, 'limit'); no(403, 'code', { field: 'code' }); }
-    if (!o.signups && !owner) no(403, 'closed');
-    if (!/^[\p{Script=Latin}\d][\p{Script=Latin}\d_.-]{2,19}$/u.test(name) || !/\p{L}/u.test(name)) no(422, 'name', { field: 'name' });
-    const key = plain(name);
-    if (RESERVED.test(key.replace(/[_.-]/g, '')) && !owner) no(422, 'reserved', { field: 'name' });
-    if (judge(name, true) !== 'ok' || hasLink(name)) no(422, 'words', { field: 'name' });
-    if (password.length < 8 || password.length > 200 || plain(password) === key) no(422, 'password', { field: 'password' });
-    if (b.age !== true) no(422, 'age', { field: 'age' });
-    if (b.rules !== true) no(422, 'rules', { field: 'rules' });
-    if (!(await use(db.q, `signup:${r.who}`, LIMITS.signups))) no(429, 'limit');
-    const code = recoveryCode(), pass = await seal(password);
-    return db.tx(async (q) => {
-      const [u] = await q<User>(`insert into users (name, key, pass, recovery, lang, owner, verified, created_at, seen_at) values ($1,$2,$3,$4,$5,$6,$6,$7,$7) on conflict (key) do nothing returning *`,
-        [name, key, pass, hash(tidyCode(code)), b.lang === 'en' ? 'en' : 'es', owner, at()]);
-      if (!u) no(409, 'taken', { field: 'name' });
-      if (b.from) await q('update users set invited_by = (select id from users where key = $2 and banned_at is null and id <> $1) where id = $1', [u.id, plain(str(b.from, 40).trim())]);
-      return { token: await open(u.id, q), me: me(u), recovery: code };
-    });
-  });
-  const DUMMY = seal('nobody has this password');
-  on('POST', '/api/login', async (r) => {
-    const key = plain(str(r.body?.name, 40).trim()), win = `${today()}T${Math.floor(now() / 900_000)}`;
-    if (!(await use(db.q, `login:${r.who}`, LIMITS.logins * 3, win)) || !(await use(db.q, `login:${key}`, LIMITS.logins, win))) no(429, 'limit');
-    const [u] = await db.q<User>('select * from users where key = $1', [key]);
-    if (!(await fits(str(r.body?.password, 200), u?.pass ?? (await DUMMY))) || !u) no(403, 'wrong');
-    if (u.banned_at) no(403, 'banned');
-    return { token: await open(u.id), me: me(u) };
-  });
-  on('POST', '/api/recover', async (r) => {
-    const key = plain(str(r.body?.name, 40).trim()), password = str(r.body?.password, 200);
-    if (!(await use(db.q, `recover:${r.who}`, 10)) || !(await use(db.q, `recover:${key}`, 10))) no(429, 'limit');
-    if (password.length < 8 || password.length > 200) no(422, 'password', { field: 'password' });
-    const code = recoveryCode(), pass = await seal(password);
-    return db.tx(async (q) => {
-      const [u] = await q<User>('update users set pass = $3, recovery = $4 where key = $1 and recovery = $2 and banned_at is null returning *', [key, hash(tidyCode(str(r.body?.code, 60))), pass, hash(tidyCode(code))]);
-      if (!u) no(403, 'wrongCode');
-      await q('delete from sessions where user_id = $1', [u.id]);
-      return { token: await open(u.id, q), me: me(u), recovery: code };
-    });
-  });
-  on('POST', '/api/logout', async (r) => { if (r.token) await db.q('delete from sessions where hash = $1', [hash(r.token)]); return {}; });
+  // Signing up, in and out is in accounts.ts.
+  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), patch: o.patch(), me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
@@ -171,19 +134,13 @@ export function createApp(o: Options) {
       if (!(await use(db.q, `channels:${u.id}`, 10))) no(429, 'limit');
       await db.q('update users set channels = $2, photo = $3 where id = $1', [u.id, JSON.stringify(list), await avatar(list, get, o.twitch)]);
     }
-    if (typeof b.password === 'string') {
-      if (!(await use(db.q, `password:${u.id}`, 10))) no(429, 'limit');
-      if (!(await fits(str(b.current, 200), u.pass))) no(403, 'wrong', { field: 'current' });
-      if (b.password.length < 8 || b.password.length > 200) no(422, 'password', { field: 'password' });
-      await db.q('update users set pass = $2 where id = $1', [u.id, await seal(b.password)]);
-      await db.q('delete from sessions where user_id = $1 and hash <> $2', [u.id, hash(r.token!)]);
-    }
+    if (typeof b.password === 'string') await app.onPassword(r, u);
     return me((await db.q<User>('select * from users where id = $1', [u.id]))[0]);
   });
   on('POST', '/api/me/delete', async (r, x) => {
     const u = need(x);
     if (!(await use(db.q, `password:${u.id}`, 10))) no(429, 'limit');
-    if (!(await fits(str(r.body?.password, 200), u.pass))) no(403, 'wrong', { field: 'password' });
+    if (!(await fits(str(r.body?.password, 200), u.pass))) no(403, 'wrongPass', { field: 'password' });
     await db.tx(async (q) => {
       const liked = await q('delete from likes where user_id = $1 returning guide_id', [u.id]);
       if (liked.length) await q('update guides set likes = (select count(*) from likes l where l.guide_id = guides.id) where id = any($1::int[])', [liked.map((l) => l.guide_id)]);
@@ -210,7 +167,7 @@ export function createApp(o: Options) {
       (select count(*)::int from follows where creator = $3) followers, (select channels from users where id = $3) channels`, [v, g.id, g.user_id]);
     const comments = await db.q(`select c.id, c.body, c.at, c.state, c.user_id, u.name by_name, u.photo by_photo, u.verified by_verified from comments c join users u on u.id = c.user_id
       where c.guide_id = $1 and u.banned_at is null and (c.state = 'live' or c.user_id = $2) and not exists (select 1 from blocks b where b.user_id = $2 and b.other = c.user_id) order by c.at desc limit 100`, [g.id, v]);
-    return { ...card(g), body: g.body, build: g.build, videos: g.videos, liked: x.liked, following: x.following, followers: x.followers, channels: x.channels, mine: v === g.user_id,
+    return { ...card(g), body: g.body, build: g.build, videos: shown(g.id, g.videos), liked: x.liked, following: x.following, followers: x.followers, channels: x.channels, mine: v === g.user_id,
       list: comments.map((c) => ({ id: c.id, body: c.body, at: sec(c.at), by: by(c), state: c.state, mine: c.user_id === v })) };
   });
   on('GET', '/api/search', async (r, u) => {
@@ -379,7 +336,7 @@ export function createApp(o: Options) {
       (select count(distinct g.user_id) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null and g.updated_at > $2)::int creators,
       (select count(*) from comments where state = 'live' and at > $1)::int comments_week, (select count(*) from likes where at > $1)::int likes_week, (select count(*) from feedback where done_at is null)::int feedback,
       (select count(*) from devices)::int devices, (select count(*) from pushes where state in ('sent', 'taken') and at > $1)::int sent_week, (select count(*) from pushes where state = 'failed' and at > $1)::int failed_week`, [week, new Date(now() - 30 * DAY)]);
-    return { ...n, signups: !!o.signups };
+    return { ...n, signups: await app.isOpen(), mail: await app.mailState() };
   });
   on('GET', '/api/owner/feedback', async (_r, x) => {
     boss(x); const rows = await db.q('select f.*, u.name from feedback f left join users u on u.id = f.user_id order by (f.done_at is null) desc, f.id desc limit 200');
@@ -427,10 +384,19 @@ export function createApp(o: Options) {
   });
   on('GET', '/api/owner/log', async (_r, x) => { boss(x); return { list: (await db.q('select * from actions order by id desc limit 100')).map((a) => ({ ...a, at: sec(a.at) })), banned: (await db.q('select name, ban_reason, banned_at from users where banned_at is not null order by banned_at desc')).map((p) => ({ name: p.name, note: p.ban_reason, at: sec(p.banned_at) })) }; });
 
+  /** Where a guide's video picture is right now. Asks the platform again when the address is running out, at most every ten minutes. */
+  async function thumb(gid: number, i: number): Promise<string | null> {
+    const [g] = await db.q("select g.videos from guides g join users u on u.id = g.user_id where g.id = $1 and g.state = 'live' and u.banned_at is null", [gid]), v = (g?.videos as Video[] | undefined)?.[i]; if (!v) return null;
+    if (!runsOut(v, now()) || (now() - (v.at ?? 0) < 600_000 && v.thumb)) return v.thumb;
+    if (!(await use(db.q, `thumb:${v.p}:${v.id}`, 20))) return v.thumb;
+    const fresh = await describe(v.url, get, o.twitch, now()).catch(() => null); if (!fresh?.thumb) return v.thumb;
+    await db.q('update guides set videos = jsonb_set(videos, $2::text[], $3::jsonb) where id = $1 and videos->$4::int->>$5 = $6', [gid, [String(i)], JSON.stringify({ ...v, thumb: fresh.thumb, at: fresh.at }), i, 'url', v.url]);
+    return fresh.thumb;
+  }
   /** Old counters that nothing needs any more. */
   async function tidyUp() {
     await db.q('delete from visits where day < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from limits where at < $1', [new Date(now() - 2 * DAY)]);
-    await db.q('delete from sessions where at < $1', [new Date(now() - 180 * DAY)]); await db.q('delete from notices where at < $1', [new Date(now() - 90 * DAY)]);
+    await db.q('delete from sessions where at < $1', [new Date(now() - 60 * DAY)]); await db.q('delete from notices where at < $1', [new Date(now() - 90 * DAY)]);
     await db.q('delete from feedback where done_at < $1', [new Date(now() - 90 * DAY)]); await db.q('delete from actions where at < $1', [new Date(now() - 365 * DAY)]);
   }
   async function handle(r: Request): Promise<{ status: number; body: unknown }> {
@@ -443,6 +409,12 @@ export function createApp(o: Options) {
       console.error(`${r.method} ${r.path}:`, e); return { status: 500, body: { error: 'server' } };
     }
   }
-  return { handle, tidyUp, on, who, db, at, now, today, use, tell, boss, need, note, sec };
+  /** accounts.ts fills these in. */
+  const later = {
+    isOpen: async () => false, mailState: async (): Promise<{ on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number }> => ({ on: false, last: null, fail: null, today: 0, most: 0 }),
+    onPassword: async (_r: Request, _u: User): Promise<void> => { no(503, 'mail'); },
+  };
+  const app = Object.assign(later, { handle, tidyUp, on, who, db, at, now, today, use, tell, boss, need, note, sec, open, me, thumb });
+  return app;
 }
 export type App = ReturnType<typeof createApp>;
