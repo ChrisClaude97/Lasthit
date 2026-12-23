@@ -1,0 +1,81 @@
+/** The personal summary and the visit to OpenDota that feeds it. Every game here is made up. */
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readJson } from '../pipeline/files';
+import { ASKS, Busy, empty, LEAST, openDota, stateOf, visit, type Ask, type Kept } from '../src/me/games';
+import { en, es } from '../src/tenText';
+import { readMine, SURE, TEN, ten, type Mine, type RawMatch } from '../src/ten';
+import type { Norm, Snapshot, StaticData } from '../src/types';
+
+const facts: StaticData = readJson('src/data/static.json'), real: Snapshot = readJson('src/data/snapshot.json'), id = (k: string) => facts.heroes.find((h) => h.key === k)!.id, am = id('antimage'), NOW = 1_800_000_000, SINCE = NOW - 60 * 86_400, ME = 7;
+/** One whole match: they play `hero`, with the most gold of their team, in the safe lane. */
+const raw = (m: number, at: number, more: Record<string, unknown> = {}, match: Record<string, unknown> = {}): RawMatch => ({
+  match_id: m, start_time: at, duration: 2400, radiant_win: true, lobby_type: 7, game_mode: 22, ...match,
+  players: Array.from({ length: 10 }, (_, i) => ({ account_id: i ? null : ME, player_slot: i < 5 ? i : 123 + i, hero_id: i ? facts.heroes.filter((h) => h.id !== am)[i].id : am, gold_per_min: 700 - 100 * (i % 5), lane_role: [1, 2, 3, 3, 1][i % 5], leaver_status: 0,
+    lh_t: Array.from({ length: 41 }, (_, k) => k * 5), deaths_log: [{ time: 300 }, { time: 700 }, { time: 1600 }], purchase_log: [{ key: 'tango', time: -60 }, { key: 'bfury', time: 1000 }, { key: 'recipe_nothing', time: 1 }], ability_upgrades_arr: [], obs_placed: 2, sen_placed: 3, ...(i ? {} : more) })),
+} as unknown as RawMatch);
+const norm = (x: Partial<Norm> = {}): Norm => ({ n: 500, lh10: [40, 50, 60], gpm: [500, 600, 700], wards: [6, 9], dead: [500, 1, 2, 2], ...x } as Norm);
+const snap = (ranked: Record<string, Norm>, heroes: Snapshot['heroes'] = {}): Snapshot => ({ ...real, heroes, norms: { ranked: { 1: ranked } as any, pro: { 1: norm({ lh10: [60, 75, 90], falls: 4 } as any) } as any }, kinds: [[], []] });
+const game = (m: number, x: Partial<Mine> = {}): Mine => ({ m, t: NOW - m * 3600, d: 2400, h: am, pos: 1, won: m % 2 === 0, gpm: 600, lh10: 50, dead: [300, 700, 800, 1600, 1700], buy: [], ab: [], obs: 0, sen: 0, foes: [], ...x }), games = (n: number, x: Partial<Mine> = {}) => Array.from({ length: n }, (_, i) => game(i + 1, x));
+
+test('reads one game of theirs, and nothing of the other nine players', () => {
+  const g = readMine(raw(1, NOW), ME, facts) as Mine;
+  assert.deepEqual([g.h, g.pos, g.won, g.lh10, g.dead, g.foes.length], [am, 1, true, 50, [300, 700, 1600], 5]); assert.deepEqual(g.buy, [['tango', -60], ['bfury', 1000]]);
+  assert.ok(!/account|name|slot/.test(JSON.stringify(g)));
+  assert.equal(readMine(raw(1, NOW, { purchase_log: null }), ME, facts), 'unread');
+  for (const x of [{ lobby_type: 0 }, { game_mode: 23 }, { duration: 600 }]) assert.equal(readMine(raw(1, NOW, {}, x), ME, facts), 'other');
+  assert.equal(readMine(raw(1, NOW, { leaver_status: 3 }), ME, facts), 'other'); assert.equal(readMine(raw(1, NOW), 99, facts), 'other');
+});
+test('compares with their own medal when there is enough of it, else with everybody, and says which', () => {
+  const own = ten(games(10), snap({ all: norm(), 7: norm({ gpm: [550, 650, 750] }) } as any), facts, 7)!, any = ten(games(10), snap({ all: norm() } as any), facts, 7)!;
+  assert.deepEqual([own.rows[0].medal, own.rows[0].norm!.gpm[1]], [7, 650]); assert.deepEqual([any.rows[0].medal, any.rows[0].norm!.gpm[1]], [0, 600]); assert.equal(any.rows[0].pro!.lh10[1], 75);
+});
+test('what is far from normal is said first, with their number, the normal one and a goal', () => {
+  const d = ten(games(10, { lh10: 30, dead: [700, 710, 720, 730, 740, 750] }), snap({ all: norm() } as any), facts, 7)!;
+  assert.ok(d.tips.length >= 2 && d.tips.length <= 3); assert.ok(d.tips.every((x) => x.z >= SURE)); assert.deepEqual(new Set(d.tips.map((x) => x.k)), new Set(['dead', 'lh']));
+  assert.deepEqual(d.dead.mine, [0, 6, 0]); assert.deepEqual(d.dead.norm, [1, 2, 2]);
+});
+test('ordinary games never become a clear warning: at most two small ones, marked as possible chance', () => {
+  const d = ten(games(10, { gpm: 595 }), snap({ all: norm() } as any), facts, 7)!; assert.ok(d.tips.length <= 2); assert.ok(d.tips.every((x) => x.z < SURE)); assert.ok(es.maybe.includes('casualidad') && en.maybe.includes('chance'));
+});
+test('without enough data behind, there is no comparison instead of an invented one', () => {
+  const d = ten(games(10), { ...snap({} as any), norms: undefined }, facts, 7)!; assert.equal(d.tips.length, 0); assert.equal(d.dead.norm, null); assert.equal(d.rows[0].norm, undefined); assert.deepEqual([d.keys, d.fits, d.orders, d.picks], [[], [], [], []]);
+});
+test('the first expensive item is timed against players of the same hero and position, ranked before pro', () => {
+  const big = (at: number) => ({ 1: { n: 60, l: [['bfury', 40, at - 60, at, at + 60]] } }), d = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { rk: { big: big(900) }, big: big(700) } } as any), facts, 7)!;
+  assert.equal(d.keys.length, 10); assert.deepEqual([d.keys[0].usual[1], d.keys[0].pro], [900, false]); const late = d.tips.find((x) => x.k === 'late')!; assert.equal(late.k === 'late' && late.by, 300);
+  const pro = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { big: big(700) } } as any), facts, 7)!; assert.equal(pro.keys[0].pro, true);
+});
+test('both languages say that ten games are a trend and not the truth', () => { assert.match(es.trend, /tendencia, no la verdad/); assert.match(en.trend, /trend, not the truth/); });
+
+/** An OpenDota of our own: `list` is what it knows, and what was asked is written down. */
+const world = (list: { m: number; at: number; read: boolean }[]) => { const asked: string[] = []; const ask: Ask = async (path, method = 'GET') => { asked.push(`${method} ${path.split('?')[0]}`); const m = Number(/\/(?:matches|request)\/(\d+)$/.exec(path)?.[1]); if (path.startsWith('/request')) return {} as any; if (m) { const x = list.find((y) => y.m === m)!; return raw(m, x.at) as any; } if (path.includes('/matches')) return list.map((x) => ({ match_id: x.m, start_time: x.at, duration: 2400, game_mode: 22, version: x.read ? 22 : null })) as any; return { rank_tier: 74, profile: { personaname: 'nobody' } } as any; }; return { ask, asked, list }; };
+const go = (k: Kept, w: { ask: Ask }, now = NOW) => visit(k, w.ask, facts, now, SINCE, () => {}), H = 3600;
+test('the first visit reads the last ten and makes the summary, without keeping any name', async () => {
+  const w = world(Array.from({ length: 14 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))), k = await go(empty(ME), w), st = stateOf(k, NOW, SINCE);
+  assert.equal(k.set.length, TEN); assert.equal(st.set.length, TEN); assert.equal(k.medal, 7); assert.equal(w.asked.filter((x) => /\/matches\/\d/.test(x)).length, TEN); assert.ok(!/nobody|persona/.test(JSON.stringify(k)));
+});
+test('games nobody has read are asked for, a few at a time and not again at once; the summary waits for them', async () => {
+  const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: i >= 7 }))); let k = await go(empty(ME), w);
+  const posts = () => w.asked.filter((x) => x.startsWith('POST')).length; assert.equal(posts(), 7 > ASKS ? ASKS : 7); assert.equal(k.set.length, 0); assert.ok(stateOf(k, NOW, SINCE).wait > 0);
+  k = await go(k, w, NOW + 600); assert.equal(posts(), 7); k = await go(k, w, NOW + 1200); assert.equal(posts(), 7);
+  w.list.forEach((x) => { x.read = true; }); k = await go(k, w, NOW + 1800); assert.equal(k.set.length, TEN);
+});
+test('the next summary comes with ten new games, not before', async () => {
+  const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let k = await go(empty(ME), w); const old = [...k.set];
+  for (let i = 0; i < 9; i++) w.list.unshift({ m: 101 + i, at: NOW + (i + 1) * H, read: true });
+  k = await go(k, w, NOW + 20 * H); assert.deepEqual(k.set, old); assert.equal(stateOf(k, NOW + 20 * H, SINCE).fresh, 9);
+  w.list.unshift({ m: 110, at: NOW + 10 * H, read: true }); k = await go(k, w, NOW + 21 * H); assert.equal(k.set.length, TEN); assert.ok(k.set.every((m) => m > 100)); assert.equal(stateOf(k, NOW + 21 * H, SINCE).fresh, 0); assert.equal(k.games.length, TEN);
+});
+test('games of an earlier patch never count, and neither do the ones whose replay is gone', async () => {
+  const w = world([...Array.from({ length: 4 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true })), ...Array.from({ length: 10 }, (_, i) => ({ m: 50 + i, at: SINCE - (i + 1) * H, read: true }))]), k = await go(empty(ME), w), st = stateOf(k, NOW, SINCE);
+  assert.equal(k.set.length, 0); assert.ok(st.have < LEAST); assert.equal(st.have, 4);
+  const gone = world(Array.from({ length: 12 }, (_, i) => ({ m: i + 1, at: NOW - 86_400 * (i < 6 ? 1 : 20), read: i < 6 }))), g = await go(empty(ME), gone); assert.equal(g.set.length, 6); assert.equal(gone.asked.filter((x) => x.startsWith('POST')).length, 0);
+  // A new patch: the old summary stops being shown.
+  const full = await go(empty(ME), world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true })))); assert.equal(stateOf(full, NOW, NOW).set.length, 0);
+});
+test('stopped half way it keeps what it had read, and says when OpenDota is at its limit', async () => {
+  const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let n = 0, last = empty(ME); const cut: Ask = async (p, m) => { if (/\/matches\/\d/.test(p) && ++n > 4) throw new Busy('busy'); return w.ask(p, m); };
+  await assert.rejects(visit(empty(ME), cut, facts, NOW, SINCE, (k) => { last = k; }), Busy); assert.equal(last.games.length, 4); assert.equal((await go(last, w)).set.length, TEN); assert.equal(w.asked.filter((x) => /\/matches\/\d/.test(x)).length, 10);
+  await assert.rejects(openDota((async () => new Response('', { status: 429 })) as typeof fetch)('/players/1'), Busy);
+});

@@ -6,14 +6,24 @@
  * On GitHub those files are a branch of their own, `matches`, never part of the code (.github/workflows/matches.yml).
  */
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { SITE } from '../src/config';
 import type { Snapshot, StaticData } from '../src/types';
 import { readJson } from './files';
-import { collect, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { collect, given, later, look, LOOK, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR } from './pile';
 
 /** OpenDota gives 2,000 free requests a day. Some are for the daily job. */
 const DAY = 1800, /** Days of reading kept. */ FILES = 21, arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); };
+/** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
+const GIVEN = 100;
+/** The matches people let count. The site only tells our own job: GitHub signs who is asking (server/robot.ts). */
+async function asked(): Promise<number[]> {
+  const { ACTIONS_ID_TOKEN_REQUEST_URL: url, ACTIONS_ID_TOKEN_REQUEST_TOKEN: pass } = process.env; if (!url || !pass) return [];
+  const { value } = await (await fetch(`${url}&audience=${encodeURIComponent(SITE)}`, { headers: { authorization: `Bearer ${pass}` }, signal: AbortSignal.timeout(20_000) })).json() as { value: string };
+  const r = await fetch(`${SITE}/api/steam/games`, { headers: { authorization: `Bearer ${value}` }, signal: AbortSignal.timeout(90_000) }); if (!r.ok) throw new Error(`the site said ${r.status}`);
+  const x = await r.json() as { matches?: unknown }; return Array.isArray(x.matches) ? x.matches.filter((n): n is number => Number.isSafeInteger(n)) : [];
+}
 async function main() {
   mkdirSync(DIR, { recursive: true }); const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json');
   const old: Reach | null = existsSync(`${DIR}/reach.json`) ? JSON.parse(readFileSync(`${DIR}/reach.json`, 'utf8')) : null, mineNow = old?.patch === patch.id;
@@ -26,6 +36,8 @@ async function main() {
   const mine: Parsed[] = existsSync(`${DIR}/${file}`) ? unpack(readFileSync(`${DIR}/${file}`)) : [], had = mine.length, budget = Math.min(arg('budget', DAY), DAY - reach.asked); if (budget <= 0) return console.log(`Today's ${DAY} requests are used up`);
   const note = (w: Waiting[]) => { put('waiting.pack', pack(later(w))); put('reach.json', JSON.stringify(reach)); }, stopped = (e: unknown) => console.log(`Stopped: ${e instanceof Error ? e.message : e}`), start = reach.asked;
   await look(reach, wait, Math.min(LOOK - (reach.looked ?? 0), Math.ceil(budget / 4)), undefined).then((x) => console.log(`Found ${x.got} more ranked matches in ${x.used} requests, ${wait.length} waiting`), stopped); note(wait);
+  // A few from people who said yes. Without an answer from the site the day goes on the same.
+  await asked().then((l) => given(l, new Set([...readdirSync(DIR).filter((f) => f.endsWith('.gz') && f !== file).sort().slice(-5).flatMap((f) => unpack(readFileSync(`${DIR}/${f}`))), ...mine].map((m) => m[0])), reach, facts, patch.since, Math.min(GIVEN, budget - (reach.asked - start)))).then((l) => { if (l.length) { mine.push(...l); put(file, pack(mine)); } }).catch(stopped); note(wait);
   // First the matches, then the note that they are read: stopped in between, they are read again and the pile drops the copies.
   await collect(reach, wait, facts, budget - (reach.asked - start), (list, w) => { if (list.length) { mine.push(...list); put(file, pack(mine)); } note(w); }).catch(stopped); note(wait);
   const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);

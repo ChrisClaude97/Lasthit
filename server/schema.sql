@@ -75,5 +75,12 @@ create index if not exists feedback_at on feedback (at);
 create table if not exists crashes (key text primary key, page text not null, message text not null, spot text not null, platform text not null, n int not null default 1, first_at timestamptz not null, at timestamptz not null);
 -- The key only that device has, scrambled. Without it nobody else can change its notifications or turn them off.
 alter table devices add column if not exists secret text;
+-- The public Dota number of who connected Steam, and whether their games may count in the item numbers. Disconnecting deletes both.
+alter table users add column if not exists dota bigint;
+alter table users add column if not exists dota_gift boolean not null default false;
+-- A Steam sign-in half way: a single-use word, scrambled, for a few minutes.
+create table if not exists steam_tries (user_id int primary key references users on delete cascade, hash text not null unique, until timestamptz not null);
+-- Public matches that somebody lets us read for the numbers. Nothing here says who. Rows go after three days.
+create table if not exists gifts (match bigint primary key, day date not null);
 -- Only if they want an answer.
 alter table feedback add column if not exists email text;

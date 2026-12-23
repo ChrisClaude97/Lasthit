@@ -16,8 +16,10 @@ export interface Mine { m: number; t: number; d: number; h: number; pos: number;
 type RawPlayer = { account_id?: number | null; player_slot: number; hero_id: number; gold_per_min?: number | null; lane_role?: number | null; leaver_status?: number | null; lh_t?: number[] | null; deaths_log?: { time: number }[] | null; purchase_log?: { key: string; time: number }[] | null; ability_upgrades_arr?: number[] | null; obs_placed?: number | null; sen_placed?: number | null };
 export interface RawMatch { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[] }
 /** Why a game is not in the summary: OpenDota has not read it whole yet, or it is not one to compare (another mode, cut short, abandoned). */
+/** What it needs to know about the game itself. */
+export type Facts = Pick<StaticData, 'heroes' | 'items' | 'purposes'>;
 export type Not = 'unread' | 'other';
-export function readMine(m: RawMatch, account: number, facts: StaticData): Mine | Not {
+export function readMine(m: RawMatch, account: number, facts: Facts): Mine | Not {
   const all = m.players ?? [], me = all.find((p) => p.account_id === account);
   if (!me || m.lobby_type !== 7 || m.game_mode !== 22 || m.duration < 900 || all.length !== 10 || (me.leaver_status ?? 0) > 1) return 'other';
   if (!me.purchase_log?.length || !me.deaths_log || !me.lh_t?.length) return 'unread';
@@ -34,16 +36,16 @@ export interface Key { g: Mine; id: string; at: number; usual: [number, number, 
 /** Something the enemies in that game asked for, and whether they bought it. `w`: from the hero's own games. `why`: the enemies with control that Black King Bar blocks, from Valve's data. */
 export interface Fit { g: Mine; id: string; had: boolean; w?: When; why?: number[]; /** Of every hundred players of the hero, how many buy it. */ share?: number }
 export interface Order { g: Mine; at: string; k: number; n: number; top: string; topK: number }
-export interface Pick { g: Mine; id: number; level: number; k: number; n: number }
+export interface Took { g: Mine; id: number; level: number; k: number; n: number }
 export type Tip = { z: number } & ({ k: 'dead'; ph: number; mine: number; norm: number } | { k: 'lh' | 'gpm'; pos: number; mine: number; norm: number; low: number; n: number } | { k: 'late'; by: number; rows: Key[]; n: number } | { k: 'fit'; rows: Fit[]; n: number } | { k: 'order'; o: Order } | { k: 'wards'; mine: number; norm: number; pos: number });
-export interface Ten { games: Mine[]; won: number; rows: Row[]; dead: { mine: number[]; norm: number[] | null; pro: number | null; n: number; /** Deaths a game in the ones they won and in the ones they lost. */ won: number | null; lost: number | null }; keys: Key[]; fits: Fit[]; orders: Order[]; picks: Pick[]; wards: { pos: number; n: number; mine: number[]; norm: number[] }[]; tips: Tip[]; good: Tip | null }
+export interface Ten { games: Mine[]; won: number; rows: Row[]; dead: { mine: number[]; norm: number[] | null; pro: number | null; n: number; /** Deaths a game in the ones they won and in the ones they lost. */ won: number | null; lost: number | null }; keys: Key[]; fits: Fit[]; orders: Order[]; picks: Took[]; wards: { pos: number; n: number; mine: number[]; norm: number[] }[]; tips: Tip[]; good: Tip | null }
 
 /** The normal numbers of a position: from players with the same medal if there are enough, else from all of them. */
 export function normOf(snap: Snapshot, pos: number, medal: number): { norm?: Norm; medal: number } {
   const r = snap.norms?.ranked?.[pos], own = r?.[medal]; return own?.dead ? { norm: own, medal } : { norm: r?.all, medal: 0 };
 }
 /** What the enemies of one game call for, only among items that players of this hero really buy. */
-function fitsOf(g: Mine, d: HeroData | undefined, snap: Snapshot, facts: StaticData): Fit[] {
+function fitsOf(g: Mine, d: HeroData | undefined, snap: Snapshot, facts: Facts): Fit[] {
   const has = new Map(g.buy), foes = g.foes.map((f) => f[0]), side = [0, 1].map((k) => foes.filter((f) => snap.kinds?.[k].includes(f)).length), here = (w: When[0]) => (typeof w === 'number' ? foes.includes(w) : w === 'magic' ? side[1] >= 3 : w === 'phys' ? side[0] >= 4 : false);
   const v = d?.var && d.var.n >= MIN.variants ? d.var.items : null, told: Fit[] = (v?.l ?? []).flatMap((x) => { const w = (x.vs ?? []).filter((y) => power(y) > 0 && here(y[0])).sort((a, b) => power(b) - power(a))[0]; return w ? [{ g, id: x.id, had: has.has(x.id), w, share: x.k / v!.n }] : []; });
   const list = d?.rk?.items && d.rk.items.n >= MIN.proGames ? d.rk.items : d?.items && d.items.n >= MIN.proGames ? d.items : null, team = foes.flatMap((id) => facts.heroes.find((h) => h.id === id) ?? []);
@@ -51,7 +53,7 @@ function fitsOf(g: Mine, d: HeroData | undefined, snap: Snapshot, facts: StaticD
   const who = [...new Set((answers(team).find((x) => x.purpose === 'immune')?.why ?? []).map((x) => x.h.id))], bkb = facts.purposes.immune[0], e = list?.list.find((x) => x[0] === bkb), share = e && list ? e[1] / list.n : 0;
   return who.length >= 3 && share >= 0.5 && !told.some((x) => x.id === bkb) ? [...told, { g, id: bkb, had: has.has(bkb), why: who, share }] : told;
 }
-export function ten(list: Mine[], snap: Snapshot, facts: StaticData, medal: number): Ten | null {
+export function ten(list: Mine[], snap: Snapshot, facts: Facts, medal: number): Ten | null {
   const games = [...list].sort((a, b) => b.t - a.t).slice(0, TEN); if (!games.length) return null;
   const data = (g: Mine) => snap.heroes[g.h], at = new Map<number, Mine[]>(); for (const g of games) if (g.pos) at.set(g.pos, [...(at.get(g.pos) ?? []), g]);
   const rows = [...at].sort((a, b) => b[1].length - a[1].length).map(([pos, l]): Row => ({ pos, n: l.length, lh10: Math.round(mid(l.flatMap((g) => g.lh10 ?? []))), gpm: Math.round(mid(l.map((g) => g.gpm))), ...normOf(snap, pos, medal), pro: snap.norms?.pro[pos] }));
@@ -80,7 +82,7 @@ export function ten(list: Mine[], snap: Snapshot, facts: StaticData, medal: numb
   // The orders of a hero come from all its positions together, so it is only told in one it is often played in.
   const usualPos = (g: Mine) => { const p = data(g)?.rk?.pos ?? [], n = sum(p.map((r) => r[1])); return n > 0 && (p.find((r) => r[0] === g.pos)?.[1] ?? 0) / n >= 0.4; };
   const odd = orders.filter((o) => o.at !== o.top && usualPos(o.g) && (o.k === 0 || (o.k / o.n < 0.1 && o.topK / o.n >= 0.4))).sort((a, b) => a.k / a.n - b.k / b.n)[0]; if (odd) tips.push({ k: 'order', o: odd, z: 1 });
-  const picks = games.flatMap((g): Pick[] => {
+  const picks = games.flatMap((g): Took[] => {
     const hero = facts.heroes.find((h) => h.id === g.h), tal = data(g)?.rk?.tal; if (!hero || !tal) return [];
     return hero.tal.flatMap((pair, i) => { const took = g.ab.find((a) => pair.some((x) => x.id === a)), n = sum(pair.map((x) => tal[x.id]?.[0] ?? 0)); return took && n >= MIN.talentTier ? [{ g, id: took, level: 10 + 5 * i, k: tal[took]?.[0] ?? 0, n }] : []; });
   });

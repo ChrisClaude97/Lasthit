@@ -1,0 +1,40 @@
+/** Their games on this device: read once, shared by the pages that show them, and looked at again now and then while LastHit is open. */
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useServer } from '../creators/api';
+import { heroes, items, purposes, useStore } from '../store';
+import { ten } from '../ten';
+import { Busy, empty, openDota, stateOf, visit, type Kept } from './games';
+
+const KEY = 'lh.games', HOUR = 3_600_000;
+interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null }
+let now: Now = { kept: null, busy: false, fail: null }, last = 0, run = 0; const ears = new Set<() => void>();
+const set = (x: Partial<Now>) => { now = { ...now, ...x }; ears.forEach((f) => f()); }, hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
+const save = (k: Kept) => { set({ kept: k }); AsyncStorage.setItem(KEY, JSON.stringify(k)).catch(() => {}); };
+async function open(id: number) {
+  if (now.kept?.id === id) return now.kept;
+  const old: Kept | null = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) ?? 'null'), k = old?.id === id ? { ...empty(id), ...old } : empty(id); set({ kept: k }); return k;
+}
+/** Looks for new games. `soon`: they asked, so it doesn't wait for its hour. */
+export async function look(id: number, since: number, soon = false) {
+  const mine = ++run, k = await open(id).catch(() => empty(id)); if (now.busy || mine !== run) return;
+  if (!soon && (Date.now() - last < 60_000 || Date.now() / 1000 - k.at < (k.set.length ? 3 : 0.25) * 3600)) return;
+  last = Date.now(); set({ busy: true, fail: null });
+  try { await visit(k, openDota(fetch), { heroes, items, purposes }, Math.floor(Date.now() / 1000), since, (x) => { if (now.kept?.id === id) save(x); }); set({ busy: false }); }
+  catch (e) { set({ busy: false, fail: e instanceof Busy ? 'busy' : 'net' }); }
+}
+/** Disconnected: nothing of theirs stays here either. */
+export function forget() { run++; now = { kept: null, busy: false, fail: null }; set({}); AsyncStorage.removeItem(KEY).catch(() => {}); }
+/** What this device knows about the games of whoever is signed in. It keeps itself up to date while a page that uses it is open. */
+export function useGames() {
+  const { me, call } = useServer(), { full, needAll, snap } = useStore(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null, gift = !!me?.gift, kept = id && x.kept?.id === id ? x.kept : null, since = snap.patch.since;
+  useEffect(() => { if (id && !full) needAll(); }, [id, full, needAll]);
+  useEffect(() => { if (!id || !full) return; look(id, since); const t = setInterval(() => look(id, since), HOUR); return () => clearInterval(t); }, [id, full, since]);
+  // With their permission, only the numbers of the matches go, once each.
+  const give = gift && kept ? kept.set.filter((m) => !(kept.given ?? []).includes(m)).join() : '';
+  useEffect(() => { if (!give) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-50) }); }).catch(() => {}); }, [give, call]);
+  return useMemo(() => {
+    const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null;
+    return { id, kept, state, busy: x.busy, fail: x.fail, sum: state?.set.length && full ? ten(state.set, snap, { heroes, items, purposes }, kept!.medal) : null };
+  }, [id, kept, x.busy, x.fail, full, snap, since]);
+}

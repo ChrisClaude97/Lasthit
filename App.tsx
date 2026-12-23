@@ -38,6 +38,7 @@ import Legal from './src/screens/Legal';
 import News from './src/screens/News';
 import Timers from './src/screens/Timers';
 import Settings from './src/screens/Settings';
+import Summary from './src/screens/Summary';
 import Welcome from './src/screens/Welcome';
 import { keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
@@ -65,6 +66,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'following': return <Following />;
     case 'patch': return <PatchPage hero={p.hero} />;
     case 'settings': return <Settings />;
+    case 'summary': return <Summary />;
     case 'compare': return <Compare a={p.a} b={p.b} />;
     case 'learn': return <Learn card={p.card} />;
     case 'timers': return <Timers />;
@@ -77,7 +79,7 @@ const Screen = ({ p }: { p: Page }) => {
   }
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
-const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'map'];
+const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'map', 'summary'];
 function Whole({ children }: { children: ReactNode }) {
   const { t, full, stuck, needAll } = useStore(), shown = useShown();
   useEffect(() => { if (!full && shown) needAll(); }, [full, shown, needAll]);

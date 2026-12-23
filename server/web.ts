@@ -10,7 +10,7 @@ import { visitor } from './ip';
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 const MAX = 64 * 1024;
 export const html = (s: string) => s.replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
-const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; frame-src https://www.tiktok.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://api.opendota.com https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; frame-src https://www.tiktok.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
 const read = (q: IncomingMessage) => new Promise<any>((ok, no) => {
   let size = 0; const parts: Buffer[] = [];
@@ -22,12 +22,13 @@ export interface Share { title: string; about: string; image: string | null }
 const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
 const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
-export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string }
+export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
   /** Browsers stay signed in with a cookie that no script can read. The installed app keeps its own key. */
   const COOKIE = o.origin.startsWith('https:') ? '__Host-lh' : 'lh', cookie = (v: string, days: number) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86_400}${o.origin.startsWith('https:') ? '; Secure' : ''}`;
+  const session = (q: IncomingMessage) => new RegExp(`(?:^|; )${COOKIE}=([\\w-]{20,100})(?:;|$)`).exec(q.headers.cookie ?? '')?.[1];
   /** A file of the website, or nothing. What it really points to has to be inside the folder: no "..", no links that lead out, no neighbour folder with a similar name. */
   const root = existsSync(o.dist) ? realpathSync(o.dist) + sep : null;
   const inside = (path: string) => { try { if (!root) return null; const f = realpathSync(join(root, normalize(decodeURIComponent(path)))); return f.startsWith(root) && statSync(f).isFile() ? f : null; } catch { return null; } };
@@ -49,7 +50,7 @@ export function web(o: WebOptions) {
         let body = {}; if (q.method !== 'GET') { try { body = await read(q); } catch (e) { return send(r, (e as Error).message === 'big' ? 413 : 400, 'application/json', '{"error":"body"}'); } }
         // The cookie only counts for our own pages: another site can't act in somebody's name.
         let ours = false; try { ours = new URL(q.headers.origin ?? '').host === q.headers.host; } catch { /* No page behind it. */ }
-        const kept = q.method === 'GET' || ours ? new RegExp(`(?:^|; )${COOKIE}=([\\w-]{20,100})(?:;|$)`).exec(q.headers.cookie ?? '')?.[1] : undefined, bearer = /^Bearer ([\w-]{20,100})$/.exec(q.headers.authorization ?? '')?.[1];
+        const kept = q.method === 'GET' || ours ? session(q) : undefined, bearer = /^Bearer ([\w.-]{20,5000})$/.exec(q.headers.authorization ?? '')?.[1];
         const ask: Request = { method: q.method ?? 'GET', path, query: Object.fromEntries(url.searchParams), token: bearer ?? kept, who, body }, a = await o.app.handle(ask), out = a.body as { token?: string };
         if (ours && a.status === 200 && out.token) { r.setHeader('set-cookie', cookie(out.token, STAY)); delete out.token; }
         else if (kept && !bearer && a.status === 200 && (path === '/api/logout' || path === '/api/me/delete')) r.setHeader('set-cookie', cookie('', 0));
@@ -57,6 +58,10 @@ export function web(o: WebOptions) {
         return send(r, a.status, 'application/json', JSON.stringify(a.body));
       }
       if (q.method !== 'GET' && q.method !== 'HEAD') return send(r, 405, 'text/plain', '');
+      if (path === '/steam/back' && o.steam) {
+        const how = q.method === 'GET' ? await o.steam(url.searchParams, session(q)).catch((e) => { console.error('steam:', e.message); return 'fail'; }) : 'fail';
+        r.writeHead(302, { location: `${o.origin}/summary?steam=${how}`, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }); return void r.end();
+      }
       const file = extname(path) ? inside(path) : null;
       if (file) {
         const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /^\/(_expo|assets|data)\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache' };

@@ -1,6 +1,8 @@
 export const APP_NAME = 'LastHit';
 /** v1 is free: no ads, no affiliate links, no purchases. */
 export const flags = { ads: false, affiliates: false };
+/** The website, for our own jobs. */
+export const SITE = 'https://playlasthit.com';
 /** Where the daily job leaves the new data. Phones download it from here, with no app update. Empty = bundled data only. */
 export const DATA_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit/main/src/data/';
 /** Address of the creators server (server/). Empty = the section says it is not open yet. "/" = the same address the app is served from. */

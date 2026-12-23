@@ -45,7 +45,7 @@ function KeyRow({ x }: { x: Key }) {
 }
 /** Tells apart the bars of one block by their place under one scale. */
 const Pair = ({ mine, normal, top }: { mine: number; normal: number; top: number }) => (
-  <View style={{ gap: 4 }}>{[[mine, mine > normal ? c.bad : c.good], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, width: `${Math.max(2, (100 * Number(v)) / top)}%`, backgroundColor: String(color) }} />)}</View>
+  <View style={{ gap: 4 }}>{[[mine, mine > normal * 1.15 ? c.bad : mine < normal * 0.85 ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, width: `${Math.max(2, (100 * Number(v)) / top)}%`, backgroundColor: String(color) }} />)}</View>
 );
 export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: number }) {
   const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, read = snap.sources.parsed, own = d.rows.some((r) => r.medal > 0), high = Math.max(...d.dead.mine, ...(d.dead.norm ?? [0])), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
@@ -96,7 +96,7 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
           );
         })}</View> : <NoData title={w.noSkills} />}
       </Section>
-      <Section title={w.vision}>{d.wards.length ? <View style={{ gap: 12 }}>{d.wards.map((r) => <Card key={r.pos}><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>{[w.obs, w.sen].map((label, i) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={one(r.mine[i])} normal={one(r.norm[i])} bad={r.mine[i] < r.norm[i]} /></View>)}</Card>)}</View> : <Tx color={c.dim}>{w.visionNo}</Tx>}</Section>
+      <Section title={w.vision}>{d.wards.length ? <View style={{ gap: 12 }}>{d.wards.map((r) => <Card key={r.pos}><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>{[w.obs, w.sen].map((label, i) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={one(r.mine[i])} normal={one(r.norm[i])} bad={r.mine[i] < r.norm[i] * 0.85} /></View>)}</Card>)}</View> : <Tx color={c.dim}>{w.visionNo}</Tx>}</Section>
       <Section title={w.games}><Card style={{ gap: 10 }}>{g.map((x) => (
         <Line key={x.m} hero={heroById.get(x.h)!}>
           <View style={s.between}><Tx bold style={{ flex: 1 }}>{`${heroById.get(x.h)!.name}${x.pos ? `, ${t.posName[x.pos]}` : ''}`}</Tx><Tx size={14} bold color={x.won ? c.good : c.bad}>{x.won ? w.won : w.lost}</Tx></View>

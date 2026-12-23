@@ -9,9 +9,11 @@ on:
     - cron: '4,19,34,49 0-5 * * *'
     - cron: '11,41 6-23 * * *'
   workflow_dispatch:
+# id-token: GitHub signs that it is this job, so the site can tell it which matches people let count. No password is shared.
 permissions:
   actions: write
   contents: write
+  id-token: write
 concurrency: matches
 jobs:
   due:

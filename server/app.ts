@@ -12,6 +12,7 @@ export interface Options {
   db: Db; facts: () => StaticData; patch: () => string; now?: () => number; get?: typeof fetch;
   twitch?: () => Promise<Record<string, string> | null>;
   /** Where people can write to LastHit, if there is an address. */ contact?: string | null;
+  /** Everybody can connect their Dota account. Until then, only the owner. */ steam?: boolean;
 }
 export class Refused extends Error { constructor(public status: number, public code: string, public more: Record<string, unknown> = {}) { super(code); } }
 const no = (status: number, code: string, more?: Record<string, unknown>): never => { throw new Refused(status, code, more); };
@@ -30,7 +31,7 @@ const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];
 export const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|moderator\w*|soporte|support|staff|oficial|official|owner|system|sistema)$/;
 
-export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null }
+export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null; /** Their public Dota number, if they connected Steam. */ dota: string | null; dota_gift: boolean }
 /** What a person chose, the same on all their devices: their heroes and their positions. */
 export interface Prefs { fav?: number[]; roles?: number[]; /** Which notifications they want. */ alerts?: { patch: boolean; creators: boolean; mine: boolean; quiet: [number, number] | null } }
 const whole = (v: unknown, max: number, top: number) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n <= top))].slice(0, max);
@@ -60,8 +61,9 @@ export function createApp(o: Options) {
   const need = (u: User | null): User => u ?? no(401, 'login');
   const boss = (u: User | null): User => (u?.owner ? u : no(403, 'owner'));
   const open = async (user: number, q: Q = db.q) => { const t = token(); await q('insert into sessions (hash, user_id, at) values ($1,$2,$3)', [hash(t), user, at()]); return t; };
-  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs?.fav ? { fav: u.prefs.fav, roles: u.prefs.roles } : null, alerts: u.prefs?.alerts ?? null, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
+  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs?.fav ? { fav: u.prefs.fav, roles: u.prefs.roles } : null, alerts: u.prefs?.alerts ?? null, dota: u.dota ? Number(u.dota) : null, gift: u.dota_gift, steam: !!o.steam || u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
 
+  const meOf = async (user: number) => me((await db.q<User>('select * from users where id = $1', [user]))[0]);
   /** Refuses bad words. Returns true when a person must look first. */
   function words(fields: Record<string, string>, name = false) {
     let hold = false;
@@ -160,7 +162,7 @@ export function createApp(o: Options) {
       await db.q('update users set channels = $2, photo = $3 where id = $1', [u.id, JSON.stringify(list), await avatar(u.verified ? list.filter((c) => c.ok) : list, get, o.twitch)]);
     }
     if (typeof b.password === 'string') await app.onPassword(r, u);
-    return me((await db.q<User>('select * from users where id = $1', [u.id]))[0]);
+    return meOf(u.id);
   });
   on('POST', '/api/me/delete', async (r, x) => {
     const u = need(x);
@@ -458,7 +460,7 @@ export function createApp(o: Options) {
   }
   /** Old counters that nothing needs any more. */
   async function tidyUp() {
-    await db.q('delete from visits where day < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from limits where at < $1', [new Date(now() - 2 * DAY)]);
+    await db.q('delete from visits where day < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from limits where at < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from steam_tries where until < $1', [at()]); await db.q('delete from gifts where day < $1', [new Date(now() - 3 * DAY)]);
     await db.q('delete from sessions where at < $1', [new Date(now() - 60 * DAY)]); await db.q('delete from notices where at < $1', [new Date(now() - 90 * DAY)]);
     await db.q('delete from feedback where done_at < $1', [new Date(now() - 90 * DAY)]); await db.q('delete from actions where at < $1', [new Date(now() - 365 * DAY)]); await db.q('delete from crashes where at < $1', [new Date(now() - 30 * DAY)]);
   }
@@ -479,7 +481,7 @@ export function createApp(o: Options) {
     isOpen: async () => false, mailState: async (): Promise<{ on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number }> => ({ on: false, last: null, fail: null, today: 0, most: 0 }),
     onPassword: async (_r: Request, _u: User): Promise<void> => { no(503, 'mail'); },
   };
-  const app = Object.assign(later, { handle, tidyUp, on, who, db, at, now, today, use, tell, boss, need, note, sec, open, me, thumb });
+  const app = Object.assign(later, { handle, tidyUp, on, who, db, at, now, today, use, tell, boss, need, note, sec, open, me, meOf, thumb });
   return app;
 }
 export type App = ReturnType<typeof createApp>;

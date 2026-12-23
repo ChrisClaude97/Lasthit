@@ -1,0 +1,45 @@
+/**
+ * Connecting a Dota account through Steam's own sign-in page (OpenID 2.0). They write their password at Steam, never here, and Steam only
+ * tells us their public number. Of all that LastHit keeps one thing: the public Dota number, until they disconnect.
+ */
+import { Refused, type App, type User } from './app';
+import { hash, token } from './auth';
+import { text } from './net';
+import type { Robot } from './robot';
+
+const STEAM = 'https://steamcommunity.com/openid/login', NS = 'http://specs.openid.net/auth/2.0', ANY = `${NS}/identifier_select`, FIRST = 76561197960265728n, MINUTES = 15, SIGNED = ['claimed_id', 'identity', 'return_to', 'op_endpoint', 'response_nonce'];
+export interface SteamOptions { app: App; origin: string; get?: typeof fetch; /** Whether the question comes from our own reader of matches. */ robot?: Robot }
+export function steam({ app, origin, get = fetch, robot }: SteamOptions) {
+  const { db, at } = app, may = (u: User) => app.me(u).steam, need = (u: User | null): User => { if (!u) throw new Refused(401, 'login'); if (!may(u)) throw new Refused(403, 'steamClosed'); return u; };
+  const back = `${origin}/steam/back`;
+  /** The address of Steam's page, with a single-use word that says who is coming back. */
+  app.on('POST', '/api/steam/start', async (_r, x) => {
+    const u = need(x), word = token(); if (!(await app.use(db.q, `steam:${u.id}`, 20))) throw new Refused(429, 'limit');
+    await db.q('insert into steam_tries (user_id, hash, until) values ($1,$2,$3) on conflict (user_id) do update set hash = $2, until = $3', [u.id, hash(word), new Date(app.now() + MINUTES * 60_000)]);
+    return { url: `${STEAM}?${new URLSearchParams({ 'openid.ns': NS, 'openid.mode': 'checkid_setup', 'openid.return_to': `${back}?word=${word}`, 'openid.realm': origin, 'openid.identity': ANY, 'openid.claimed_id': ANY })}` };
+  });
+  /** Forgets the number, the permission and any sign-in half way. */
+  app.on('DELETE', '/api/steam', async (_r, x) => { if (!x) throw new Refused(401, 'login'); await db.tx(async (q) => { await q('update users set dota = null, dota_gift = false where id = $1', [x.id]); await q('delete from steam_tries where user_id = $1', [x.id]); }); return app.meOf(x.id); });
+  /** A separate yes: their games may count in the item numbers, with nothing that says whose they are. */
+  app.on('POST', '/api/steam/gift', async (r, x) => { const u = need(x), on = r.body?.on === true; const [y] = await db.q('update users set dota_gift = $2 where id = $1 and dota is not null returning id', [u.id, on]); if (!y) throw new Refused(409, 'noSteam'); return app.meOf(u.id); });
+  /** Which matches, and nothing else: the list doesn't say who gave each one. */
+  app.on('POST', '/api/steam/games', async (r, x) => {
+    const u = need(x), [y] = await db.q('select 1 from users where id = $1 and dota is not null and dota_gift', [u.id]); if (!y) throw new Refused(403, 'noGift');
+    const list = [...new Set((Array.isArray(r.body?.matches) ? r.body.matches : []).map(Number).filter((n: number) => Number.isSafeInteger(n) && n > 7_000_000_000 && n < 100_000_000_000))].slice(0, 10); if (!(await app.use(db.q, `gift:${u.id}`, 10))) throw new Refused(429, 'limit');
+    if (list.length) await db.q('insert into gifts (match, day) select unnest($1::bigint[]), $2 on conflict do nothing', [list, app.today()]); return { n: list.length };
+  });
+  /** The matches given these days, for our reader of matches on GitHub and nobody else. */
+  app.on('GET', '/api/steam/games', async (r) => { if (!robot || !(await robot(r.token))) throw new Refused(403, 'robot'); return { matches: (await db.q('select match from gifts order by match')).map((g) => Number(g.match)) }; });
+  /** Steam sends the person back here. It only counts in the browser they left from, and after asking Steam itself whether the answer is true. */
+  async function land(query: URLSearchParams, u: User | null): Promise<'ok' | 'no' | 'late'> {
+    if (!u || !may(u)) return 'late';
+    const word = query.get('word') ?? '', [t] = await db.q('delete from steam_tries where hash = $1 and user_id = $2 returning until', [hash(word), u.id]); if (!t || new Date(t.until).getTime() < app.now()) return 'late';
+    const x = (k: string) => query.get(`openid.${k}`) ?? '', keys = [...query.keys()], who = /^https:\/\/steamcommunity\.com\/openid\/id\/(7656\d{13})$/.exec(x('claimed_id'))?.[1], signed = x('signed').split(',');
+    if (!who || x('mode') !== 'id_res' || x('ns') !== NS || x('op_endpoint') !== STEAM || x('identity') !== x('claimed_id') || x('return_to') !== `${back}?word=${word}` || !SIGNED.every((k) => signed.includes(k)) || new Set(keys).size !== keys.length) return 'no';
+    const form = new URLSearchParams([...query].filter(([k]) => k.startsWith('openid.'))); form.set('openid.mode', 'check_authentication');
+    const r = await get(STEAM, { method: 'POST', body: form, redirect: 'error', signal: AbortSignal.timeout(15_000) }); if (!r.ok || !/^is_valid:true$/m.test(await text(r, 4000))) return 'no';
+    const dota = BigInt(who) - FIRST; if (dota <= 0n || dota > 0xffffffffn) return 'no';
+    await db.q('update users set dota_gift = dota_gift and dota is not distinct from $2, dota = $2 where id = $1', [u.id, Number(dota)]); return 'ok';
+  }
+  return { land };
+}

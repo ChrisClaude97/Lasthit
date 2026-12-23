@@ -16,7 +16,7 @@ export default function Settings() {
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
       <AlertsSettings />
       <View style={{ gap: 10 }}>
-        {how ? <Button tone="plain" label={t.gr.put.title} onPress={() => go({ k: 'install' })} /> : null}{CONNECTED ? <Button tone="plain" label={t.cr.account} onPress={() => go({ k: 'account' })} /> : null}
+        {how ? <Button tone="plain" label={t.gr.put.title} onPress={() => go({ k: 'install' })} /> : null}{CONNECTED ? <Button tone="plain" label={t.cr.account} onPress={() => go({ k: 'account' })} /> : null}{me?.steam ? <Button tone="plain" label={me.dota ? t.ten.title : t.ten.acc.connect} onPress={() => go({ k: 'summary' })} /> : null}
         <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} />
         {CONNECTED ? <><Button tone="plain" label={t.gr.invite} onPress={() => go({ k: 'invite' })} /><Button tone="plain" label={t.gr.idea} onPress={() => go({ k: 'feedback', kind: 'idea' })} /></> : null}
         <Button tone="plain" label={t.gr.legal} onPress={() => go({ k: 'legal', doc: 'about' })} />

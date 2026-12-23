@@ -112,6 +112,7 @@ app, the share pages and the API. It runs on a free Render web service with a fr
 | `SIGNUPS` | `open` lets people create accounts until the owner uses the switch in the dashboard |
 | `PUBLIC_URL` | The own domain, `https://` included. Links, emails and shared guides use it, and pages opened at Render's address move there. Without it Render's address is used |
 | `MAILS_A_DAY` | Most emails a day, 60 if missing: the free email plan is shared with another project |
+| `STEAM` | `open` lets everybody connect Steam for their personal summary. Without it only the owner can |
 | `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `EXPO_ACCESS_TOKEN`, `VISIT_SALT`, `PUSH=off` | Optional |
 
 None of them belongs in this repository.

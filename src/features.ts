@@ -1,6 +1,7 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-24', es: 'La política de privacidad explica qué se guarda si conectas Steam. El botón está en pruebas y se abrirá pronto', en: 'The privacy policy explains what is kept if you connect Steam. The button is being tested and will open soon', server: true },
   { day: '2026-12-24', es: 'Cada héroe abre con partidas clasificatorias del parche actual leídas enteras. Las profesionales van aparte, en Pro', en: 'Every hero opens with ranked matches of the current patch read whole. Pro games go apart, under Pro' },
   { day: '2026-12-23', es: 'Situacional: qué cambian los jugadores según el rival, en cada héroe y en las guías de creadores', en: 'Situational: what players change with the enemy, on every hero and in creator guides' },
   { day: '2026-12-23', es: 'Tus héroes, tu rol y tu idioma se guardan en tu cuenta y salen en todos tus dispositivos', en: 'Your heroes, your role and your language are saved in your account and show on all your devices', server: true },
