@@ -6,7 +6,7 @@ const TRIES = 4, MINUTE = 61_000, MAX_WAITS = 25;
 let KEY = process.env.OPENDOTA_KEY?.trim() || undefined;
 export const keyed = () => !!KEY, useKey = (k: string) => { KEY = k.trim() || undefined; };
 /** Between two requests. With the key OpenDota allows far more a minute than this. */
-const gap = () => (KEY ? 100 : 1200);
+const gap = () => (KEY ? 40 : 1200);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let last = 0, until = 0;
 export let calls = 0;
