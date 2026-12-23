@@ -9,9 +9,9 @@ import { From, Pending, useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
 
 export default function Items({ hero, to }: TabProps) {
-  const { d, b, t, lang, few, iname, sample, snap, oldPatch } = useHero(hero), plan = b.plan?.v, old = !!b.plan?.old;
+  const { b, who, t, lang, few, iname, sample, snap, oldPatch } = useHero(hero), plan = b.plan?.v, old = !!b.plan?.old;
   if (!plan) return <NoData title={t.noData} why={few(MIN.proGames)} />;
-  const groups = situational((old ? b.was : d) as HeroData, items, purposes) ?? [], all = num(plan.n, lang);
+  const groups = situational((old ? b.was : b.now) as HeroData, items, purposes) ?? [], all = num(plan.n, lang);
   const gone = old ? b.was?.gone : undefined, chg = (k: string) => old && previous.changed.includes(k);
   const List = ({ rows, time = true }: { rows: { k: string; share: number; n: number; wr: number | null; at: number }[]; time?: boolean }) => rows.length ? (
     <From old={old}><Card style={{ gap: 14 }}>
@@ -38,7 +38,7 @@ export default function Items({ hero, to }: TabProps) {
       <Section title={t.itemsStart} note={t.itemStartNote}><List rows={plan.start} time={false} /></Section>
       <Section title={t.itemsEarly} note={t.itemNote}><List rows={plan.early} /></Section>
       <Section title={t.itemsCore}><List rows={plan.core} /></Section>
-      <Section title={t.situ} note={t.situNote}>
+      <Section title={t.situ} note={t.situNote(who)}>
         {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
         {groups.length ? groups.map((g) => (
           <From key={g.purpose} old={old}><Card style={{ gap: 8 }}>

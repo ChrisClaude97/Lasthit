@@ -8,7 +8,7 @@ import { From, useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
 
 export default function Skills({ hero, to }: TabProps) {
-  const { b: all, t, lang, few, sample, snap, oldPatch } = useHero(hero), [pick, setPick] = useState(0);
+  const { b: all, t, lang, few, sample, snap, oldPatch, who } = useHero(hero), [pick, setPick] = useState(0);
   const builds = all.builds?.v ?? [], old = !!all.builds?.old, b = builds[pick] ?? builds[0], tal = all.tal;
   /** Everything taken at one level, together. Only Invoker takes two points at some levels. */
   const steps = (b?.order ?? []).reduce<NonNullable<typeof b>['order'][]>((a, o) => { const last = a[a.length - 1]; if (last?.[0][0] === o[0]) last.push(o); else a.push([o]); return a; }, []);
@@ -19,7 +19,7 @@ export default function Skills({ hero, to }: TabProps) {
         {b ? (
           <From old={old}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{builds.map((x, i) => <Chip key={i} label={`${i ? t.alt : t.main}: ${num(x.n, lang)} ${t.games}`} on={x === b} onPress={() => setPick(i)} />)}</View>
-            <Tx color={c.dim}>{`${t.patch} ${old ? oldPatch : snap.patch.id}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0))}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
+            <Tx color={c.dim}>{`${t.patch} ${old ? oldPatch : snap.patch.id}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0), who)}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {steps.map((g) => (
                 <View key={g[0][0]} testID="skill-level" style={g.length > 1 ? { borderRadius: 11, backgroundColor: c.raised, marginHorizontal: -2, paddingHorizontal: 2 } : null}>

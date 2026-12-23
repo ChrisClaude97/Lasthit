@@ -74,7 +74,15 @@ export function check(s: Snapshot, facts: StaticData): string[] {
       if (back) must(back[0] === t[0] && back[1] === (kind === 'vs' ? t[0] - t[1] : t[1]), `${hero.name} ${kind} ${o} does not match its mirror`);
     }
     proParts(hero, h, facts, must);
+    if (h.rk) {
+      const { n, ...d } = h.rk; proParts(hero, d, facts, must);
+      must((d.pos ?? []).reduce((a, r) => a + r[1], 0) <= n && (d.items?.n ?? 0) <= n && (d.dmg?.n ?? 0) <= n && (d.obj?.n ?? 0) <= n && n <= (s.sources.parsed?.full ?? 0), `${hero.name}: more ranked games than were read`);
+    }
     if (h.len) must(sum(h.len.map((x) => [x[1], x[2]] as Tally))[0] === sum(Object.values(h.br))[0], `${hero.name}: match lengths do not add up`);
+  }
+  const read = s.sources.parsed; if (read) {
+    must((read.full ?? 0) <= read.matches && (!read.rank || Object.values(read.rank).reduce((a, x) => a + x, 0) === read.matches), 'the matches read whole do not add up');
+    must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
   return bad;

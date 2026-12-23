@@ -21,14 +21,17 @@ npm test           # checks the data, the math, the server, patch changes and bo
 | In the app | Source | Sample on Dec 22, 2026 |
 |---|---|---|
 | Win rate, pick rate, ranks, counters, allies, match length, draft helper | OpenDota, newest ranked matches | 600,000 matches |
-| Skill builds, talents, items, positions, bans, lane, farm, objectives, vision, damage | OpenDota, every pro match on the patch | 702 matches |
+| Skill builds, talents, items, positions, lane, farm, objectives, vision, damage, what changes with the enemy | OpenDota, ranked matches read whole, about 1,500 more a day | since Dec 23, 2026 |
+| The same, apart, on the Pro side, and bans | OpenDota, every pro match on the patch | 702 matches |
 | Gap filler for the pro rows above | OpenDota, every pro match on patch 7.41 | 9,073 matches, Mar 26 to Nov 18, 2026 |
 | Durations, ranges, damage types, dispels, names in both languages | Valve's game files (through dotaconstants) | patch 7.42a |
 
 Rules the code follows:
 
 - Below a minimum sample the app says "No hay datos suficientes" and why. The minimums are in `src/config.ts`.
-- Patch 7.41 numbers appear only where 7.42 has too few pro games for that block. They sit in a purple frame labelled
+- Every hero opens with ranked matches of the current patch read whole (`rk` in the snapshot, `rankedBlocks()` in `pipeline/assemble.ts`). The switch
+  "Pro 7.42" shows the pro games apart. The two are never added together.
+- Patch 7.41 numbers appear only on the Pro side, and only where 7.42 has too few pro games for that block. They sit in a purple frame labelled
   "Parche 7.41: posiblemente desactualizado". They are never added to or averaged with 7.42. The rule is `first()` in `src/pick.ts`, and it runs on the
   phone: as soon as the daily data reaches the minimum, 7.42 takes over with no other change.
 - Talent levels where Valve replaced a talent in 7.42 never show 7.41 picks.

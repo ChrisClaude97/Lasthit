@@ -16,7 +16,7 @@ const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore
 export default function Draft({ open }: { open: (id: number) => void }) {
   const { snap, t, lang, foes, mates, pos, fav, setDraft } = useStore(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>('foes'), [q, setQ] = useQuery();
   const lists = { foes, mates }, taken = [...foes, ...mates];
-  const rows = useMemo(() => suggest(snap, foes, mates, pos, (id) => pickPos(snap, previous, id)?.v ?? null), [snap, foes, mates, pos]);
+  const rows = useMemo(() => suggest(snap, foes, mates, pos, (id) => pickPos(snap, id)?.v ?? null), [snap, foes, mates, pos]);
   const name = (x: Side) => (x === 'foes' ? t.enemies : t.mates);
   const add = (id: number) => { setDraft({ [side]: [...lists[side], id] }); setQ(''); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
@@ -56,7 +56,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     );
   };
   const Pick = ({ r }: { r: Suggestion }) => {
-    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, previous, r.id), all = inBracket(snap.heroes[r.id], 'all');
+    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), all = inBracket(snap.heroes[r.id], 'all');
     return (
       <View testID="pick" style={{ paddingVertical: 10, gap: 6 }}>
         <Pressable accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
@@ -64,7 +64,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
           <View style={{ flex: 1, gap: 2 }}>
             <Tx bold size={17} numberOfLines={1}>{h.name}{fav.includes(r.id) ? <Tx color={c.hot}> {'\u2605'}</Tx> : null}</Tx>
             {role ? <Positions list={role.v.map((x) => x.pos)} /> : <Tx size={13} color={c.dim}>{t.me.noRole}</Tx>}
-            {role?.old ? <Tx size={13} bold color={c.old}>{t.posOld(t.position, previous.patch)}</Tx> : null}
+            {role?.side === 'pro' ? <Tx size={13} color={c.dim}>{t.posPro}</Tx> : null}
           </View>
           <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{t.points}</Tx></View>
         </Pressable>

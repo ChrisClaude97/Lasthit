@@ -11,13 +11,13 @@ import { Stamp } from '../Stamp';
 
 const MARK = [5, 10, 15, 20, 25, 30];
 export default function Farm({ hero }: TabProps) {
-  const { d, b, t, lang, iname, few, sample } = useHero(hero), [pick, setPick] = useState(0), plan = b.plan?.v;
+  const { d, b, who, t, lang, iname, few, sample } = useHero(hero), [pick, setPick] = useState(0), plan = b.plan?.v;
   const all = (b.farm?.v ?? []) as [string, FarmData][], old = b.farm?.old;
   const [pos, x] = all[pick] ?? all[0] ?? [];
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
   return (
     <>
-      <Section title={t.farmTitle} note={t.farmNote}>
+      <Section title={t.farmTitle} note={t.farmNote(who)}>
         {x ? (
           <From old={old}>
             {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
@@ -57,7 +57,7 @@ export default function Farm({ hero }: TabProps) {
           </Card></From>
         </Section>
       ) : null}
-      <Section title={t.itemClock} note={t.itemClockNote}>
+      <Section title={t.itemClock} note={t.itemClockNote(who)}>
         {b.plan && big.length ? (
           <From old={b.plan.old}><Card>
             {big.map((e) => (

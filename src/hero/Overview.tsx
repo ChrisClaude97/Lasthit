@@ -11,11 +11,11 @@ import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
 import { Stamp } from '../Stamp';
 
 export default function Overview({ hero, to }: TabProps) {
-  const { d, b, t, lang, snap, few, iname, sample, oldPatch, late } = useHero(hero), { go } = useNav();
+  const { d, b, side, who, t, lang, snap, few, iname, sample, oldPatch, late } = useHero(hero), { go } = useNav();
   const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
   // Some games come without the detail that tells the position.
-  const known = ((b.pos?.old ? b.was : d)?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = (b.pos?.old ? b.was!.n : d?.ban?.[1] ?? 0) - known;
+  const known = ((b.pos?.old ? b.was : b.now)?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = (b.pos?.old ? b.was!.n : b.n) - known;
   return (
     <>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
@@ -29,7 +29,7 @@ export default function Overview({ hero, to }: TabProps) {
                 {build.order.slice(0, 5).map(([, id], i) => <Point key={i} hero={hero} k={letterOf(hero, id)} size={48} />)}
               </View>
               {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
-              <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0))}.`}</Tx>
+              <Tx size={13} color={c.dim}>{`${t.patch} ${b.builds!.old ? oldPatch : snap.patch.id}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.`}</Tx>
             </View>
           </From>
         ) : <NoData title={`${t.build}: ${t.noData.toLowerCase()}`} why={few(MIN.build)} />}
@@ -74,7 +74,7 @@ export default function Overview({ hero, to }: TabProps) {
       <Section title={t.byRank} note={t.byRankNote} stamp={<Stamp n={all[0]} of={t.stampOf(hero.name)} />}>
         <HalfBars rows={[1, 2, 3, 4, 5, 6, 7].map((b) => ({ label: t.brackets[b], wr: rate(inBracket(d, String(b)), MIN.bracket), n: inBracket(d, String(b))[0] }))} />
       </Section>
-      <Section title={t.byPos} note={t.posNote}>
+      <Section title={t.byPos(who)} note={t.posNote}>
         {pos ? (
           <From old={b.pos!.old}><View style={{ gap: 10 }}>
             {pos.map((p) => (
@@ -89,7 +89,7 @@ export default function Overview({ hero, to }: TabProps) {
             <Tx size={13} color={c.dim}>{`${sample(known, b.pos!.old)}${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
           </View></From>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
-        {d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
+        {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
       <ChangesCard hero={hero} />
       <Section title={t.profile} note={t.profileNote}>

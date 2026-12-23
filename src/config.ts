@@ -14,7 +14,7 @@ export const MIN = {
   lane: 20, laneVs: 12, farm: 20, wards: 40, length: 200, damage: 20,
   /** Variants: a hero's games, and its games against one enemy. */ variants: 100, against: 30,
 };
-/** With this many games a sample can say against whom something changes. Until the current patch gets there, the page opens with the one before. */
+/** With this many games a sample can say against almost any enemy whether something changes. The daily reading goes on until every hero has them. */
 export const DEEP = 600;
 /** Above the minimum but still few: the number is shown with a warning, and never above the ones with more games. `draft`: ranked games per enemy or ally. `lane`: pro games in the lane. */
 export const THIN = { draft: 1000, lane: 30 };

@@ -82,7 +82,7 @@ jobs:
       - name: Ask for the day's ranked matches
         if: ${{ !cancelled() && github.event_name == 'schedule' }}
         env: { GH_TOKEN: '${{ github.token }}' }
-        run: gh workflow run matches.yml --repo "$GITHUB_REPOSITORY" || true
+        run: gh workflow run matches.yml --ref main --repo "$GITHUB_REPOSITORY" || true
       # The free server sleeps when nobody visits. Waking it once an hour lets waiting notifications go out on time.
       - name: Wake up the website
         if: ${{ !cancelled() }}

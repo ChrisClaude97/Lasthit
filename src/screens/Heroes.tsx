@@ -6,7 +6,7 @@ import { bracketMatches, inBracket, rate } from '../stats';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
 import { useNav } from '../nav';
-import { heroById, heroes, previous, useStore } from '../store';
+import { heroById, heroes, useStore } from '../store';
 import { c, Chip, Head, Row, s, Tx } from '../ui';
 import { BRACKETS } from './Home';
 import { Stamp } from '../Stamp';
@@ -20,7 +20,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (b !== 'all' ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
   const { list, hidden } = useMemo(() => {
     let rows = heroes.filter((h) => match(h, q) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
-    if (pos) rows = rows.filter((h) => { const p = pickPos(snap, previous, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
+    if (pos) rows = rows.filter((h) => { const p = pickPos(snap, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
     const score = (id: number) => { const x = inBracket(snap.heroes[id], b); return sort === 'wr' ? rate(x, 200) ?? -1 : x[0]; };
     return { hidden, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, b, sort, snap]);

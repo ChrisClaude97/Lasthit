@@ -4,18 +4,19 @@ import { Page } from '../creators/parts';
 import { Changes } from '../hero/Changes';
 import { Portrait } from '../art';
 import { match, SearchBox, useQuery } from '../heroList';
-import { blocks } from '../pick';
+import { blocks, samples } from '../pick';
 import { heroes, items, previous, useStore } from '../store';
 import { c, Card, day, Head, moment, num, s, Section, Tx } from '../ui';
 import { ENOUGH_RANKED } from '../config';
 
-const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight'] as const;
+const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight', 'change'] as const;
+type Part = (typeof PARTS)[number];
 /** What the newest patch is, what already uses its games, and what Valve changed on each hero. The person's own heroes go first. */
 export default function PatchPage({ hero }: { hero?: number }) {
   const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status;
   const table = useMemo(() => {
-    const all = heroes.map((h) => blocks(h, snap, previous, items));
-    return PARTS.map((k, i) => ({ name: t.partNames[i], now: all.filter((b) => b[k] && !b[k]!.old).length, old: all.filter((b) => b[k]?.old).length, none: all.filter((b) => !b[k]).length }));
+    const [rk, pro] = (['ranked', 'pro'] as const).map((side) => { const all = heroes.map((h) => ({ ...blocks(h, snap, previous, items, side), change: samples(snap, previous, h.id, side)[0] })); return (k: Part) => { const now = all.filter((b) => b[k] && !b[k]!.old).length, old = all.filter((b) => b[k]?.old).length; return { now, old, none: all.length - now - old }; }; });
+    return PARTS.map((k, i) => ({ name: t.partNames[i], rk: rk(k), pro: pro(k) }));
   }, [snap, t]);
   const known = notes.patch === live.id, rows = known ? heroes.filter((h) => notes.heroes[h.id]?.length) : [], mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => (q ? match(h, q) : !fav.includes(h.id)));
   const Line = ({ id }: { id: number }) => {
@@ -46,9 +47,9 @@ export default function PatchPage({ hero }: { hero?: number }) {
         <Card style={{ gap: 12 }}>
           {table.map((r) => (
             <View key={r.name} style={{ gap: 5 }}>
-              <View style={s.between}><Tx bold>{r.name}</Tx><Head size={20}>{t.ofHeroes(r.now, heroes.length)}</Head></View>
-              <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raised }}><View style={{ flex: r.now, backgroundColor: c.good }} /><View style={{ flex: r.old, backgroundColor: c.old }} /><View style={{ flex: r.none }} /></View>
-              <Tx size={13} color={c.dim}>{t.partRow(r.old, previous.patch, r.none)}</Tx>
+              <View style={s.between}><Tx bold>{r.name}</Tx><Head size={20}>{t.ofHeroes(r.rk.now, heroes.length)}</Head></View>
+              <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raised }}><View style={{ flex: r.rk.now, backgroundColor: c.good }} /><View style={{ flex: r.rk.none }} /></View>
+              <Tx size={13} color={c.dim}>{t.partRow(r.pro.now, snap.patch.id, r.pro.old, previous.patch, r.pro.none)}</Tx>
             </View>
           ))}
         </Card>

@@ -46,15 +46,15 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
 }
 export function HeroLine({ hero, bracket = 'all', onPress }: { hero: Hero; bracket?: string; onPress: () => void }) {
   const { snap, t, lang } = useStore();
-  const d = snap.heroes[hero.id], tally = inBracket(d, bracket), wr = rate(tally, 200), pos = pickPos(snap, previous, hero.id);
+  const d = snap.heroes[hero.id], tally = inBracket(d, bracket), wr = rate(tally, 200), pos = pickPos(snap, hero.id);
   const pick = bracket === 'all' ? tally[0] / snap.sources.ranked.matches : null;
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, pressed && { opacity: 0.6 }]}>
       <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={1} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
-        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.ban?.[1] ?? 0)}</Tx>}
-        {pos?.old ? <Tx size={13} bold color={c.old}>{t.posOld(t.position, previous.patch)}</Tx> : null}
+        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.rk?.n ?? 0)}</Tx>}
+        {pos?.side === 'pro' ? <Tx testID="pos-pro" size={13} color={c.dim}>{t.posPro}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>
         {wr === null ? <Tx size={14} color={c.dim}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}

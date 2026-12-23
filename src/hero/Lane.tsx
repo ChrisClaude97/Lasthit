@@ -26,14 +26,14 @@ function FoeRow({ r, onOpen }: { r: Foe; onOpen: (id: number) => void }) {
   );
 }
 export default function Lane({ hero, open }: TabProps) {
-  const { d, b, t, lang, few, snap, oldPatch, sample } = useHero(hero), [q, setQ] = useQuery(), [pick, setPick] = useState(0);
+  const { b, who, t, lang, few, snap, oldPatch, sample } = useHero(hero), [q, setQ] = useQuery(), [pick, setPick] = useState(0);
   const all = b.lane?.v ?? [], old = !!b.lane?.old;
   if (!all.length) return <NoData title={t.noData} why={few(MIN.lane)} />;
   const [pos, l] = all[pick] ?? all[0], foes = b.foes(pos);
   const hits = q ? find(q).filter((h) => h.id !== hero.id).slice(0, 4) : [];
   /** Current games first. The older patch only adds the rivals they don't cover, in its own frame. */
   const Rows = ({ rows, old, note }: { rows: Foe[]; old: boolean; note?: string }) => rows.length ? (
-    <From old={old}>{note ? <Tx size={13} color={c.dim}>{note}</Tx> : null}<Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((r) => <FoeRow key={r.id} r={r} onOpen={open} />)}<Tx size={13} color={c.dim} style={{ paddingTop: 6 }}>{sample((old ? b.was : d)?.lane?.[pos]?.n ?? 0, old)}</Tx></Card></From>
+    <From old={old}>{note ? <Tx size={13} color={c.dim}>{note}</Tx> : null}<Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((r) => <FoeRow key={r.id} r={r} onOpen={open} />)}<Tx size={13} color={c.dim} style={{ paddingTop: 6 }}>{sample((old ? b.was : b.now)?.lane?.[pos]?.n ?? 0, old)}</Tx></Card></From>
   ) : null;
   const List = ({ test }: { test: (x: Foe) => boolean }) => {
     // Rivals with few games never go above the others.
@@ -42,7 +42,7 @@ export default function Lane({ hero, open }: TabProps) {
   };
   return (
     <>
-      <Section title={t.laneTitle} note={t.laneNote}>
+      <Section title={t.laneTitle} note={t.laneNote(who)}>
         {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
         <From old={old}><Card style={{ backgroundColor: c.raised }}>
           <View style={s.between}><Tx bold>{t.laneWon}</Tx><Head size={34}>{pct(l.won / l.n, lang, 0)}</Head></View>
@@ -58,7 +58,7 @@ export default function Lane({ hero, open }: TabProps) {
         <SearchBox id="lane-search" value={q} onChange={setQ} placeholder={t.pickEnemy} />
         {hits.map((h) => {
           const now = foes.now.find((r) => r.id === h.id), was = foes.old.find((r) => r.id === h.id), r = now ?? was;
-          return r ? <Rows key={h.id} rows={[r]} old={!now} /> : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sample(num(d?.lane?.[pos]?.vs[h.id]?.[0] ?? 0, lang))} />;
+          return r ? <Rows key={h.id} rows={[r]} old={!now} /> : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sample(num(b.now?.lane?.[pos]?.vs[h.id]?.[0] ?? 0, lang))} />;
         })}
       </Section>
       <Section title={t.laneGood}><List test={(r) => r.gold > 0} /></Section>

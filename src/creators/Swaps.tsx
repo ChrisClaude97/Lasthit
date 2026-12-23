@@ -44,7 +44,7 @@ function Whom({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap
 export function SwapsEditor({ hero, build, set, error }: { hero: Hero; build: Build; set: (b: Build) => void; error: string | null }) {
   const { t, lang, snap, full, stuck, needAll } = useStore(), [wait, setWait] = useState(false), list = build.swaps ?? [], put = (l: Swap[]) => { const { swaps, ...rest } = build; set(l.length ? { ...rest, swaps: l } : rest); };
   const bring = () => {
-    const { list: all, at } = samples(snap, previous, hero.id), x = all[at], got = x ? cues(x.v, items, MAX_SWAPS).flatMap((y): Swap[] => {
+    const [x] = samples(snap, previous, hero.id), got = x ? cues(x.v, items, MAX_SWAPS).flatMap((y): Swap[] => {
       const from = y.kind === 'first' ? x.v.first.l.find((z) => z.id === y.id) : y.kind === 'order' ? x.v.order.l.find((z) => z.at === y.at) : x.v.items.l.find((z) => z.id === y.id), vs = (from?.vs ?? []).filter((w) => power(w) > 0).map((w) => w[0]).slice(0, 3);
       if (y.kind === 'item') return [{ k: 'item', x: y.id, vs, why: '' }]; if (y.kind === 'first') { const key = hero.ab.find((a) => a.id === y.id)?.key; return key && key !== 'R' ? [{ k: 'first', x: key, vs, why: '' }] : []; }
       if (y.kind !== 'order') return []; const top = Math.max(...[...y.at].map(Number)), one = [...y.at].filter((n) => Number(n) === top).length === 1; return one ? [{ k: 'max', x: 'QWE'[y.at.indexOf(String(top))], vs, why: '' }] : [];

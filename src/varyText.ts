@@ -1,11 +1,13 @@
 /** What changes with the enemy: the tab of the hero page, the card on the first tab, and the same part of a creator's guide. */
 export const es = {
   intro: 'Qué cambia según a quién tienes delante. Todo sale de partidas reales, con su número.',
-  ranked: (p: string, n: string) => `Clasificatorias ${p}: ${n}`, pro: (p: string, n: string) => `Profesionales ${p}: ${n}`,
+  ranked: (p: string, n: string) => `Clasificatorias ${p}: ${n}`, pro: (p: string, n: string) => `Pro ${p}: ${n}`,
+  whose: 'De qué partidas salen los números', readOf: (n: string, h: string, d: string) => `${n} partidas clasificatorias de ${h} leídas enteras${d}.`, earlier: (n: string) => `Lo que cambia según el rival cuenta ${n} más, leídas antes sin el oro ni la línea.`, soon: (min: number) => `Con menos de ${min} partidas algún bloque queda sin dato. Cada día leemos más, empezando por los héroes con menos.`,
+  prosOnly: 'Solo partidas profesionales, aparte y sin mezclar con las clasificatorias.', prosOld: (p: string, q: string) => `Donde el Parche ${p} no llega a su mínimo sale el Parche ${q}, en morado y con su etiqueta.`,
   from: (p: string, n: string, h: string, all: string, d: string) => `Parche ${p}. Muestra: ${n} partidas clasificatorias de ${h}, de ${all} leídas enteras${d}.`,
   method: (min: number, met: string, all: string) => `Una línea sale solo si hay ${min} partidas o más contra ese rival y la diferencia casi nunca la da el azar. ${met} de ${all} rivales llegan a ese mínimo. Aun así, cerca de 1 de cada 25 líneas puede ser casualidad.`,
   meaning: 'Es lo que eligen los jugadores. No prueba que así se gane más.',
-  growing: (p: string, n: string, need: string, old: string) => `Del Parche ${p} hay ${n} de las ${need} partidas que hacen falta para decir contra quién. Mientras tanto la página abre con el Parche ${old}, aparte y sin mezclar.`,
+  growing: (n: string, need: string) => `Lleva ${n} de las ${need} partidas con las que casi todos los rivales llegan a su mínimo. Sube cada día.`,
   few: (l: string, min: number) => `${l}. El mínimo es ${min}. No rellenamos lo que falta.`, fewRanked: (p: string, n: number) => `${n} partidas clasificatorias del Parche ${p}`, fewPro: (p: string, n: number) => `${n} profesionales del Parche ${p}`,
   first: 'Primer punto de habilidad', firstNote: 'Qué suben a nivel 1. Aquí solo cuentan los rivales de su línea.', order: 'Orden de habilidades', orderNote: 'Cuántos puntos tiene cada habilidad a nivel 9.',
   items: 'Objetos según el rival', itemsNote: 'Comparado con sus partidas en la misma posición e igual de largas.', free: 'Situacionales sin rival claro', freeNote: 'Se compran en parte de las partidas, pero contra ningún rival cambia lo bastante para decirlo.', tal: 'Talentos según el rival', talNote: 'Solo los niveles donde la elección cambia.',
@@ -21,11 +23,12 @@ export const es = {
 export type VaryText = typeof es;
 export const en: VaryText = {
   intro: 'What changes with who is in front of you. All of it from real games, with their number.',
-  ranked: (p, n) => `Ranked ${p}: ${n}`, pro: (p, n) => `Pro ${p}: ${n}`,
+  ranked: (p, n) => `Ranked ${p}: ${n}`, whose: 'Whose games the numbers come from', readOf: (n, h, d) => `${n} ranked games of ${h} read whole${d}.`, earlier: (n) => `What changes with the enemy counts ${n} more, read earlier without the gold or the lane.`, soon: (min) => `Below ${min} games some blocks have no data. We read more every day, starting with the heroes that have the fewest.`,
+  prosOnly: 'Pro games only, kept apart and never mixed with the ranked ones.', prosOld: (p, q) => `Where Patch ${p} is below its minimum, Patch ${q} shows, in purple and with its label.`, pro: (p, n) => `Pro ${p}: ${n}`,
   from: (p, n, h, all, d) => `Patch ${p}. Sample: ${n} ranked games of ${h}, out of ${all} read whole${d}.`,
   method: (min, met, all) => `A line shows only with ${min} games or more against that enemy and a gap that chance almost never gives. ${met} of ${all} enemies reach that minimum. Even so, about 1 line in 25 may be chance.`,
   meaning: 'It is what players choose. It does not prove that it wins more.',
-  growing: (p, n, need, old) => `Patch ${p} has ${n} of the ${need} games needed to say against whom. Until then the page opens with patch ${old}, kept apart and never mixed.`,
+  growing: (n, need) => `It has ${n} of the ${need} games with which almost every enemy reaches its minimum. It grows every day.`,
   few: (l, min) => `${l}. The minimum is ${min}. We do not fill in what is missing.`, fewRanked: (p, n) => `${n} ranked games on patch ${p}`, fewPro: (p, n) => `${n} pro games on patch ${p}`,
   first: 'First skill point', firstNote: 'What they take at level 1. Only the rivals in its lane count here.', order: 'Skill order', orderNote: 'How many points each skill has at level 9.',
   items: 'Items by opponent', itemsNote: 'Compared with its games in the same position and just as long.', free: 'Situational, no clear enemy', freeNote: 'Bought in some of the games, but against no enemy does it change enough to say so.', tal: 'Talents by opponent', talNote: 'Only the levels where the choice changes.',

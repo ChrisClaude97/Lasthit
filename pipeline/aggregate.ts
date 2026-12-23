@@ -243,13 +243,13 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
   return Object.fromEntries(Object.entries(all).filter(([, x]) => x[0] > 0));
 }
 
-/** `old`: the games come from an earlier patch than the hero facts. */
-export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
+/** Everything a hero's page says, from the games in `all`: one source at a time, pro or ranked, never both. `old`: they come from an earlier patch than the hero facts. */
+export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>, old = false) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = sameSkills(abilityIds);
   const bear = new Set([...code].filter(([k]) => BEAR.test(k)).map(([, id]) => id));
   const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus') && k !== 'special_bonus_attributes').map(([, id]) => id) : []);
-  const all = rows(pro), byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m), length = new Map(pro.matches.map((m) => [m.m, m.d]));
+  const byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m);
   const heroes: Record<number, Partial<HeroData>> = {};
   for (const hero of facts.heroes) {
     const list = byHero.get(hero.id) ?? [], played = list.filter((p) => p.pos), tal: Record<string, Tally> = {};
@@ -257,7 +257,6 @@ export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, str
     for (const p of list) for (const a of new Set(p.ab ?? [])) if (ids.has(a)) add(tal, a, p.won);
     heroes[hero.id] = {
       pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
-      ban: [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, list.length],
       ...(list.length ? {
         items: bought(list, facts.items), skills: skills(list, hero, same, retired, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length),
         obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
@@ -265,6 +264,11 @@ export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, str
       } : {}),
     };
   }
+  return heroes;
+}
+export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
+  const all = rows(pro), heroes = perHero(all, new Map(pro.matches.map((m) => [m.m, m.d])), facts, abilityIds, old), games = group(all, (p) => p.h);
+  for (const hero of facts.heroes) heroes[hero.id].ban = [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, games.get(hero.id)?.length ?? 0];
   const wards = (radiant: boolean) => all.filter((p) => p.s < 128 === radiant).flatMap(wardsOf);
   const r = wards(true), d = wards(false);
   return { heroes, game: { n: pro.matches.length, first: objectives(pro.matches), wards: { r: spots(r), d: spots(d), n: r.length + d.length } } satisfies GameData };

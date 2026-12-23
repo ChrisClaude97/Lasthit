@@ -32,7 +32,7 @@ test('each person and each guide has its own draft', () => { assert.equal(new Se
 test('the first part of the data is small and says exactly the same on the front page and in the hero list', () => {
   const light = lighten(data), size = (x: unknown) => JSON.stringify(x).length; assert.ok(!whole(light) && whole(data)); assert.ok(size(light) < 0.2 * size(data), `${size(light)} of ${size(data)}`);
   for (const b of ['all', '1', '7']) { assert.deepEqual(meta(light.snapshot, b), meta(data.snapshot, b)); assert.equal(bracketMatches(light.snapshot, b), bracketMatches(data.snapshot, b)); }
-  for (const h of facts.heroes) { assert.deepEqual(pickPos(light.snapshot, light.previous, h.id), pickPos(data.snapshot, data.previous, h.id), h.name); assert.deepEqual(positions(light.snapshot.heroes[h.id]), positions(data.snapshot.heroes[h.id])); }
+  for (const h of facts.heroes) { assert.deepEqual(pickPos(light.snapshot, h.id), pickPos(data.snapshot, h.id), h.name); assert.deepEqual(positions(light.snapshot.heroes[h.id]), positions(data.snapshot.heroes[h.id])); }
   assert.deepEqual([light.snapshot.sources, light.snapshot.generatedAt, light.previous.source, light.status, light.static], [data.snapshot.sources, data.snapshot.generatedAt, data.previous.source, data.status, data.static]);
 });
 test('the rest completes it, and a piece of another day is refused', async () => {

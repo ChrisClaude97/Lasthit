@@ -61,8 +61,12 @@ export interface HeroData {
   /** Share of hero damage by ability or item code, and by plain attacks. */
   dmg?: { n: number; by: [string, number][] };
   /** Ranked wins by match length: [from minute, games, wins] */ len?: [number, number, number][];
+  /** The same blocks from ranked matches read whole. Never added to the pro ones above. */ rk?: RankedHero;
   /** What changes with the enemy, from ranked matches read whole, and apart from the pro matches of this patch. */ var?: Variants; pvar?: Variants;
 }
+/** What a page says of a hero, whoever played the games. */
+export type HeroBlocks = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'obj' | 'sight' | 'dmg'>;
+export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: number };
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
 /** What Valve changed on a hero between the older patch and the current one. */
@@ -118,8 +122,8 @@ export interface Data { snapshot: Snapshot; static: StaticData; previous: Previo
 export interface Snapshot {
   /** Versions of the other files these numbers were made with. */ set?: { static: string; previous: string };
   schema: 2; patch: { id: string; latest: string; since: number }; generatedAt: number;
-  /** `parsed`: ranked matches read whole, with purchases and skill points. A small part of the ranked ones, for the variants. */
-  sources: { ranked: Source; pro: Source; parsed?: Source };
+  /** `parsed`: ranked matches read whole, with purchases, skill points and gold by the minute. A small part of the ranked ones. */
+  sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Matches by average rank: medal 1 to 8, 0 unknown. */ rank?: Record<string, number> } };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
   heroes: Record<string, HeroData>; game?: GameData;
 }

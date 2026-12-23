@@ -8,9 +8,9 @@ import { choose, collect, damageTypes, GOAL, look, pack, players, reached, slim,
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
 import { BAR, every, fromParsed, prune } from '../pipeline/variants';
-import { DEEP, MIN } from '../src/config';
+import { MIN } from '../src/config';
 import { strings } from '../src/i18n';
-import { cues, power, samples, split } from '../src/pick';
+import { cues, power, samples, split, type Side } from '../src/pick';
 import type { Previous, Snapshot, StaticData, Variants } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json'), prev: Previous = readJson('src/data/previous.json');
@@ -52,6 +52,14 @@ test('the ranked sample goes into the snapshot by itself, passes every check, an
   assert.equal(assemble({ ...o, had: a, patch: { ...snap.patch, id: '9.99' } }).heroes[axe.id].var, undefined, 'a new patch starts from zero');
   const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== x)) }; assert.ok(!assemble({ ...o, facts: gone, had: a }).heroes[axe.id].var!.items.l.some((i) => i.id === x));
 });
+test('every block of a hero comes from the ranked matches read whole, with exact counts, and stays when the pile is not there', () => {
+  const g = Array.from({ length: 34 }, (_, i) => i * 400), whole = Array.from({ length: 130 }, (_, i) => slim(raw(i + 1, { radiant_win: i % 2 === 0 }, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, k) => k * 6), dn_t: g.map((_, k) => k), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: {}, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.5, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100, y: 90 }] }) as never, 74, damageTypes(facts))!);
+  const o = { pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5 }, s = assemble({ ...o, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
+  assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full], [130, 130, 130, 530, 130]); assert.deepEqual(s.sources.parsed!.rank, { 5: 400, 7: 130 }); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
+  const issues = (z: Snapshot) => check(z, facts).filter((x) => /ranked games|read whole/.test(x)); assert.deepEqual(issues(s), []); const bad = structuredClone(s); bad.heroes[h.id].rk!.n = 500; assert.ok(issues(bad).length);
+  const b = assemble({ ...o, had: s, pile: null }); assert.deepEqual(b.heroes[h.id].rk!.items, d.items); assert.deepEqual(b.sources.parsed, s.sources.parsed); assert.equal(assemble({ ...o, had: s, patch: { ...snap.patch, id: '9.99' } }).heroes[h.id].rk, undefined, 'a new patch starts from zero');
+  const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blink')) }; assert.ok(!assemble({ ...o, facts: gone, had: s }).heroes[h.id].rk!.items!.list.some((i) => i[0] === 'blink'));
+});
 test('the published variants pass the checks, and a wrong one is caught', () => {
   const issues = (s: Snapshot) => check(s, facts); assert.deepEqual(issues(snap), []);
   const bad = (f: (z: Variants) => void) => { const s: Snapshot = structuredClone(snap); s.heroes[axe.id].var = structuredClone(v); f(s.heroes[axe.id].var!); return issues(s).join(); };
@@ -60,21 +68,20 @@ test('the published variants pass the checks, and a wrong one is caught', () => 
 test('a talent Valve replaced loses its numbers, and nothing takes their place', () => {
   const old = prev.heroes[axe.id].var!, i = old.tal.findIndex((t) => t.l.length), t = prune(old, axe, facts, new Set([axe.tal[i][0].id])).tal[i]; assert.deepEqual(t, { n: 0, l: [] });
 });
-const as = (n: number, z = v): Variants => ({ ...z, n }), some = (ranked: number, pro: number, old: number) => {
-  const h = { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined }; return samples({ ...snap, heroes: { ...snap.heroes, [axe.id]: h } }, { ...prev, heroes: { ...prev.heroes, [axe.id]: { ...prev.heroes[axe.id], var: as(old) } } }, axe.id);
+const as = (n: number, z = v): Variants => ({ ...z, n }), some = (ranked: number, pro: number, old: number, side: Side = 'ranked') => {
+  const h = { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined }; return samples({ ...snap, heroes: { ...snap.heroes, [axe.id]: h } }, { ...prev, heroes: { ...prev.heroes, [axe.id]: { ...prev.heroes[axe.id], var: as(old) } } }, axe.id, side);
 };
-test('samples are never mixed: each on its own, the current patch first as soon as it has enough', () => {
-  const at = (r: ReturnType<typeof some>) => { const s = r.list[r.at]; return s && [s.who, s.old, s.patch, s.v.n]; };
-  assert.deepEqual(at(some(DEEP, 0, 1181)), ['ranked', false, snap.patch.id, DEEP]); assert.deepEqual(at(some(DEEP - 1, 0, 1181)), ['pro', true, prev.patch, 1181]);
-  assert.deepEqual(at(some(150, 0, 300)), ['ranked', false, snap.patch.id, 150]); assert.deepEqual(some(MIN.variants - 1, 0, MIN.variants - 1).list, []);
-  assert.deepEqual(some(150, 120, 1181).list.map((s) => [s.who, s.patch, s.v.n]), [['ranked', snap.patch.id, 150], ['pro', snap.patch.id, 120], ['pro', prev.patch, 1181]]);
+test('samples are never mixed: ranked ones of this patch from 100 games, and pro ones apart, where the patch before is labelled', () => {
+  const at = (l: ReturnType<typeof some>) => l.map((s) => [s.who, s.old, s.patch, s.v.n]);
+  assert.deepEqual(at(some(MIN.variants, 120, 1181)), [['ranked', false, snap.patch.id, 100]]); assert.deepEqual(at(some(MIN.variants - 1, 120, 1181)), [], 'below 100 nothing takes its place');
+  assert.deepEqual(at(some(150, 120, 1181, 'pro')), [['pro', false, snap.patch.id, 120], ['pro', true, prev.patch, 1181]]); assert.deepEqual(at(some(150, 40, 1181, 'pro')), [['pro', true, prev.patch, 1181]]); assert.deepEqual(some(150, 0, MIN.variants - 1, 'pro'), []);
 });
 test('the short list shows the clearest changes, always upwards and with their games', () => {
   const l = cues(v, facts.items); assert.ok(l.length > 0 && l.length <= 4); for (const c of l) { assert.ok(power(c.w) > 0); assert.ok(c.w[1] >= MIN.against); } assert.deepEqual(l.slice(0, 1).map((c) => [c.kind, c.w[0]]), [['first', ogre.id]]);
   const a = split(prev.heroes[axe.id].var!, facts.items); assert.ok(a.yes.some((i) => i.id === 'soul_ring'), 'Soul Ring on Axe changes with the enemy'); assert.ok(a.no.some((i) => i.id === 'ring_of_protection')); assert.ok(a.yes.every((i) => i.vs?.length) && a.no.every((i) => !i.vs?.length));
 });
 test('every sentence about variants says its patch and its games, in both languages', () => {
-  for (const t of [strings.es.va, strings.en.va]) { const s = t.from('7.42', '321', 'Axe', '4.567', ''); for (const z of ['7.42', '321', '4.567']) assert.ok(s.includes(z)); assert.ok(t.growing('7.42', '321', '600', '7.41').includes('7.41')); assert.ok(t.few('5 x', 100).includes('100')); assert.ok(t.method(30, '81', '127').includes('30')); }
+  for (const t of [strings.es.va, strings.en.va]) { const s = t.from('7.42', '321', 'Axe', '4.567', ''); for (const z of ['7.42', '321', '4.567']) assert.ok(s.includes(z)); assert.ok(['321', '600'].every((z) => t.growing('321', '600').includes(z))); assert.ok(['7.42', '7.41'].every((z) => t.prosOld('7.42', '7.41').includes(z))); assert.ok(t.few('5 x', 100).includes('100')); assert.ok(t.method(30, '81', '127').includes('30')); }
 });
 
 const raw = (id: number, over: object = {}, who: object = {}) => ({ match_id: id, start_time: snap.patch.since + 10, duration: 2000, radiant_win: true, lobby_type: 7, game_mode: 22, players: Array.from({ length: 10 }, (_, i) => ({ player_slot: i < 5 ? i : 123 + i, hero_id: facts.heroes[i].id, account_id: 4242, personaname: 'Somebody', lane: 1, lane_role: 1, gold_per_min: 500 - i, ability_upgrades_arr: [1, 2], purchase_log: [{ key: 'tango', time: -80 }, { key: 'recipe_x', time: 5 }, { key: 'blink', time: 700 }, { key: 'blink', time: 900 }], damage_inflictor: { null: 100 }, ...who })), ...over });

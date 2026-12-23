@@ -29,7 +29,7 @@ const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }
   return <View testID="orbs" accessibilityLabel={list.map((a) => a[lang]).join(' + ')} style={{ flexDirection: 'row', gap: 3 }}>{list.map((a, i) => <Skill key={i} a={a} size={size} />)}</View>;
 };
 export default function Combos({ hero, open }: TabProps) {
-  const { b, d, t, lang, snap, few, sample } = useHero(hero), own = controls(hero), name = useSource(hero);
+  const { b, d, t, lang, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
   const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
   const sum = own.reduce((a, x) => a + x.secs, 0);
   const top = b.dmg ? b.dmg.v.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
@@ -82,7 +82,7 @@ export default function Combos({ hero, open }: TabProps) {
           </Card>
         </Section>
       ) : null}
-      <Section title={t.dmgFrom} note={t.dmgFromNote}>
+      <Section title={t.dmgFrom} note={t.dmgFromNote(who)}>
         {b.dmg && dmg?.length ? (
           <From old={b.dmg.old}><Card style={{ gap: 12 }}>
             {dmg.map((x) => (

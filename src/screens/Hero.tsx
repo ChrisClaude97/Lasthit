@@ -9,24 +9,26 @@ import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import Skills from '../hero/Skills';
-import { OldNote, type TabProps } from '../hero/shared';
+import { OldNote, SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
 import { Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
-import { blocks, oldTabs } from '../pick';
+import { blocks, oldTabs, type Side } from '../pick';
 import { heroById, items, previous, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
 
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
+/** Counters come from every ranked match of the patch, and guides from their authors: the switch changes nothing there. */
+const BOTH = TABS.length - 2;
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
-  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
+  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0), [side, setSide] = useState<Side>('ranked');
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
   const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab], link = useLink(), url = `${site()}/h/${hero.key}`;
-  const b = useMemo(() => blocks(hero, snap, previous, items), [hero, snap]), old = oldTabs(b), pos = b.pos?.v;
-  useEffect(() => { visit(id); setTab(0); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
+  const b = useMemo(() => blocks(hero, snap, previous, items, side), [hero, snap, side]), old = oldTabs(b), pos = b.pos?.v;
+  useEffect(() => { visit(id); setTab(0); setSide('ranked'); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
   return (
@@ -76,7 +78,10 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             </View>
           </Banner>
         )}
-        {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} to={go} />
+        <SideOf.Provider value={side}>
+          {tab < BOTH ? <Sides hero={hero} side={side} set={setSide} /> : null}
+          {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} to={go} />
+        </SideOf.Provider>
         <GuideFeedback hero={id} tab={tab} />
       </ScrollView>
     </View>

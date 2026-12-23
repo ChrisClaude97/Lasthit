@@ -5,10 +5,10 @@ import { WardMap } from '../WardMap';
 import { From, useHero, type TabProps } from './shared';
 
 export default function MapTab({ hero }: TabProps) {
-  const { b, t, lang, few, sample } = useHero(hero), o = b.obj?.v, v = b.sight?.v;
+  const { b, who, t, lang, few, sample } = useHero(hero), o = b.obj?.v, v = b.sight?.v;
   return (
     <>
-      <Section title={t.objTitle} note={t.objNote}>
+      <Section title={t.objTitle} note={t.objNote(who)}>
         {o ? (
           <From old={b.obj!.old}><Card>
             <Fact label={t.towerDmg} value={num(o.tower, lang)} />

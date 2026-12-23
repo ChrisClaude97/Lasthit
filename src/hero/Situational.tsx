@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { DEEP, MIN } from '../config';
 import { cues, power, samples, split, type Cue, type Sample } from '../pick';
@@ -6,7 +6,7 @@ import { heroById, heroes, items, previous, purposes, useStore } from '../store'
 import { ItemArt, Portrait, Role, Skill, Talent, Wrap, ItemName } from '../art';
 import type { Hero, Purpose, Variant, When } from '../types';
 import { Bar, c, Card, Chip, clock, day, Head, NoData, num, pct, s, Section, Tx } from '../ui';
-import { From, OldNote, type TabProps } from './shared';
+import { From, OldNote, SideOf, type TabProps } from './shared';
 
 /** The place of this tab, for the buttons that lead to it. */
 export const SITUATIONAL = 3;
@@ -38,17 +38,17 @@ const Points = ({ hero, at, size = 34 }: { hero: Hero; at: string; size?: number
 export function useSampleLine(hero: Hero) {
   const { t, lang, snap, late } = useStore();
   return (x: Sample, n: number) => {
-    const p = snap.sources.parsed; if (x.who === 'pro' || !p) return `${t.samplePro(num(n, lang), x.patch, n < x.v.n ? num(x.v.n, lang) : undefined)}${late && !x.old ? `, ${t.maybe}` : ''}.`;
+    const p = snap.sources.parsed; if (x.who === 'pro' || !p) return `${t.sampleOf(num(n, lang), x.patch, t.who[x.who], n < x.v.n ? num(x.v.n, lang) : undefined)}${late && !x.old ? `, ${t.maybe}` : ''}.`;
     return `${t.va.from(x.patch, num(n, lang), hero.name, num(p.matches, lang), t.stampDays(day(p.from, lang), day(p.to, lang)))}${late ? ` ${t.maybe}.` : ''}`;
   };
 }
 /** Why there is nothing: how many games each sample has. */
 export function useFew(hero: Hero) {
-  const { t, snap } = useStore(), d = snap.heroes[hero.id];
-  return t.va.few([t.va.fewRanked(snap.patch.id, d?.var?.n ?? 0), t.va.fewPro(snap.patch.id, d?.ban?.[1] ?? 0), t.va.fewPro(previous.patch, previous.heroes[hero.id]?.n ?? 0)].join(', '), MIN.variants);
+  const { t, snap } = useStore(), side = useContext(SideOf), d = snap.heroes[hero.id];
+  return t.va.few(side === 'ranked' ? t.va.fewRanked(snap.patch.id, d?.var?.n ?? 0) : [t.va.fewPro(snap.patch.id, d?.ban?.[1] ?? 0), ...(previous.fills === snap.patch.id ? [t.va.fewPro(previous.patch, previous.heroes[hero.id]?.n ?? 0)] : [])].join(', '), MIN.variants);
 }
 export default function Situational({ hero, open }: TabProps) {
-  const { t, lang, snap, notes } = useStore(), { list, at } = samples(snap, previous, hero.id), [pick, setPick] = useState<number | null>(null), x = list[pick ?? at] ?? list[0], line = useSampleLine(hero), few = useFew(hero), now = snap.heroes[hero.id]?.var?.n ?? 0;
+  const { t, lang, snap, notes } = useStore(), side = useContext(SideOf), list = samples(snap, previous, hero.id, side), [pick, setPick] = useState(0), x = list[pick] ?? list[0], line = useSampleLine(hero), few = useFew(hero);
   if (!x) return <NoData title={t.noData} why={few} />;
   const v = x.v, skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => r.l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)));
   const Under = ({ n }: { n: number }) => <Tx testID="stamp" size={13} color={c.dim}>{line(x, n)}</Tx>, silent = (l: Variant[]) => (l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)) ? null : <Tx size={14} color={c.dim}>{l.length > 1 ? t.va.none : t.va.one}</Tx>);
@@ -56,8 +56,8 @@ export default function Situational({ hero, open }: TabProps) {
     <>
       <View style={{ gap: 10 }}>
         <Tx>{t.va.intro}</Tx>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((y, i) => <Chip key={i} label={(y.who === 'pro' ? t.va.pro : t.va.ranked)(y.patch, num(y.v.n, lang))} on={y === x} onPress={() => setPick(i)} />)}</View>
-        {x.old && now < DEEP ? <Tx size={14} color={c.dim}>{t.va.growing(snap.patch.id, num(now, lang), num(DEEP, lang), x.patch)}</Tx> : null}
+        {list.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((y, i) => <Chip key={i} label={t.va.pro(y.patch, num(y.v.n, lang))} on={y === x} onPress={() => setPick(i)} />)}</View> : null}
+        {x.who === 'ranked' && x.v.n < DEEP ? <Tx testID="growing" size={14} color={c.dim}>{t.va.growing(num(x.v.n, lang), num(DEEP, lang))}</Tx> : null}
         <Tx size={14} color={c.dim}>{`${t.va.method(MIN.against, num(v.met[1], lang), num(heroes.length - 1, lang))} ${t.va.meaning}`}</Tx>
       </View>
       {x.old ? <OldNote hero={hero} full={false} /> : null}
@@ -99,7 +99,7 @@ function CueLine({ hero, x }: { hero: Hero; x: Cue }) {
 }
 /** On the first tab: the clearest changes, and the way to all of them. */
 export function SituationalCard({ hero, to }: { hero: Hero; to?: (tab: number) => void }) {
-  const { t, snap } = useStore(), { list, at } = samples(snap, previous, hero.id), x = list[at], line = useSampleLine(hero), few = useFew(hero), l = x ? cues(x.v, items) : [];
+  const { t, snap } = useStore(), [x] = samples(snap, previous, hero.id, useContext(SideOf)), line = useSampleLine(hero), few = useFew(hero), l = x ? cues(x.v, items) : [];
   return (
     <Section title={t.va.card}>
       {x ? <From old={x.old}><Card style={{ gap: 14 }}>
