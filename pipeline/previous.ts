@@ -8,6 +8,7 @@ import { STATS as STATS_ID } from '../src/creators';
 import type { Changes, OldHero, Previous, StaticData } from '../src/types';
 import { pros, SAME_SKILL } from './aggregate';
 import type { Pro } from './fetch';
+import { every, fromPro, prune } from './variants';
 
 const SPOTS = 60;
 /** Lines of Valve's notes about a hero's own numbers. */
@@ -43,10 +44,11 @@ export function changes(facts: StaticData, notes: Notes, ids: Record<string, str
 export function build(o: { pro: Pro; facts: StaticData; ids: Record<string, string>; notes: Notes; gone: Previous['gone']; patch: string; fills: string }): Previous {
   const { heroes } = pros(o.pro, o.facts, o.ids, true), chg = changes(o.facts, o.notes, o.ids, o.fills), out: Record<string, OldHero> = {};
   const big = <T extends { n: number }>(r: Record<string, T> | undefined, min: number) => Object.fromEntries(Object.entries(r ?? {}).filter(([, x]) => x.n >= min));
+  const lost = (h: StaticData['heroes'][number]) => new Set(h.tal.flatMap((t, i) => (chg.heroes[h.id].tal[10 + 5 * i] === 'r' ? t.map((x) => x.id) : []))), vary = every(fromPro(o.pro, o.facts), o.facts, o.ids, lost);
   for (const h of o.facts.heroes) {
     const d = heroes[h.id], games = o.pro.players.filter((p) => p.h === h.id);
     if (!games.length) continue;
-    const c = chg.heroes[h.id], dead = new Set(h.tal.flatMap((t, i) => (c.tal[10 + 5 * i] === 'r' ? t.map((x) => x.id) : [])));
+    const c = chg.heroes[h.id], dead = lost(h);
     const gone = Object.keys(o.gone).map((k) => [k, games.filter((p) => p.buy?.split(',').some((x) => x.split(':')[0] === k)).length] as [string, number]).filter(([, n]) => n >= MIN.item && n / games.length >= 0.15);
     const seen = [0, 1, 2].map((ph) => d.sight!.spots.filter((s) => s[0] === ph));
     out[h.id] = {
@@ -55,7 +57,7 @@ export function build(o: { pro: Pro; facts: StaticData; ids: Record<string, stri
       lane: Object.fromEntries(Object.entries(big(d.lane, MIN.lane)).map(([p, l]) => [p, { ...l, vs: Object.fromEntries(Object.entries(l.vs).filter(([, v]) => v[0] >= MIN.laneVs)) }])),
       farm: big(d.farm, MIN.farm), obj: d.obj, dmg: d.dmg,
       sight: { ...d.sight!, spots: seen.flatMap((s) => s.slice(0, SPOTS)), all: seen.map((s) => s.reduce((a, x) => a + x[3], 0)) },
-      ...(gone.length ? { gone } : {}),
+      ...(gone.length ? { gone } : {}), ...(vary[h.id] ? { var: vary[h.id] } : {}),
     };
   }
   const t = o.pro.matches.map((m) => m.t).sort((a, b) => a - b);
@@ -71,6 +73,7 @@ export function refit(prev: Previous, facts: StaticData, notes: Notes, ids: Reco
     heroes[h.id] = {
       ...d, chg: c, skills: d.skills?.filter((b) => b.order.every((o) => legal.has(o[1]))), tal: Object.fromEntries(Object.entries(d.tal ?? {}).filter(([id]) => alive.has(Number(id)))),
       ...(d.items ? { items: { ...d.items, list: d.items.list.filter((e) => facts.items[e[0]]) } } : {}),
+      ...(d.var ? { var: prune(d.var, h, facts, new Set(h.tal.flatMap((t, i) => (c.tal[10 + 5 * i] === 'r' ? t.map((x) => x.id) : [])))) } : {}),
     };
   }
   return { ...prev, heroes, changed: chg.items, gone };

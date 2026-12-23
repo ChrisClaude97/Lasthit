@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { buildProblem, emptyBuild, hasBuild, PHASES, withNames, type Build, glued } from '../src/creators';
+import { blankSwap, buildProblem, emptyBuild, hasBuild, MAX_WHY, PHASES, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
 import type { Hero, StaticData } from '../src/types';
 import { Busy, fits, hash, tidyEmail, token } from './auth';
 import type { Db, Q } from './db';
@@ -106,8 +106,11 @@ export function createApp(o: Options) {
     size(title, SIZE.title, 'title'); size(body, SIZE.body, 'body');
     // Some keyboards and programs lose the spaces. Nobody publishes "Guiadeprueba" without being told.
     const stuck = glued(title, body); if (stuck) no(422, 'spaces', { field: stuck });
-    const hold = words({ title, body }), raw = b.build ?? emptyBuild();
-    const build: Build = { order: str(raw.order, 25), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'] };
+    const raw = b.build ?? emptyBuild(), swaps = readSwaps(raw.swaps).map((s) => ({ ...s, why: tidy(s.why, MAX_WHY).replace(/\s+/g, ' ') })).filter((s) => !blankSwap(s));
+    const said = swaps.map((s) => s.why).filter(Boolean).join('\n'); if (/\S{40,}/.test(said)) no(422, 'spaces', { field: 'swaps' });
+    const hold = words({ title, body, swaps: said });
+    const build: Build = { order: str(raw.order, 25), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'], ...(swaps.length ? { swaps } : {}) };
+    const odd = swapProblem(hero, swaps, o.facts().items, o.facts().heroes); if (odd) no(422, `swap_${odd}`, { field: 'swaps' });
     const problem = buildProblem(hero, build, o.facts().items); if (problem) no(422, 'build', { field: 'build', problem });
     const links = (Array.isArray(b.videos) ? b.videos : []).map((x: unknown) => str(x, 300).trim()).filter(Boolean);
     if (links.length > SIZE.videos) no(422, 'videos', { field: 'videos', max: SIZE.videos });
@@ -120,7 +123,7 @@ export function createApp(o: Options) {
       // A video title is somebody else's text: it is only shown when it is clean.
       return judge(v.title) === 'ok' ? v : { ...v, title: '' };
     }));
-    return { hero, pos, title, body, build: hasBuild(build) ? withNames(hero, build, o.facts().items) : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
+    return { hero, pos, title, body, build: hasBuild(build) || swaps.length ? withNames(hero, build, o.facts().items) : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
   }
 
   type Handler = (r: Request, u: User | null, m: string[]) => Promise<unknown>;

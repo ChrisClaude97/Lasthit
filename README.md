@@ -51,12 +51,16 @@ Rules the code follows:
 
 ## The update job
 
-`.github/workflows/refresh.yml` runs every hour. The rules are in `pipeline/update.ts`, the entry is `npm run refresh`.
+`.github/workflows/refresh.yml` is asked four times an hour, because GitHub skips many scheduled runs, and lets one through. The rules are in `pipeline/update.ts`, the entry is `npm run refresh`.
 
 - Most hours it only looks for a new patch (three small requests) and writes nothing.
 - Once a day, from 9:00 UTC, it builds the data again: about 50 OpenDota requests, two to four minutes.
 - Nothing is published unless every check in `pipeline/validate.ts` and every test passes. If something fails, the last good
   data stays, the job tries again every three hours, and the owner gets a GitHub issue that closes when it is fixed.
+- What changes with the enemy (first skill point, skill order, items, talents) comes from `pipeline/variants.ts`. Its ranked games
+  are read whole, one by one, by `.github/workflows/matches.yml` and `pipeline/gather.ts`: at most 1,800 of OpenDota's 2,000 free
+  requests a day. They are kept in the branch `matches`, without names or accounts. A line against an enemy needs 30 games and a
+  gap that chance almost never gives (`BAR`). Ranked, pro and the patch before are never added together.
 - To run it by hand: Actions, Daily data refresh, Run workflow. No keys are needed. If OpenDota's free limit ever falls short,
   a key can be added as the repository secret `OPENDOTA_KEY`, and the job uses it.
 

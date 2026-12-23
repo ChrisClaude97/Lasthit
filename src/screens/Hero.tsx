@@ -7,6 +7,7 @@ import Items from '../hero/Items';
 import Lane from '../hero/Lane';
 import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
+import Situational from '../hero/Situational';
 import Skills from '../hero/Skills';
 import { OldNote, type TabProps } from '../hero/shared';
 import { CONNECTED, site } from '../creators/api';
@@ -19,7 +20,7 @@ import { heroById, items, previous, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
 
 /** Same order as `tabs` in i18n. */
-const TABS = [Overview, Skills, Items, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
+const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
   const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0);
   const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
@@ -75,7 +76,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             </View>
           </Banner>
         )}
-        {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} />
+        {old[tab] ? <OldNote hero={hero} full={!tab} /> : null}<Body hero={hero} open={open} to={go} />
         <GuideFeedback hero={id} tab={tab} />
       </ScrollView>
     </View>

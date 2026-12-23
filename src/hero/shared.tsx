@@ -7,7 +7,7 @@ import type { Hero } from '../types';
 import { Portrait, SkillName, TreeName, Wrap } from '../art';
 import { c, Card, Frame, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 
-export type TabProps = { hero: Hero; open: (id: number) => void };
+export type TabProps = { hero: Hero; open: (id: number) => void; /** Goes to another tab of the same hero. */ to?: (tab: number) => void };
 export function useHero(hero: Hero) {
   const st = useStore(), d = st.snap.heroes[hero.id];
   const games = d?.ban?.[1] ?? 0, b = useMemo(() => blocks(hero, st.snap, previous, items), [hero, st.snap]), was = b.was?.n ?? 0;

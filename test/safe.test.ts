@@ -14,6 +14,9 @@ const id = (k: string) => facts.heroes.find((h) => h.key === k)!.id;
 test('a good draft comes back exactly as it was', () => {
   const d: Draft = { hero: id('axe'), pos: 3, title: 'Guía con espacios', body: 'Uno\n\nDos', videos: ['https://youtu.be/dQw4w9WgXcQ', ''], build: { ...emptyBuild(), order: 'EQE', tal: [0, null, 1, null], items: { ...emptyBuild().items, core: ['blink'] } }, lang: 'en', at: 123 };
   assert.deepEqual(readDraft(JSON.stringify(d), facts), d); assert.ok(sameDraft(d, { ...d, title: ' Guía con espacios ' })); assert.ok(!sameDraft(d, { ...d, body: 'Uno' }));
+  const swaps = [{ k: 'item' as const, x: 'blade_mail', vs: [14, 'phys' as const], why: 'Con su motivo ' }, { k: 'max' as const, x: '', vs: [], why: '' }], e: Draft = { ...d, build: { ...d.build, swaps } };
+  assert.deepEqual(readDraft(JSON.stringify(e), facts), e, 'half-written variants come back too'); assert.ok(!sameDraft(d, e));
+  assert.deepEqual(readDraft(JSON.stringify({ ...d, build: { ...d.build, swaps: [5, { k: 'item', x: 'gone', vs: 'x' }] } }), facts)!.build.swaps, [{ k: 'item', x: '', vs: [], why: '' }]);
 });
 test('a damaged draft gives back what can be read, or nothing, and never an error', () => {
   for (const x of [null, '', '{{{', '[]', '"x"', '5', 'null', 'true', '{}', '{"title":5,"body":[1]}']) assert.equal(readDraft(x, facts), null, String(x));

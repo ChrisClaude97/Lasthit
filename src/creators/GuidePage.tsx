@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { hasBuild } from '../creators';
+import { hasBuild, hasSwaps } from '../creators';
 import { useAlerts } from '../alerts';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
@@ -11,6 +11,7 @@ import { site, useLoad, useServer, type Comment, type Guide } from './api';
 import BuildView from './BuildView';
 import Own from './Own';
 import { TikTok } from './Player';
+import { SwapsView } from './Swaps';
 import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, Status, Thumb, Twice, useOpen, useSend, useShare } from './parts';
 import Report from './Report';
 
@@ -75,6 +76,7 @@ export default function GuidePage({ id }: { id: number }) {
       {hasBuild(g.build) ? (
         <>
           <BuildView hero={hero} build={g.build!} />
+          {hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
           <Section title={t.cr.file} note={t.cr.fileNote}>
             <Card>
               {t.cr.fileSteps.map((x, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot} accessibilityRole="none">{i + 1}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}
@@ -83,7 +85,7 @@ export default function GuidePage({ id }: { id: number }) {
             </Card>
           </Section>
         </>
-      ) : null}
+      ) : hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
       <Section title={`${t.cr.comments} (${num(g.comments, lang)})`}>
         <Field label={t.cr.commentHint} value={text} onChangeText={setText} multiline maxLength={800} style={{ minHeight: 90 }} error={talk.fail?.text} />
         <Button label={talk.busy ? t.cr.sending : t.cr.send} busy={talk.busy} disabled={text.trim().length < 2} onPress={comment} />

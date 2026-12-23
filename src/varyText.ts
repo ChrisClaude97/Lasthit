@@ -1,0 +1,38 @@
+/** What changes with the enemy: the tab of the hero page, the card on the first tab, and the same part of a creator's guide. */
+export const es = {
+  intro: 'Qué cambia según a quién tienes delante. Todo sale de partidas reales, con su número.',
+  ranked: (p: string, n: string) => `Clasificatorias ${p}: ${n}`, pro: (p: string, n: string) => `Profesionales ${p}: ${n}`,
+  from: (p: string, n: string, h: string, all: string, d: string) => `Parche ${p}. Muestra: ${n} partidas clasificatorias de ${h}, de ${all} leídas enteras${d}.`,
+  method: (min: number, met: string, all: string) => `Una línea sale solo si hay ${min} partidas o más contra ese rival y la diferencia casi nunca la da el azar. ${met} de ${all} rivales llegan a ese mínimo. Aun así, cerca de 1 de cada 25 líneas puede ser casualidad.`,
+  meaning: 'Es lo que eligen los jugadores. No prueba que así se gane más.',
+  growing: (p: string, n: string, need: string, old: string) => `Del Parche ${p} hay ${n} de las ${need} partidas que hacen falta para decir contra quién. Mientras tanto la página abre con el Parche ${old}, aparte y sin mezclar.`,
+  few: (l: string, min: number) => `${l}. El mínimo es ${min}. No rellenamos lo que falta.`, fewRanked: (p: string, n: number) => `${n} partidas clasificatorias del Parche ${p}`, fewPro: (p: string, n: number) => `${n} profesionales del Parche ${p}`,
+  first: 'Primer punto de habilidad', firstNote: 'Qué suben a nivel 1. Aquí solo cuentan los rivales de su línea.', order: 'Orden de habilidades', orderNote: 'Cuántos puntos tiene cada habilidad a nivel 9.',
+  items: 'Objetos según el rival', itemsNote: 'Comparado con sus partidas en la misma posición e igual de largas.', free: 'Situacionales sin rival claro', freeNote: 'Se compran en parte de las partidas, pero contra ningún rival cambia lo bastante para decirlo.', tal: 'Talentos según el rival', talNote: 'Solo los niveles donde la elección cambia.',
+  main: 'Principal', other: 'Variante', more: 'Más contra', less: 'Menos contra', usual: (u: string) => `normal ${u}`, of: (k: string, n: string) => `${k} de ${n} partidas`, bought: (k: string, n: string, m: string) => `Lo compran en ${k} de ${n} partidas, minuto ${m}`,
+  when: { far: 'Línea con rivales a distancia', near: 'Línea con rivales cuerpo a cuerpo', mix: 'Línea mixta: distancia y cuerpo a cuerpo', magic: 'Equipos con 3 o más héroes de daño mágico', phys: 'Equipos con 4 o más héroes de daño físico' },
+  none: 'Contra ningún rival cambia lo bastante para decirlo.', one: 'Casi siempre eligen lo mismo.', noTal: 'Valve cambió estos talentos: sin dato.',
+  card: 'Cambia según el rival', all: 'Ver todo lo situacional', against: (w: string) => `contra ${w}`, start: (s: string) => `Empezar por ${s}`, nine: 'A nivel 9', see: 'Contra quién cambia',
+  mine: 'Situacional (opcional)', mineNote: 'Tu build principal va arriba. Aquí di qué cambias, contra quién y por qué.', shown: 'Situacional', shownNote: 'Lo elige su autor según el rival. No es una estadística de LastHit.',
+  kind: { first: 'Primer punto', max: 'Subir antes', item: 'Objeto', tal: 'Talento' }, what: 'Qué cambia', whom: 'Contra quién', whomNote: 'Hasta 5: héroes, tipo de línea o tipo de daño.', why: 'Por qué (opcional)', whyHint: 'Ejemplo: me mata con magia antes de pelear',
+  add: 'Añadir variante', drop: 'Quitar esta variante', use: 'Traer las que salen de los datos', used: (p: string, n: string) => `Del Parche ${p}, ${n} partidas. Revísalas: la guía es tuya.`, noUse: 'De este héroe todavía no hay variantes con muestra suficiente.', max: (s: string) => `Subir antes ${s}`, talent: (l: number, s: string) => `Nivel ${l}: ${s}`, search: 'Busca un héroe rival',
+};
+export type VaryText = typeof es;
+export const en: VaryText = {
+  intro: 'What changes with who is in front of you. All of it from real games, with their number.',
+  ranked: (p, n) => `Ranked ${p}: ${n}`, pro: (p, n) => `Pro ${p}: ${n}`,
+  from: (p, n, h, all, d) => `Patch ${p}. Sample: ${n} ranked games of ${h}, out of ${all} read whole${d}.`,
+  method: (min, met, all) => `A line shows only with ${min} games or more against that enemy and a gap that chance almost never gives. ${met} of ${all} enemies reach that minimum. Even so, about 1 line in 25 may be chance.`,
+  meaning: 'It is what players choose. It does not prove that it wins more.',
+  growing: (p, n, need, old) => `Patch ${p} has ${n} of the ${need} games needed to say against whom. Until then the page opens with patch ${old}, kept apart and never mixed.`,
+  few: (l, min) => `${l}. The minimum is ${min}. We do not fill in what is missing.`, fewRanked: (p, n) => `${n} ranked games on patch ${p}`, fewPro: (p, n) => `${n} pro games on patch ${p}`,
+  first: 'First skill point', firstNote: 'What they take at level 1. Only the rivals in its lane count here.', order: 'Skill order', orderNote: 'How many points each skill has at level 9.',
+  items: 'Items by opponent', itemsNote: 'Compared with its games in the same position and just as long.', free: 'Situational, no clear enemy', freeNote: 'Bought in some of the games, but against no enemy does it change enough to say so.', tal: 'Talents by opponent', talNote: 'Only the levels where the choice changes.',
+  main: 'Main', other: 'Variant', more: 'More against', less: 'Less against', usual: (u) => `usual ${u}`, of: (k, n) => `${k} of ${n} games`, bought: (k, n, m) => `Bought in ${k} of ${n} games, minute ${m}`,
+  when: { far: 'Lane with ranged rivals', near: 'Lane with melee rivals', mix: 'Mixed lane: ranged and melee', magic: 'Teams with 3 or more magical damage heroes', phys: 'Teams with 4 or more physical damage heroes' },
+  none: 'Against no enemy does it change enough to say so.', one: 'They almost always choose the same.', noTal: 'Valve changed these talents: no data.',
+  card: 'It changes with the enemy', all: 'See everything situational', against: (w) => `against ${w}`, start: (s) => `Start with ${s}`, nine: 'At level 9', see: 'Against whom it changes',
+  mine: 'Situational (optional)', mineNote: 'Your main build goes above. Here, say what you change, against whom and why.', shown: 'Situational', shownNote: 'Chosen by its author for each enemy. It is not a LastHit statistic.',
+  kind: { first: 'First point', max: 'Max first', item: 'Item', tal: 'Talent' }, what: 'What changes', whom: 'Against whom', whomNote: 'Up to 5: heroes, a kind of lane or a kind of damage.', why: 'Why (optional)', whyHint: 'Example: it kills me with magic before the fight',
+  add: 'Add a variant', drop: 'Remove this variant', use: 'Bring the ones from the data', used: (p, n) => `From patch ${p}, ${n} games. Go over them: the guide is yours.`, noUse: 'There are no variants of this hero with enough games yet.', max: (s) => `Max ${s} first`, talent: (l, s) => `Level ${l}: ${s}`, search: 'Search for an enemy hero',
+};

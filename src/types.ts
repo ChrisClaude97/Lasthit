@@ -36,6 +36,18 @@ export interface Farm {
   gpm: number; xpm: number; stacks: number; neutrals: number;
   /** Share of gold by source. */ src: Record<string, number>;
 }
+/** What is in front: an enemy hero's id, or a kind of lane ('far': only ranged rivals, 'near': only melee, 'mix': one of each) or team ('magic': 3 or more heroes of magical damage, 'phys': 4 or more of physical).
+ * [what, games with it, of those with this choice, the usual share in games like those] */
+export type When = [number | 'far' | 'near' | 'mix' | 'magic' | 'phys', number, number, number];
+/** One choice: games with it, wins with it, and what makes it clearly more or less common. */
+export interface Variant { k: number; w: number; vs?: When[] }
+export interface Variants {
+  /** The hero's games in this sample. */ n: number; /** Enemies with the minimum of games: in its lane, and on the other team. */ met: [number, number];
+  first: { n: number; l: (Variant & { id: number })[] };
+  /** `at`: points in Q, W and E at level 9. */ order: { n: number; l: (Variant & { at: string })[] };
+  /** `at`: median second. */ items: { n: number; l: (Variant & { id: string; at: number })[] };
+  /** Levels 10, 15, 20 and 25. n 0: the talents were replaced since. */ tal: { n: number; l: (Variant & { id: number })[] }[];
+}
 export interface HeroData {
   br: Record<string, Tally>; pos?: [number, number, number][]; ban?: [number, number];
   /** [item, buyers, wins, median second, games where it was a starting item] */
@@ -49,6 +61,7 @@ export interface HeroData {
   /** Share of hero damage by ability or item code, and by plain attacks. */
   dmg?: { n: number; by: [string, number][] };
   /** Ranked wins by match length: [from minute, games, wins] */ len?: [number, number, number][];
+  /** What changes with the enemy, from ranked matches read whole, and apart from the pro matches of this patch. */ var?: Variants; pvar?: Variants;
 }
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
@@ -58,7 +71,7 @@ export interface Changes {
   /** Talent levels: 'r' = a talent was replaced, 'c' = its value changed. */ tal: Record<string, 'r' | 'c'>;
   /** Attributes, armor, speed... */ base?: boolean; /** Innate or secondary abilities. */ other?: boolean;
 }
-export type OldHero = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'obj' | 'sight' | 'dmg'> & {
+export type OldHero = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'obj' | 'sight' | 'dmg' | 'var'> & {
   /** Pro games on the older patch. */ n: number; chg: Changes;
   /** Items they bought that no longer exist: [item, games]. */ gone?: [string, number][];
 };
@@ -105,7 +118,8 @@ export interface Data { snapshot: Snapshot; static: StaticData; previous: Previo
 export interface Snapshot {
   /** Versions of the other files these numbers were made with. */ set?: { static: string; previous: string };
   schema: 2; patch: { id: string; latest: string; since: number }; generatedAt: number;
-  sources: { ranked: Source; pro: Source };
+  /** `parsed`: ranked matches read whole, with purchases and skill points. A small part of the ranked ones, for the variants. */
+  sources: { ranked: Source; pro: Source; parsed?: Source };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
   heroes: Record<string, HeroData>; game?: GameData;
 }

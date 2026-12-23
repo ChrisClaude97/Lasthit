@@ -22,6 +22,7 @@ import { pictures } from './pictures';
 import { build, refit } from './previous';
 import { facts as makeFacts, versionOf } from './static';
 import { check, checkPrevious, checks, COMPLETE, LEAST, minimums } from './validate';
+import type { Parsed } from './parsed';
 import type { Valve } from './valve';
 
 export const RANKED = 600_000, ENOUGH = ENOUGH_RANKED;
@@ -35,6 +36,7 @@ export interface World {
   dc: Dc; valve(): Promise<Valve>; files: Files;
   /** Newest patches with their pro matches, as OpenDota labels them. */ patches(): Promise<{ patch: string; n: number; first: number }[]>;
   pro(patch: string): Promise<Pro>; ranked(want: number, since: number, until?: number): Promise<RankedMatch[]>;
+  /** Ranked matches of a patch read whole (pipeline/gather.ts), or null if the pile isn't at hand. */ pile?(patch: string): Parsed[] | null;
   /** Which of these official pictures don't exist. Throws if Valve's server doesn't answer. */ missing(paths: string[]): Promise<string[]>;
 }
 export interface Result {
@@ -130,7 +132,7 @@ export async function update(w: World): Promise<Result> {
       if (!prev.ranked) prev = await older(prev, f, since);
       const pro = only(await pros(id), inside), matches = await w.ranked(RANKED, since);
       strange(matches, f);
-      publish(assemble({ pro, matches, facts: f, abilityIds, patch: { id, latest: f.patch, since }, history: snap.history, now }), f, prev);
+      publish(assemble({ pro, matches, facts: f, abilityIds, patch: { id, latest: f.patch, since }, history: snap.history, now, pile: w.pile?.(id), had: snap }), f, prev);
       if (known && good) tell(known.news);
       live.pro = pro.matches.length; live.ranked = files.snapshot!.sources.ranked.matches; next.ok = true;
       after(pro);
@@ -152,7 +154,7 @@ export async function update(w: World): Promise<Result> {
       // The job may have run in the hours between Valve's release and the day we saw it. Take those matches out again.
       if (snap.sources.ranked.to >= release || snap.sources.pro.to >= release) {
         const day = new Date(release * 1000).toISOString().slice(0, 10), mine = (t: number) => t >= snap.patch.since && t < release;
-        publish(assemble({ pro: only(await pros(had), mine), matches: await w.ranked(RANKED, snap.patch.since, release), facts, abilityIds, patch: snap.patch, history: snap.history.filter((d) => d.day < day), now }), facts, w.files.previous, true);
+        publish(assemble({ pro: only(await pros(had), mine), matches: await w.ranked(RANKED, snap.patch.since, release), facts, abilityIds, patch: snap.patch, history: snap.history.filter((d) => d.day < day), now, had: snap }), facts, w.files.previous, true);
         rows.push([`Patch ${had} rebuilt without matches of ${id}`, 'yes']);
       }
       return done();

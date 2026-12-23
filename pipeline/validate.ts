@@ -27,6 +27,13 @@ function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, f
     must(lh.every((x, i) => !i || x >= lh[i - 1]), `${hero.name}: last hits go down over time`);
     must(Math.abs(share - 1) < 0.02, `${hero.name}: gold sources add up to ${share}`);
   }
+  for (const v of [h.var, h.pvar]) if (v) {
+    const skills = new Set([STATS, ...hero.ab.map((a) => a.id)]), fine = (n: number, x: { k: number; w: number; vs?: [unknown, number, number, number][] }) => x.k <= n && x.w <= x.k && (x.vs ?? []).every((w) => w[1] <= n && w[2] <= Math.min(w[1], x.k) && w[3] >= 0 && w[3] <= 1);
+    must([v.first, v.order, v.items, ...v.tal].every((b) => b.n <= v.n && b.l.every((x) => fine(b.n, x))), `${hero.name}: a variant has more games than were played`);
+    for (const b of [v.first, v.order, ...v.tal]) must(b.l.reduce((a, x) => a + x.k, 0) <= b.n, `${hero.name}: the choices add up to more than all games`);
+    must(v.first.l.every((x) => skills.has(x.id)) && v.items.l.every((x) => facts.items[x.id]) && v.tal.every((t, i) => t.l.every((x) => hero.tal[i].some((y) => y.id === x.id))), `${hero.name}: a variant of something that does not exist`);
+    must([v.first, v.order, v.items, ...v.tal].every((b) => b.l.every((x) => (x.vs ?? []).every((w) => typeof w[0] !== 'number' || facts.heroes.some((y) => y.id === w[0])))), `${hero.name}: a variant against an unknown hero`);
+  }
   for (const sp of h.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${hero.name}: ward off the map`);
 }
 

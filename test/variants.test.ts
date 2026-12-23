@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { test } from 'node:test';
+import { assemble } from '../pipeline/assemble';
+import { readJson } from '../pipeline/files';
+import { collect, damageTypes, pack, reached, slim, unpack, type Parsed, type Played, type Reach } from '../pipeline/parsed';
+import { pile } from '../pipeline/pile';
+import { check } from '../pipeline/validate';
+import { BAR, every, fromParsed, prune } from '../pipeline/variants';
+import { DEEP, MIN } from '../src/config';
+import { strings } from '../src/i18n';
+import { cues, power, samples, split } from '../src/pick';
+import type { Previous, Snapshot, StaticData, Variants } from '../src/types';
+
+const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json'), prev: Previous = readJson('src/data/previous.json');
+const hero = (key: string) => facts.heroes.find((h) => h.key === key)!, axe = hero('axe'), ogre = hero('ogre_magi'), [Q, W, E, R] = axe.ab.map((a) => a.id);
+const names = Object.keys(facts.items).filter((k) => facts.items[k].c > 1000), others = facts.heroes.filter((h) => h.id !== axe.id && h.id !== ogre.id);
+/** Axe in the offlane against `rival`. The rest are others, each time different ones. */
+function game(m: number, rival: number, first: number, bought: string[], won: boolean): Parsed {
+  const rest = Array.from({ length: 8 }, (_, i) => others[(m * 8 + i) % others.length].id), nine = [first, first === W ? E : W, Q, Q, Q, R, Q, E, E], buy = bought.map((k, i) => `${k}:${600 + i * 60}`).join(',');
+  const p = (h: number, pos: number, lane: number, ab = [1], b = 'tango:0'): Played => [h, pos, lane, ab.join(','), b, 100, 50, 0];
+  return [m, snap.patch.since + m, 2000, won ? 1 : 0, 50, [p(rest[0], 1, 1), p(rest[1], 2, 2), p(axe.id, 3, 3, nine, buy), p(rest[2], 4, 3), p(rest[3], 5, 1), p(rival, 1, 3), p(rest[4], 2, 2), p(rest[5], 3, 1), p(rest[6], 4, 1), p(rest[7], 5, 3)]];
+}
+/** 400 games: against Ogre Magi (80) they start with E in half of them and buy `x` in three of four; otherwise in one of ten. */
+const [x, y, z0] = names, list = Array.from({ length: 400 }, (_, i) => { const o = i % 5 === 0, j = Math.floor(i / 5); return game(i + 1, o ? ogre.id : others[i % others.length].id, (o ? j % 2 : i % 10) === 0 ? E : W, [...((o ? j % 4 > 0 : i % 10 === 1) ? [x] : []), ...(i % 3 ? [y] : []), z0], i % 2 === 0); });
+const seen = every(fromParsed(list, facts), facts, ids), v = seen[axe.id];
+
+test('variants: every share is a count of games, and only a real change names an enemy', () => {
+  assert.deepEqual([v.n, v.first.n, v.items.n], [400, 400, 400]); assert.deepEqual(v.first.l.map((f) => f.id), [W, E]);
+  const e = v.first.l[1], [who, n, k, usual] = e.vs![0]; assert.deepEqual([who, n, k], [ogre.id, 80, 40]);
+  assert.equal(e.k, list.filter((g) => g[5][2][3].startsWith(`${E},`)).length); assert.equal(usual, Math.round((e.k / 400) * 1000) / 1000); assert.equal(e.vs!.length, 1);
+  const item = v.items.l.find((i) => i.id === x)!; assert.deepEqual(item.vs!.map((w) => w.slice(0, 3)), [[ogre.id, 80, 60]]);
+  assert.equal(v.items.l.find((i) => i.id === y)!.vs, undefined, 'bought just as often against everyone: no line');
+  assert.equal(v.order.l.reduce((a, o) => a + o.k, 0), 400); for (const o of v.order.l) assert.match(o.at, /^\d{3}$/);
+});
+test('below the minimum there is no line, however large the difference looks', () => {
+  assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];
+  assert.ok(![...w.first.l, ...w.items.l, ...w.order.l].some((f) => f.vs?.some((z) => z[0] === ogre.id)));
+  assert.equal(every(fromParsed(list.slice(0, MIN.against - 1), facts), facts, ids)[axe.id], undefined);
+});
+test('a longer game is not taken for an enemy: items are compared with games just as long', () => {
+  // Against Ogre Magi games are long, and in long games everyone buys it.
+  const l = list.map((g, i): Parsed => { const long = i % 5 === 0 || i % 4 === 0, b = [...g[5]]; b[2] = [...b[2]] as Played; b[2][4] = long ? `${x}:2400` : `${y}:600`; return [g[0], g[1], long ? 3000 : 1200, g[3], g[4], b]; });
+  assert.ok(!every(fromParsed(l, facts), facts, ids)[axe.id].items.l.some((i) => i.vs?.some((z) => z[0] === ogre.id)));
+});
+test('the ranked sample goes into the snapshot by itself, passes every check, and stays when the pile is not there', () => {
+  const pro = { matches: [], players: [] }, o = { pro, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5 }, a = assemble({ ...o, pile: [...list, [9e9, 1, 2000, 1, 50, list[0][5]] as Parsed] });
+  assert.equal(a.heroes[axe.id].var!.n, 400, 'a match from before the patch is not counted'); assert.equal(a.sources.parsed!.matches, 400); assert.equal(a.heroes[axe.id].pvar, undefined);
+  const b = assemble({ ...o, had: a, pile: null }); assert.deepEqual(b.heroes[axe.id].var, a.heroes[axe.id].var); assert.deepEqual(b.sources.parsed, a.sources.parsed);
+  assert.equal(assemble({ ...o, had: a, patch: { ...snap.patch, id: '9.99' } }).heroes[axe.id].var, undefined, 'a new patch starts from zero');
+  const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== x)) }; assert.ok(!assemble({ ...o, facts: gone, had: a }).heroes[axe.id].var!.items.l.some((i) => i.id === x));
+});
+test('the published variants pass the checks, and a wrong one is caught', () => {
+  const issues = (s: Snapshot) => check(s, facts); assert.deepEqual(issues(snap), []);
+  const bad = (f: (z: Variants) => void) => { const s: Snapshot = structuredClone(snap); s.heroes[axe.id].var = structuredClone(v); f(s.heroes[axe.id].var!); return issues(s).join(); };
+  assert.equal(bad(() => {}), ''); assert.match(bad((z) => { z.first.l[0].k = 999; }), /more games than were played/); assert.match(bad((z) => { z.items.l[0].id = 'nothing'; }), /does not exist/); assert.match(bad((z) => { z.first.l[1].vs![0][0] = 9999; }), /unknown hero/);
+});
+test('a talent Valve replaced loses its numbers, and nothing takes their place', () => {
+  const old = prev.heroes[axe.id].var!, i = old.tal.findIndex((t) => t.l.length), t = prune(old, axe, facts, new Set([axe.tal[i][0].id])).tal[i]; assert.deepEqual(t, { n: 0, l: [] });
+});
+const as = (n: number, z = v): Variants => ({ ...z, n }), some = (ranked: number, pro: number, old: number) => {
+  const h = { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined }; return samples({ ...snap, heroes: { ...snap.heroes, [axe.id]: h } }, { ...prev, heroes: { ...prev.heroes, [axe.id]: { ...prev.heroes[axe.id], var: as(old) } } }, axe.id);
+};
+test('samples are never mixed: each on its own, the current patch first as soon as it has enough', () => {
+  const at = (r: ReturnType<typeof some>) => { const s = r.list[r.at]; return s && [s.who, s.old, s.patch, s.v.n]; };
+  assert.deepEqual(at(some(DEEP, 0, 1181)), ['ranked', false, snap.patch.id, DEEP]); assert.deepEqual(at(some(DEEP - 1, 0, 1181)), ['pro', true, prev.patch, 1181]);
+  assert.deepEqual(at(some(150, 0, 300)), ['ranked', false, snap.patch.id, 150]); assert.deepEqual(some(MIN.variants - 1, 0, MIN.variants - 1).list, []);
+  assert.deepEqual(some(150, 120, 1181).list.map((s) => [s.who, s.patch, s.v.n]), [['ranked', snap.patch.id, 150], ['pro', snap.patch.id, 120], ['pro', prev.patch, 1181]]);
+});
+test('the short list shows the clearest changes, always upwards and with their games', () => {
+  const l = cues(v, facts.items); assert.ok(l.length > 0 && l.length <= 4); for (const c of l) { assert.ok(power(c.w) > 0); assert.ok(c.w[1] >= MIN.against); } assert.deepEqual(l.slice(0, 1).map((c) => [c.kind, c.w[0]]), [['first', ogre.id]]);
+  const a = split(prev.heroes[axe.id].var!, facts.items); assert.ok(a.yes.some((i) => i.id === 'soul_ring'), 'Soul Ring on Axe changes with the enemy'); assert.ok(a.no.some((i) => i.id === 'ring_of_protection')); assert.ok(a.yes.every((i) => i.vs?.length) && a.no.every((i) => !i.vs?.length));
+});
+test('every sentence about variants says its patch and its games, in both languages', () => {
+  for (const t of [strings.es.va, strings.en.va]) { const s = t.from('7.42', '321', 'Axe', '4.567', ''); for (const z of ['7.42', '321', '4.567']) assert.ok(s.includes(z)); assert.ok(t.growing('7.42', '321', '600', '7.41').includes('7.41')); assert.ok(t.few('5 x', 100).includes('100')); assert.ok(t.method(30, '81', '127').includes('30')); }
+});
+
+const raw = (id: number, over: object = {}, who: object = {}) => ({ match_id: id, start_time: snap.patch.since + 10, duration: 2000, radiant_win: true, lobby_type: 7, game_mode: 22, players: Array.from({ length: 10 }, (_, i) => ({ player_slot: i < 5 ? i : 123 + i, hero_id: facts.heroes[i].id, account_id: 4242, personaname: 'Somebody', lane: 1, lane_role: 1, gold_per_min: 500 - i, ability_upgrades_arr: [1, 2], purchase_log: [{ key: 'tango', time: -80 }, { key: 'recipe_x', time: 5 }, { key: 'blink', time: 700 }, { key: 'blink', time: 900 }], damage_inflictor: { null: 100 }, ...who })), ...over });
+test('a ranked match is kept without anything about the people in it, and only if it can be used', () => {
+  const types = damageTypes(facts), m = slim(raw(7) as never, 55, types)!; assert.equal(m[5].length, 10); assert.equal(m[5][0][4], 'tango:-80,blink:700'); assert.equal(m[5][0][5], 100); assert.doesNotMatch(JSON.stringify(m), /4242|Somebody/);
+  for (const bad of [raw(7, { lobby_type: 0 }), raw(7, { game_mode: 23 }), raw(7, { duration: 500 }), raw(7, {}, { purchase_log: null }), raw(7, {}, { ability_upgrades_arr: [] }), raw(7, {}, { leaver_status: 3 }), raw(7, { players: [] })]) assert.equal(slim(bad as never, 55, types), null);
+  assert.deepEqual(unpack(pack([m, m])), [m, m]);
+});
+test('collecting: goes back without reading anything twice, saves as it goes, and stops at its limit', async () => {
+  assert.deepEqual(reached([[100, 90]], 120, 101), [[120, 90]]); assert.deepEqual(reached([[100, 90]], 120, 110), [[120, 110], [100, 90]]);
+  let top = 1000, broken = 0; const read: number[] = [], api = { left: () => 9999,
+    page: async <T>(p: string) => { const one = /^\/matches\/(\d+)/.exec(p); if (one) { if (Number(one[1]) === broken) throw new Error('OpenDota: HTTP 500'); read.push(Number(one[1])); return raw(Number(one[1])) as T; } const below = Number(/less_than_match_id=(\d+)/.exec(p)?.[1] ?? top + 1); return Array.from({ length: 10 }, (_, i) => ({ match_id: below - 1 - i })).filter((q) => q.match_id > 0) as T; },
+    sql: async <T>(q: string) => /in \(([\d,]+)\)/.exec(q)![1].split(',').map(Number).filter((n) => n % 2 === 0).sort((a, b) => b - a).map((m) => ({ m: String(m), r: 50, t: m < 700 ? 1 : snap.patch.since + 5 })) as T[] };
+  const reach: Reach = { patch: snap.patch.id, since: snap.patch.since, seen: [], n: 0, out: 0, day: '', asked: 0 }, saved: Parsed[] = [], go = (budget: number) => collect(reach, facts, budget, (l) => { saved.push(...l); }, api);
+  const a = await go(40); assert.ok(a.used <= 40 + 4, String(a.used)); assert.equal(saved.length, read.length); const first = [...read];
+  top = 1050; broken = 1020; await assert.rejects(go(40), /500/); broken = 0; await go(500); assert.equal(new Set(read).size, read.length, 'no match is asked for twice'); assert.ok(read.includes(1020)); assert.ok(first.every((n) => read.includes(n)));
+  assert.deepEqual([...read].sort((p, q) => q - p), Array.from({ length: 176 }, (_, i) => 1050 - 2 * i), 'every match of the patch, and none from before'); assert.equal(reach.n, 176); assert.equal(reach.seen.length, 1);
+});
+test('the pile counts each match once, only of its patch, and lives with a damaged file', () => {
+  const dir = mkdtempSync(`${tmpdir()}/pile-`); try {
+    assert.equal(pile('7.42', dir), null); writeFileSync(`${dir}/7.42-a.gz`, pack(list.slice(0, 10))); writeFileSync(`${dir}/7.42-b.gz`, pack(list.slice(5, 15))); writeFileSync(`${dir}/7.41-a.gz`, pack(list.slice(20, 30))); writeFileSync(`${dir}/7.42-c.gz`, 'broken');
+    assert.equal(pile('7.42', dir)!.length, 15); assert.equal(pile('7.43', dir), null); assert.equal(pile('7.42', `${dir}/no`), null);
+  } finally { rmSync(dir, { recursive: true }); }
+});

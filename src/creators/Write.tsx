@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, type Build, type Phase } from '../creators';
+import { blankSwap, canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { HeroLine, find, SearchBox } from '../heroList';
 import { useNav } from '../nav';
 import { heroById, items, useStore } from '../store';
@@ -11,6 +11,7 @@ import { c, Card, Chip, day, fold, moment, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
 import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
+import { SwapsEditor } from './Swaps';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
 
 function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build) => void }) {
@@ -103,6 +104,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   const send = async () => {
     if (!hero) return setFail({ code: 'hero', text: t.cr.err.hero, field: 'hero', more: {} });
     if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
+    const swaps = (build.swaps ?? []).filter((x) => !blankSwap(x)), odd = swapProblem(hero, swaps, items, [...heroById.values()]); if (odd) return setFail({ code: `swap_${odd}`, text: t.cr.err[`swap_${odd}`], field: 'swaps', more: {} });
     const links = videos.map((v) => v.trim()).filter(Boolean), mine = (old?.videos ?? []).map((v) => v.url), wait = young && links.some((v) => !mine.includes(v));
     const done = await run(async () => {
       const go = () => call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: wait ? mine.filter((v) => links.includes(v)) : links, build, lang: guideLang, checked });
@@ -158,6 +160,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
           <Fail text={errorOf('build')} />
         </Section>
       ) : null}
+      {hero ? <SwapsEditor hero={hero} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>

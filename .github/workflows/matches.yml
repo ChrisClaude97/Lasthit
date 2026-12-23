@@ -1,0 +1,24 @@
+name: Read ranked matches
+# It reads some more ranked matches whole, with every purchase and every skill point. The variants of each hero are made of them.
+# OpenDota gives 2,000 free requests a day: pipeline/gather.ts stops at 1,800 a day in all, however many times this runs.
+# They are saved in a branch of their own, `matches`. The daily job reads it from there.
+on:
+  schedule:
+    - cron: '11 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: matches
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # Pinned to one exact version each, like in refresh.yml.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: bash scripts/pile.sh bring
+      - run: npm run gather -- --budget 400
+      - run: bash scripts/pile.sh keep

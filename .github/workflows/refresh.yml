@@ -1,19 +1,40 @@
 name: Daily data refresh
 # Every hour it looks for a new patch (three small requests). Once a day, from 9:00 UTC, it builds the data again.
 # While a new patch settles it tries every three hours. The rules are in pipeline/update.ts.
+# GitHub skips many scheduled runs when it is busy. It is asked four times an hour, and `due` lets one through.
 on:
   schedule:
-    - cron: '37 * * * *'
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
     inputs:
       force: { description: Build the data again now, type: boolean, default: true }
       notice_test: { description: Send one test notice to the owner, type: boolean, default: false }
 permissions:
+  actions: read
   contents: write
   issues: write
 concurrency: refresh
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { go: '${{ steps.last.outputs.go }}' }
+    steps:
+      # The last round that really worked, not the ones that stopped here. If GitHub doesn't answer, it goes on.
+      - id: last
+        env: { GH_TOKEN: '${{ github.token }}', EVENT: '${{ github.event_name }}' }
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/refresh.yml/runs?status=success&per_page=6"; go=true
+          if [ "$EVENT" = schedule ]; then
+            for id in $(gh api "$runs" --jq '.workflow_runs[] | select(now - (.run_started_at | fromdate) < 2700) | .id' || true); do
+              done=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs" --jq '[.jobs[] | select(.name == "refresh" and .conclusion == "success")] | length' || echo 0)
+              if [ "$done" != 0 ]; then go=false; fi
+            done
+          fi
+          echo "go=$go" | tee -a "$GITHUB_OUTPUT"
   refresh:
+    needs: due
+    if: ${{ needs.due.outputs.go == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -29,6 +50,10 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-fund --save-dev --save-exact dotaconstants@latest && npm audit signatures || {
             echo "Kept the game files of the last good update"; git checkout -- package.json package-lock.json; npm ci --ignore-scripts --no-audit --no-fund; }
+      # Without them the variants already published stay as they are.
+      - name: Bring the ranked matches read whole
+        continue-on-error: true
+        run: bash scripts/pile.sh bring
       - name: Look for a new patch, and build the data if it is due
         # The key is optional: without it OpenDota's free limit applies.
         env: { OPENDOTA_KEY: '${{ secrets.OPENDOTA_KEY }}' }

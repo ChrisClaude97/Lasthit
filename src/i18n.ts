@@ -3,6 +3,7 @@ import * as personal from './personal';
 import * as alerts from './alertsText';
 import * as growth from './growth';
 import * as said from './sayText';
+import * as vary from './varyText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -80,7 +81,6 @@ const es = {
     laneMore: 'Rivales sin partidas suficientes en el parche actual.', posOld: (x: string, p: string) => `${x} según el Parche ${p}`,
     prevSrc: (p: string) => `Relleno: Parche ${p}`, srcPrev: (p: string, now: string) => `Partidas profesionales del parche anterior. Solo salen donde el Parche ${now} no tiene suficientes, siempre en morado y con la etiqueta «Parche ${p}». Nunca se suman ni se promedian con las actuales.`,
     buildNote: 'Lo que eligieron en cada nivel las partidas con esta build. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
-    whenAlt: 'Cuándo elegir la alternativa',
     level: 'Nivel',
     levels: 'Niveles', notSkilled: 'No se sube en esta build.', innate: 'La tiene desde el principio. No lleva puntos.', pointsAt: (l: number, n: number) => `${l} (${n} puntos)`,
     orbPoints: 'En los niveles 6, 12 y 18 Invoker recibe un punto extra para sus orbes. Por eso ahí ves dos habilidades juntas.', invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, enfriamiento y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `enfriamiento ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
@@ -132,7 +132,7 @@ const es = {
     pics: {title: 'Imágenes',note: 'Retratos de héroes, iconos de habilidades y de objetos: son de Valve y vienen de su servidor.',saved: (n: string,of: string) => `${n} de ${of} guardadas en este teléfono`,saving: (n: string,of: string) => `Guardando: ${n} de ${of}`,done: (of: string) => `Las ${of} imágenes están guardadas`,web: (of: string) => `La guía usa ${of} imágenes`,save: 'Guardar todas ahora (unos 50 MB)',wifi: 'Con Wi-Fi, la app del teléfono las guarda sola. Si una imagen no carga, ves las iniciales.'},
     legal: 'Guía no oficial hecha por fans. No está afiliada a Valve ni cuenta con su respaldo. Dota 2 es una marca de Valve Corporation.',
     credit: 'Estadísticas: OpenDota. Imágenes, nombres y textos cortos del juego: Valve.',
-    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Counters', 'Creadores'],
+    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Situacional', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Counters', 'Creadores'],
     draft: 'Draft', map: 'Mapa', samplePro: (n: string, p: string, of?: string) => `Parche ${p}. Muestra: ${of ? `${n} de ${of}` : n} partidas profesionales`, posLost: (n: number) => (n === 1 ? 'En 1 partida los datos no dejan saber su posición.' : `En ${n} partidas los datos no dejan saber su posición.`),
     few: (n: number, min: number, p: string) => `Los profesionales lo eligieron ${n} ${n === 1 ? 'vez' : 'veces'} en el parche ${p}. Hacen falta al menos ${min} partidas.`,
     fewBoth: (n: number, m: number, min: number, p: string, q: string) => `Partidas profesionales: ${n} en el Parche ${p} y ${m} en el Parche ${q}. Hacen falta al menos ${min} de un mismo parche.`,
@@ -180,7 +180,7 @@ const es = {
     yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -258,7 +258,6 @@ const en: Strings = {
     laneMore: 'Rivals without enough games on the current patch.', posOld: (x: string, p: string) => `${x} by Patch ${p}`,
     prevSrc: (p: string) => `Gap filler: Patch ${p}`, srcPrev: (p: string, now: string) => `Pro matches from the patch before. They only show where Patch ${now} has too few, always in purple and with the label "Patch ${p}". They are never added to or averaged with current ones.`,
     buildNote: 'What games with this build chose at each level. The percentage says how many did exactly that at that level.',
-    whenAlt: 'When to choose the alternative',
     level: 'Level',
     levels: 'Levels', notSkilled: 'Not skilled in this build.', innate: 'He has it from the start. It takes no points.', pointsAt: (l: number, n: number) => `${l} (${n} points)`,
     orbPoints: 'At levels 6, 12 and 18 Invoker gets a bonus point for his orbs. That is why you see two skills together there.', invoked: 'Spells he invokes', invokedNote: (p: string) => `The last three active orbs decide the spell, in any order. Range, cooldown and mana from Valve's files for patch ${p}.`, cooldown: (s: string) => `cooldown ${s} s`, mana: (n: string) => `${n} mana`, stats: 'Attributes', statsNote: 'The + sign is a point in attributes instead of a skill.',
@@ -310,7 +309,7 @@ const en: Strings = {
     pics: {title: 'Pictures',note: 'Hero portraits, ability icons and item icons belong to Valve and come from its server.',saved: (n: string,of: string) => `${n} of ${of} saved on this phone`,saving: (n: string,of: string) => `Saving: ${n} of ${of}`,done: (of: string) => `All ${of} pictures are saved`,web: (of: string) => `The guide uses ${of} pictures`,save: 'Save them all now (about 50 MB)',wifi: 'On Wi-Fi, the phone app saves them by itself. If a picture does not load, you see initials.'},
     legal: 'Unofficial fan guide. Not affiliated with or endorsed by Valve. Dota 2 is a trademark of Valve Corporation.',
     credit: 'Statistics: OpenDota. Pictures, names and short in-game text: Valve.',
-    tabs: ['Overview', 'Skills', 'Items', 'Combos', 'Lane', 'Farm', 'Map', 'Counters', 'Creators'],
+    tabs: ['Overview', 'Skills', 'Items', 'Situational', 'Combos', 'Lane', 'Farm', 'Map', 'Counters', 'Creators'],
     draft: 'Draft', map: 'Map', samplePro: (n: string, p: string, of?: string) => `Patch ${p}. Sample: ${of ? `${n} of ${of}` : n} pro games`, posLost: (n: number) => (n === 1 ? 'In 1 game the data does not say the position.' : `In ${n} games the data does not say the position.`),
     few: (n: number, min: number, p: string) => `Pros picked it ${n} ${n === 1 ? 'time' : 'times'} on patch ${p}. We need at least ${min} games.`,
     fewBoth: (n: number, m: number, min: number, p: string, q: string) => `Pro games: ${n} on Patch ${p} and ${m} on Patch ${q}. We need at least ${min} from the same patch.`,
@@ -358,6 +357,6 @@ const en: Strings = {
     yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en,
 };
 export const strings = { es, en };

@@ -4,10 +4,11 @@ import { situational } from '../stats';
 import { items, previous, purposes } from '../store';
 import { ItemArt, ItemName, Wrap } from '../art';
 import type { HeroData } from '../types';
-import { Bar, c, Card, clock, NoData, num, pct, s, Section, Tx } from '../ui';
+import { Bar, c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { From, Pending, useHero, type TabProps } from './shared';
+import { SITUATIONAL } from './Situational';
 
-export default function Items({ hero }: TabProps) {
+export default function Items({ hero, to }: TabProps) {
   const { d, b, t, lang, few, iname, sample, snap, oldPatch } = useHero(hero), plan = b.plan?.v, old = !!b.plan?.old;
   if (!plan) return <NoData title={t.noData} why={few(MIN.proGames)} />;
   const groups = situational((old ? b.was : d) as HeroData, items, purposes) ?? [], all = num(plan.n, lang);
@@ -38,6 +39,7 @@ export default function Items({ hero }: TabProps) {
       <Section title={t.itemsEarly} note={t.itemNote}><List rows={plan.early} /></Section>
       <Section title={t.itemsCore}><List rows={plan.core} /></Section>
       <Section title={t.situ} note={t.situNote}>
+        {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
         {groups.length ? groups.map((g) => (
           <From key={g.purpose} old={old}><Card style={{ gap: 8 }}>
             <View><Tx bold size={17}>{t.purpose[g.purpose]}</Tx><Tx size={13} color={c.dim}>{t.does[g.purpose]}</Tx></View>

@@ -4,9 +4,10 @@ import { MIN } from '../config';
 import { letterOf, Point, Skill, Talent } from '../art';
 import { STATS } from '../creators';
 import { Bar, c, Card, Chip, Head, NoData, num, pct, s, Section, Tx } from '../ui';
-import { From, Pending, useHero, type TabProps } from './shared';
+import { From, useHero, type TabProps } from './shared';
+import { SITUATIONAL } from './Situational';
 
-export default function Skills({ hero }: TabProps) {
+export default function Skills({ hero, to }: TabProps) {
   const { b: all, t, lang, few, sample, snap, oldPatch } = useHero(hero), [pick, setPick] = useState(0);
   const builds = all.builds?.v ?? [], old = !!all.builds?.old, b = builds[pick] ?? builds[0], tal = all.tal;
   /** Everything taken at one level, together. Only Invoker takes two points at some levels. */
@@ -47,7 +48,7 @@ export default function Skills({ hero }: TabProps) {
               ))}
             </Card>
             {b.order.some((o) => o[1] === STATS) ? <Tx size={14} color={c.dim}>{t.statsNote}</Tx> : null}
-            {builds.length > 1 ? <Pending title={t.whenAlt} /> : null}
+            {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
           </From>
         ) : <NoData title={t.noData} why={few(MIN.build)} />}
       </Section>

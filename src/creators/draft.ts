@@ -1,5 +1,5 @@
 /** Drafts of the guide editor, one per person and guide. No React here, so tests can run it. */
-import { buildProblem, emptyBuild, PHASES, type Build } from '../creators';
+import { buildProblem, emptyBuild, MAX_SWAPS, PHASES, readSwaps, type Build } from '../creators';
 import type { Hero, Item, Lang } from '../types';
 
 export interface Draft { hero: number; pos: number; title: string; body: string; videos: string[]; build: Build; lang: Lang; /** When it was saved, in milliseconds. */ at: number }
@@ -19,6 +19,7 @@ export function goodBuild(v: unknown, hero: Hero | undefined, items: Record<stri
   for (const p of PHASES) if (Array.isArray(it[p])) clean.items[p] = (it[p] as unknown[]).filter((k): k is string => typeof k === 'string' && Object.hasOwn(items, k)).slice(0, 9);
   if (Array.isArray(b.tal) && b.tal.length === 4) clean.tal = b.tal.map((x) => (x === 0 || x === 1 ? x : null));
   const order = text(b.order, 40); if (!buildProblem(hero, { ...clean, order }, items)) clean.order = order;
+  const swaps = readSwaps(b.swaps).slice(0, MAX_SWAPS).map((s) => ({ ...s, x: s.k !== 'item' || Object.hasOwn(items, s.x) ? s.x : '' })); if (swaps.length) clean.swaps = swaps;
   return clean;
 }
 /** What was saved, piece by piece. A damaged draft gives back what can be read, or nothing. It never breaks the editor. */
@@ -30,5 +31,5 @@ export function readDraft(s: string | null, facts: Facts): Draft | null {
 }
 /** Whether two versions say the same. The time doesn't count. */
 export const sameDraft = (a: Omit<Draft, 'at'>, b: Omit<Draft, 'at'>) => {
-  const key = (d: Omit<Draft, 'at'>) => JSON.stringify([d.hero, d.pos, d.title.trim(), d.body.trim(), d.videos.map((v) => v.trim()).filter(Boolean), d.build.order, d.build.tal, PHASES.map((p) => d.build.items[p]), d.lang]); return key(a) === key(b);
+  const key = (d: Omit<Draft, 'at'>) => JSON.stringify([d.hero, d.pos, d.title.trim(), d.body.trim(), d.videos.map((v) => v.trim()).filter(Boolean), d.build.order, d.build.tal, PHASES.map((p) => d.build.items[p]), (d.build.swaps ?? []).map((s) => [s.k, s.x, s.vs, s.why.trim()]), d.lang]); return key(a) === key(b);
 };

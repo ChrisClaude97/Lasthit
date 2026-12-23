@@ -1,6 +1,6 @@
-import { MIN } from './config';
+import { DEEP, MIN } from './config';
 import { itemPlan, positions, talents, timeline } from './stats';
-import type { Hero, HeroData, Item, Lane, OldHero, Previous, Snapshot } from './types';
+import type { Hero, HeroData, Item, Lane, OldHero, Previous, Snapshot, Variant, Variants, When } from './types';
 
 /** One block of numbers, taken whole from one patch. Two patches are never added or averaged. */
 export interface Picked<T> { v: T; old: boolean }
@@ -61,10 +61,32 @@ export function together<T>(a: Hero, b: Hero, snap: Snapshot, prev: Previous | n
   return null;
 }
 export const lanesOf = (d: Pro) => byGames(d.lane, MIN.lane), planOf = (items: Record<string, Item>) => (d: Pro) => itemPlan(d as HeroData, items);
+/** One sample of variants. Each is shown alone: ranked and pro games, and the two patches, are never added. */
+export interface Sample { who: 'ranked' | 'pro'; old: boolean; patch: string; v: Variants }
+/** The samples with enough games, the current patch first. `at`: the one the page opens with: the first that can say against whom, or else the first. */
+export function samples(snap: Snapshot, prev: Previous | null, id: number): { list: Sample[]; at: number } {
+  const d = snap.heroes[id], was = before(prev, snap, id)?.var, all: (Sample | null | undefined)[] = [d?.var && { who: 'ranked', old: false, patch: snap.patch.id, v: d.var }, d?.pvar && { who: 'pro', old: false, patch: snap.patch.id, v: d.pvar }, was && { who: 'pro', old: true, patch: prev!.patch, v: was }];
+  const list = all.filter((x): x is Sample => !!x && x.v.n >= MIN.variants), deep = list.findIndex((x) => x.v.n >= DEEP); return { list, at: Math.max(0, deep) };
+}
+/** How far from the usual, in units of chance. Only for putting the clearest first. */
+export const power = ([, n, k, u]: When) => (n && u > 0 && u < 1 ? (k - n * u) / Math.sqrt(n * u * (1 - u)) : 0);
+export type Cue = { kind: 'first'; id: number; w: When } | { kind: 'order'; at: string; w: When } | { kind: 'item'; id: string; w: When } | { kind: 'tal'; id: number; level: number; w: When };
+const best = (x: Variant) => (x.vs ?? []).filter((w) => power(w) > 0).sort((a, b) => power(b) - power(a))[0];
+/** The clearest changes of a hero, one line for each choice. */
+export function cues(v: Variants, items: Record<string, Item>, max = 4): Cue[] {
+  const top = (l: Cue[], n: number) => l.sort((a, b) => power(b.w) - power(a.w)).slice(0, n);
+  const first = top(v.first.l.slice(1).flatMap((x) => { const w = best(x); return w ? [{ kind: 'first', id: x.id, w } as Cue] : []; }), 1), order = top(v.order.l.slice(1).flatMap((x) => { const w = best(x); return w ? [{ kind: 'order', at: x.at, w } as Cue] : []; }), 1);
+  const goods = top(split(v, items).yes.flatMap((x) => { const w = best(x); return w ? [{ kind: 'item', id: x.id, w } as Cue] : []; }), max - first.length - order.length); return [...first, ...order, ...goods];
+}
+/** Items that change with the enemy, the clearest first, and the situational ones that don't. A piece of another item on the list isn't told twice. */
+export function split(v: Variants, items: Record<string, Item>) {
+  const told = v.items.l.filter((x) => x.vs?.length), piece = (x: (typeof told)[number]) => told.some((y) => y !== x && items[y.id]?.of.includes(x.id) && y.k * 2 > x.k), loud = (x: Variant) => Math.max(...x.vs!.map((w) => Math.abs(power(w))));
+  const yes = told.filter((x) => !piece(x)).sort((a, b) => loud(b) - loud(a)), no = v.items.l.filter((x) => !x.vs?.length && x.k / v.items.n < 0.6 && (items[x.id]?.k !== 'c' || items[x.id].c >= 500)); return { yes, no };
+}
 export type Blocks = ReturnType<typeof blocks>;
 /** Which hero tabs show anything from the older patch, in tab order. */
 export function oldTabs(b: Blocks): boolean[] {
   const lane = b.lane?.v[0][0], foe = b.lane ? b.lane.v.some(([p]) => b.foes(p).old.length) : false;
   const plan = !!b.plan?.old, tal = b.tal.some((t) => t.old);
-  return [plan || !!b.builds?.old || !!b.pos?.old, !!b.builds?.old || tal, plan, !!b.dmg?.old, !!lane && (!!b.lane?.old || foe), plan || !!b.farm?.old, !!b.obj?.old || !!b.sight?.old || b.wards.some((w) => w.old), false, false];
+  return [plan || !!b.builds?.old || !!b.pos?.old, !!b.builds?.old || tal, plan, false, !!b.dmg?.old, !!lane && (!!b.lane?.old || foe), plan || !!b.farm?.old, !!b.obj?.old || !!b.sight?.old || b.wards.some((w) => w.old), false, false];
 }

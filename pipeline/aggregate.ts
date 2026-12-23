@@ -10,6 +10,11 @@ export const SAME_SKILL: Record<string, string> = {
   alchemist_unstable_concoction_throw: 'alchemist_unstable_concoction', kunkka_return: 'kunkka_x_marks_the_spot',
   nevermore_shadowraze2: 'nevermore_shadowraze1', nevermore_shadowraze3: 'nevermore_shadowraze1',
 };
+/** The same skill under its two numbers. */
+export function sameSkills(abilityIds: Record<string, string>) {
+  const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
+  return new Map(Object.entries(SAME_SKILL).flatMap(([from, to]) => { const a = code.get(from), b = code.get(to); return a !== undefined && b !== undefined ? [[a, b] as const] : []; }));
+}
 /** Lone Druid's bear has talents of its own. The log mixes them with his, but they cost him no point. */
 const BEAR = /^special_bonus_(unique_lone_druid_spirit_bear_|(movement_speed_15|magic_resistance_10|hp_500|attack_damage_30)$)/;
 /** An order shorter than this says too little to be called a build. */
@@ -241,7 +246,7 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
 /** `old`: the games come from an earlier patch than the hero facts. */
 export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, old = false) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
-  const same = new Map(Object.entries(SAME_SKILL).flatMap(([from, to]) => { const a = code.get(from), b = code.get(to); return a !== undefined && b !== undefined ? [[a, b] as const] : []; }));
+  const same = sameSkills(abilityIds);
   const bear = new Set([...code].filter(([k]) => BEAR.test(k)).map(([, id]) => id));
   const retired = new Set(old ? [...code].filter(([k]) => k.startsWith('special_bonus') && k !== 'special_bonus_attributes').map(([, id]) => id) : []);
   const all = rows(pro), byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m), length = new Map(pro.matches.map((m) => [m.m, m.d]));

@@ -12,7 +12,10 @@ export const ENOUGH_RANKED = 150_000;
 export const MIN = {
   bracket: 200, matchup: 300, position: 20, proGames: 30, item: 20, talentTier: 20, build: 15, metaPickRate: 0.01,
   lane: 20, laneVs: 12, farm: 20, wards: 40, length: 200, damage: 20,
+  /** Variants: a hero's games, and its games against one enemy. */ variants: 100, against: 30,
 };
+/** With this many games a sample can say against whom something changes. Until the current patch gets there, the page opens with the one before. */
+export const DEEP = 600;
 /** Above the minimum but still few: the number is shown with a warning, and never above the ones with more games. `draft`: ranked games per enemy or ally. `lane`: pro games in the lane. */
 export const THIN = { draft: 1000, lane: 30 };
 /** The app's id in the owner's free Expo account. Without it a phone can't receive notifications, and the app doesn't ask. */

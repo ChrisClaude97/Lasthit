@@ -1,6 +1,7 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-23', es: 'Situacional: qué cambian los jugadores según el rival, en cada héroe y en las guías de creadores', en: 'Situational: what players change with the enemy, on every hero and in creator guides' },
   { day: '2026-12-23', es: 'Tus héroes, tu rol y tu idioma se guardan en tu cuenta y salen en todos tus dispositivos', en: 'Your heroes, your role and your language are saved in your account and show on all your devices', server: true },
   { day: '2026-12-23', es: 'Cada bloque de números dice su parche y cuántas partidas cuenta', en: 'Every block of numbers says its patch and how many games it counts' },
   { day: '2026-12-23', es: 'Cada comparación de dos héroes tiene su propio enlace', en: 'Every comparison of two heroes has its own link', server: true },

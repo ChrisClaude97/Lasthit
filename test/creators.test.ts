@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readJson } from '../pipeline/files';
 import { AGE, LIMITS } from '../server/app';
 import { channel, picture, video } from '../server/videos';
-import { buildFile, buildProblem, canTake, emptyBuild, lettersOf, levelsOf } from '../src/creators';
+import { buildFile, buildProblem, canTake, emptyBuild, lettersOf, levelsOf, MAX_SWAPS } from '../src/creators';
 import { DAYS, facts, guide, HOUR, ids, mailOf, start, YT } from './server';
 
 const err = (r: { status: number; body: any }) => `${r.status} ${r.body.error ?? 'ok'}`;
@@ -50,6 +50,18 @@ test('a later patch never changes what a guide says: talents and items keep the 
   f = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blink')), heroes: facts.heroes.map((x) => (x.id === h.id ? { ...x, tal: [[...x.tal[0]].reverse(), ...x.tal.slice(1)] as typeof x.tal } : x)) };
   const { build } = (await s.call('GET', `/api/guides/${g}`)).body;
   assert.deepEqual([build.names.tal[0].es, build.names.items.blink.es], [h.tal[0][1].es, facts.items.blink.es]);
+});
+test('situational choices: what, against whom and why, checked one by one and kept with their names', async () => {
+  let f = facts; const s = await start({ facts: () => f }), a = await s.join('Creador1', { boss: true }), h = facts.heroes.find((x) => x.id === ids.invoker)!, one = (over = {}) => ({ k: 'item', x: 'blade_mail', vs: [ids.pudge, 'phys'], why: 'Devuelve el daño', ...over });
+  const post = (swaps: unknown, more = {}) => s.call('POST', '/api/guides', a.token, guide({ build: { ...emptyBuild(), swaps }, ...more })), bad = async (swaps: unknown) => { const r = await post(swaps); return [r.status, r.body.error, r.body.field].join(' '); };
+  for (const x of [{ x: '' }, { x: 'toString' }, { k: 'max', x: 'R' }, { k: 'first', x: 'blade_mail' }, { k: 'tal', x: '41' }, { k: 'tal', x: '0' }]) assert.equal(await bad([one(x)]), '422 swap_what swaps', JSON.stringify(x));
+  for (const vs of [[], ['nobody'], [99999], [ids.invoker], [1, 2, 3, 4, 5, 6]]) assert.equal(await bad([one({ vs })]), '422 swap_whom swaps', JSON.stringify(vs));
+  assert.equal(await bad(Array(MAX_SWAPS + 1).fill(one())), '422 swap_many swaps'); assert.equal(await bad([one({ why: 'mira algo.com' })]), '422 link swaps'); assert.equal(await bad([one({ why: 's h i t' })]), '422 words swaps'); assert.equal(await bad([one({ why: 'x'.repeat(60) })]), '422 spaces swaps');
+  for (const x of ['no', 5, { a: 1 }, [null, 'x', 7]]) { const r = await post(x, { title: `Invoker ${JSON.stringify(x)}` }); assert.equal(r.status, 200, JSON.stringify(x)); assert.equal((await s.call('GET', `/api/guides/${r.body.id}`)).body.build, null); await s.call('DELETE', `/api/guides/${r.body.id}`, a.token); }
+  const g = (await post([one({ why: '  Devuelve   el daño ' }), { k: 'tal', x: '01', vs: ['magic'], why: '' }, { k: 'item', x: '', vs: [], why: ' ' }])).body.id, read = async () => (await s.call('GET', `/api/guides/${g}`)).body.build;
+  const b = await read(); assert.deepEqual(b.swaps, [one(), { k: 'tal', x: '01', vs: ['magic'], why: '' }], 'an empty card is not kept'); assert.equal(b.names.items.blade_mail.es, facts.items.blade_mail.es); assert.deepEqual(b.names.swaps, [null, { en: h.tal[0][1].en, es: h.tal[0][1].es }]);
+  f = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blade_mail')) }; assert.deepEqual(await read(), b, 'a later patch changes nothing in it');
+  const held = await s.call('PUT', `/api/guides/${g}`, a.token, guide({ build: { ...emptyBuild(), swaps: [{ k: 'first', x: 'Q', vs: ['far'], why: 'El caballero negro pega fuerte' }] } })); assert.equal(held.status, 200); assert.equal((await s.db.q('select state from guides where id = $1', [g]))[0].state, 'review', 'a doubtful word here waits for a person too');
 });
 test('new accounts: one guide a day and no links until three days old or verified', async () => {
   const s = await start(), a = await s.join('Creador1');

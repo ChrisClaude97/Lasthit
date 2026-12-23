@@ -6,10 +6,11 @@ import { items } from '../store';
 import { useNav } from '../nav';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
+import { SituationalCard } from './Situational';
 import { From, HalfBars, Pending, useHero, type TabProps } from './shared';
 import { Stamp } from '../Stamp';
 
-export default function Overview({ hero }: TabProps) {
+export default function Overview({ hero, to }: TabProps) {
   const { d, b, t, lang, snap, few, iname, sample, oldPatch, late } = useHero(hero), { go } = useNav();
   const build = b.builds?.v[0], plan = b.plan?.v, pos = b.pos?.v, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps?.v;
@@ -43,6 +44,7 @@ export default function Overview({ hero }: TabProps) {
           </From>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
+      <SituationalCard hero={hero} to={to} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {([[t.wr, wr, true, t.stamp(snap.patch.id, num(all[0], lang), '')], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.id, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
           <Card key={label} style={{ flex: 1, gap: 2 }}>

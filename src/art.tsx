@@ -47,15 +47,16 @@ export const Portrait = ({ hero, w = 64, square, r, style, label }: { hero: Hero
 const RENDER = 1.6;
 /**
  * The large picture on the hero's page and on top of a creator guide: the whole hero, never cut, at any width.
- * Its size comes from the page itself, not from measuring it, so it can't be left without a picture. If the render fails, the portrait takes its place.
+ * Its size comes from the page itself, not from measuring it, so it can't be left without a picture. While the render arrives, or if it fails, the portrait fills the same place.
  */
 export function Banner({ hero, children }: { hero: Hero; children?: ReactNode }) {
-  const src = usePicture(picture.big(hero)), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+  const src = usePicture(picture.big(hero)), small = usePicture(picture.hero(hero)), [lost, setLost] = useState<string | null>(null), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
     <View testID={`banner:${is}`} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
       <View style={all}><Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.34} /><Stop offset="1" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg></View>
       <View accessible accessibilityRole="image" accessibilityLabel={hero.name} style={{ width: '100%', aspectRatio: RENDER }}>
-        {is === 'ok' ? null : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Portrait hero={hero} w={224} r={12} /></View>}
+        {is === 'ok' ? null : small && lost !== small ? <Image testID="banner-small" source={{ uri: small }} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle} onError={() => { setLost(small); broken(picture.hero(hero)); }} />
+          : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Mark w={224} h={126} text={letters(hero.name)} back={c[hero.attr]} /></View>}
         {src && is !== 'bad' ? <Image source={{ uri: src }} resizeMode="contain" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle, is === 'ok' ? null : { opacity: 0 }]}
           onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}
       </View>

@@ -11,6 +11,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { fetchPro, fetchRanked, type Pro } from './fetch';
 import { path, readJson, writeJson } from './files';
 import { calls, sql, waits } from './opendota';
+import { pile } from './pile';
 import { missing } from './pictures';
 import { disk } from './static';
 import { fail, FILES, update, type Files, type Result } from './update';
@@ -50,7 +51,7 @@ async function main() {
   finish(await update({
     now, force: process.argv.includes('--force'), dc: disk, valve, files,
     patches: () => sql('select patch, n, (select start_time from matches where match_id = a)::int first from (select patch, count(*)::int n, min(match_id) a from match_patch group by patch order by min(match_id) desc limit 3) t'),
-    pro: (patch) => fetchPro(patch, patch === files.snapshot.patch.id && files.status.live.id !== patch ? parts(patch) : undefined), ranked: fetchRanked, missing,
+    pro: (patch) => fetchPro(patch, patch === files.snapshot.patch.id && files.status.live.id !== patch ? parts(patch) : undefined), ranked: fetchRanked, missing, pile,
   }));
 }
 main().catch((e) => { console.error(e instanceof Error ? e.stack : e); process.exit(1); });

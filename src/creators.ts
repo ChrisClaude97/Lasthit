@@ -8,15 +8,25 @@ export const PHASES = ['start', 'early', 'core', 'late'] as const;
 export type Phase = (typeof PHASES)[number];
 /** The point that gives attributes instead of a skill. */
 export const STATS = 730;
+/** Kinds of lane and of team a creator can name, the same ones the data uses. */
+export const SCENES = ['far', 'near', 'mix', 'magic', 'phys'] as const;
+export type Scene = (typeof SCENES)[number];
+export const SWAPS = ['first', 'max', 'item', 'tal'] as const;
+/** One situational choice: what changes, against whom and why. `x`: a skill letter, an item, or the talent as level place and side ("01"). */
+export interface Swap { k: (typeof SWAPS)[number]; x: string; vs: (number | Scene)[]; why: string }
+export const MAX_SWAPS = 8, MAX_VS = 5, MAX_WHY = 160;
 /** `order`: one letter per point (Q W E R, T for a talent, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
 export interface Build {
   order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]>;
+  /** What changes with the enemy. */ swaps?: Swap[];
   /** What the picks were called when the author chose them. A later patch must not change what a guide says. */
-  names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }> };
+  names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }>; swaps?: ({ en: string; es: string } | null)[] };
 }
+const talentOf = (h: Hero, x: string) => (/^[0-3][01]$/.test(x) ? h.tal[Number(x[0])][Number(x[1])] : undefined);
 export const withNames = (h: Hero, b: Build, items: Record<string, Item>): Build => ({ ...b, names: {
   tal: b.tal.map((side, i) => { if (side === null) return null; const { code, en, es } = h.tal[i][side]; return { code, en, es }; }),
-  items: Object.fromEntries(PHASES.flatMap((p) => b.items[p]).map((k) => [k, { en: items[k].en, es: items[k].es }])),
+  ...(b.swaps?.length ? { swaps: b.swaps.map((s) => { const x = s.k === 'tal' ? talentOf(h, s.x) : undefined; return x ? { en: x.en, es: x.es } : null; }) } : {}),
+  items: Object.fromEntries([...PHASES.flatMap((p) => b.items[p]), ...(b.swaps ?? []).filter((s) => s.k === 'item').map((s) => s.x)].map((k) => [k, { en: items[k].en, es: items[k].es }])),
 } });
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
 export const MAX_ITEMS = 9;
@@ -48,6 +58,25 @@ export function buildProblem(h: Hero, b: Build, items: Record<string, Item>): st
   return null;
 }
 export const hasBuild = (b: Build | null | undefined) => !!b && (!!b.order || b.tal.some((x) => x !== null) || PHASES.some((p) => b.items[p].length > 0));
+
+export const hasSwaps = (b: Build | null | undefined) => !!b?.swaps?.length;
+const thing = (h: Hero, s: Swap, items: Record<string, Item>) => (s.k === 'item' ? Object.hasOwn(items, s.x) : s.k === 'tal' ? !!talentOf(h, s.x) : ['Q', 'W', 'E'].includes(s.x));
+/** Nothing chosen and nothing written: the editor's empty card, which is not sent. */
+export const blankSwap = (s: Swap) => !s.x && !s.vs.length && !s.why.trim();
+/** Every choice says what changes and against whom. `heroes`: the ones that exist. */
+export function swapProblem(h: Hero, list: Swap[], items: Record<string, Item>, heroes: { id: number }[]): 'what' | 'whom' | 'many' | null {
+  if (list.length > MAX_SWAPS) return 'many'; const ids = new Set(heroes.map((x) => x.id));
+  for (const s of list) {
+    if (!SWAPS.includes(s.k) || !thing(h, s, items)) return 'what';
+    if (!s.vs.length || s.vs.length > MAX_VS || new Set(s.vs).size !== s.vs.length || s.vs.some((w) => (typeof w === 'number' ? !ids.has(w) || w === h.id : !SCENES.includes(w)))) return 'whom';
+  }
+  return null;
+}
+/** Whatever arrives, as a list of choices with the right shape. What each one says is checked apart. */
+export const readSwaps = (v: unknown): Swap[] => (Array.isArray(v) ? v : []).filter((s) => s && typeof s === 'object').slice(0, MAX_SWAPS + 1).map((s: Record<string, unknown>) => ({
+  k: (SWAPS as readonly unknown[]).includes(s.k) ? (s.k as Swap['k']) : 'item', x: typeof s.x === 'string' ? s.x.slice(0, 60) : '', why: typeof s.why === 'string' ? s.why.slice(0, MAX_WHY) : '',
+  vs: [...new Set((Array.isArray(s.vs) ? s.vs : []).slice(0, MAX_VS + 1))].filter((w): w is Swap['vs'][number] => Number.isInteger(w) || (SCENES as readonly unknown[]).includes(w)),
+}));
 
 /** Which text lost the spaces between its words, if any. */
 export const glued = (title: string, body: string): 'title' | 'body' | null => (/^\S{16,}$/.test(title.trim()) ? 'title' : /\S{40,}/.test(body) ? 'body' : null);
