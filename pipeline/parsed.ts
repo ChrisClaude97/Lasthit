@@ -6,13 +6,15 @@
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { StaticData } from '../src/types';
-import { position, type Row } from './aggregate';
+import { position } from '../src/stats';
+import type { Row } from './aggregate';
 import type { ProPlayer } from './fetch';
 import { left, page, sql } from './opendota';
 
 /** Lane role, gold and experience a minute; gold and last hits at MARKS; denies at 5 and 10, experience at 10; gold by its reason; camps stacked,
- * neutral creeps, damage to towers, towers, Roshans, share of the fights, wards of each kind; damage by its source; "second:x:y,..." of the wards. */
-export type More = [role: number | null, gpm: number | null, xpm: number | null, gold: N[], lh: N[], dn: N[], xp: N, why: Record<string, number>, stacks: N, neutrals: number, td: N, tk: N, rk: N, tp: N, obs: N, sen: N, dmg: Record<string, number>, wards: string];
+ * neutral creeps, damage to towers, towers, Roshans, share of the fights, wards of each kind; damage by its source; "second:x:y,..." of the wards;
+ * the second of each death; the player's own medal, 1 to 8, 0 unknown. The matches read before the evening of December 23 have no deaths or medal. */
+export type More = [role: number | null, gpm: number | null, xpm: number | null, gold: N[], lh: N[], dn: N[], xp: N, why: Record<string, number>, stacks: N, neutrals: number, td: N, tk: N, rk: N, tp: N, obs: N, sen: N, dmg: Record<string, number>, wards: string, dead?: string, medal?: number];
 type N = number | null;
 export const MARKS = [5, 10, 15, 20, 25, 30];
 /** [hero, position, lane, "ability,ability,...", "item:second,...", damage to heroes: physical, magical, pure, the rest]. The matches of the first day, December 23, came without the rest. */
@@ -40,7 +42,7 @@ const KEEP = 25_000;
 
 type Raw = { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[] };
 type RawPlayer = { player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null } & Partial<Extra>;
-interface Extra { xp_per_min: number; gold_t: number[] | null; lh_t: number[] | null; dn_t: number[] | null; xp_t: number[] | null; gold_reasons: Record<string, number> | null; camps_stacked: number | null; killed: Record<string, number> | null; tower_damage: number | null; towers_killed: number | null; roshans_killed: number | null; teamfight_participation: number | null; obs_placed: number | null; sen_placed: number | null; obs_log: { time: number; x: number; y: number }[] | null }
+interface Extra { xp_per_min: number; gold_t: number[] | null; lh_t: number[] | null; dn_t: number[] | null; xp_t: number[] | null; gold_reasons: Record<string, number> | null; camps_stacked: number | null; killed: Record<string, number> | null; tower_damage: number | null; towers_killed: number | null; roshans_killed: number | null; teamfight_participation: number | null; obs_placed: number | null; sen_placed: number | null; obs_log: { time: number; x: number; y: number }[] | null; deaths_log: { time: number }[] | null; rank_tier: number | null }
 
 /** Damage type of every skill by its code. Attacks are physical. Items and unknown skills are left out. */
 export function damageTypes(facts: StaticData) {
@@ -49,9 +51,9 @@ export function damageTypes(facts: StaticData) {
   return out;
 }
 const at = (v: number[] | null | undefined, m: number[]) => m.map((i) => v?.[i] ?? null);
-const more = (p: RawPlayer): More => [p.lane_role ?? null, p.gold_per_min ?? null, p.xp_per_min ?? null, at(p.gold_t, MARKS), at(p.lh_t, MARKS), at(p.dn_t, [5, 10]), p.xp_t?.[10] ?? null, p.gold_reasons ?? {}, p.camps_stacked ?? null,
+const more = (p: RawPlayer) => [p.lane_role ?? null, p.gold_per_min ?? null, p.xp_per_min ?? null, at(p.gold_t, MARKS), at(p.lh_t, MARKS), at(p.dn_t, [5, 10]), p.xp_t?.[10] ?? null, p.gold_reasons ?? {}, p.camps_stacked ?? null,
   Object.entries(p.killed ?? {}).reduce((a, [k, v]) => a + (k.startsWith('npc_dota_neutral_') ? v : 0), 0), p.tower_damage ?? null, p.towers_killed ?? null, p.roshans_killed ?? null, p.teamfight_participation == null ? null : Math.round(p.teamfight_participation * 1000) / 1000, p.obs_placed ?? null, p.sen_placed ?? null,
-  p.damage_inflictor ?? {}, (p.obs_log ?? []).map((w) => `${w.time}:${Math.round(w.x * 10) / 10}:${Math.round(w.y * 10) / 10}`).join(',')];
+  p.damage_inflictor ?? {}, (p.obs_log ?? []).map((w) => `${w.time}:${Math.round(w.x * 10) / 10}:${Math.round(w.y * 10) / 10}`).join(','), ...(p.deaths_log ? [p.deaths_log.map((d) => d.time).join(','), Math.floor((p.rank_tier ?? 0) / 10)] as [string, number] : [])] as More;
 /** What the guide needs from one match, or null if it can't be used. */
 export function slim(m: Raw, rank: number, types: Map<string, number>): Parsed | null {
   const all = m.players ?? [];
@@ -72,8 +74,8 @@ export const whole = (m: Parsed) => m[5].every((p) => p[8]);
 export function players([m, , , rw, , ten]: Parsed): Row[] {
   const line = (v: N[], marks: number[]) => { const o: number[] = []; marks.forEach((k, i) => { if (v[i] != null) o[k] = v[i]!; }); return o; };
   return ten.flatMap(([h, pos, lane, ab, buy, , , , x], i) => {
-    if (!x) return []; const [role, gpm, xpm, g, lh, dn, xp, gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, wards] = x;
-    return [{ m, s: i < 5 ? i : 123 + i, h, lane: lane || null, role, gpm, xpm, nw: null, g: line(g, MARKS), lh: line(lh, MARKS), dn: line(dn, [5, 10]), xp: line([xp], [10]), gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, ab: ab.split(',').map(Number), buy, wards, won: i < 5 === !!rw, pos }];
+    if (!x) return []; const [role, gpm, xpm, g, lh, dn, xp, gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, wards, dead, medal] = x;
+    return [{ m, s: i < 5 ? i : 123 + i, h, lane: lane || null, role, gpm, xpm, nw: null, g: line(g, MARKS), lh: line(lh, MARKS), dn: line(dn, [5, 10]), xp: line([xp], [10]), gr, stacks, neutrals, td, tk, rk, tp, obs, sen, dmg, ab: ab.split(',').map(Number), buy, wards, won: i < 5 === !!rw, pos, ...(dead === undefined ? {} : { dead: dead ? dead.split(',').map(Number) : [], medal }) }];
   });
 }
 export const pack = (list: (Parsed | Waiting)[]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });

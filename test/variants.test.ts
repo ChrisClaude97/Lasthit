@@ -11,6 +11,7 @@ import { BAR, every, fromParsed, prune } from '../pipeline/variants';
 import { MIN } from '../src/config';
 import { strings } from '../src/i18n';
 import { cues, power, samples, split, type Side } from '../src/pick';
+import { norms, type Row } from '../pipeline/aggregate';
 import type { Previous, Snapshot, StaticData, Variants } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), ids: Record<string, string> = readJson('node_modules/dotaconstants/build/ability_ids.json'), snap: Snapshot = readJson('src/data/snapshot.json'), prev: Previous = readJson('src/data/previous.json');
@@ -34,6 +35,13 @@ test('variants: every share is a count of games, and only a real change names an
   assert.equal(v.items.l.find((i) => i.id === y)!.vs, undefined, 'bought just as often against everyone: no line');
   assert.equal(v.order.l.reduce((a, o) => a + o.k, 0), 400); for (const o of v.order.l) assert.match(o.at, /^\d{3}$/);
 });
+test('what is normal: a hero read on purpose more often does not weigh more than it is picked', () => {
+  const row = (h: number, lh: number, dead: number[] | undefined, medal: number) => ({ h, pos: 1, gpm: lh * 10, lh: Object.assign([], { 10: lh }), obs: 1, sen: 0, dead, medal, won: true }) as unknown as Row;
+  // Hero 1 was read three times as often as hero 2, but is picked a tenth as much.
+  const all = [...Array.from({ length: 300 }, () => row(1, 20, [100, 700], 7)), ...Array.from({ length: 100 }, () => row(2, 60, [1600], 7))];
+  assert.equal(norms(all)[1].all.lh10[1], 20); const w = norms(all, { 1: 10, 2: 100 })[1]; assert.equal(w.all.lh10[1], 60); assert.equal(w['7'].n, 400); assert.equal(w['6'], undefined);
+  assert.deepEqual(w.all.dead, [400, 0.09, 0.09, 0.91]); assert.deepEqual(norms(all.slice(0, 40))[1], {}, 'below the minimum nothing is normal');
+});
 test('below the minimum there is no line, however large the difference looks', () => {
   assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];
   assert.ok(![...w.first.l, ...w.items.l, ...w.order.l].some((f) => f.vs?.some((z) => z[0] === ogre.id)));
@@ -56,6 +64,7 @@ test('every block of a hero comes from the ranked matches read whole, with exact
   const g = Array.from({ length: 34 }, (_, i) => i * 400), whole = Array.from({ length: 130 }, (_, i) => slim(raw(i + 1, { radiant_win: i % 2 === 0 }, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, k) => k * 6), dn_t: g.map((_, k) => k), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: {}, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.5, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100, y: 90 }] }) as never, 74, damageTypes(facts))!);
   const o = { pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, history: [], now: snap.patch.since + 9e5 }, s = assemble({ ...o, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
   assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full], [130, 130, 130, 530, 130]); assert.deepEqual(s.sources.parsed!.rank, { 5: 400, 7: 130 }); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
+  const norm = s.norms!.ranked!; assert.equal(Object.values(norm).reduce((x, r) => x + (r.all?.n ?? 0), 0), 1300, 'ten players a match, each in one position'); assert.deepEqual([norm[d.pos![0][0]].all.lh10, norm[d.pos![0][0]].all.dead], [[60, 60, 60], undefined], 'no deaths known: none said'); assert.deepEqual(s.norms!.pro, {});
   const issues = (z: Snapshot) => check(z, facts).filter((x) => /ranked games|read whole/.test(x)); assert.deepEqual(issues(s), []); const bad = structuredClone(s); bad.heroes[h.id].rk!.n = 500; assert.ok(issues(bad).length);
   const b = assemble({ ...o, had: s, pile: null }); assert.deepEqual(b.heroes[h.id].rk!.items, d.items); assert.deepEqual(b.sources.parsed, s.sources.parsed); assert.equal(assemble({ ...o, had: s, patch: { ...snap.patch, id: '9.99' } }).heroes[h.id].rk, undefined, 'a new patch starts from zero');
   const gone = { ...facts, items: Object.fromEntries(Object.entries(facts.items).filter(([k]) => k !== 'blink')) }; assert.ok(!assemble({ ...o, facts: gone, had: s }).heroes[h.id].rk!.items!.list.some((i) => i[0] === 'blink'));
@@ -94,6 +103,7 @@ test('everything the pages need of a ranked match is kept, in the same shape as 
   const g = Array.from({ length: 34 }, (_, i) => i * 400), m = slim(raw(7, {}, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, i) => i * 6), dn_t: g.map((_, i) => i), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: { npc_dota_neutral_kobold: 4, npc_dota_creep_goodguys_melee: 30 }, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.51234, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100.04, y: 90 }] }) as never, 55, damageTypes(facts))!;
   const [p, q] = [players(m)[0], players(m)[9]]; assert.equal(whole(m), true); assert.equal(players(m).length, 10); assert.deepEqual([p.s, q.s, p.won, q.won], [0, 132, true, false]);
   assert.deepEqual([p.g![10], p.g![30], p.g![11], p.lh![5], p.dn![10], p.xp![10], p.xpm, p.neutrals, p.tp, p.wards], [4000, 12000, undefined, 30, 10, 4000, 610, 4, 0.512, '60:100:90']); assert.equal(p.buy, 'tango:-80,blink:700'); assert.equal(p.pos, m[5][0][1]);
+  const fell = players(slim(raw(9, {}, { deaths_log: [{ time: 95 }, { time: 1600 }], rank_tier: 74 }) as never, 55, damageTypes(facts))!)[3]; assert.deepEqual([fell.dead, fell.medal, p.dead, p.medal], [[95, 1600], 7, undefined, undefined], 'the second of each death and the medal, when known');
   const short = slim(raw(8, {}, { gold_t: g.slice(0, 20) }) as never, 55, damageTypes(facts))!; assert.equal(players(short)[0].g![20], undefined, 'a minute the match never got to stays empty');
   const old = list[0]; assert.equal(whole(old), false); assert.deepEqual(players(old), [], 'the matches read before this keep out of these numbers');
 });

@@ -83,6 +83,7 @@ export function check(s: Snapshot, facts: StaticData): string[] {
   const read = s.sources.parsed; if (read) {
     must((read.full ?? 0) <= read.matches && (!read.rank || Object.values(read.rank).reduce((a, x) => a + x, 0) === read.matches), 'the matches read whole do not add up');
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
+    const n = Object.values(s.norms?.ranked ?? {}).map((x) => x.all?.n ?? 0); must(n.reduce((a, b) => a + b, 0) <= 10 * (read.full ?? 0), 'what is normal counts more ranked games than were read');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
   return bad;

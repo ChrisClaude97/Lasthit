@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { objectives, position, pros, ranked, rows, SAME_SKILL, spots, usable } from '../pipeline/aggregate';
+import { position } from '../src/stats';
+import { objectives, pros, ranked, rows, SAME_SKILL, spots, usable } from '../pipeline/aggregate';
 import type { ProMatch, ProPlayer, RankedMatch } from '../pipeline/fetch';
 import { readJson } from '../pipeline/files';
 import { check } from '../pipeline/validate';

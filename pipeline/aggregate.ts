@@ -1,4 +1,6 @@
-import type { Farm, GameData, HeroData, Lane, Spot, StaticData, Tally } from '../src/types';
+import type { Farm, GameData, HeroData, Lane, Norm, Spot, StaticData, Tally } from '../src/types';
+import { MIN } from '../src/config';
+import { phaseOf, position } from '../src/stats';
 import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
@@ -84,14 +86,30 @@ export function ranked(matches: RankedMatch[], ids: number[]) {
 
 // ---------- pro matches
 
-export type Row = ProPlayer & { won: boolean; pos: number };
-const goldBetter = (team: ProPlayer[], p: ProPlayer) => team.filter((q) => (q.gpm ?? 0) > (p.gpm ?? 0)).length;
-/** Lane plus gold rank: the three highest earners are the cores of their lanes, the other two the supports. 0 = unknown. */
-export function position(team: ProPlayer[], p: ProPlayer) {
-  const core = goldBetter(team, p) < 3;
-  if (p.role === 1) return core ? 1 : 5;
-  if (p.role === 2) return core ? 2 : 4;
-  return p.role === 3 || p.role === 4 ? (core ? 3 : 4) : 0;
+/** `dead`: the second of each death. `medal`: the player's own, 1 to 8. Only ranked matches read whole have them. */
+export type Row = ProPlayer & { won: boolean; pos: number; dead?: number[]; medal?: number };
+const spread = (rows: [value: number, weight: number][], ps: number[]) => {
+  const v = [...rows].sort((a, b) => a[0] - b[0]), all = v.reduce((a, r) => a + r[1], 0); let sum = 0, i = 0;
+  return ps.map((p) => { while (i < v.length - 1 && sum + v[i][1] < p * all) sum += v[i++][1]; return v[i][0]; });
+};
+/**
+ * What is normal in each position: last hits at 10, gold a minute, deaths and wards, for each medal and for all of them together.
+ * The reader looks for rare heroes on purpose, so each game weighs what its hero is really picked (`picks`). Without it every game weighs the same.
+ */
+export function norms(all: Row[], picks?: Record<string, number>): Record<string, Record<string, Norm>> {
+  const seen = new Map<number, number>(); for (const p of all) seen.set(p.h, (seen.get(p.h) ?? 0) + 1);
+  const weigh = (p: Row) => (picks ? (picks[p.h] ?? 0) / seen.get(p.h)! : 1), ok = all.filter((p) => p.pos && p.lh?.[10] != null && p.gpm && weigh(p) > 0);
+  const one = (g: Row[]): Norm | null => {
+    if (g.length < MIN.norm) return null;
+    const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead);
+    const mean = (l: Row[], read: (p: Row) => number) => Math.round((100 * l.reduce((a, p) => a + read(p) * weigh(p), 0)) / l.reduce((a, p) => a + weigh(p), 0)) / 100;
+    return { n: g.length, lh10: of((p) => p.lh![10]), gpm: of((p) => p.gpm!), wards: [mean(g, (p) => p.obs ?? 0), mean(g, (p) => p.sen ?? 0)],
+      ...(died.length >= MIN.norm ? { dead: [died.length, ...[0, 1, 2].map((ph) => mean(died, (p) => p.dead!.filter((s) => phaseOf(s) === ph).length))] as Norm['dead'] } : {}) };
+  };
+  return Object.fromEntries([1, 2, 3, 4, 5].map((pos) => {
+    const mine = ok.filter((p) => p.pos === pos), rows = [['all', mine] as const, ...[1, 2, 3, 4, 5, 6, 7, 8].map((m) => [String(m), mine.filter((p) => p.medal === m)] as const)];
+    return [pos, Object.fromEntries(rows.flatMap(([k, g]) => { const x = one(g); return x ? [[k, x]] : []; }))];
+  }));
 }
 export function rows(pro: Pro): Row[] {
   const matches = new Map(pro.matches.map((m) => [m.m, m]));

@@ -14,6 +14,16 @@ export function positions(h?: HeroData) {
     .map(([pos, g, w]) => ({ pos, share: g / n, n: g, wr: rate([g, w], MIN.position) }));
 }
 
+/** Lane plus gold rank: the three highest earners are the cores of their lanes, the other two the supports. 0 = unknown. */
+export function position(team: { gpm: number | null; role: number | null }[], p: { gpm: number | null; role: number | null }) {
+  const core = team.filter((q) => (q.gpm ?? 0) > (p.gpm ?? 0)).length < 3;
+  if (p.role === 1) return core ? 1 : 5;
+  if (p.role === 2) return core ? 2 : 4;
+  return p.role === 3 || p.role === 4 ? (core ? 3 : 4) : 0;
+}
+/** Where deaths are split: the lane until 10:00, the middle until 25:00, and the end of the game. */
+export const phaseOf = (second: number) => (second < 600 ? 0 : second < 1500 ? 1 : 2);
+
 export interface Edge { id: number; n: number; wr: number; lift: number; solid: boolean }
 /** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {

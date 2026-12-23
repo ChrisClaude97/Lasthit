@@ -67,6 +67,10 @@ export interface HeroData {
 /** What a page says of a hero, whoever played the games. */
 export type HeroBlocks = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'obj' | 'sight' | 'dmg'>;
 export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: number };
+/** What is normal in one position: 25th, middle and 75th of every hundred. `dead`: [games, deaths a game until 10:00, until 25:00, later]. `wards`: observers and sentries a game. */
+export interface Norm { n: number; lh10: [number, number, number]; gpm: [number, number, number]; dead?: [number, number, number, number]; wards: [number, number] }
+/** Position 1 to 5; for ranked games also the medal, 1 to 8, or `all`. */
+export interface Norms { ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
 /** What Valve changed on a hero between the older patch and the current one. */
@@ -125,5 +129,5 @@ export interface Snapshot {
   /** `parsed`: ranked matches read whole, with purchases, skill points and gold by the minute. A small part of the ranked ones. */
   sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Matches by average rank: medal 1 to 8, 0 unknown. */ rank?: Record<string, number> } };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
-  heroes: Record<string, HeroData>; game?: GameData;
+  heroes: Record<string, HeroData>; game?: GameData; norms?: Norms;
 }
