@@ -10,9 +10,9 @@ export const SCHEMA = readFileSync(path('server/schema.sql'), 'utf8');
 export const WAIT = 15_000;
 export async function postgres(url: string): Promise<Db> {
   const local = /@(localhost|127\.0\.0\.1|\/)|host=\//.test(url) || !/\./.test(new URL(url).hostname);
-  const pool = new pg.Pool({ connectionString: url, max: 8, ssl: local ? undefined : { rejectUnauthorized: true }, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000, query_timeout: WAIT + 5000 });
-  // Said to each connection, not in the address: the free database's shared entrance refuses it there.
-  pool.on('connect', (c) => { c.query(`set statement_timeout = ${WAIT}; set idle_in_transaction_session_timeout = ${WAIT}`).catch((e) => console.error('database limits:', e.message)); });
+  const pool = new pg.Pool({ connectionString: url, max: 8, ssl: local ? undefined : { rejectUnauthorized: true }, idleTimeoutMillis: 20_000, connectionTimeoutMillis: 15_000, query_timeout: WAIT + 5000,
+    // Said to each new connection before its first question, not in the address: the free database's shared entrance refuses it there.
+    onConnect: async (c) => { await c.query(`set statement_timeout = ${WAIT}; set idle_in_transaction_session_timeout = ${WAIT}`).catch((e) => console.error('database limits:', e.message)); } });
   pool.on('error', (e) => console.error('database connection lost:', e.message));
   const db: Db = {
     q: async (sql, args) => (await pool.query(sql, args as any[])).rows,
