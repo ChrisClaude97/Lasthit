@@ -8,6 +8,7 @@ import { tidyEmail } from './auth';
 import { createApp, Refused } from './app';
 import { postgres, type Db } from './db';
 import { resend } from './mail';
+import { live } from './live';
 import { json } from './net';
 import { createPush } from './push';
 import { github } from './robot';
@@ -57,7 +58,8 @@ const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.tri
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
 const dota = steam({ app, origin, robot: github(origin) });
-const server = web({ app, steam: async (query, token) => dota.land(query, await app.who({ method: 'GET', path: '/steam/back', token })), dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
+const trial = live({ app, origin });
+const server = web({ app, live: trial, steam: async (query, token) => dota.land(query, await app.who({ method: 'GET', path: '/steam/back', token })), dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
 const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
 server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}.`));
 
@@ -67,7 +69,7 @@ const round = async () => {
   await readPatch(); if (!url || env.PUSH === 'off' || (Date.now() - passAt < HALF - 30_000 && told === latest)) return;
   passAt = Date.now(); told = latest; await push.pass();
 };
-const tidy = async () => { if (url) { await app.tidyUp(); await people.tidy(); await push.tidy(); } };
+const tidy = async () => { if (url) { await app.tidyUp(); await people.tidy(); await push.tidy(); await trial.tidy(); } };
 const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catch((e) => console.error(`${what}:`, e.message));
 if (url) quiet('start', async () => { await people.crown(); const n = await db.q("select (select count(*) from users)::int users, (select count(*) from guides)::int guides, current_setting('statement_timeout') most"); console.log(`Database ready. Longest question: ${n[0].most}. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
 quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);

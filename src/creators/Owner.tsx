@@ -8,6 +8,7 @@ import type { Entry } from '../types';
 import { ENOUGH_RANKED } from '../config';
 import { c, Card, day, Head, moment, num, Section, s, Tx } from '../ui';
 import { useLoad, useServer, type By } from './api';
+import { LiveTest } from './Live';
 import { Button, Fail, Name, Page, Status, Twice, useOpen, useSend } from './parts';
 
 interface Note { id: number; kind: 'error' | 'idea'; body: string; about: { hero?: number; tab?: number; patch?: string; data?: number }; lang: string; by: string | null; email: string | null; at: number; done: boolean }
@@ -96,7 +97,7 @@ export function OwnerPage() {
   return (
     <Page title={t.gr.board}>
       <Daily />
-      {sum.data ? <><Glance x={sum.data} queue={q.data?.list.length} /><Doors x={sum.data} changed={sum.load} /><Crashes /></> : <Status error={sum.error} retry={sum.load} />}
+      {sum.data ? <><Glance x={sum.data} queue={q.data?.list.length} /><Doors x={sum.data} changed={sum.load} /><LiveTest /><Crashes /></> : <Status error={sum.error} retry={sum.load} />}
       <Fail text={fail?.text} />
       <Section title={q.data ? `${t.cr.queue} (${q.data.list.length})` : t.cr.queue}>
         {!q.data ? <Status error={q.error} retry={q.load} /> : q.data.list.length ? q.data.list.map((x) => (

@@ -6,23 +6,24 @@ import { gzipSync } from 'node:zlib';
 import { hash } from './auth';
 import { STAY, type App, type Request } from './app';
 import { visitor } from './ip';
+import { LIVE_MAX, type Live } from './live';
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 const MAX = 64 * 1024;
 export const html = (s: string) => s.replace(/[&<>"']/g, (x) => `&#${x.charCodeAt(0)};`);
 const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://api.opendota.com https://raw.githubusercontent.com https://cdn.cloudflare.steamstatic.com; worker-src 'self'; img-src 'self' data: https://cdn.cloudflare.steamstatic.com https://i.ytimg.com https://*.ggpht.com https://*.googleusercontent.com https://*.jtvnw.net https://clips-media-assets2.twitch.tv https://*.tiktokcdn.com https://*.tiktokcdn-us.com https://*.tiktokcdn-eu.com; frame-src https://www.tiktok.com; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
-const read = (q: IncomingMessage) => new Promise<any>((ok, no) => {
+const read = (q: IncomingMessage, max = MAX, sized?: (n: number) => void) => new Promise<any>((ok, no) => {
   let size = 0; const parts: Buffer[] = [];
-  q.on('data', (d: Buffer) => { size += d.length; if (size > MAX) { no(new Error('big')); q.destroy(); } else parts.push(d); });
-  q.on('error', no); q.on('end', () => { try { const s = Buffer.concat(parts).toString('utf8'); const v = s ? JSON.parse(s) : {}; ok(v && typeof v === 'object' ? v : {}); } catch { no(new Error('json')); } });
+  q.on('data', (d: Buffer) => { size += d.length; if (size > max) { no(new Error('big')); q.destroy(); } else parts.push(d); });
+  q.on('error', no); q.on('end', () => { sized?.(size); try { const s = Buffer.concat(parts).toString('utf8'); const v = s ? JSON.parse(s) : {}; ok(v && typeof v === 'object' ? v : {}); } catch { no(new Error('json')); } });
 });
 /** What chat apps show when somebody shares a guide. */
 export interface Share { title: string; about: string; image: string | null }
 const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
 const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
-export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
+export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; /** The owner's test of what the game itself sends. */ live?: Live; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
@@ -47,6 +48,12 @@ export function web(o: WebOptions) {
         const ip = (o.ipHeader && String(q.headers[o.ipHeader] ?? '')) || visitor(q.headers, q.socket.remoteAddress);
         // The address itself is never stored, only a mark that changes every day.
         const who = hash(`${ip}|${o.app.today()}|${o.salt}`).slice(0, 24);
+        // Dota 2 itself, only while the owner's test is open. Its messages are bigger than anything else that comes in.
+        if (path === '/api/gsi' && o.live && q.method === 'POST') {
+          if (!(await o.live.isOpen())) return send(r, 404, 'application/json', '{"error":"none"}'); if (!o.live.may(who)) return send(r, 429, 'application/json', '{"error":"limit"}');
+          let size = 0, said: any; try { said = await read(q, LIVE_MAX, (n) => { size = n; }); } catch (e) { o.live.bad(); return send(r, (e as Error).message === 'big' ? 413 : 400, 'application/json', '{"error":"body"}'); }
+          return send(r, (await o.live.take(said, size)) ? 200 : 403, 'application/json', '{}');
+        }
         let body = {}; if (q.method !== 'GET') { try { body = await read(q); } catch (e) { return send(r, (e as Error).message === 'big' ? 413 : 400, 'application/json', '{"error":"body"}'); } }
         // The cookie only counts for our own pages: another site can't act in somebody's name.
         let ours = false; try { ours = new URL(q.headers.origin ?? '').host === q.headers.host; } catch { /* No page behind it. */ }
