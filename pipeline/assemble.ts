@@ -4,7 +4,7 @@ import type { Hero, HeroData, RankedHero, Snapshot, Source, StaticData } from '.
 import { norms, perHero, pros, ranked, rows, usable } from './aggregate';
 import type { Pro, RankedMatch } from './fetch';
 import { players, whole, type Parsed } from './parsed';
-import { every, fromParsed, fromPro, prune } from './variants';
+import { every, fromParsed, fromPro, kinds, prune } from './variants';
 
 /** The variants of the pro games of a patch are worth keeping from here on. */
 const PRO_VARIANTS = 100;
@@ -25,14 +25,14 @@ export function rankedBlocks(list: Parsed[], facts: StaticData, abilityIds: Reco
   return Object.fromEntries(facts.heroes.filter((h) => n.has(h.id)).map((h) => {
     const d = got[h.id], seen = [0, 1, 2].map((ph) => d.sight!.spots.filter((s) => s[0] === ph));
     return [h.id, { n: n.get(h.id)!, pos: d.pos, items: d.items, skills: d.skills?.filter((b) => b.n >= MIN.build), tal: d.tal,
-      lane: Object.fromEntries(Object.entries(big(d.lane, MIN.lane)).map(([p, l]) => [p, { ...l, vs: Object.fromEntries(Object.entries(l.vs).filter(([, v]) => v[0] >= MIN.laneVs)) }])), farm: big(d.farm, MIN.farm),
+      lane: Object.fromEntries(Object.entries(big(d.lane, MIN.lane)).map(([p, l]) => [p, { ...l, vs: Object.fromEntries(Object.entries(l.vs).filter(([, v]) => v[0] >= MIN.laneVs)) }])), farm: big(d.farm, MIN.farm), big: d.big,
       obj: d.obj, dmg: d.dmg, sight: { ...d.sight!, spots: seen.flatMap((s) => s.slice(0, SPOTS)), all: seen.map((s) => s.reduce((a, x) => a + x[3], 0)) } }];
   }));
 }
 /** Without the matches at hand the blocks of last time stay, less what Valve has taken away since. */
 function stay(d: RankedHero, h: Hero, facts: StaticData): RankedHero {
   const tal = new Set(h.tal.flat().map((t) => t.id)), legal = new Set([STATS, ...h.ab.map((a) => a.id), ...tal]);
-  return { ...d, skills: d.skills?.filter((b) => b.order.every((o) => legal.has(o[1]))), tal: Object.fromEntries(Object.entries(d.tal ?? {}).filter(([id]) => tal.has(Number(id)))), ...(d.items ? { items: { ...d.items, list: d.items.list.filter((e) => facts.items[e[0]]) } } : {}) };
+  return { ...d, skills: d.skills?.filter((b) => b.order.every((o) => legal.has(o[1]))), tal: Object.fromEntries(Object.entries(d.tal ?? {}).filter(([id]) => tal.has(Number(id)))), ...(d.items ? { items: { ...d.items, list: d.items.list.filter((e) => facts.items[e[0]]) } } : {}), ...(d.big ? { big: Object.fromEntries(Object.entries(d.big).map(([p, b]) => [p, { ...b, l: b.l.filter((x) => facts.items[x[0]]) }])) } : {}) };
 }
 /** `pile`: ranked matches read whole. Without it (null) the ranked blocks and variants of `had`, the data on the phones, stay as they are. */
 export function assemble(o: { pile?: Parsed[] | null; had?: Snapshot; pro: Pro; matches: RankedMatch[]; facts: StaticData; abilityIds: Record<string, string>; patch: Snapshot['patch']; history: Snapshot['history']; now: number }): Snapshot {
@@ -43,7 +43,7 @@ export function assemble(o: { pile?: Parsed[] | null; had?: Snapshot; pro: Pro; 
     if (games(h) >= FULL_DAY && games(h) > games(days.get(day)?.h ?? {})) days.set(day, { day, patch: o.patch.id, h });
   }
   const pile = (o.pile ?? []).filter((m) => m[1] >= o.patch.since).sort((a, b) => b[1] - a[1]).slice(0, PILE), mine = o.had?.patch.id === o.patch.id ? o.had : undefined;
-  const seen = pile.length ? every(fromParsed(pile, o.facts), o.facts, o.abilityIds) : null, best = every(fromPro(o.pro, o.facts), o.facts, o.abilityIds);
+  const plays = pile.length ? fromParsed(pile, o.facts) : null, seen = plays && every(plays, o.facts, o.abilityIds), sort = plays && [...kinds(plays)].sort((a, b) => a[0] - b[0]), kind = sort ? [0, 1].map((k) => sort.filter((x) => x[1] === k).map((x) => x[0])) as [number[], number[]] : mine?.kinds, best = every(fromPro(o.pro, o.facts), o.facts, o.abilityIds);
   const full = pile.filter(whole), rk = full.length ? rankedBlocks(full, o.facts, o.abilityIds) : null, medals: Record<string, number> = {}; for (const m of pile) { const k = Math.floor(m[4] / 10); medals[k] = (medals[k] ?? 0) + 1; }
   const parsed = seen ? { ...span(pile.map((m) => m[1]), pile.length), full: full.length, rank: medals } : mine?.sources.parsed;
   const picks = Object.fromEntries(ids.map((id) => [id, Object.values(r.heroes[id].br).reduce((a, t) => a + t[0], 0)])), normal = full.length ? norms(full.flatMap(players), good.length ? picks : undefined) : mine?.norms?.ranked;
@@ -53,6 +53,6 @@ export function assemble(o: { pile?: Parsed[] | null; had?: Snapshot; pro: Pro; 
     sources: { ranked: span(good.map((m) => m.t), good.length), pro: span(o.pro.matches.map((m) => m.t), o.pro.matches.length), ...(parsed ? { parsed } : {}) },
     history: [...days.values()].sort((a, b) => a.day.localeCompare(b.day)).slice(-60),
     heroes: Object.fromEntries(ids.map((id) => [id, { ...r.heroes[id], ...p.heroes[id], ...extra(id) } as HeroData])),
-    game: p.game, norms: { ...(normal ? { ranked: normal } : {}), pro: Object.fromEntries(Object.entries(norms(rows(o.pro))).flatMap(([k, x]) => (x.all ? [[k, x.all]] : []))) },
+    game: p.game, ...(kind ? { kinds: kind } : {}), norms: { ...(normal ? { ranked: normal } : {}), pro: Object.fromEntries(Object.entries(norms(rows(o.pro))).flatMap(([k, x]) => (x.all ? [[k, x.all]] : []))) },
   };
 }

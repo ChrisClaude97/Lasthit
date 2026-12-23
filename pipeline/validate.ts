@@ -22,6 +22,7 @@ function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, f
     must(l.won <= l.n && l.lh[0] <= l.lh[1], `${hero.name}: lane does not add up`);
     for (const v of Object.values(l.vs)) must(v[1] <= v[0], `${hero.name}: lane matchup does not add up`);
   }
+  for (const b of Object.values(h.big ?? {})) must(b.l.every(([k, n]) => n <= b.n && facts.items[k]), `${hero.name}: an expensive item does not add up`);
   for (const f of Object.values(h.farm ?? {})) {
     const lh = f.lh.filter((x) => x !== null) as number[], share = Object.values(f.src).reduce((a, b) => a + b, 0);
     must(lh.every((x, i) => !i || x >= lh[i - 1]), `${hero.name}: last hits go down over time`);

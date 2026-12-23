@@ -5,7 +5,7 @@ export interface ProPlayer {
   m: number; s: number; h: number; lane: number | null; role: number | null; gpm: number | null; xpm: number | null; nw: number | null;
   g: number[] | null; lh: number[] | null; dn: number[] | null; xp: number[] | null;
   gr: Record<string, number> | null; stacks: number | null; neutrals: number | null;
-  td: number | null; tk: number | null; rk: number | null; tp: number | null; obs: number | null; sen: number | null;
+  td: number | null; tk: number | null; rk: number | null; tp: number | null; obs: number | null; sen: number | null; /** Deaths. */ dt?: number | null;
   dmg: Record<string, number> | null; ab: number[] | null;
   /** item:second,... in order of purchase */ buy: string | null;
   /** second:x:y,... */ wards: string | null;
@@ -42,7 +42,7 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
       select match_id m, player_slot s, hero_id h, lane, lane_role "role", gold_per_min gpm, xp_per_min xpm, net_worth nw,
         gold_t[1:31] g, lh_t[1:31] lh, dn_t[1:11] dn, xp_t[1:11] xp, gold_reasons gr, camps_stacked stacks,
         (select coalesce(sum(v::int), 0)::int from json_each_text(killed) e(k, v) where k like 'npc_dota_neutral_%') neutrals,
-        tower_damage::int td, towers_killed tk, roshans_killed rk, teamfight_participation tp, observers_placed obs, sen_placed sen,
+        tower_damage::int td, towers_killed tk, roshans_killed rk, teamfight_participation tp, observers_placed obs, sen_placed sen, deaths dt,
         damage_inflictor dmg, ability_upgrades_arr ab,
         (select string_agg((p->>'key') || ':' || (p->>'time'), ',') from unnest(purchase_log) p) buy,
         (select string_agg((w->>'time') || ':' || (w->>'x') || ':' || (w->>'y'), ',') from unnest(obs_log) w) wards

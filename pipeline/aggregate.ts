@@ -1,5 +1,5 @@
 import type { Farm, GameData, HeroData, Lane, Norm, Spot, StaticData, Tally } from '../src/types';
-import { MIN } from '../src/config';
+import { BIG, MIN } from '../src/config';
 import { phaseOf, position } from '../src/stats';
 import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
@@ -101,9 +101,10 @@ export function norms(all: Row[], picks?: Record<string, number>): Record<string
   const weigh = (p: Row) => (picks ? (picks[p.h] ?? 0) / seen.get(p.h)! : 1), ok = all.filter((p) => p.pos && p.lh?.[10] != null && p.gpm && weigh(p) > 0);
   const one = (g: Row[]): Norm | null => {
     if (g.length < MIN.norm) return null;
-    const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead);
+    const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead), fell = g.filter((p) => p.dead || p.dt != null);
     const mean = (l: Row[], read: (p: Row) => number) => Math.round((100 * l.reduce((a, p) => a + read(p) * weigh(p), 0)) / l.reduce((a, p) => a + weigh(p), 0)) / 100;
     return { n: g.length, lh10: of((p) => p.lh![10]), gpm: of((p) => p.gpm!), wards: [mean(g, (p) => p.obs ?? 0), mean(g, (p) => p.sen ?? 0)],
+      ...(fell.length >= MIN.norm ? { falls: mean(fell, (p) => p.dead?.length ?? p.dt!) } : {}),
       ...(died.length >= MIN.norm ? { dead: [died.length, ...[0, 1, 2].map((ph) => mean(died, (p) => p.dead!.filter((s) => phaseOf(s) === ph).length))] as Norm['dead'] } : {}) };
   };
   return Object.fromEntries([1, 2, 3, 4, 5].map((pos) => {
@@ -154,12 +155,11 @@ function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<numbe
   }).filter((b) => b !== null);
 }
 
+const firsts = (buy: string) => { const first = new Map<string, number>(); for (const x of buy.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); } return first; };
 function bought(list: Row[], items: StaticData['items']) {
   const games = list.filter((p) => p.buy), out: Record<string, { n: number; w: number; at: number[]; start: number }> = {};
   for (const p of games) {
-    const first = new Map<string, number>();
-    for (const x of p.buy!.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); }
-    for (const [k, t] of first) {
+    for (const [k, t] of firsts(p.buy!)) {
       if (!items[k] || HIDDEN_ITEMS.has(k)) continue;
       const e = (out[k] ??= { n: 0, w: 0, at: [], start: 0 });
       e.n++; if (p.won) e.w++; if (t <= 0) e.start++; e.at.push(t);
@@ -170,6 +170,15 @@ function bought(list: Row[], items: StaticData['items']) {
     list: Object.entries(out).filter(([, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length)).sort((a, b) => b[1].n - a[1].n)
       .map(([k, e]) => [k, e.n, e.w, median(e.at), e.start] as [string, number, number, number, number]),
   };
+}
+
+/** When each position has its expensive items. Only the ones with enough buyers. */
+function bigs(list: Row[], items: StaticData['items']): NonNullable<HeroData['big']> {
+  return Object.fromEntries([...group(list.filter((p) => p.pos && p.buy), (p) => p.pos)].flatMap(([pos, g]) => {
+    const at = new Map<string, number[]>(); for (const p of g) for (const [k, t] of firsts(p.buy!)) if (items[k]?.c >= BIG && items[k].k !== 'c') at.set(k, [...(at.get(k) ?? []), t]);
+    const l = [...at].filter(([, t]) => t.length >= MIN.item).sort((a, b) => b[1].length - a[1].length).slice(0, 10).map(([k, t]) => [k, t.length, ...[0.25, 0.5, 0.75].map((x) => Math.round(quantile(t, x)))] as [string, number, number, number, number]);
+    return l.length ? [[pos, { n: g.length, l }]] : [];
+  }));
 }
 
 function lanes(list: Row[], match: Map<number, Row[]>): Record<string, Lane> {
@@ -276,7 +285,7 @@ export function perHero(all: Row[], length: Map<number, number>, facts: StaticDa
     heroes[hero.id] = {
       pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
       ...(list.length ? {
-        items: bought(list, facts.items), skills: skills(list, hero, same, retired, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length),
+        items: bought(list, facts.items), skills: skills(list, hero, same, retired, bear), tal, lane: lanes(list, byMatch), farm: farm(list, length), ...(old ? {} : { big: bigs(list, facts.items) }),
         obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
         sight: sight(list), dmg: damage(list, hero, facts.items, code),
       } : {}),

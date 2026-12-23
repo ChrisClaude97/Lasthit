@@ -4,6 +4,7 @@ import * as alerts from './alertsText';
 import * as growth from './growth';
 import * as said from './sayText';
 import * as vary from './varyText';
+import * as tenth from './tenText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -181,7 +182,7 @@ const es = {
     yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -359,6 +360,6 @@ const en: Strings = {
     yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en,
 };
 export const strings = { es, en };
