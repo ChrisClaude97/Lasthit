@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { c, Card, Chip, day, Head, num, Section, Tx } from '../ui';
+import { say } from '../toast';
 import { useLoad, useServer, type GuideCard, type Me, type Person } from './api';
 import { Avatar, Button, Check, Fail, Field, GuideRow, Name, Page, PersonRow, Status, Twice, useSend } from './parts';
 
@@ -20,7 +21,7 @@ export default function Account({ join }: { join?: boolean }) {
 function useEnter() { const { enter, refresh } = useServer(), { back } = useNav(); return (x: In) => { enter(x); refresh(); back(); }; }
 const EMAIL = { autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', keyboardType: 'email-address', maxLength: 254 } as const, SECRET = { secureTextEntry: true, autoCapitalize: 'none', maxLength: 200 } as const;
 function Join({ how, turn, form, put, onWait }: { how: 'in' | 'up'; turn: (h: 'in' | 'up' | 'lost') => void; form: Form; put: (x: Partial<Form>) => void; onWait: (x: Waiting) => void }) {
-  const { t, lang, from } = useStore(), { call, signups } = useServer(), { go } = useNav(), enter = useEnter(), { run, busy, fail, errorOf, setFail } = useSend(), up = how === 'up', { email, name, password, age, rules } = form, turnTo = (h: 'in' | 'up' | 'lost') => { setFail(null); turn(h); };
+  const { t, lang, from } = useStore(), { call, signups } = useServer(), { go } = useNav(), enter = useEnter(), { run, busy, fail, errorOf, setFail } = useSend(), up = how === 'up', { email, name, password, age, rules } = form, turnTo = (h: 'in' | 'up' | 'lost') => { setFail(null); if (fail?.code === 'wrongPass' || h === 'lost') put({ password: '' }); turn(h); };
   const send = async () => {
     if (busy || !email || !password || (up && !name)) return;
     const x = await run(() => (up ? call<Waiting>('POST', '/api/signup', { email, name, password, age, rules, lang, ...(from ? { from } : {}) }) : call<In | Waiting>('POST', '/api/login', { email, password })), false);
@@ -100,7 +101,7 @@ export const Reset = ({ token }: { token?: string }) => { const { t } = useStore
 function Mine({ me }: { me: Me }) {
   const { t, lang } = useStore(), { call, setMe, leave } = useServer(), { go } = useNav(), edit = useSend(), pass = useSend(), gone = useSend(), blocked = useLoad<{ list: string[] }>('/api/blocked');
   const [bio, setBio] = useState(me.bio), [links, setLinks] = useState([0, 1, 2].map((i) => me.channels[i]?.url ?? '')), [saved, setSaved] = useState(false), [current, setCurrent] = useState(''), [next, setNext] = useState(''), [changed, setChanged] = useState(false), [last, setLast] = useState('');
-  const save = async () => { setSaved(false); const x = await edit.run(() => call<Me>('PATCH', '/api/me', { bio, ...(me.linksFrom ? {} : { channels: links.map((l) => l.trim()).filter(Boolean) }) })); if (x) { setMe(x); setSaved(true); } };
+  const save = async () => { setSaved(false); const x = await edit.run(() => call<Me>('PATCH', '/api/me', { bio, ...(me.linksFrom ? {} : { channels: links.map((l) => l.trim()).filter(Boolean) }) })); if (x) { setMe(x); setSaved(true); say(t.cr.saved); } };
   return (
     <Page title={t.cr.account}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={me} size={64} /><View style={{ flex: 1 }}><Name by={me} size={22} /><Tx testID="my-email" size={14} color={c.dim}>{me.email}</Tx></View></View>
@@ -113,9 +114,9 @@ function Mine({ me }: { me: Me }) {
       </Section>
       <Section title={t.cr.changePassword}>
         <Field label={t.cr.current} value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" autoComplete="current-password" error={pass.errorOf('current')} /><Field label={t.cr.newPassword} value={next} onChangeText={setNext} secureTextEntry autoCapitalize="none" autoComplete="new-password" note={t.cr.passwordHint} error={pass.errorOf('password')} />
-        <Fail text={pass.fail && !pass.fail.field ? pass.fail.text : null} /><Button tone="plain" busy={pass.busy} label={changed ? t.cr.saved : t.cr.changePassword} disabled={!current || !next} onPress={async () => { if (await pass.run(() => call('PATCH', '/api/me', { current, password: next }))) { setChanged(true); setCurrent(''); setNext(''); } }} />
+        <Fail text={pass.fail && !pass.fail.field ? pass.fail.text : null} /><Button tone="plain" busy={pass.busy} label={changed ? t.cr.saved : t.cr.changePassword} disabled={!current || !next} onPress={async () => { if (await pass.run(() => call('PATCH', '/api/me', { current, password: next }))) { setChanged(true); setCurrent(''); setNext(''); say(t.cr.saved); } }} />
       </Section>
-      {blocked.data?.list.length ? <Section title={t.cr.blockedPeople}>{blocked.data.list.map((n) => <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx bold style={{ flex: 1 }}>{n}</Tx><Button tone="plain" label={t.cr.unblock} onPress={() => call('DELETE', `/api/users/${encodeURIComponent(n)}/block`, {}).then(blocked.load).catch(() => {})} /></View>)}</Section> : null}
+      {blocked.data?.list.length ? <Section title={t.cr.blockedPeople}>{blocked.data.list.map((n) => <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx bold style={{ flex: 1 }}>{n}</Tx><Button tone="plain" label={t.cr.unblock} onPress={async () => { if (await edit.run(() => call('DELETE', `/api/users/${encodeURIComponent(n)}/block`, {}))) { say(t.say.unblocked(n)); blocked.load(); } }} /></View>)}</Section> : null}
       <Button tone="plain" label={t.cr.signOut} onPress={leave} />
       <Section title={t.cr.deleteAccount} note={t.cr.deleteWhy}>
         <Field label={t.cr.password} value={last} onChangeText={setLast} secureTextEntry autoCapitalize="none" error={gone.fail?.text} />

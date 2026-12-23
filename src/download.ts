@@ -1,4 +1,5 @@
 import type { Data, Notes, Previous, Snapshot, StaticData, Status } from './types';
+import { BIG, isLight, markOf } from './whole';
 
 /** The daily data on the phone: when to ask for it, what to accept, and how to keep it. No React here, so tests can run it. */
 export interface Storage { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> }
@@ -62,11 +63,13 @@ export async function keep(db: Storage, d: Data) {
 export async function kept(db: Storage, bundled: Data): Promise<Data | null> {
   const at = await index(db);
   const read = async (name: Name) => {
-    const x = at[name]; if (!x) return null; if (x.id === mark(bundled, name)) return bundled[name];
+    const x = at[name]; if (!x) return null; if (x.id === mark(bundled, name) && !isLight(bundled[name])) return bundled[name];
     try { return JSON.parse((await Promise.all(Array.from({ length: x.n }, (_, i) => db.getItem(`${KEY}.${name}.${x.id}.${i}`)))).join('')); } catch { return null; }
   };
   const [facts, previous, notes, snapshot, status] = await Promise.all(NAMES.map(read)), out: Data = { ...bundled };
   if (goodStatus(status) && status.checkedAt > bundled.status.checkedAt) { out.status = status; if (notes?.v && notes.v === status.notes) out.notes = notes; }
   if (snapshot && facts && previous && snapshot.generatedAt > bundled.snapshot.generatedAt && coherent({ snapshot, static: facts, previous, notes: out.notes })) Object.assign(out, { snapshot, static: facts, previous });
-  return out.status === bundled.status && out.snapshot === bundled.snapshot ? null : out;
+  // The website opens with a part of the data. What this browser already saved of the same version completes it.
+  const saved = { snapshot, previous, notes }; for (const n of BIG) if (isLight(out[n]) && saved[n] && markOf(n, saved[n]) === markOf(n, out[n])) Object.assign(out, { [n]: saved[n] });
+  return out.status === bundled.status && !BIG.some((n) => out[n] !== bundled[n]) ? null : out;
 }

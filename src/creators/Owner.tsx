@@ -51,6 +51,15 @@ function Daily() {
     </Section>
   );
 }
+/** Screens that failed on somebody's device, grouped. No person behind any of them. */
+function Crashes() {
+  const { t, lang } = useStore(), { data } = useLoad<{ list: { page: string; message: string; spot: string; on: string; n: number; first: number; at: number }[] }>('/api/owner/crashes'); if (!data) return null;
+  return (
+    <Section title={t.say.crashes} note={t.say.crashesNote}>
+      <Card style={{ gap: 12 }}>{data.list.length ? data.list.map((x, i) => <View key={i} testID="crash" style={{ gap: 2 }}><Tx bold size={14}>{`${x.page} (${x.on}): ${t.say.times(num(x.n, lang))}, ${moment(x.at, lang)}`}</Tx><Tx size={14}>{x.message}</Tx><Tx size={13} color={c.dim} numberOfLines={3}>{x.spot}</Tx></View>) : <Tx color={c.dim}>{t.say.noCrashes}</Tx>}</Card>
+    </Section>
+  );
+}
 function Glance({ x, queue }: { x: Summary; queue?: number }) {
   const { t, lang } = useStore(), g = t.gr, n = (v: number) => num(v, lang), plus = (v: number) => (v ? `+${n(v)}` : '0');
   const tiles: [keyof typeof g.nums, number | undefined, string?, boolean?][] = [['users', x.users, `${g.inWeek(plus(x.users_week))}. ${g.came(n(x.seen_week))}`], ['guides', x.guides, g.inWeek(plus(x.guides_week))], ['queue', queue, undefined, !!queue], ['feedback', x.feedback, undefined, !!x.feedback], ['creators', x.creators, g.active30], ['phones', x.devices, g.sentWeek(n(x.sent_week), n(x.failed_week))]];
@@ -86,7 +95,7 @@ export function OwnerPage() {
   return (
     <Page title={t.gr.board}>
       <Daily />
-      {sum.data ? <><Glance x={sum.data} queue={q.data?.list.length} /><Doors x={sum.data} changed={sum.load} /></> : <Status error={sum.error} retry={sum.load} />}
+      {sum.data ? <><Glance x={sum.data} queue={q.data?.list.length} /><Doors x={sum.data} changed={sum.load} /><Crashes /></> : <Status error={sum.error} retry={sum.load} />}
       <Fail text={fail?.text} />
       <Section title={q.data ? `${t.cr.queue} (${q.data.list.length})` : t.cr.queue}>
         {!q.data ? <Status error={q.error} retry={q.load} /> : q.data.list.length ? q.data.list.map((x) => (

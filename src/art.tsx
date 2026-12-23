@@ -43,20 +43,22 @@ export const Portrait = ({ hero, w = 64, square, r, style, label }: { hero: Hero
   const h = square ? w : Math.round((w * 9) / 16);
   return <Art path={picture.hero(hero)} w={w} h={h} r={r ?? (w > 90 ? 10 : 7)} style={style} label={label}><Mark w={w} h={h} text={letters(hero.name)} back={c[hero.attr]} /></Art>;
 };
-/** The large picture on the hero's page and on top of a creator guide. */
-export function Banner({ hero, h = 210, children }: { hero: Hero; h?: number; children?: ReactNode }) {
-  const [w, setW] = useState(0), pic = Math.min(w, Math.round(h * 1.6)), id = `glow-${hero.key}-${h}`;
+/** Valve's renders are this many times wider than tall, with an empty background. */
+const RENDER = 1.6;
+/**
+ * The large picture on the hero's page and on top of a creator guide: the whole hero, never cut, at any width.
+ * Its size comes from the page itself, not from measuring it, so it can't be left without a picture. If the render fails, the portrait takes its place.
+ */
+export function Banner({ hero, children }: { hero: Hero; children?: ReactNode }) {
+  const src = usePicture(picture.big(hero)), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
-    <View onLayout={(e) => setW(Math.round(e.nativeEvent.layout.width))} style={{ height: h, borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, justifyContent: 'flex-end' }}>
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}>
-        <Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="1" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.6} /><Stop offset="0.75" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg>
+    <View testID={`banner:${is}`} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
+      <View style={all}><Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.34} /><Stop offset="1" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg></View>
+      <View accessible accessibilityRole="image" accessibilityLabel={hero.name} style={{ width: '100%', maxWidth: 520, alignSelf: 'center', aspectRatio: RENDER }}>
+        {is === 'ok' ? null : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Portrait hero={hero} w={224} r={12} /></View>}
+        {src && is !== 'bad' ? <Image source={{ uri: src }} resizeMode="contain" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle, is === 'ok' ? null : { opacity: 0 }]}
+          onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}
       </View>
-      {w ? <Art path={picture.big(hero)} w={pic} h={h} r={0} fit="contain" label={hero.name} style={{ position: 'absolute', right: children ? -Math.round(0.12 * pic) : (w - pic) / 2, bottom: 0 }}><View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'center', paddingRight: 28 }}><Portrait hero={hero} w={180} /></View></Art> : null}
-      {children ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: Math.round(0.72 * h) }}>
-          <Svg width="100%" height="100%"><Defs><LinearGradient id={`${id}-b`} x1="0" y1="1" x2="0.45" y2="0"><Stop offset="0" stopColor={c.bg} stopOpacity={0.95} /><Stop offset="1" stopColor={c.bg} stopOpacity={0} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id}-b)`} /></Svg>
-        </View>
-      ) : null}
       {children}
     </View>
   );

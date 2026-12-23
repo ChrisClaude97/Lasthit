@@ -11,7 +11,7 @@ import Skills from '../hero/Skills';
 import { OldNote, type TabProps } from '../hero/shared';
 import { CONNECTED, site } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
-import { canShare, copy, Icon, PATHS, share } from '../creators/parts';
+import { canShare, Icon, PATHS, useCopy, useShare } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
 import { blocks, oldTabs } from '../pick';
@@ -20,9 +20,9 @@ import { c, day, Head, Tx } from '../ui';
 
 /** The phone's own share sheet, or the link on the clipboard. */
 function ShareHero({ name, url }: { name: string; url: string }) {
-  const { t } = useStore(), [done, setDone] = useState(false);
+  const { t } = useStore(), [done, setDone] = useState(false), share = useShare(), copy = useCopy();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={done ? t.cr.copied : t.cr.shareHero(name)} onPress={() => (canShare() ? share(t.cr.shareHeroText(name), url) : copy(url).then(() => { setDone(true); setTimeout(() => setDone(false), 2500); }).catch(() => {}))} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
+    <Pressable accessibilityRole="button" accessibilityLabel={done ? t.cr.copied : t.cr.shareHero(name)} onPress={() => (canShare() ? share(t.cr.shareHeroText(name), url) : copy(url).then((ok) => { if (ok) { setDone(true); setTimeout(() => setDone(false), 2500); } }))} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
       <Icon d={done ? 'm5 12.5 4.5 4.5L19 7.5' : PATHS.share} size={22} color={done ? c.good : c.dim} />
     </Pressable>
   );
@@ -70,9 +70,9 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
       <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>
         {tab ? null : (
           <Banner hero={hero}>
-            <View style={{ padding: 14, gap: 5, alignItems: 'flex-start' }}>
-              <Head size={34} accessibilityRole="none" style={{ maxWidth: '62%', textShadowColor: 'rgba(0,0,0,0.7)', textShadowRadius: 8 }}>{hero.name}</Head>
-              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10, backgroundColor: 'rgba(8,34,38,0.82)', borderRadius: 9, paddingHorizontal: 9, paddingVertical: 4 }}>
+            <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 4 }}>
+              <Head size={34} accessibilityRole="none" numberOfLines={2}>{hero.name}</Head>
+              <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={hero.attr} /><Tx size={14} bold>{t.attr[hero.attr]}</Tx></View>
                 {pos && !b.pos!.old ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}
               </View>

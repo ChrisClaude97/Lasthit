@@ -1,13 +1,16 @@
 /* Lets the browser version of LastHit open without a connection: the app itself, its fonts and the pictures already seen.
    The numbers are kept by the app, not here. Nothing from /api/ is ever stored. */
-const APP = 'lasthit-app-2', ART = 'lasthit-art-1', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
-const fixed = (p) => p.startsWith('/_expo/') || p.startsWith('/assets/') || p === '/favicon.ico' || p === '/manifest.webmanifest' || p === '/icon-192.png';
+const APP = 'lasthit-app-3', ART = 'lasthit-art-1', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
+const fixed = (p) => p.startsWith('/_expo/') || p.startsWith('/assets/') || p.startsWith('/data/') || p === '/favicon.ico' || p === '/manifest.webmanifest' || p === '/icon-192.png';
+
+/** Every file the page names: the program, its fonts and the data it came with. */
+const parts = (page) => [...new Set(page.match(/\/(?:_expo|assets|data)\/[^"\s]+/g) || [])];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(APP), r = await fetch('/', { cache: 'no-store' }); if (!r.ok) return;
     const page = await r.clone().text(); await c.put('/', r);
-    await Promise.all([...page.matchAll(/(?:src|href)="(\/(?:_expo|assets)\/[^"]+)"/g)].map((m) => c.add(m[1]).catch(() => {})));
+    await Promise.all(parts(page).map((f) => c.add(f).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -30,7 +33,7 @@ self.addEventListener('notificationclick', (e) => {
   })());
 });
 /** Old versions of the app's files go once the new page has been saved. */
-async function tidy(c, page) { for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (p.startsWith('/_expo/') && p.endsWith('.js') && !page.includes(p)) await c.delete(k); } }
+async function tidy(c, page) { for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (((p.startsWith('/_expo/') && p.endsWith('.js')) || p.startsWith('/data/')) && !page.includes(p)) await c.delete(k); } }
 async function trim(c) { const k = await c.keys(); for (let i = 0; i < k.length - MOST; i++) await c.delete(k[i]); }
 
 self.addEventListener('fetch', (e) => {

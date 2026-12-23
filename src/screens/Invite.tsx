@@ -2,14 +2,14 @@ import { useEffect } from 'react';
 import { View } from 'react-native';
 import { APP_NAME } from '../config';
 import { site, useLoad, useServer, type By } from '../creators/api';
-import { Avatar, Button, canShare, CopyButton, Page, share, Status } from '../creators/parts';
+import { Avatar, Button, canShare, CopyButton, Page, Status, useShare } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { c, Card, Head, s, Tx } from '../ui';
 
 function Link({ url }: { url: string }) {
-  const { t } = useStore();
+  const { t } = useStore(), share = useShare();
   return <><View style={{ borderRadius: 14, backgroundColor: c.raised, padding: 14 }}><Tx testID="link" bold selectable>{url.replace(/^https?:\/\//, '')}</Tx></View>{canShare() ? <Button label={t.gr.inviteShare} onPress={() => share(t.gr.inviteText, url)} /> : null}<CopyButton label={t.gr.inviteCopy} text={url} /></>;
 }
 export default function Invite() {

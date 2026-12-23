@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, type Build, type Phase } from '../creators';
 import { HeroLine, find, SearchBox } from '../heroList';
@@ -8,10 +8,11 @@ import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { ItemArt, Point, Portrait, PosChip, StatsName, Talent, TreeName, Wrap } from '../art';
 import { c, Card, Chip, day, fold, s, Section, Tx } from '../ui';
-import { ApiError, useLoad, useServer, type Guide } from './api';
-import { Button, Check, Fail, Field, Page, Status, useSend } from './parts';
+import { say } from '../toast';
+import { ApiError, stale, useLoad, useServer, type Guide } from './api';
+import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
+import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
 
-const DRAFT = 'lh.draft';
 function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build) => void }) {
   const { t } = useStore(), at = levelsOf(hero), next = at[build.order.length];
   return (
@@ -44,63 +45,107 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
     </View>
   );
 }
+const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
+const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()));
+const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
-  const { t, lang, status: live } = useStore(), { call, me } = useServer(), { back, replace } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
-  const [heroId, setHero] = useState(start ?? 0), [q, setQ] = useState(''), [pos, setPos] = useState(0), [title, setTitle] = useState(''), [body, setBody] = useState(''), [videos, setVideos] = useState(['']), [build, setBuild] = useState(emptyBuild), [guideLang, setLang] = useState<Lang>(lang), [checked, setChecked] = useState(false), [ready, setReady] = useState(!id);
-  useEffect(() => { if (old && !ready) { setHero(old.hero); setPos(old.pos); setTitle(old.title); setBody(old.body); setVideos([...old.videos.map((v) => v.url), ...(old.videos.length ? [] : [''])]); setBuild(old.build ? { ...old.build, names: undefined, items: Object.fromEntries(PHASES.map((p) => [p, old.build!.items[p].filter((k) => items[k])])) as Build['items'] } : emptyBuild()); setLang(old.lang); setReady(true); } }, [old, ready]);
-  // What you were writing survives leaving the page or closing the app.
-  useEffect(() => { if (id) return; AsyncStorage.getItem(DRAFT).then((x) => { const d = x ? JSON.parse(x) : null; if (!d || (start && d.heroId !== start)) return; setHero(d.heroId); setPos(d.pos); setTitle(d.title); setBody(d.body); setVideos(d.videos); setBuild(d.build); setLang(d.guideLang); }).catch(() => {}); }, [id, start]);
-  useEffect(() => { if (id || !(title || body)) return; const x = setTimeout(() => { AsyncStorage.setItem(DRAFT, JSON.stringify({ heroId, pos, title, body, videos, build, guideLang })).catch(() => {}); }, 500); return () => clearTimeout(x); }, [id, heroId, pos, title, body, videos, build, guideLang]);
+  const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
+  const [d, setD] = useState(() => EMPTY(lang, start)), [q, setQ] = useState(''), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
+  const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
+  const user = me?.name, key = draftKey(user, id), young = !!me?.linksFrom;
+  // The guide as it is published, or a blank page. Then, on top, what was written here and never published.
+  useEffect(() => {
+    if (ready || state === 'wait' || (id && !old)) return; let gone = false;
+    (async () => {
+      const from = old ? { hero: old.hero, pos: old.pos, title: old.title, body: old.body, videos: old.videos.length ? old.videos.map((v) => v.url) : [''], build: goodBuild(old.build, heroById.get(old.hero), items), lang: old.lang } : EMPTY(lang, start);
+      const read = (k: string) => AsyncStorage.getItem(k).catch(() => null);
+      let saved = readDraft(await read(key), facts()); if (!saved && !id) { saved = readDraft(await read(FIRST_KEY), facts()); if (saved) await AsyncStorage.setItem(key, JSON.stringify(saved)).then(() => remove(FIRST_KEY), () => {}); }
+      const links = id && !old!.videos.length ? readLinks(await read(linksKey(user, id))) : [];
+      if (gone) return;
+      if (links.length) from.videos = links;
+      base.current = from;
+      if (saved && old && (saved.at <= old.upd * 1000 || sameDraft(saved, from))) { remove(key); saved = null; }
+      if (saved && !id && start && saved.hero && saved.hero !== start) { setD(from); setOther(saved); }
+      else if (saved) { const { at, ...x } = saved; setD({ ...x, hero: x.hero || from.hero }); setBack(at || Date.now()); }
+      else setD(from);
+      setReady(true);
+    })();
+    return () => { gone = true; };
+  }, [old, ready, id, start, state, key]);
+  // Who they are can arrive after the page: signing in here, or a connection that comes back. What is written stays, now under their name.
+  const owner = useRef(key);
+  useEffect(() => {
+    if (owner.current === key) return; const before = owner.current; owner.current = key; if (!ready) return;
+    if (written(d) && !sameDraft(d, base.current)) { if (before === draftKey(undefined, id)) remove(before); } else { setBack(null); setReady(false); }
+  }, [key]);
+  // What you were writing survives leaving the page or closing the app. Each account and each guide has its own draft.
+  useEffect(() => {
+    if (!ready || other || busy) return; if (!written(d) || sameDraft(d, base.current)) { setKept(false); return; }
+    const x = setTimeout(() => { AsyncStorage.setItem(key, JSON.stringify({ ...d, at: Date.now() })).then(() => setKept(true), () => { setKept(false); say(t.say.draftFail, true); }); }, 500); return () => clearTimeout(x);
+  }, [ready, other, busy, d, key]);
+  useEffect(() => { if (fail?.field) say(fail.text, true); }, [fail]);
   const hero = heroById.get(heroId);
-  if (!ready) return <Page title={t.cr.writeEdit}><Status error={error} retry={load} /></Page>;
+  if (!ready) return <Page title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
+  const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
+  const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
   const send = async () => {
     if (!hero) return setFail({ code: 'hero', text: t.cr.err.hero, field: 'hero', more: {} });
     if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
+    const links = videos.map((v) => v.trim()).filter(Boolean), mine = (old?.videos ?? []).map((v) => v.url), wait = young && links.some((v) => !mine.includes(v));
     const done = await run(async () => {
-      const x = await call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: videos.map((v) => v.trim()).filter(Boolean), build, lang: guideLang, checked });
+      const x = await call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: wait ? mine.filter((v) => links.includes(v)) : links, build, lang: guideLang, checked });
       if (!x.id) throw new ApiError('server'); return x;
     });
-    if (done) { if (id) back(); else { AsyncStorage.removeItem(DRAFT).catch(() => {}); replace({ k: 'guide', id: done.id }); } }
+    if (!done) return;
+    await remove(key); if (wait) await AsyncStorage.setItem(linksKey(user, done.id), JSON.stringify(links)).catch(() => say(t.say.draftFail, true)); else await remove(linksKey(user, done.id));
+    const review = done.state === 'review'; say(id ? (review ? t.say.savedReview : t.say.saved) : review ? t.say.publishedReview : t.say.published);
+    stale(`/api/guides/${done.id}`); settle({ k: 'guide', id: done.id });
   };
-  const young = me?.linksFrom ? t.cr.linksFrom(day(me.linksFrom, lang)) : null;
+  if (other) return (
+    <Page title={t.cr.writeNew}>
+      <Card style={{ gap: 14 }}><Tx bold size={18}>{t.say.draftOther}</Tx><Tx>{t.say.draftOtherText(heroById.get(other.hero)?.name ?? '', other.title, when(other.at))}</Tx><Tx size={14} color={c.dim}>{t.say.draftOtherNote}</Tx>
+        <Button label={t.say.draftGo} onPress={() => { const { at, ...x } = other; setD(x); setBack(at); setOther(null); }} /><Twice label={t.say.draftNew} onPress={() => { remove(key); setOther(null); say(t.say.draftGone); }} /></Card>
+    </Page>
+  );
   return (
     <Page title={id ? t.cr.writeEdit : t.cr.writeNew}>
+      {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>
-        {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { setHero(0); setBuild(emptyBuild()); setQ(''); }} /></View>
-          : <><SearchBox id="write-hero" value={q} onChange={setQ} placeholder={t.search} />{q ? <View>{find(q).slice(0, 5).map((h) => <HeroLine key={h.id} hero={h} onPress={() => { setHero(h.id); setFail(null); }} />)}</View> : null}</>}
+        {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { put({ hero: 0, build: emptyBuild() }); setQ(''); }} /></View>
+          : <><SearchBox id="write-hero" value={q} onChange={setQ} placeholder={t.search} />{q ? <View>{find(q).slice(0, 5).map((h) => <HeroLine key={h.id} hero={h} onPress={() => { put({ hero: h.id }); setFail(null); }} />)}</View> : null}</>}
         <Fail text={errorOf('hero')} />
       </Section>
-      <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { setPos(p); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
-      <Field label={t.cr.guideTitle} value={title} onChangeText={setTitle} maxLength={80} placeholder={t.cr.titleHint} error={errorOf('title')} />
-      <Field label={t.cr.body} value={body} onChangeText={setBody} maxLength={6000} multiline note={t.cr.bodyHint} style={{ minHeight: 220 }} error={errorOf('body')} />
-      <Section title={t.cr.videoLinks} note={young ?? undefined}>
-        {young ? null : videos.map((v, i) => <Field key={i} label={`${t.cr.videoHint} (${i + 1})`} value={v} onChangeText={(x) => setVideos(videos.map((y, j) => (j === i ? x : y)))} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} error={fail?.field === 'videos' && (fail.at ?? i) === i ? fail.text : null} />)}
-        {young || videos.length >= 4 ? null : <Button tone="plain" label={t.cr.addVideo} onPress={() => setVideos([...videos, ''])} />}
-        {young ? <Fail text={errorOf('videos')} /> : null}
+      <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { put({ pos: p }); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
+      <Field label={t.cr.guideTitle} value={title} onChangeText={(x) => put({ title: x })} maxLength={80} placeholder={t.cr.titleHint} error={errorOf('title')} />
+      <Field label={t.cr.body} value={body} onChangeText={(x) => put({ body: x })} maxLength={6000} multiline note={t.cr.bodyHint} style={{ minHeight: 220 }} error={errorOf('body')} />
+      <Section title={t.cr.videoLinks} note={young ? t.say.prepare(day(me!.linksFrom!, lang)) : undefined}>
+        {videos.map((v, i) => <Field key={i} label={`${t.cr.videoHint} (${i + 1})`} value={v} onChangeText={(x) => put({ videos: videos.map((y, j) => (j === i ? x : y)) })} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} error={fail?.field === 'videos' && (fail.at ?? i) === i ? fail.text : null} />)}
+        {videos.length >= 4 ? null : <Button tone="plain" label={t.cr.addVideo} onPress={() => put({ videos: [...videos, ''] })} />}
       </Section>
       {hero ? (
         <Section title={t.cr.buildOpt} note={t.cr.buildNote}>
           <Card style={{ gap: 22 }}>
-            <Order hero={hero} build={build} set={setBuild} />
+            <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
               <Tx bold>{t.cr.talents}</Tx>
               {hero.tal.map((tier, i) => (
                 <View key={i} style={{ gap: 6 }}>
                   <Tx size={14} color={c.dim}>{`${t.level} ${10 + 5 * i}`}</Tx>
-                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setBuild({ ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
+                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
                 </View>
               ))}
             </View>
-            {PHASES.map((p) => <Items key={p} phase={p} build={build} set={setBuild} />)}
+            {PHASES.map((p) => <Items key={p} phase={p} build={build} set={(b) => put({ build: b })} />)}
           </Card>
           <Fail text={errorOf('build')} />
         </Section>
       ) : null}
-      <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => setLang('es')} /><Chip label="English" on={guideLang === 'en'} onPress={() => setLang('en')} /></View></Section>
+      <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
       <Fail text={fail?.text} />
       <Button label={busy ? t.cr.sending : id ? t.cr.saveChanges : t.cr.publishNow} busy={busy} onPress={send} />
+      {kept ? <View style={{ gap: 10 }}><Tx testID="draft-kept" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.say.draftKept}</Tx>{back ? null : <Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} />}</View> : null}
     </Page>
   );
 }

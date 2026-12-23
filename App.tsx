@@ -3,7 +3,7 @@ import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { first, goBack, READS, useAddress, type Spot } from './src/address';
@@ -14,12 +14,13 @@ import HeroGuides from './src/creators/HeroGuides';
 import { AlertsProvider } from './src/alerts';
 import { AskSheet } from './src/AlertsUI';
 import { phone } from './src/phone';
-import { Page as CreatorPage } from './src/creators/parts';
+import { Button, Page as CreatorPage } from './src/creators/parts';
 import { OwnerPage } from './src/creators/Owner';
 import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
-import { NavContext, pageOf, ShownContext, useNav, type Page } from './src/nav';
+import { Safe, watchErrors } from './src/crash';
+import { NavContext, pageOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -42,6 +43,7 @@ import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
 import { heroById, heroes, items, previous, StoreProvider, useStore } from './src/store';
+import { Toasts } from './src/toast';
 import { c, day, Tx } from './src/ui';
 
 const Screen = ({ p }: { p: Page }) => {
@@ -73,11 +75,20 @@ const Screen = ({ p }: { p: Page }) => {
     case 'invited': return <Invited name={p.name} />;
   }
 };
+/** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
+const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'map'];
+function Whole({ children }: { children: ReactNode }) {
+  const { t, full, stuck, needAll } = useStore(), shown = useShown();
+  useEffect(() => { if (!full && shown) needAll(); }, [full, shown, needAll]);
+  if (full) return children;
+  return <View testID="loading-all" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>{stuck ? <><Tx bold size={18} style={{ textAlign: 'center' }}>{t.say.loadFail}</Tx><Button label={t.say.reload} onPress={needAll} /></> : <Tx size={18} color={c.dim}>{t.say.loadingAll}</Tx>}</View>;
+}
 function Shell() {
   const { t, lang, late, status, snap, fav, loaded, setup } = useStore(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
-  const nav = useMemo(() => ({
+  const nav: Nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
-  }), []);
+    settle: (p: Page) => { if (same(held.current[held.current.length - 2], p)) nav.back(); else nav.replace(p); },
+  }), []), held = useRef(stack); held.current = stack;
   const put = useCallback((x: Spot) => { setStack(x.stack); setTab(x.tab); }, []); useAddress({ stack, tab }, put);
   const open = (id: number) => nav.go({ k: 'hero', id });
   useEffect(() => {
@@ -97,7 +108,9 @@ function Shell() {
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items, gone: previous.gone }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []);
   const deep = stack.length > 0;
-  const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Draft key="r" open={open} />, <MapScreen key="m" />, <Data key="d" />];
+  const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
+  // Each tab is drawn the first time somebody opens it, and stays as they left it.
+  const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, tab]);
   // A shared link goes first; the questions wait until that page is closed.
   if (loaded && !setup && !deep) return <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}><View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}><Welcome /></View></SafeAreaView>;
   return (
@@ -111,9 +124,9 @@ function Shell() {
               <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>
             </Pressable>
           ) : null}
-          {pages.map((p, i) => <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}>{p}</View></ShownContext.Provider>)}
+          {pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
-          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Screen p={p} /></View></ShownContext.Provider>)}
+          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
           <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4 }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
@@ -122,13 +135,14 @@ function Shell() {
               </Pressable>
             ))}
           </View>
-          <AskSheet />
+          <AskSheet /><Toasts />
         </View>
       </SafeAreaView>
     </NavContext.Provider>
   );
 }
+watchErrors();
 export default function App() {
   const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><StatusBar style="light" /><Shell /></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><StatusBar style="light" /><Shell /></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

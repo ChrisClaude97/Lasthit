@@ -1,7 +1,7 @@
 /** The web side: the app itself, the share pages and the API, all on one address. */
-import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { extname, join, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { hash } from './auth';
 import { STAY, type App, type Request } from './app';
@@ -28,6 +28,9 @@ export function web(o: WebOptions) {
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
   /** Browsers stay signed in with a cookie that no script can read. The installed app keeps its own key. */
   const COOKIE = o.origin.startsWith('https:') ? '__Host-lh' : 'lh', cookie = (v: string, days: number) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86_400}${o.origin.startsWith('https:') ? '; Secure' : ''}`;
+  /** A file of the website, or nothing. What it really points to has to be inside the folder: no "..", no links that lead out, no neighbour folder with a similar name. */
+  const root = existsSync(o.dist) ? realpathSync(o.dist) + sep : null;
+  const inside = (path: string) => { try { if (!root) return null; const f = realpathSync(join(root, normalize(decodeURIComponent(path)))); return f.startsWith(root) && statSync(f).isFile() ? f : null; } catch { return null; } };
   const zipped = new Map<string, Buffer>(), home = new URL(o.origin).host;
   return createServer(async (q, r) => {
     r.setHeader('x-content-type-options', 'nosniff'); r.setHeader('referrer-policy', 'strict-origin-when-cross-origin'); r.setHeader('content-security-policy', CSP);
@@ -53,9 +56,9 @@ export function web(o: WebOptions) {
         return send(r, a.status, 'application/json', JSON.stringify(a.body));
       }
       if (q.method !== 'GET' && q.method !== 'HEAD') return send(r, 405, 'text/plain', '');
-      const file = join(o.dist, normalize(decodeURIComponent(path)));
-      if (extname(path) && file.startsWith(o.dist) && existsSync(file) && statSync(file).isFile()) {
-        const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': path.startsWith('/_expo/') || path.startsWith('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache' };
+      const file = extname(path) ? inside(path) : null;
+      if (file) {
+        const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /^\/(_expo|assets|data)\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache' };
         if (/\.(js|css|json|svg|webmanifest|ttf)$/.test(file)) {
           r.setHeader('vary', 'accept-encoding');
           const takes = String(q.headers['accept-encoding'] ?? '');

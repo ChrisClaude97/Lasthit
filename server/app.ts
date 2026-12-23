@@ -19,7 +19,7 @@ export const DAY = 86_400_000;
 export const STAY = 60;
 /** Accounts younger than this can't post links and publish less. */
 export const AGE = 3 * DAY;
-export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5 };
+export const LIMITS = { guides: 3, guidesNew: 1, edits: 20, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10 };
 export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
 /** This many different accounts with some age hide something until the owner looks. */
 const HIDE_AT = 5;
@@ -330,6 +330,18 @@ export function createApp(o: Options) {
     return {};
   });
   /** Everything at a glance. Only numbers: who did what stays in its own list. */
+  /** A screen failed on somebody's device. The same failure is one row with its count. */
+  on('POST', '/api/crash', async (r) => {
+    const b = r.body ?? {}, one = (v: unknown, max: number) => str(v, max).slice(0, max).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ''), message = one(b.message, 300), page = one(b.page, 20).replace(/[^\w ]/g, ''), where = one(b.where, 900), on = ['web', 'ios', 'android'].includes(b.on) ? b.on : 'web';
+    if (!message || !page) no(422, 'reason');
+    if (!(await use(db.q, `crash:${r.who}`, LIMITS.crashes)) || !(await use(db.q, 'crash:all', 300))) no(429, 'limit');
+    // An address or an email inside a message is not ours to keep.
+    const clean = (x: string) => x.replace(/[^\s@<>"']+@[^\s@<>"']+/g, '[email]').replace(/([?#])\S*/g, '$1');
+    await db.q('insert into crashes (key, page, message, spot, platform, first_at, at) values ($1,$2,$3,$4,$5,$6,$6) on conflict (key) do update set n = crashes.n + 1, at = excluded.at, spot = excluded.spot', [hash(`${page}|${clean(message)}`).slice(0, 32), page, clean(message), clean(where), on, at()]);
+    console.warn(`crash on ${page} (${on}): ${clean(message).slice(0, 160)}`);
+    return {};
+  });
+  on('GET', '/api/owner/crashes', async (_r, x) => { boss(x); return { list: (await db.q('select * from crashes order by at desc limit 20')).map((c) => ({ page: c.page, message: c.message, spot: c.spot, on: c.platform, n: c.n, first: sec(c.first_at), at: sec(c.at) })) }; });
   on('GET', '/api/owner/summary', async (_r, x) => {
     boss(x); const week = new Date(now() - 7 * DAY), [n] = await db.q(`select
       (select count(*) from users where not owner and banned_at is null)::int users, (select count(*) from users where not owner and banned_at is null and created_at > $1)::int users_week, (select count(*) from users where not owner and banned_at is null and seen_at > $1)::int seen_week,
@@ -399,7 +411,7 @@ export function createApp(o: Options) {
   async function tidyUp() {
     await db.q('delete from visits where day < $1', [new Date(now() - 2 * DAY)]); await db.q('delete from limits where at < $1', [new Date(now() - 2 * DAY)]);
     await db.q('delete from sessions where at < $1', [new Date(now() - 60 * DAY)]); await db.q('delete from notices where at < $1', [new Date(now() - 90 * DAY)]);
-    await db.q('delete from feedback where done_at < $1', [new Date(now() - 90 * DAY)]); await db.q('delete from actions where at < $1', [new Date(now() - 365 * DAY)]);
+    await db.q('delete from feedback where done_at < $1', [new Date(now() - 90 * DAY)]); await db.q('delete from actions where at < $1', [new Date(now() - 365 * DAY)]); await db.q('delete from crashes where at < $1', [new Date(now() - 30 * DAY)]);
   }
   async function handle(r: Request): Promise<{ status: number; body: unknown }> {
     try {

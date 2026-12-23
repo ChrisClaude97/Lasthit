@@ -2,16 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { DATA_URL } from './config';
-import rawNotes from './data/notes.json';
-import rawPrevious from './data/previous.json';
-import rawSnapshot from './data/snapshot.json';
-import rawStatic from './data/static.json';
-import rawStatus from './data/status.json';
+import { bundled, rest } from './data/bundle';
 import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
+import { setLanguage } from './language';
 import type { Data, Hero, Lang, Previous, StaticData } from './types';
+import { blend, fill, whole, type Big } from './whole';
 
-const bundled = { snapshot: rawSnapshot, static: rawStatic, previous: rawPrevious, notes: rawNotes, status: rawStatus } as unknown as Data;
 /** Pro games of the patch before. Read it only through pick.ts. */
 export let previous: Previous = bundled.previous;
 export let heroes: Hero[] = [], items: StaticData['items'] = {}, purposes: StaticData['purposes'] = bundled.static.purposes, heroById = new Map<number, Hero>();
@@ -40,17 +37,32 @@ function useApp() {
   const early = useRef<((p: Prefs) => Prefs)[] | null>([]);
   const change = useCallback((fn: (p: Prefs) => Prefs) => { early.current?.push(fn); setPrefs((p) => { const next = fn(p); if (!early.current) save(PREFS, next); return next; }); }, []);
 
-  const put = useCallback((d: Data, from: 'saved' | 'fresh', numbers: boolean) => { use(d); setData(d); if (numbers) setOrigin(from); }, []);
-  const refresh = useCallback(async (current: Data) => {
-    const now = Date.now() / 1000;
+  /** What is on screen now. */ const held = useRef(bundled), [stuck, setStuck] = useState(false);
+  const put = useCallback((d: Data, from: 'saved' | 'fresh' | null, numbers: boolean) => { held.current = d; use(d); setData(d); if (numbers && from) setOrigin(from); }, []);
+  /** Saves for the next visit, only when every piece is here. */
+  const store = useCallback((d: Data) => { if (whole(d)) keep(AsyncStorage, d).catch((e) => console.warn('The data could not be saved on this device', e)); }, []);
+  const refresh = useCallback(async () => {
+    const now = Date.now() / 1000, current = held.current;
     if (!DATA_URL || !due(now, lastTry.current)) return;
     lastTry.current = now;
     try {
       const { next, app } = await download(DATA_URL, current);
       setOffline(false); setOldApp(!!app);
-      if (next) { put(next, 'fresh', next.snapshot !== current.snapshot); keep(AsyncStorage, next).catch(() => {}); }
+      if (next) { const d = blend(next, held.current); put(d, 'fresh', next.snapshot !== current.snapshot); store(d); }
     } catch { lastTry.current = 0; setOffline(true); }
-  }, [put]);
+  }, [put, store]);
+  /** The website opens with the first part. This brings the rest: when a page needs it, or a moment after opening. */
+  const coming = useRef<Promise<void> | null>(null);
+  const needAll = useCallback(() => {
+    if (whole(held.current) || coming.current) return;
+    setStuck(false);
+    coming.current = (async () => {
+      // If newer numbers are out, those are the ones to bring. Its answer is one small file, so nobody waits long for it.
+      await Promise.race([refresh(), new Promise((ok) => setTimeout(ok, 2500))]);
+      const site = rest, fresh = async (n: Big) => { if (!DATA_URL) return null; const r = await fetch(`${DATA_URL}${n}.json`); return r.ok ? r.json() : null; };
+      for (let i = 0; i < 3 && !whole(held.current); i++) { const d = blend(await fill(held.current, [site, fresh]), held.current); if (d.snapshot.generatedAt >= held.current.snapshot.generatedAt) { put(d, null, false); store(d); } }
+    })().catch(() => setStuck(true)).finally(() => { coming.current = null; });
+  }, [put, refresh, store]);
 
   useEffect(() => {
     (async () => {
@@ -60,18 +72,20 @@ function useApp() {
       setPrefs((old) => { if (!p) { if (did.length) save(PREFS, old); return old; } const next = did.reduce((x, fn) => fn(x), { ...old, ...p, recent: p.recent ?? [], setup: p.setup ?? !!p.fav?.length } as Prefs); if (did.length) save(PREFS, next); return next; });
       setLoaded(true);
       const stored = await kept(AsyncStorage, bundled).catch(() => null);
-      if (stored) put(stored, 'saved', stored.snapshot !== bundled.snapshot);
-      refresh(stored ?? bundled);
+      if (stored) put(stored, 'saved', stored.snapshot.generatedAt !== bundled.snapshot.generatedAt);
+      if (whole(held.current)) refresh(); else setTimeout(needAll, 3000);
     })();
-  }, [refresh, put]);
+  }, [refresh, put, needAll]);
   useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') refresh(data); });
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') { if (whole(held.current)) refresh(); else needAll(); } });
     return () => sub.remove();
-  }, [refresh, data]);
+  }, [refresh, needAll]);
 
+  useEffect(() => { if (loaded) setLanguage(prefs.lang); }, [loaded, prefs.lang]);
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
     ...prefs, loaded, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
+    /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
     setLang: (lang: Lang) => change((p) => ({ ...p, lang })),
@@ -81,7 +95,7 @@ function useApp() {
     finishSetup: () => change((p) => ({ ...p, setup: true })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, loaded, snap, status, notes, origin, offline, oldApp, change]);
+  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

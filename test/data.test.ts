@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { CONTROL } from '../pipeline/control';
 import { readJson } from '../pipeline/files';
-import { check, checkPrevious } from '../pipeline/validate';
+import { check, checkPrevious, LEAST, minimums } from '../pipeline/validate';
 import { main } from '../pipeline/notes';
 import { buildProblem, emptyBuild, lettersOf } from '../src/creators';
 import { coherent } from '../src/download';
@@ -22,7 +22,8 @@ test('the Dec 22 proof data is kept exactly: 300,000 matches, 3,000,000 picks, 1
   assert.deepEqual(proof.patch, { id: '7.42', latest: '7.42a', since: 1795037287 });
   for (const id of PROOF) for (const k of ['items', 'skills', 'tal', 'vs', 'al'] as const) assert.ok(proof.heroes[id][k], `${id} ${k}`);
 });
-test('the bundled snapshot passes every check the daily refresh uses', () => assert.deepEqual(check(live, facts), []));
+test('the bundled snapshot passes every check the daily refresh uses', () => assert.deepEqual([...check(live, facts), ...minimums(live, live, 600_000)], []));
+test('the published data is never below the minimum of ranked matches', () => { assert.equal(LEAST, 150_000); assert.ok(live.sources.ranked.matches >= LEAST); });
 test('each proof pair agrees from both sides', () => {
   for (const a of PROOF) for (const b of PROOF) if (a < b) {
     const x = proof.heroes[a].vs![b], y = proof.heroes[b].vs![a];

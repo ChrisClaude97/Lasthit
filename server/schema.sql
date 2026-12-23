@@ -69,3 +69,5 @@ create table if not exists feedback (
   user_id int references users on delete set null, at timestamptz not null, done_at timestamptz
 );
 create index if not exists feedback_at on feedback (at);
+-- Screens that failed in the app: which one, the message and the place in our code. Nothing about who had it. Rows go after 30 days without happening again.
+create table if not exists crashes (key text primary key, page text not null, message text not null, spot text not null, platform text not null, n int not null default 1, first_at timestamptz not null, at timestamptz not null);

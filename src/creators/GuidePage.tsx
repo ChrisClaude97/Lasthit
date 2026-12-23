@@ -1,20 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { hasBuild } from '../creators';
 import { useAlerts } from '../alerts';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
 import { heroById, useStore } from '../store';
 import { c, Card, day, Head, num, s, Section, Tx } from '../ui';
+import { say } from '../toast';
 import { site, useLoad, useServer, type Comment, type Guide } from './api';
 import BuildView from './BuildView';
 import { TikTok } from './Player';
-import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, share, Status, Thumb, Twice, useSend } from './parts';
+import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, Status, Thumb, Twice, useOpen, useSend, useShare } from './parts';
 import Report from './Report';
 
 function Follow({ g, onChange }: { g: Guide; onChange: (on: boolean) => void }) {
   const { t } = useStore(), { call } = useServer(), { run, busy } = useSend(), { offer } = useAlerts(), who = `/api/users/${encodeURIComponent(g.by.name)}/follow`;
-  return <Button tone="plain" busy={busy} label={g.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(g.following ? 'DELETE' : 'POST', who, { guide: g.id })); if (x) { onChange(x.following); if (x.following) offer('follow', g.by.name); } }} />;
+  return <Button tone="plain" busy={busy} label={g.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(g.following ? 'DELETE' : 'POST', who, { guide: g.id })); if (x) { onChange(x.following); say(x.following ? t.say.followed(g.by.name) : t.say.unfollowed(g.by.name)); if (x.following) offer('follow', g.by.name); } }} />;
 }
 function Says({ m, onGone }: { m: Comment; onGone: () => void }) {
   const { t, lang } = useStore(), { call } = useServer(), { run } = useSend(), { go } = useNav();
@@ -23,22 +24,22 @@ function Says({ m, onGone }: { m: Comment; onGone: () => void }) {
       <Pressable accessibilityRole="button" onPress={() => go({ k: 'user', name: m.by.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}><Avatar by={m.by} size={32} /><Name by={m.by} /><Tx size={13} color={c.dim}>{day(m.at, lang)}</Tx></Pressable>
       <Tx>{m.body}</Tx>
       {m.state === 'review' ? <Tx size={14} bold color={c.all}>{t.cr.inReview}</Tx> : null}
-      <View style={{ alignItems: 'flex-start' }}>{m.mine ? <Twice label={t.cr.del} onPress={async () => { if (await run(() => call('DELETE', `/api/comments/${m.id}`, {}))) onGone(); }} /> : <Report kind="comment" id={m.id} />}</View>
+      <View style={{ alignItems: 'flex-start' }}>{m.mine ? <Twice label={t.cr.del} onPress={async () => { if (await run(() => call('DELETE', `/api/comments/${m.id}`, {}))) { say(t.say.deleted); onGone(); } }} /> : <Report kind="comment" id={m.id} />}</View>
     </View>
   );
 }
 export default function GuidePage({ id }: { id: number }) {
   const { t, lang, status } = useStore(), { go, back } = useNav(), { call, me } = useServer(), { data: g, error, load, setData } = useLoad<Guide>(`/api/guides/${id}`), hero = g ? heroById.get(g.hero) : undefined;
-  const like = useSend(), say = useSend(), [text, setText] = useState(''), url = `${site()}/g/${id}`;
+  const like = useSend(), talk = useSend(), open = useOpen(), share = useShare(), [text, setText] = useState(''), url = `${site()}/g/${id}`;
   useEffect(() => { if (g) call('POST', `/api/guides/${id}/view`, {}).catch(() => {}); }, [!g, id]);
   if (!g || !hero) return <Page title={t.cr.maker}><Status error={error} retry={load} /></Page>;
-  const seen = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); }, watch = (i: number) => { seen(i); Linking.openURL(g.videos[i].url).catch(() => {}); };
+  const seen = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); }, watch = (i: number) => { seen(i); open(g.videos[i].url); };
   const heart = async () => { const x = await like.run(() => call<{ liked: boolean; likes: number }>(g.liked ? 'DELETE' : 'POST', `/api/guides/${id}/like`, {})); if (x) setData({ ...g, ...x }); };
-  const comment = async () => { const x = await say.run(() => call<Comment>('POST', `/api/guides/${id}/comments`, { body: text })); if (x) { setText(''); setData({ ...g, comments: g.comments + (x.state === 'live' ? 1 : 0), list: [x, ...g.list] }); } };
+  const comment = async () => { const x = await talk.run(() => call<Comment>('POST', `/api/guides/${id}/comments`, { body: text })); if (x) { setText(''); setData({ ...g, comments: g.comments + (x.state === 'live' ? 1 : 0), list: [x, ...g.list] }); } };
   return (
     <Page title={hero.name}>
       <View style={{ gap: 12 }}>
-        <Banner hero={hero} h={180} />
+        <Banner hero={hero} />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Mark label={t.cr.maker} />{g.old ? <Mark warn label={t.cr.maybeOld(g.patch)} /> : null}</View>
         <Head size={34}>{g.title}</Head>
         <Pressable accessibilityRole="button" onPress={() => go({ k: 'hero', id: hero.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}><Role of={g.pos} size={22} color={c.ink} /><Tx bold>{`${hero.name}, ${t.posName[g.pos]}`}</Tx></Pressable>
@@ -52,7 +53,7 @@ export default function GuidePage({ id }: { id: number }) {
           {canShare() ? <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => share(t.cr.shareText(g.title, g.by.name), url)} /> : <CopyButton label={t.cr.copyLink} text={url} />}
         </View>
         <Fail text={like.fail?.text} />
-        {g.mine ? <View style={{ flexDirection: 'row', gap: 10 }}><Button tone="plain" label={t.cr.edit} onPress={() => go({ k: 'write', id })} /><Twice label={t.cr.del} onPress={async () => { if (await like.run(() => call('DELETE', `/api/guides/${id}`, {}))) back(); }} /></View> : null}
+        {g.mine ? <View style={{ flexDirection: 'row', gap: 10 }}><Button tone="plain" label={t.cr.edit} onPress={() => go({ k: 'write', id })} /><Twice label={t.cr.del} onPress={async () => { if (await like.run(() => call('DELETE', `/api/guides/${id}`, {}))) { say(t.say.deleted); back(); } }} /></View> : null}
       </View>
       {g.videos.length ? (
         <Section title={t.cr.videos}>
@@ -75,15 +76,15 @@ export default function GuidePage({ id }: { id: number }) {
           <Section title={t.cr.file} note={t.cr.fileNote}>
             <Card>
               {t.cr.fileSteps.map((x, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot} accessibilityRole="none">{i + 1}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}
-              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><CopyButton label={t.cr.fileLink} text={`${url}.build`} />{Platform.OS === 'web' ? <Button tone="plain" label={t.cr.fileGet} onPress={() => Linking.openURL(`${url}.build`)} /> : null}</View>
+              <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><CopyButton label={t.cr.fileLink} text={`${url}.build`} />{Platform.OS === 'web' ? <Button tone="plain" label={t.cr.fileGet} onPress={() => open(`${url}.build`)} /> : null}</View>
               <Tx size={14} color={c.dim}>{t.cr.fileWarn}</Tx>
             </Card>
           </Section>
         </>
       ) : null}
       <Section title={`${t.cr.comments} (${num(g.comments, lang)})`}>
-        <Field label={t.cr.commentHint} value={text} onChangeText={setText} multiline maxLength={800} style={{ minHeight: 90 }} error={say.fail?.text} />
-        <Button label={say.busy ? t.cr.sending : t.cr.send} busy={say.busy} disabled={text.trim().length < 2} onPress={comment} />
+        <Field label={t.cr.commentHint} value={text} onChangeText={setText} multiline maxLength={800} style={{ minHeight: 90 }} error={talk.fail?.text} />
+        <Button label={talk.busy ? t.cr.sending : t.cr.send} busy={talk.busy} disabled={text.trim().length < 2} onPress={comment} />
         {g.list.length ? g.list.map((m) => <Says key={m.id} m={m} onGone={() => setData({ ...g, comments: g.comments - (m.state === 'live' ? 1 : 0), list: g.list.filter((x) => x.id !== m.id) })} />) : <Tx color={c.dim}>{t.cr.noComments}</Tx>}
       </Section>
       {g.mine ? null : <Report kind="guide" id={id} />}

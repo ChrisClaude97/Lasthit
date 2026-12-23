@@ -65,6 +65,9 @@ const Context = createContext<ReturnType<typeof useApi> | null>(null);
 export const ApiProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApi()}>{children}</Context.Provider>;
 export const useServer = () => useContext(Context)!;
 
+const outdated = new Set<string>();
+/** What a page underneath has on screen just changed: it shows that it is loading instead of the old text. */
+export const stale = (path: string) => { outdated.add(path); };
 /** Reads something from the server. `path` null = nothing to read yet. */
 export function useLoad<T>(path: string | null) {
   const { call, token } = useServer(), [data, setData] = useState<T | null>(null), [error, setError] = useState<string | null>(null), last = useRef(0), was = useRef(path);
@@ -77,6 +80,6 @@ export function useLoad<T>(path: string | null) {
   useEffect(() => { load(); }, [load, token]);
   // Coming back to a page that stayed underneath brings what changed meanwhile.
   const shown = useShown(), hidden = useRef(false);
-  useEffect(() => { if (!shown) hidden.current = true; else if (hidden.current) { hidden.current = false; load(); } }, [shown, load]);
+  useEffect(() => { if (!shown) hidden.current = true; else if (hidden.current) { hidden.current = false; if (path && outdated.delete(path)) setData(null); load(); } }, [shown, load, path]);
   return { data, error, load, setData };
 }

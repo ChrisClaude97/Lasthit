@@ -14,13 +14,19 @@ export interface ProMatch {
   m: number; rw: boolean; t: number; d: number; tower: null;
   bans: number[] | null; obj: { t: number; k: string; team: number | null }[] | null;
 }
-export interface Pro { matches: ProMatch[]; players: ProPlayer[] }
+export interface Pro { matches: ProMatch[]; players: ProPlayer[]; /** How many matches OpenDota listed. What arrives is compared with this. */ asked?: number }
 const PRO_CHUNK = 250;
+/** Only the matches that arrived with their ten players. */
+export function whole(p: Pro): Pro {
+  const n = new Map<number, number>(); for (const x of p.players) n.set(x.m, (n.get(x.m) ?? 0) + 1);
+  const matches = p.matches.filter((m) => n.get(m.m) === 10), ok = new Set(matches.map((m) => m.m));
+  return matches.length === p.matches.length && p.players.length === 10 * matches.length ? p : { ...p, matches, players: p.players.filter((x) => ok.has(x.m)) };
+}
 
 /** `store` keeps finished chunks, so a long download can stop and go on later. */
 export async function fetchPro(patch: string, store?: { get(i: number): Pro | null; set(i: number, p: Pro): void }): Promise<Pro> {
   const ids = (await sql<{ m: string }>(`select match_id m from match_patch where patch = '${patch}' order by match_id`)).map((r) => Number(r.m));
-  const out: Pro = { matches: [], players: [] };
+  const out: Pro = { matches: [], players: [], asked: ids.length };
   for (let i = 0; i < ids.length; i += PRO_CHUNK) {
     const kept = store?.get(i);
     if (kept) { out.matches.push(...kept.matches); out.players.push(...kept.players); continue; }
@@ -45,7 +51,8 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
     // The database gives no order of its own. The same matches must always give the same file.
     got.matches.sort((a, b) => a.m - b.m); got.players.sort((a, b) => a.m - b.m || a.s - b.s);
     out.matches.push(...got.matches); out.players.push(...got.players);
-    store?.set(i, got);
+    // A part that came short is never kept: the next try asks for it again.
+    if (whole(got).matches.length === part.length) store?.set(i, got);
   }
   return out;
 }
@@ -54,32 +61,43 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
 export interface RankedMatch { t: number; rw: boolean; rank: number; d: number; r: number[]; e: number[] }
 const PUBLIC_CHUNK = 100_000, MAX_CHUNKS = 60;
 
-/** The newest `want` ranked matches that started from `since` on and before `until`, newest first. */
-export async function fetchRanked(want: number, since: number, until = Infinity): Promise<RankedMatch[]> {
+/**
+ * The newest `want` ranked matches that started from `since` on and before `until`, newest first.
+ * Every answer says how many rows it has. An answer that comes empty or cut short is an error, never a shorter list.
+ */
+export async function fetchRanked(want: number, since: number, until = Infinity, ask = sql): Promise<RankedMatch[]> {
   const out: RankedMatch[] = [];
-  let below = Number((await sql<{ b: string }>('select max(match_id) + 1 b from public_matches'))[0].b);
+  let below = Number((await ask<{ b: string }>('select max(match_id) + 1 b from public_matches'))[0].b);
   // Matches of an older patch: jump to the first one after `until` instead of reading everything since.
   if (until < Date.now() / 1000 - 3 * 86400) {
-    let lo = Number((await sql<{ b: string }>('select min(match_id) b from public_matches'))[0].b), hi = below;
+    let lo = Number((await ask<{ b: string }>('select min(match_id) b from public_matches'))[0].b), hi = below;
     while (hi - lo > 50_000) {
-      const mid = Math.floor((lo + hi) / 2), [x] = await sql<{ m: string; t: string }>(`select match_id m, start_time t from public_matches where match_id >= ${mid} order by match_id limit 1`);
+      const mid = Math.floor((lo + hi) / 2), [x] = await ask<{ m: string; t: string }>(`select match_id m, start_time t from public_matches where match_id >= ${mid} order by match_id limit 1`);
       if (x && Number(x.t) < until) lo = Math.max(mid, Number(x.m)); else hi = mid;
     }
     below = hi + 1;
   }
+  if (!(below > 0)) throw new Error('OpenDota: the list of ranked matches came empty');
   for (let i = 0; i < MAX_CHUNKS && out.length < want; i++) {
-    const [row] = await sql<{ lo: string; n: number; s: string | null }>(`
-      select min(match_id) lo, count(*)::int n,
+    const [row] = await ask<{ lo: string; n: number; k: number; s: string | null }>(`
+      select min(match_id) lo, count(*)::int n, (count(*) filter (where lobby_type = 7))::int k,
         string_agg(concat_ws(' ', start_time, radiant_win::int, coalesce(avg_rank_tier, 0), duration, array_to_string(radiant_team, ','), array_to_string(dire_team, ',')), '|' order by match_id desc) filter (where lobby_type = 7) s
       from (select * from public_matches where match_id < ${below} order by match_id desc limit ${PUBLIC_CHUNK}) t`);
-    let done = !row.n;
-    for (const line of row.s?.split('|') ?? []) {
+    const lines = row?.s?.split('|') ?? []; let done = false;
+    if (!row || lines.length !== row.k) throw new Error(`OpenDota: a part of the ranked matches came cut, ${lines.length} of ${row?.k ?? '?'}`);
+    for (const line of lines) {
       const [t, w, rank, d, r, e] = line.split(' ');
       const match = { t: Number(t), rw: w === '1', rank: Number(rank), d: Number(d), r: r.split(',').map(Number), e: e.split(',').map(Number) };
       if (match.t < since) { done = true; continue; }
       if (match.t < until && out.length < want) out.push(match);
     }
     if (done) break;
+    // Fewer rows than asked is right only where OpenDota's list really ends.
+    if (row.n < PUBLIC_CHUNK) {
+      const end = Number((await ask<{ b: string }>('select min(match_id) b from public_matches'))[0]?.b);
+      if (!(end > 0) || (row.n ? Number(row.lo) : below) > end) throw new Error(`OpenDota: the ranked matches stopped early, with ${out.length} of ${want}`);
+      break;
+    }
     below = Number(row.lo);
   }
   return out;

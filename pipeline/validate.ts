@@ -1,4 +1,5 @@
 import { fitsLevels, lettersOf, STATS } from '../src/creators';
+import { ENOUGH_RANKED } from '../src/config';
 import { SHORTEST } from './aggregate';
 import type { HeroData, Previous, Snapshot, StaticData, Tally } from '../src/types';
 
@@ -29,6 +30,24 @@ function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, f
   for (const sp of h.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${hero.name}: ward off the map`);
 }
 
+/** Below this many ranked matches nothing is published, whatever else adds up. */
+export const LEAST = ENOUGH_RANKED;
+/** Pro matches with their ten players, of the ones OpenDota lists. And how much of the last good data a new one of the same patch must have. */
+export const COMPLETE = 0.99, KEEP = 0.9;
+/**
+ * Enough matches to replace what people see now. A short or empty answer from OpenDota can add up perfectly and still be wrong.
+ * `had`: the data on the phones, when both are of the same patch. `want`: how many ranked matches were asked for.
+ */
+export function minimums(s: Snapshot, had: Snapshot | null, want: number, least = LEAST): string[] {
+  const bad: string[] = [], must: Must = (ok, text) => { checks++; if (!ok) bad.push(text); }, { ranked, pro } = s.sources;
+  must(ranked.matches >= least, `only ${ranked.matches} ranked matches, the minimum is ${least}`);
+  if (had && had.patch.id === s.patch.id) {
+    const floor = Math.floor(KEEP * Math.min(want, had.sources.ranked.matches)), before = Math.floor(KEEP * had.sources.pro.matches);
+    must(ranked.matches >= floor, `${ranked.matches} ranked matches, but the last good data has ${had.sources.ranked.matches}: at least ${floor} are needed`);
+    must(pro.matches >= before, `${pro.matches} pro matches, but the last good data has ${had.sources.pro.matches}: at least ${before} are needed`);
+  }
+  return bad;
+}
 /** Everything that must add up before a snapshot may replace the last good one. Returns the problems found. */
 export function check(s: Snapshot, facts: StaticData): string[] {
   const bad: string[] = [], ids = facts.heroes.map((h) => h.id), sum = (t: Tally[]) => t.reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);

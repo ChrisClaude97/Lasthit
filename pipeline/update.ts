@@ -15,13 +15,13 @@ import { heroOfTheWeek } from '../src/weekly';
 import { tally, usable } from './aggregate';
 import { assemble } from './assemble';
 import { renew, type Base, type Dc, type News } from './base';
-import type { Pro, RankedMatch } from './fetch';
+import { whole, type Pro, type RankedMatch } from './fetch';
 import { stamp } from './files';
 import { main, newest, noted, order, patchNotes } from './notes';
 import { pictures } from './pictures';
 import { build, refit } from './previous';
 import { facts as makeFacts, versionOf } from './static';
-import { check, checkPrevious, checks } from './validate';
+import { check, checkPrevious, checks, COMPLETE, LEAST, minimums } from './validate';
 import type { Valve } from './valve';
 
 export const RANKED = 600_000, ENOUGH = ENOUGH_RANKED;
@@ -31,7 +31,7 @@ export const FILES = { snapshot: 'src/data/snapshot.json', static: 'src/data/sta
 type Name = keyof typeof FILES;
 export interface Files { snapshot: Snapshot; static: StaticData; previous: Previous; notes: Notes; status: Status; base: Base }
 export interface World {
-  now: number; /** Do the full round even if today's is done. */ force?: boolean;
+  now: number; /** Do the full round even if today's is done. */ force?: boolean; /** Only for tests: a smaller minimum of ranked matches. */ least?: number;
   dc: Dc; valve(): Promise<Valve>; files: Files;
   /** Newest patches with their pro matches, as OpenDota labels them. */ patches(): Promise<{ patch: string; n: number; first: number }[]>;
   pro(patch: string): Promise<Pro>; ranked(want: number, since: number, until?: number): Promise<RankedMatch[]>;
@@ -90,8 +90,9 @@ export async function update(w: World): Promise<Result> {
     };
     const release = Math.floor(Date.parse(w.dc('patch').find((p: { name: string }) => p.name === id)?.date ?? '') / 1000) || 0;
     const abilityIds = w.dc('ability_ids'), notes = w.dc('patchnotes');
-    const publish = (s: Snapshot, f: StaticData, p: Previous) => {
-      const problems = [...check(s, f), ...checkPrevious(p, f)];
+    /** `cut`: the same patch on purpose with fewer matches, without the ones of the next patch. */
+    const publish = (s: Snapshot, f: StaticData, p: Previous, cut = false) => {
+      const problems = [...minimums(s, cut ? null : snap, RANKED, w.least ?? LEAST), ...check(s, f), ...checkPrevious(p, f)];
       if (problems.length) throw new Error(`${problems.length} checks failed: ${problems.slice(0, 5).join('; ')}`);
       files.snapshot = { ...s, set: { static: f.v!, previous: p.v! } };
       if (f.v !== facts.v) { files.static = f; files.base = good!.base; }
@@ -107,6 +108,13 @@ export async function update(w: World): Promise<Result> {
       for (const [h, n] of seen) if (n >= 100) review.push(`El héroe número ${h} sale en ${n} partidas clasificatorias, pero todavía no está en los archivos del juego. Esas partidas no se cuentan.`);
     };
 
+    /** Every pro match counts only with its ten players, and nearly all that OpenDota lists must arrive like that. */
+    const pros = async (patch: string): Promise<Pro> => {
+      const got = await w.pro(patch), p = whole(got), n = Math.max(got.asked ?? 0, got.matches.length, seen.find((x) => x.patch === patch)?.n ?? 0);
+      if (p.matches.length < COMPLETE * n) throw new Error(`Pro matches of ${patch}: ${p.matches.length} of ${n} arrived with their ten players. There must be ten per match`);
+      if (p.matches.length < n) review.push(`${n - p.matches.length} de ${n} partidas profesionales del Parche ${patch} llegaron incompletas y no se cuentan.`);
+      return p;
+    };
     /** Ranked games of the patch before, to say how each hero moved. Without them there is just no hero of the week. */
     const older = async (p: Previous, f: StaticData, end: number): Promise<Previous> => {
       const t = tally(await w.ranked(RANKED, p.source.from, end).catch(() => []), f.heroes.map((h) => h.id));
@@ -120,7 +128,7 @@ export async function update(w: World): Promise<Result> {
       const f = good?.facts ?? facts, since = snap.patch.since, inside = (t: number) => t >= since;
       let prev: Previous = f.v !== facts.v ? stamp(refit(w.files.previous, f, notes, abilityIds, good!.base.gone)) : w.files.previous;
       if (!prev.ranked) prev = await older(prev, f, since);
-      const pro = only(await w.pro(id), inside), matches = await w.ranked(RANKED, since);
+      const pro = only(await pros(id), inside), matches = await w.ranked(RANKED, since);
       strange(matches, f);
       publish(assemble({ pro, matches, facts: f, abilityIds, patch: { id, latest: f.patch, since }, history: snap.history, now }), f, prev);
       if (known && good) tell(known.news);
@@ -144,12 +152,12 @@ export async function update(w: World): Promise<Result> {
       // The job may have run in the hours between Valve's release and the day we saw it. Take those matches out again.
       if (snap.sources.ranked.to >= release || snap.sources.pro.to >= release) {
         const day = new Date(release * 1000).toISOString().slice(0, 10), mine = (t: number) => t >= snap.patch.since && t < release;
-        publish(assemble({ pro: only(await w.pro(had), mine), matches: await w.ranked(RANKED, snap.patch.since, release), facts, abilityIds, patch: snap.patch, history: snap.history.filter((d) => d.day < day), now }), facts, w.files.previous);
+        publish(assemble({ pro: only(await pros(had), mine), matches: await w.ranked(RANKED, snap.patch.since, release), facts, abilityIds, patch: snap.patch, history: snap.history.filter((d) => d.day < day), now }), facts, w.files.previous, true);
         rows.push([`Patch ${had} rebuilt without matches of ${id}`, 'yes']);
       }
       return done();
     }
-    const old = only(await w.pro(had), (t) => t >= snap.patch.since && t < release), pro = only(await w.pro(id), (t) => t >= release);
+    const old = only(await pros(had), (t) => t >= snap.patch.since && t < release), pro = only(await pros(id), (t) => t >= release);
     let prev: Previous = stamp(build({ pro: old, facts: good.facts, ids: abilityIds, notes, gone: good.base.gone, patch: had, fills: id }));
     if (snap.sources.ranked.to >= release) prev = await older(prev, good.facts, release);
     else prev = stamp({ ...prev, ranked: { ...snap.sources.ranked, h: Object.fromEntries(Object.entries(snap.heroes).map(([k, h]) => [k, Object.values(h.br).reduce<[number, number]>((x, y) => [x[0] + y[0], x[1] + y[1]], [0, 0])])) } });

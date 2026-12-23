@@ -17,10 +17,10 @@ test('the four legal texts are complete and say the same in both languages', () 
 });
 test('the privacy policy matches what the server really keeps, and for how long', async () => {
   const tables = [...SCHEMA.matchAll(/create table if not exists (\w+)/g)].map((x) => x[1]).sort();
-  assert.deepEqual(tables, ['actions', 'blocks', 'comments', 'counts', 'devices', 'feedback', 'follows', 'guides', 'likes', 'limits', 'notices', 'pushes', 'reports', 'resets', 'sessions', 'settings', 'signups', 'users', 'visits'], 'a new table means reading src/legal.ts again');
+  assert.deepEqual(tables, ['actions', 'blocks', 'comments', 'counts', 'crashes', 'devices', 'feedback', 'follows', 'guides', 'likes', 'limits', 'notices', 'pushes', 'reports', 'resets', 'sessions', 'settings', 'signups', 'users', 'visits'], 'a new table means reading src/legal.ts again');
   const users = /create table if not exists users \(([\s\S]*?)\n\);/.exec(SCHEMA)![1]; assert.match(users, /email text not null unique/); assert.ok(!/phone|steam|real/i.test(users)); assert.match(all('es', 'rules'), new RegExp(`esperar ${AGE / DAYS} días`));
   const days = (f: string, table: string) => Number(new RegExp(`delete from ${table} where \\w+ < \\$1[^\\n]*?now\\(\\) - (\\d+) \\* DAY`).exec(readFileSync(f, 'utf8').replace(/'delete from/g, '\ndelete from'))![1]);
-  const p = all('es', 'privacy'), said: [string, string, string][] = [['server/app.ts', 'visits', 'a los N días'], ['server/app.ts', 'notices', 'Los avisos: N días'], ['server/app.ts', 'sessions', 'Las sesiones: N días'], ['server/app.ts', 'feedback', 'N días después de resolverlo'], ['server/push.ts', 'pushes', 'enviadas: N días'], ['server/push.ts', 'devices', 'N días sin abrir']];
+  const p = all('es', 'privacy'), said: [string, string, string][] = [['server/app.ts', 'visits', 'a los N días'], ['server/app.ts', 'notices', 'Los avisos: N días'], ['server/app.ts', 'sessions', 'Las sesiones: N días'], ['server/app.ts', 'feedback', 'N días después de resolverlo'], ['server/app.ts', 'crashes', 'N días después de la última vez'], ['server/push.ts', 'pushes', 'enviadas: N días'], ['server/push.ts', 'devices', 'N días sin abrir']];
   for (const [f, t, words] of said) assert.ok(p.includes(words.replace('N', String(days(f, t)))), `${t}: ${days(f, t)}`); assert.equal(days('server/app.ts', 'actions'), 365); assert.match(p, /moderación: 1 año/);
 });
 test('the owner summary counts everybody but the owner, and nobody else can read it', async () => {
@@ -34,4 +34,11 @@ test('the owner summary counts everybody but the owner, and nobody else can read
   const [f] = (await s.call('GET', '/api/owner/feedback', boss.token)).body.list; await s.call('POST', `/api/owner/feedback/${f.id}`, boss.token, { done: true }); await s.app.tidyUp(); assert.equal((await s.call('GET', '/api/owner/feedback', boss.token)).body.list.length, 1);
   s.later(91 * DAYS); await s.app.tidyUp(); assert.equal(Number((await s.db.q('select count(*) n from feedback'))[0].n), 0, 'solved messages go after 90 days');
   assert.equal((await s.call('GET', '/api/owner/summary', (await s.call('POST', '/api/login', null, { email: BOSS, password: 'a long password' })).body.token)).body.users, 2);
+});
+
+test('a failed screen is one row with its count, without anything about the person, and only the owner reads it', async () => {
+  const s = await start(), boss = await s.join('Jefa', { boss: true }), ana = await s.join('Ana_Test'), bad = { page: 'write', message: 'Cannot read x of ana@prueba.example', where: 'at Write (index.js?token=abc:1:2)', on: 'web' };
+  assert.equal((await s.call('POST', '/api/crash', ana.token, bad)).status, 200); assert.equal((await s.call('POST', '/api/crash', null, bad)).status, 200); assert.equal((await s.call('POST', '/api/crash', null, { page: 'x' })).status, 422); assert.equal((await s.call('GET', '/api/owner/crashes', ana.token)).status, 403);
+  const { list } = (await s.call('GET', '/api/owner/crashes', boss.token)).body; assert.deepEqual(list.map((x: any) => [x.page, x.n, x.message, x.on]), [['write', 2, 'Cannot read x of [email]', 'web']]); assert.ok(!JSON.stringify(await s.db.q('select * from crashes')).match(/ana|token=abc/i));
+  s.later(31 * DAYS); await s.app.tidyUp(); assert.equal((await s.db.q('select * from crashes')).length, 0);
 });

@@ -1,10 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, Share, TextInput, View, type TextInputProps } from 'react-native';
+import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Share, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
 import { Portrait, Role } from '../art';
+import { say } from '../toast';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
 import { ApiError, CONNECTED, full, useServer, type By, type GuideCard, type Person } from './api';
 
@@ -88,11 +89,25 @@ export function Twice({ label, onPress }: { label: string; onPress: () => void }
   useEffect(() => { if (!sure) return; const x = setTimeout(() => setSure(false), 5000); return () => clearTimeout(x); }, [sure]);
   return <Button tone="bad" label={sure ? t.cr.sure : label} onPress={() => (sure ? (setSure(false), onPress()) : setSure(true))} />;
 }
+/**
+ * What a browser box really holds. React doesn't hear about text that an extension, a dictation tool or a password manager
+ * puts straight into the box: it stayed on screen but was never saved.
+ */
+function useTyped(p: TextInputProps) {
+  const box = useRef<any>(null), now = useRef(p); now.current = p;
+  useEffect(() => {
+    const el = box.current as HTMLInputElement | null; if (Platform.OS !== 'web' || !el?.addEventListener) return;
+    const read = () => { if (el.value !== (now.current.value ?? '')) now.current.onChangeText?.(el.value); }, on = ['input', 'change', 'blur'] as const;
+    on.forEach((k) => el.addEventListener(k, read)); return () => on.forEach((k) => el.removeEventListener(k, read));
+  }, []);
+  return box;
+}
 export function Field({ label, note, error, ...p }: TextInputProps & { label: string; note?: string; error?: string | null }) {
+  const box = useTyped(p);
   return (
     <View style={{ gap: 6 }}>
       <Tx bold>{label}</Tx>
-      <TextInput accessibilityLabel={label} placeholderTextColor={c.dim} {...p} style={[{ minHeight: p.multiline ? 150 : 50, borderRadius: 14, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 15, paddingVertical: 12, fontSize: 16, lineHeight: 22, fontFamily: f.body, textAlignVertical: p.multiline ? 'top' : 'center', borderWidth: 1.5, borderColor: error ? c.bad : 'transparent' }, p.style]} />
+      <TextInput ref={box} accessibilityLabel={label} placeholderTextColor={c.dim} {...p} style={[{ minHeight: p.multiline ? 150 : 50, borderRadius: 14, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 15, paddingVertical: 12, fontSize: 16, lineHeight: 22, fontFamily: f.body, textAlignVertical: p.multiline ? 'top' : 'center', borderWidth: 1.5, borderColor: error ? c.bad : 'transparent' }, p.style]} />
       {error ? <Tx size={14} bold color={c.bad} accessibilityRole="alert">{error}</Tx> : note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
     </View>
   );
@@ -134,6 +149,8 @@ export function useSend() {
     try { return await fn(); } catch (e) {
       const x = e instanceof ApiError ? e : new ApiError('server');
       if (alive.current) setFail({ code: x.code, text: x.code === 'badCode' && x.more.left !== undefined ? t.cr.codeLeft(x.more.left) : x.code === 'wait' ? t.cr.waitSec(x.more.wait ?? 60) : t.cr.err[x.code] ?? t.cr.err.server, field: x.field, at: x.at, more: x.more });
+      // Never in silence: what belongs to a box is said there, the rest where everybody sees it.
+      if (!x.field && x.code !== 'wait') say(t.cr.err[x.code] ?? t.cr.err.server, true);
       if (x.code === 'login') go({ k: 'account' });
     } finally { if (alive.current) setBusy(false); }
   };
@@ -141,10 +158,21 @@ export function useSend() {
   return { run, busy, fail, setFail, errorOf };
 }
 export const Fail = ({ text }: { text?: string | null }) => (text ? <Tx bold color={c.bad} accessibilityRole="alert">{text}</Tx> : null);
-export function CopyButton({ label, text }: { label: string; text: string }) {
-  const { t } = useStore(), [done, setDone] = useState(false);
-  return <Button tone="plain" label={done ? t.cr.copied : label} onPress={() => { Clipboard.setStringAsync(text).then(() => { setDone(true); setTimeout(() => setDone(false), 2500); }).catch(() => {}); }} />;
-}
 export const copy = (text: string) => Clipboard.setStringAsync(text);
+/** Copies and says so. */
+export function useCopy() { const { t } = useStore(); return (text: string) => copy(text).then((ok) => { if (ok === false) throw new Error('no'); say(t.say.copied); return true; }).catch(() => { say(t.say.copyFail, true); return false; }); }
+export function CopyButton({ label, text }: { label: string; text: string }) {
+  const { t } = useStore(), [done, setDone] = useState(false), put = useCopy();
+  return <Button tone="plain" label={done ? t.cr.copied : label} onPress={async () => { if (await put(text)) { setDone(true); setTimeout(() => setDone(false), 2500); } }} />;
+}
 export const canShare = () => typeof navigator === 'undefined' || typeof document === 'undefined' || typeof (navigator as any).share === 'function';
-export const share = (message: string, url: string) => Share.share({ message: `${message}\n${url}` }).catch(() => {});
+/** The phone's own share sheet. If it can't open, the link goes to the clipboard, and either way it is said. */
+export function useShare() {
+  const { t } = useStore();
+  return async (message: string, url: string) => {
+    try { const r = await Share.share({ message: `${message}\n${url}` }); if (r?.action !== Share.dismissedAction) say(t.say.shared); }
+    catch (e) { if ((e as Error)?.name === 'AbortError' || /cancel|abort/i.test(String((e as Error)?.message))) return; await copy(url).then(() => say(t.say.shareFail), () => say(t.say.copyFail, true)); }
+  };
+}
+/** Opens another site, or says that it couldn't. */
+export function useOpen() { const { t } = useStore(); return (url: string) => { Linking.openURL(url).catch(() => say(t.say.openFail, true)); }; }

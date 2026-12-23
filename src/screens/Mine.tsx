@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
 import { GuideRow } from '../creators/parts';
@@ -70,10 +70,13 @@ function Rising({ open }: { open: (id: number) => void }) {
     </Section>
   );
 }
+/** The part of the data these lists read is still on its way. */
+const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx></Section>; };
 /** The first thing on the home screen: patch changes, new guides and counters on the rise, all for the person's own heroes. */
 export default function Mine({ open }: { open: (id: number) => void }) {
-  const { t, fav, loaded } = useStore(), { go } = useNav();
+  const { t, fav, loaded, full, needAll } = useStore(), { go } = useNav();
+  useEffect(() => { if (loaded && fav.length && !full) needAll(); }, [loaded, fav.length, full, needAll]);
   if (!loaded) return null;
   if (!fav.length) return <Card><Tx>{t.me.chooseCard}</Tx><Link label={t.me.editHeroes} onPress={() => go({ k: 'settings' })} /></Card>;
-  return <><MyChanges />{CONNECTED ? <MyGuides /> : null}<Rising open={open} /></>;
+  return <>{full ? <MyChanges /> : <Wait title={t.me.changes} />}{CONNECTED ? <MyGuides /> : null}{full ? <Rising open={open} /> : <Wait title={t.me.rose} />}</>;
 }

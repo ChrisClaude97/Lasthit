@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Base } from '../pipeline/base';
 import { renew, translate } from '../pipeline/base';
-import type { ProPlayer, RankedMatch } from '../pipeline/fetch';
+import { fetchRanked, type ProPlayer, type RankedMatch } from '../pipeline/fetch';
 import { readJson, stamp } from '../pipeline/files';
 import { newest, noted, order, patchNotes } from '../pipeline/notes';
 import { github, notify, type Hub } from '../pipeline/notify';
@@ -45,11 +45,11 @@ const start = async (): Promise<Files> => {
   const at = REL - 5 * HOUR, blank: Status = { schema: 1, checkedAt: at - 30 * HOUR, ok: true, at: 0, patch: OLD, notes: '', live: { id: OLD, latest: OLD, first: 0, seen: 0, pro: 0 }, log: [] };
   const files: Files = { ...(Object.fromEntries(Object.entries(FILES).map(([k, f]) => [k, readJson(f)])) as unknown as Files), status: blank };
   files.previous = stamp({ ...files.previous, patch: '98.9', fills: OLD });
-  files.snapshot = { ...files.snapshot, patch: { id: OLD, latest: OLD, since: SINCE }, generatedAt: at - 30 * HOUR };
+  files.snapshot = { ...files.snapshot, patch: { id: OLD, latest: OLD, since: SINCE }, generatedAt: at - 30 * HOUR, sources: { ranked: { ...files.snapshot.sources.ranked, matches: 2000 }, pro: { ...files.snapshot.sources.pro, matches: 40 } } };
   const r = await update(put({ files, now: at })); assert.ok(r.files.snapshot, JSON.stringify(r.rows)); return { ...files, ...r.files };
 };
 const put = (o: Partial<World> & { files: Files; now: number }): World => ({
-  dc: dc(world0), valve: async () => say(OLD), patches: async () => [{ patch: OLD, n: 40, first: SINCE + 60 }], pro: async (p) => (p === OLD ? pros(40, SINCE + 60) : pros(5, REL + 9 * HOUR)),
+  least: 1000, dc: dc(world0), valve: async () => say(OLD), patches: async () => [{ patch: OLD, n: 40, first: SINCE + 60 }], pro: async (p) => (p === OLD ? pros(40, SINCE + 60) : pros(5, REL + 9 * HOUR)),
   ranked: async (want, since, until = Infinity) => many(2000, REL - 40 * HOUR, o.now).filter((m) => m.t >= since && m.t < until).slice(0, want), missing: async () => [], ...o,
 });
 const inbox = () => { const list: { n: number; title: string; label: string; open: boolean; body: string[] }[] = []; const hub: Hub = { list: async (l) => list.filter((x) => x.open && x.label === l).map((x) => ({ number: x.n, title: x.title })), open: async (title, body, label) => { list.push({ n: list.length + 1, title, label, open: true, body: [body] }); return list.length; }, comment: async (n, b) => { list[n - 1].body.push(b); }, close: async (n) => { list[n - 1].open = false; } }; return { list, hub }; };
@@ -120,6 +120,35 @@ test('a small patch (99.0a) refreshes the facts and keeps the older games', asyn
   const files = await start(), w = { ...world0, abilities: world1.abilities, patchnotes: { ...world0.patchnotes, '99_0a': { heroes: { axe: { [skill]: ['x'] } }, items: {}, general: [] } } };
   const r = await update(put({ files, now: REL - HOUR, dc: dc(w), valve: async () => say('99.0a') }));
   assert.deepEqual([r.files.static!.patch, r.files.snapshot!.patch, r.files.status!.live.latest, r.files.previous!.patch], ['99.0a', { id: OLD, latest: '99.0a', since: SINCE }, '99.0a', '98.9']); assert.deepEqual(r.news.map((e) => e.k), ['letter', 'data']);
+});
+test('a short or empty answer from OpenDota never replaces good data, even when what arrived adds up', async () => {
+  const files = await start(), good = files.snapshot, now = good.generatedAt + 30 * HOUR, old = good.sources.ranked.matches; assert.deepEqual([old, good.sources.pro.matches], [2000, 40]);
+  const cases: [string, Partial<World>, RegExp][] = [
+    ['no ranked matches', { ranked: async () => [] }, /only 0 ranked matches, the minimum is 1000/], ['half of the ranked matches', { ranked: async () => many(1200, SINCE + 60, now) }, /1200 ranked matches, but the last good data has 2000: at least 1800/],
+    ['below the real minimum', { least: undefined, ranked: async () => many(ENOUGH - 1, SINCE + 60, now) }, /only 149999 ranked matches, the minimum is 150000/],
+    ['no pro matches', { pro: async () => pros(0, 0) }, /0 of 40 arrived with their ten players/], ['half of the pro matches', { pro: async () => ({ ...pros(20, SINCE + 60), asked: 40 }) }, /20 of 40/],
+    ['a pro list shorter than the last one', { patches: async () => [{ patch: OLD, n: 20, first: SINCE + 60 }], pro: async () => pros(20, SINCE + 60) }, /20 pro matches, but the last good data has 40: at least 36/],
+    ['matches with nine players', { pro: async () => { const p = pros(40, SINCE + 60); return { ...p, players: p.players.filter((x) => x.s !== 0) }; } }, /0 of 40 arrived with their ten players/],
+  ];
+  for (const [name, o, why] of cases) {
+    const r = await update(put({ files, now, ...o })); assert.deepEqual([r.files.snapshot, r.files.static, r.files.previous], [undefined, undefined, undefined], name);
+    assert.equal(r.files.status!.ok, false, name); assert.match(r.files.status!.fail!.what, why, name); assert.equal(r.files.status!.at, good.generatedAt, `${name}: the date on screen is still the one of the good data`);
+  }
+  const one = await update(put({ files, now })); assert.equal(one.files.snapshot!.sources.ranked.matches, 2000); assert.equal(one.files.status!.ok, true);
+});
+test('one incomplete pro match in a hundred is left out and noted, without stopping the update', async () => {
+  const files = await start(), p = pros(200, SINCE + 60), r = await update(put({ files, now: files.snapshot.generatedAt + 30 * HOUR, patches: async () => [{ patch: OLD, n: 200, first: SINCE + 60 }], pro: async () => ({ ...p, players: p.players.slice(1), asked: 200 }) }));
+  assert.equal(r.files.snapshot!.sources.pro.matches, 199); assert.ok(r.review.some((x) => x.startsWith('1 de 200 partidas profesionales')));
+});
+test('ranked matches: an answer that comes cut or empty is an error, and the real end of the list is not', async () => {
+  const line = (id: number) => `${REL + id} 1 45 2000 1,2,3,4,5 6,7,8,9,10`, table = (from: number, o: { short?: number; cut?: boolean; end?: number } = {}) => (async (q: string) => {
+    if (q.startsWith('select max')) return [{ b: String(from + 1) }]; if (q.startsWith('select min(match_id) b')) return [{ b: String(o.end ?? 1) }];
+    const below = Number(/match_id < (\d+)/.exec(q)![1]), n = Math.max(0, Math.min(100_000, o.short && below <= o.short ? 0 : below - (o.end ?? 1))), k = Math.min(n, 5), ids = Array.from({ length: k }, (_, i) => below - 1 - i);
+    return [{ lo: n ? String(below - n) : null, n, k, s: k ? (o.cut ? ids.slice(1) : ids).map(line).join('|') : null }];
+  }) as never;
+  assert.equal((await fetchRanked(12, 0, Infinity, table(400_000))).length, 12); assert.equal((await fetchRanked(100, 0, Infinity, table(250_000))).length, 15, 'the list ends there');
+  await assert.rejects(fetchRanked(100, 0, Infinity, table(400_000, { short: 200_001 })), /stopped early, with 10 of 100/); await assert.rejects(fetchRanked(12, 0, Infinity, table(400_000, { cut: true })), /came cut, 4 of 5/);
+  await assert.rejects(fetchRanked(12, 0, Infinity, (async () => [{ b: null }]) as never), /came empty/);
 });
 test('undoing a round keeps the last good data and says why', () => {
   const s = { ...(readJson(FILES.status) as Status) }, r = fail({ ...s, checkedAt: 5 }, s, 5, 'The tests failed', { files: {}, news: [], review: [], rows: [] });
