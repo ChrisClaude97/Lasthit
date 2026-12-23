@@ -65,8 +65,8 @@ export async function describe(link: string, get: Get, twitch?: () => Promise<Re
     } else {
       const keys = await twitch?.(), isVod = /^\d+$/.test(v.id);
       if (keys) {
-        const r = await ask(get, `https://api.twitch.tv/helix/${isVod ? 'videos' : 'clips'}?id=${v.id}`, { headers: keys });
-        const x: any = r.ok ? (await r.json() as any).data?.[0] : null;
+        const r = heard(await ask(get, `https://api.twitch.tv/helix/${isVod ? 'videos' : 'clips'}?id=${v.id}`, { headers: keys }));
+        const x: any = r.ok ? (await r.json() as any).data?.[0] : null; said += ` with key, picture on ${parse(String(x?.thumbnail_url))?.hostname ?? 'nothing'}`;
         if (r.status === 404 || (r.ok && !x)) throw new Error('gone');
         if (x) { out.title = clean(x.title); out.thumb = picture(String(x.thumbnail_url).replace('%{width}', '480').replace('%{height}', '272')); }
       } else {

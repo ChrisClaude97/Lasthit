@@ -33,9 +33,11 @@ let twitchKeys: { until: number; keys: Record<string, string> } | null = null;
 const twitch = async () => {
   if (!env.TWITCH_CLIENT_ID || !env.TWITCH_CLIENT_SECRET) return null;
   if (!twitchKeys || twitchKeys.until < Date.now()) {
-    const r = await fetch('https://id.twitch.tv/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID, client_secret: env.TWITCH_CLIENT_SECRET, grant_type: 'client_credentials' }), signal: AbortSignal.timeout(6000) }).catch(() => null);
-    const x: any = r?.ok ? await r.json() : null; if (!x?.access_token) return null;
-    twitchKeys = { until: Date.now() + 1000 * (x.expires_in - 3600), keys: { 'client-id': env.TWITCH_CLIENT_ID, authorization: `Bearer ${x.access_token}` } };
+    const r = await fetch('https://id.twitch.tv/oauth2/token', { method: 'POST', body: new URLSearchParams({ client_id: env.TWITCH_CLIENT_ID.trim(), client_secret: env.TWITCH_CLIENT_SECRET.trim(), grant_type: 'client_credentials' }), signal: AbortSignal.timeout(6000) }).catch(() => null);
+    const x: any = await r?.json().catch(() => null);
+    // Twitch's own reason, such as "invalid client secret". The settings themselves are never written down.
+    if (!r?.ok || !x?.access_token) { console.log(`Twitch refused the two settings: ${r?.status ?? 'no answer'} ${String(x?.message ?? '').slice(0, 60)}`.trim()); return null; }
+    twitchKeys = { until: Date.now() + 1000 * (x.expires_in - 3600), keys: { 'client-id': env.TWITCH_CLIENT_ID.trim(), authorization: `Bearer ${x.access_token}` } };
   }
   return twitchKeys.keys;
 };
