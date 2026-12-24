@@ -1,6 +1,6 @@
 /** Texts of the live panel. */
 export const es = {
-  title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. Todo lo marcas tú con un toque: LastHit no toca el juego.', go: 'Abrir el panel',
+  title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. En la computadora detecta los héroes y el reloj de tu partida; tú solo marcas lo que pasa, con un toque o con tu tecla.', go: 'Abrir el panel',
   tabs: { game: 'Partida', draft: 'Draft', lane: 'Línea', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'farm' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
@@ -28,7 +28,7 @@ export const es = {
   foesOn: 'Ultis, BKB y recompras rivales', foesOnNote: 'Suena cuando vuelven.', still: 'Lo que marcas se queda en este dispositivo.',
 };
 export const en: typeof es = {
-  title: 'Live panel', card: 'For your second screen or your phone while you play. You mark everything with one tap: LastHit never touches the game.', go: 'Open the panel',
+  title: 'Live panel', card: 'For your second screen or your phone while you play. On a computer it detects the heroes and the clock of your match; you only mark what happens, with a tap or your own key.', go: 'Open the panel',
   tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', farm: 'Farm', alerts: 'Alerts' },
   adjust: 'Adjust the clock', first: 'Start the match clock first.',
   foesNote: 'Tap the button when you see it used. Green: they don\'t have it. Yellow: it may be back. Orange: it just came back.', noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',

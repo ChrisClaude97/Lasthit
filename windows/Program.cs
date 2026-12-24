@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+namespace LastHit
+{
+    /// <summary>
+    /// A window with LastHit's live panel that does the two things a browser can't: hear the keys the person chose while
+    /// Dota 2 is in front, and look at two small strips of the screen. It never opens the game, its files or its memory.
+    /// </summary>
+    static class Program
+    {
+        public const string Site = "https://playlasthit.com";
+
+        [STAThread]
+        static int Main(string[] args)
+        {
+            using var one = new Mutex(true, "LastHit.Panel", out var first);
+            if (!first) return 0;
+            AppDomain.CurrentDomain.AssemblyResolve += (_, x) => Inside(new AssemblyName(x.Name).Name + ".dll") is byte[] dll ? Assembly.Load(dll) : null;
+            return Run(args);
+        }
+        /// <summary>One of Microsoft's pieces that travel inside this file.</summary>
+        static byte[]? Inside(string name)
+        {
+            using var from = Assembly.GetExecutingAssembly().GetManifestResourceStream(name); if (from == null) return null;
+            using var to = new MemoryStream(); from.CopyTo(to); return to.ToArray();
+        }
+        public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LastHit");
+        /// <summary>The one piece Windows itself has to load needs a place on the disk.</summary>
+        static void Loader()
+        {
+            var dll = Inside("WebView2Loader.dll")!; var folder = Path.Combine(Folder, "loader-" + Application.ProductVersion.Split('+')[0]); var file = Path.Combine(folder, "WebView2Loader.dll");
+            Directory.CreateDirectory(folder); if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(dll)) File.WriteAllBytes(file, dll);
+            CoreWebView2Environment.SetLoaderDllFolderPath(folder);
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        static int Run(string[] args)
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            var spanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en";
+            // Only the build's own test passes these: a page of its own, and a file to write what happened.
+            string? page = null, log = null;
+            for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; }
+            Loader();
+            try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
+            catch (WebView2RuntimeNotFoundException)
+            {
+                var text = spanish ? "Falta Microsoft Edge WebView2, que viene con Windows 11 y casi siempre con Windows 10. ¿Abrir la página de Microsoft para instalarlo?" : "Microsoft Edge WebView2 is missing. It comes with Windows 11 and nearly always with Windows 10. Open Microsoft's page to install it?";
+                if (MessageBox.Show(text, "LastHit", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/consumer/") { UseShellExecute = true });
+                return 1;
+            }
+            Application.Run(new Panel(page ?? Site + "/panel", spanish, log));
+            return 0;
+        }
+    }
+
+    sealed class Panel : Form
+    {
+        readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
+        readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8_000_000 };
+        readonly List<string> ids = new List<string>();
+        readonly string start, place;
+        readonly bool spanish;
+        readonly string? log;
+        bool looking;
+
+        public Panel(string start, bool spanish, string? log)
+        {
+            this.start = start; this.spanish = spanish; this.log = log;
+            place = Path.Combine(Program.Folder, "window.txt");
+            Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); MinimumSize = new Size(420, 480); TopMost = true;
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Controls.Add(view); Put();
+        }
+
+        /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
+        void Put()
+        {
+            StartPosition = FormStartPosition.Manual;
+            try
+            {
+                var n = File.ReadAllText(place).Split(' ').Select(int.Parse).ToArray(); var was = new Rectangle(n[0], n[1], n[2], n[3]);
+                if (Screen.AllScreens.Any(s => Rectangle.Intersect(s.WorkingArea, was).Width > 200)) { Bounds = was; if (n[4] == 1) WindowState = FormWindowState.Maximized; return; }
+            }
+            catch (Exception e) when (e is IOException || e is FormatException || e is IndexOutOfRangeException || e is OverflowException || e is UnauthorizedAccessException) { }
+            var other = Screen.AllScreens.FirstOrDefault(s => !s.Primary)?.WorkingArea;
+            if (other is Rectangle o) { Bounds = Rectangle.Inflate(o, -40, -40); WindowState = FormWindowState.Maximized; }
+            else { var a = Screen.PrimaryScreen.WorkingArea; Bounds = new Rectangle(a.Right - 480, a.Top + 40, 460, Math.Min(900, a.Height - 80)); }
+        }
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            Free();
+            var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+            try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
+            base.OnFormClosing(e);
+        }
+
+        protected override async void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            try
+            {
+                // Behind the game the page has to go on counting, and its voice has to sound without a click first.
+                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required");
+                await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "web"), options));
+                var web = view.CoreWebView2;
+                web.Settings.UserAgent += " LastHitWindows/" + Application.ProductVersion.Split('+')[0];
+                web.Settings.AreDevToolsEnabled = log != null; web.Settings.IsStatusBarEnabled = false; web.Settings.AreHostObjectsAllowed = false;
+                // Any other page opens in the person's own browser: this window is only for LastHit.
+                web.NavigationStarting += (_, x) => { if (!Mine(x.Uri)) { x.Cancel = true; Out(x.Uri); } };
+                web.NewWindowRequested += (_, x) => { x.Handled = true; if (Mine(x.Uri)) web.Navigate(x.Uri); else Out(x.Uri); };
+                web.WebMessageReceived += (_, x) => { if (Mine(x.Source)) Said(x.WebMessageAsJson); };
+                web.PermissionRequested += (_, x) => { if (!Mine(x.Uri)) x.State = CoreWebView2PermissionState.Deny; };
+                web.Navigate(start);
+            }
+            catch (Exception x) { Note("error " + x); if (log == null) MessageBox.Show((spanish ? "LastHit no pudo abrir su ventana.\n\n" : "LastHit couldn't open its window.\n\n") + x.Message, "LastHit"); Close(); }
+        }
+        /// <summary>LastHit's own address, or the page of the build's test.</summary>
+        bool Mine(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) && Uri.TryCreate(start, UriKind.Absolute, out var s) && u.Scheme == s.Scheme && u.Authority == s.Authority;
+        static void Out(string address) { if (Uri.TryCreate(address, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http")) Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
+        void Tell(object x) { if (view.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); }
+        void Note(string text) { if (log != null) File.AppendAllText(log, text + "\n"); }
+
+        void Said(string text)
+        {
+            if (json.DeserializeObject(text) is not Dictionary<string, object> x || !x.TryGetValue("k", out var k)) return;
+            switch (k as string)
+            {
+                case "bind": Bind(x); break;
+                case "pin": TopMost = x.TryGetValue("on", out var on) && on is true; break;
+                case "look": _ = Look(x); break;
+                case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
+                case "end": if (log != null) Close(); break;
+            }
+        }
+
+        /// <summary>Asks Windows for each key the person chose, and only for those. What Windows refuses is told back.</summary>
+        void Bind(Dictionary<string, object> x)
+        {
+            Free(); var bad = new List<string>();
+            if (x.TryGetValue("keys", out var l) && l is object[] keys)
+                foreach (var one in keys.OfType<Dictionary<string, object>>().Take(40))
+                {
+                    if (!(one.TryGetValue("id", out var id) && id is string name && one.TryGetValue("vk", out var v) && v is int vk && one.TryGetValue("mod", out var m) && m is int mod) || vk < 8 || vk > 254) continue;
+                    if (Native.RegisterHotKey(Handle, ids.Count, (uint)(mod & 7) | Native.NoRepeat, (uint)vk)) ids.Add(name); else bad.Add(name);
+                }
+            Note($"bound {ids.Count} refused {bad.Count}"); Tell(new { k = "bound", bad });
+        }
+        void Free() { for (var i = 0; i < ids.Count; i++) Native.UnregisterHotKey(Handle, i); ids.Clear(); }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == Native.HotKey) { var i = m.WParam.ToInt32(); if (i >= 0 && i < ids.Count) Tell(new { k = "key", id = ids[i] }); return; }
+            base.WndProc(ref m);
+        }
+
+        /// <summary>Copies the strip at the top of the game, and the one of the skills when asked. One at a time, away from the window's own thread.</summary>
+        async Task Look(Dictionary<string, object> x)
+        {
+            var n = x.TryGetValue("n", out var a) && a is int i ? i : 0; var low = x.TryGetValue("low", out var b) && b is true;
+            if (looking) { Tell(new { k = "shot", n, seen = false }); return; }
+            looking = true;
+            try
+            {
+                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
+                Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1] });
+            }
+            finally { looking = false; }
+        }
+    }
+}

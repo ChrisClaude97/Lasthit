@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, Portrait, Skill } from '../art';
 import { Button, Field, INK, Twice } from '../creators/parts';
@@ -6,9 +6,12 @@ import { heroById, useStore } from '../store';
 import { mmss, nameOf, spanOf, useMatch, useNow, what } from '../timer';
 import { alive, coming, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
 import { newer } from '../download';
+import { keyName, type Act } from '../scan/keys';
+import { move } from '../scan/order';
+import { useScan } from '../scan/scan';
 import { say } from '../toast';
 import type { Hero } from '../types';
-import { c, Card, Head, num, s, Tx } from '../ui';
+import { c, Card, Chip, Head, num, s, Tx } from '../ui';
 import { bigOf, BOUGHT, KEYS, lastMark, levels, sooner, stateOf, tapOf, type Key } from './live';
 
 export const TONE: Record<Thing, string> = { roshan: c.str, tormentor: c.int, power: c.hot, bounty: c.all, wisdom: '#B79CF2', water: '#8FD0DA', stack: c.agi };
@@ -31,31 +34,33 @@ function Big({ look, icon, time, label, sub, a11y, onPress, off, tall, testID }:
   );
 }
 /** What one enemy has used. Only this button is drawn again when its second changes. */
-function Used({ hero, k, tall }: { hero: Hero; k: Key; tall: number }) {
-  const { t, lang } = useStore(), { match, tap } = useMatch(), a = k === 'ult' ? bigOf(hero) : null, mark = tapOf(match?.taps ?? [], hero.id, k), wait = match ? spanOf(match, { id: hero.id, k }) : null, p = t.pn;
+function Used({ hero, k, n, tall }: { hero: Hero; k: Key; n: number; tall: number }) {
+  const { t, lang } = useStore(), { match, tap } = useMatch(), a = k === 'ult' ? bigOf(hero) : null, bind = useScan().keys.b[`${n}${k}` as Act], mark = tapOf(match?.taps ?? [], hero.id, k), wait = match ? spanOf(match, { id: hero.id, k }) : null, p = t.pn;
   const [look, left] = useNow(match, (now) => { const x = stateOf(mark, wait, now); return !x ? 'idle|' : x.is === 'back' ? `${now - mark!.at - wait![1] < SHINE ? 'new' : 'back'}|` : `${x.is}|${mmss(Math.ceil(x.left))}`; }).split('|') as [Look, string];
   const name = k === 'ult' ? a?.[lang] ?? '' : k === 'bkb' ? p.bkb : p.back, under = look === 'may' ? p.may : look === 'new' ? p.returned : look === 'back' ? p.ready : k === 'ult' ? a?.en ?? '' : name;
   if (k === 'ult' && !a) return <View style={{ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, alignItems: 'center', justifyContent: 'center', padding: 4 }}><Tx size={13} color={c.dim} style={{ textAlign: 'center' }}>{p.noBig}</Tx></View>;
   const size = Math.round(tall * 0.48), icon = k === 'ult' ? <Skill a={a!} size={size} bare /> : k === 'bkb' ? <ItemArt k="black_king_bar" w={Math.round(size * 1.3)} /> : <Coin size={size} />;
-  return <Big testID={`used-${hero.key}-${k}`} tall={tall} look={look} icon={icon} time={left || null} label={under} a11y={p.a11y(name, hero.name, look === 'idle' ? p.idle : look === 'away' ? `${p.away}, ${left}` : look === 'may' ? p.may : p.ready)} onPress={() => (match ? tap(hero.id, k) : say(p.first))} />;
+  return <Big testID={`used-${hero.key}-${k}`} tall={tall} look={look} icon={icon} time={left || null} label={under} sub={bind ? keyName(bind, lang) : undefined} a11y={p.a11y(name, hero.name, look === 'idle' ? p.idle : look === 'away' ? `${p.away}, ${left}` : look === 'may' ? p.may : p.ready)} onPress={() => (match ? tap(hero.id, k) : say(p.first))} />;
 }
 /** Our own drawing: Valve has no picture for the buyback. */
 const Coin = ({ size }: { size: number }) => <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E9C46A', borderWidth: Math.max(2, size / 12), borderColor: '#B98A22', alignItems: 'center', justifyContent: 'center' }}><Head accessibilityRole="none" size={size * 0.62} color="#4A3405">$</Head></View>;
-const Enemy = memo(function Enemy({ id, tall }: { id: number; tall: number }) {
+const Enemy = memo(function Enemy({ id, n: seat, tall, onSeat }: { id: number; n: number; tall: number; onSeat: (id: number) => void }) {
   const { t } = useStore(), { match, level } = useMatch(), hero = heroById.get(id); if (!hero) return null;
   const n = levels(hero), lv = match?.lv?.[id] ?? 0, w = Math.round(tall * 0.8);
   const face = <><Portrait hero={hero} w={w} square r={12} />{n > 1 ? <Tx size={13} bold color={lv ? c.ink : c.dim}>{t.pn.level(lv)}</Tx> : null}</>, box = { width: w, minHeight: tall, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2 };
   return (
     <View testID="enemy" style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
+      <Pressable testID={`seat-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.ky.seat(hero.name, seat)} onPress={() => onSeat(id)} style={({ pressed }) => ({ width: 30, minHeight: tall, borderRadius: 10, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Head accessibilityRole="none" size={24} color={c.dim}>{seat}</Head></Pressable>
       {n > 1 ? <Pressable testID={`level-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.pn.levelA11y(hero.name, lv)} onPress={() => (match ? level(id, (lv + 1) % 4) : say(t.pn.first))} style={box}>{face}</Pressable> : <View accessible accessibilityLabel={hero.name} style={box}>{face}</View>}
-      {KEYS.map((k) => <Used key={k} hero={hero} k={k} tall={tall} />)}
+      {KEYS.map((k) => <Used key={k} hero={hero} k={k} n={seat} tall={tall} />)}
     </View>
   );
 });
 export function Enemies({ tall, toDraft }: { tall: number; toDraft: () => void }) {
-  const { t, foes } = useStore(), { match } = useMatch();
-  if (!foes.length) return <Card style={{ gap: 12 }}><Tx>{t.pn.noFoes}</Tx><Button label={t.pn.toDraft} onPress={toDraft} /></Card>;
-  return <View style={{ gap: 8 }}>{match && !match.taps?.length ? <Tx size={14} color={c.dim}>{t.pn.foesNote}</Tx> : null}{foes.map((id) => <Enemy key={id} id={id} tall={tall} />)}</View>;
+  const { t, foes, setDraft } = useStore(), { match } = useMatch(), { list, keys, state } = useScan(), [open, setOpen] = useState(0), who = list.find((x) => x.id === open);
+  const seat = useCallback((id: number) => setOpen((o) => (o === id ? 0 : id)), []);
+  if (!foes.length) return state === 'none' || state === 'on' ? null : <Card style={{ gap: 12 }}><Tx>{t.pn.noFoes}</Tx><Button label={t.pn.toDraft} onPress={toDraft} /></Card>;
+  return <View style={{ gap: 8 }}>{match && !match.taps?.length ? <Tx size={14} color={c.dim}>{t.pn.foesNote}</Tx> : null}{list.map((x) => <View key={x.id} style={{ gap: 8 }}><Enemy id={x.id} n={x.n} tall={tall} onSeat={seat} />{who?.id === x.id && !keys.bar ? <View testID="seats" style={{ gap: 6 }}><Tx size={14} bold>{t.ky.seatTo(heroById.get(x.id)?.name ?? '')}</Tx><View style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <View key={n} style={{ flex: 1 }}><Chip label={String(n)} on={n === x.n} onPress={() => { setDraft({ seat: move(list, x.id, n) }); setOpen(0); }} /></View>)}</View></View> : null}</View>)}</View>;
 }
 function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
   const { t } = useStore(), { match, fell } = useMatch(), p = t.pn;
@@ -99,5 +104,5 @@ export function How() {
 }
 export function Fresh() {
   const { t, setDraft } = useStore(), { match, end } = useMatch(), { foes, mates, me } = useStore(); if (!match && !foes.length && !mates.length && !me) return null;
-  return <View style={{ gap: 6 }}><Twice label={t.pn.fresh} onPress={() => { end(); setDraft({ foes: [], mates: [], me: undefined, rival: [] }); }} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.pn.freshNote}</Tx></View>;
+  return <View style={{ gap: 6 }}><Twice label={t.pn.fresh} onPress={() => { end(); setDraft({ foes: [], mates: [], me: undefined, rival: [], seat: {} }); }} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.pn.freshNote}</Tx></View>;
 }

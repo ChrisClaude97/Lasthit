@@ -47,6 +47,7 @@ import { Whole } from './src/Whole';
 import { useWide } from './src/wide';
 import { useRoom } from './src/keyboard';
 import { followNew, keepOffline, useOnline } from './src/online';
+import { ScanProvider } from './src/scan/scan';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
@@ -156,5 +157,5 @@ function Shell() {
 watchErrors();
 export default function App() {
   const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><StatusBar style="light" /><Shell /></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><ScanProvider><StatusBar style="light" /><Shell /></ScanProvider></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

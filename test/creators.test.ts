@@ -115,6 +115,8 @@ test('heroes and positions are kept in the account, cleaned, and nobody else see
   const r = await s.call('PATCH', '/api/me', a.token, { lang: 'en', prefs: { fav: [74, 14, 74, -1, 'x', 1.5], roles: [2, 9, 2] } });
   assert.deepEqual([r.body.prefs, r.body.lang], [{ fav: [74, 14], roles: [2] }, 'en']); assert.deepEqual((await s.call('GET', '/api/state', a.token)).body.me.prefs, { fav: [74, 14], roles: [2] });
   assert.equal(JSON.stringify((await s.call('GET', '/api/users/Creador1')).body).includes('prefs'), false);
+  const k = await s.call('PATCH', '/api/me', a.token, { keys: { b: { '1ult': { code: 'Numpad1' }, '3back': { code: 'KeyG', ctrl: true, more: 'x' }, '9ult': { code: 'KeyA' }, '2bkb': { code: 'Escape' } }, bar: true, other: 'x'.repeat(5000) } });
+  assert.deepEqual([k.body.keys, k.body.prefs], [{ b: { '1ult': { code: 'Numpad1' }, '3back': { code: 'KeyG', ctrl: true } }, bar: true }, { fav: [74, 14], roles: [2] }], 'only known keys, and the heroes stay'); assert.deepEqual((await s.call('GET', '/api/state', a.token)).body.me.keys, k.body.keys);
 });
 test('comments: filter, daily limit, no copies, no floods, and the author can delete theirs', async () => {
   const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), g = (await s.call('POST', '/api/guides', a.token, guide())).body.id;

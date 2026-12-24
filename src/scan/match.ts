@@ -1,0 +1,67 @@
+/**
+ * Turns one look after another into a match: ten heroes, whose side is yours, and the clock. A single look never decides anything that isn't plain:
+ * two have to agree. No pictures here, only what was read on them, so tests can play a whole match in a moment.
+ */
+import type { Seen } from './see';
+
+/** What one look read. `at`: when, in ms. `side`: 0 Radiant, 1 Dire. */
+export interface Look { at: number; seats: Seen[]; side: 0 | 1 | null; mine: number | null; clock: number | null }
+export interface Found {
+  /** Ten hero ids, Radiant first, in the order of the screen. 0: nobody we know for sure. */ ids: number[];
+  side: 0 | 1 | null; me: number | null;
+  /** The game clock at a moment, in seconds, and whether it was running. Before the horn it is negative. */ clock: { sec: number; at: number; still: boolean } | null;
+  /** Goes up with each new match. */ match: number;
+}
+export interface Mind { found: Found | null; votes: Map<number, number>[]; mine: Map<number, number>; sides: [number, number]; odd: number; last: { clock: number; at: number } | null; empty: number }
+export const mind = (): Mind => ({ found: null, votes: Array.from({ length: 10 }, () => new Map()), mine: new Map(), sides: [0, 0], odd: 0, last: null, empty: 0 });
+
+/** Enough heroes to be sure that a match is on the screen. */
+const ON = 6;
+export const playing = (l: Look) => l.seats.filter((x) => x.id).length >= ON;
+const top = (m: Map<number, number>) => [...m].sort((a, b) => b[1] - a[1])[0];
+const add = (m: Map<number, number>, k: number, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
+
+/** Takes one look in. Gives back a new state, never touches the old one. */
+export function look(old: Mind, l: Look): Mind {
+  if (!playing(l)) return { ...old, empty: old.empty + 1, last: null };
+  let m: Mind = { ...old, empty: 0, votes: old.votes.map((v) => new Map(v)), mine: new Map(old.mine), sides: [...old.sides] }; const was = old.found;
+  // Three heroes that aren't the ones we had, twice in a row: another match.
+  if (was) {
+    const strange = l.seats.filter((x, i) => x.id && was.ids[i] && x.id !== was.ids[i]).length;
+    if (strange >= 3) { if (!old.odd) return { ...old, odd: 1, empty: 0, last: null }; m = { ...mind(), found: { ids: Array(10).fill(0), side: null, me: null, clock: null, match: was.match + 1 } }; } else m.odd = 0;
+  }
+  // The heroes. One plain look is enough; a doubtful one waits for a second that says the same.
+  l.seats.forEach((x, i) => { if (x.id) add(m.votes[i], x.id, x.v >= 0.9 ? 2 : 1); });
+  const ids = m.votes.map((v) => { const a = top(v); return a && a[1] >= 2 ? a[0] : 0; });
+  // The same hero can't be there twice: the one with fewer votes goes back to being a question.
+  ids.forEach((id, i) => { if (id) ids.forEach((o, j) => { if (j !== i && o === id && (m.votes[j].get(id) ?? 0) < (m.votes[i].get(id) ?? 0)) ids[j] = 0; }); });
+  // Yours: a selected enemy also shows at the bottom, so it takes two looks and most of them.
+  if (l.mine) add(m.mine, l.mine); if (l.side !== null) m.sides[l.side] += 2;
+  const best = top(m.mine), all = [...m.mine.values()].reduce((a, b) => a + b, 0), me = best && best[1] >= 2 && best[1] >= all * 0.6 ? best[0] : null, seat = me ? ids.indexOf(me) : -1;
+  const side = m.sides[0] !== m.sides[1] ? (m.sides[0] > m.sides[1] ? 0 : 1) : seat >= 0 ? (seat < 5 ? 0 : 1) : null;
+  const own = me && seat >= 0 && (side === null || (seat < 5 ? 0 : 1) === side) ? me : null;
+  // The clock counts down before the horn and up after it, both without a sign: only two looks tell which.
+  let clock = m.found?.clock ?? null;
+  if (l.clock !== null) {
+    if (m.last) {
+      const real = (l.at - m.last.at) / 1000, went = l.clock - m.last.clock;
+      if (l.clock < 0) clock = { sec: l.clock, at: l.at, still: false };
+      else if (real >= 0.8 && Math.abs(went - real) <= 1.3 && went > 0) clock = { sec: l.clock, at: l.at, still: false };
+      else if (real >= 0.8 && Math.abs(went + real) <= 1.3 && went < 0) clock = { sec: -l.clock, at: l.at, still: false };
+      else if (real >= 2.5 && went === 0) clock = { sec: clock && clock.sec < 0 ? -l.clock : l.clock, at: l.at, still: true };
+    }
+    m.last = { clock: l.clock, at: l.at };
+  }
+  m.found = { ids, side, me: own, clock, match: m.found?.match ?? 1 }; return m;
+}
+/** Seconds until the next look. Quick while something is missing, then only now and then: each one costs the computer a little. */
+export function next(m: Mind): number {
+  const f = m.found; if (!f) return 3; if (m.empty > 1) return 5; if (m.odd) return 2;
+  if (!f.clock || f.clock.still) return 1.5;
+  return f.ids.includes(0) || f.side === null ? 4 : 20;
+}
+/** How the panel gets it: rivals, the others of your team, and you. Before the side is known there are no rivals to show. */
+export function teams(f: Found): { foes: number[]; mates: number[]; me?: number } | null {
+  if (f.side === null) return null; const [a, b] = [f.ids.slice(0, 5), f.ids.slice(5)], [us, them] = f.side ? [b, a] : [a, b];
+  return { foes: them.filter(Boolean), mates: us.filter((x) => x && x !== f.me).slice(0, f.me ? 4 : 5), ...(f.me ? { me: f.me } : {}) };
+}

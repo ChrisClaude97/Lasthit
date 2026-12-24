@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { API_URL } from '../config';
 import type { Build } from '../creators';
 import type { Choice } from '../notify';
+import { clean, type Keys } from '../scan/keys';
 import { useShown } from '../nav';
 import { useStore } from '../store';
 import { say } from '../toast';
@@ -16,7 +17,7 @@ export interface Channel { p: string; name: string; url: string; ok?: boolean }
 export interface Guide extends GuideCard { body: string; build: Build | null; videos: { p: string; url: string; title: string; thumb: string | null }[]; liked: boolean; following: boolean; followers: number; channels: Channel[]; mine: boolean; list: Comment[] }
 export interface Person extends By { likes: number; guides: number; followers: number; since: number | null }
 export interface Profile extends Person { bio: string; channels: Channel[]; mine: boolean; following: boolean; blocked: boolean; list: GuideCard[] }
-export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null; /** Which notifications they want, the same on all their devices. */ alerts?: Choice | null; /** Their public Dota number, if they connected Steam. */ dota?: number | null; /** Whether their games may count in the numbers. */ gift?: boolean; /** Whether they can connect it yet. */ steam?: boolean }
+export interface Me { name: string; email: string; lang: Lang; bio: string; channels: Channel[]; photo: string | null; verified: boolean; owner: boolean; linksFrom: number | null; prefs?: { fav: number[]; roles: number[] } | null; /** Which notifications they want, the same on all their devices. */ alerts?: Choice | null; /** The keys they chose for the live panel. */ keys?: Keys | null; /** Their public Dota number, if they connected Steam. */ dota?: number | null; /** Whether their games may count in the numbers. */ gift?: boolean; /** Whether they can connect it yet. */ steam?: boolean }
 /** What is left of today for publishing. `again`: when the next day starts. */
 export interface Quota { max: number; why: string | null; /** Whether today's saved changes are used up too. */ edits?: string | null; again: number; list: { id: number; hero: number; title: string }[] }
 export class ApiError extends Error { constructor(public code: string, public field?: string, public at?: number, public more: { left?: number; wait?: number; max?: number; again?: number } = {}) { super(code); } }
@@ -44,7 +45,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 }
 
 function useApi() {
-  const { lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, t } = useStore();
+  const { lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, keys, keysNew, setKeys, keysSaved, t } = useStore();
   const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [steam, setSteam] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {
@@ -81,12 +82,20 @@ function useApi() {
     if (tried.current === here) return; // The server keeps these lists its own way (no repeats, a maximum): once is enough.
     const x = setTimeout(() => { tried.current = here; call<Me>('PATCH', '/api/me', { lang, prefs: { fav, roles } }).then(setMe).catch(() => { tried.current = ''; }); }, 600); return () => clearTimeout(x);
   }, [me, loaded, lang, fav, roles, mine, chose, call, adopt, t]);
+  // The panel's keys. A change made here goes up; without one, the account's come down to this device.
+  const sent = useRef<Keys | null>(null);
+  useEffect(() => {
+    if (!me || !loaded) return;
+    if (!keysNew || (me.keys && mine?.name !== me.name)) { if (me.keys && JSON.stringify(clean(me.keys)) !== JSON.stringify(keys ?? null)) setKeys(clean(me.keys), false); return; }
+    if (!keys || sent.current === keys) return;
+    const x = setTimeout(() => { sent.current = keys; call<Me>('PATCH', '/api/me', { keys }).then((m) => { setMe(m); keysSaved(keys); }).catch(() => { sent.current = null; }); }, 600); return () => clearTimeout(x);
+  }, [me, loaded, keys, keysNew, mine, call, setKeys, keysSaved]);
   return useMemo(() => ({ token, me, setMe, signups, /** Everybody can connect Steam, not only the owner. */ steam, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
     leave: async (gone?: true) => {
-      if (gone !== true) { if (me && loaded && JSON.stringify([fav, roles]) !== JSON.stringify([me.prefs?.fav ?? [], me.prefs?.roles ?? []])) await call('PATCH', '/api/me', { prefs: { fav, roles } }); await call('POST', '/api/logout', {}); }
+      if (gone !== true) { if (me && loaded && JSON.stringify([fav, roles]) !== JSON.stringify([me.prefs?.fav ?? [], me.prefs?.roles ?? []])) await call('PATCH', '/api/me', { prefs: { fav, roles } }); if (me && keysNew && keys) await call('PATCH', '/api/me', { keys }); await call('POST', '/api/logout', {}); }
       // Their heroes are in the account and come back with it. The next person on this device doesn't get them.
-      adopt({ fav: [], roles: [], mine: undefined }); put(null, null);
-    } }), [token, me, signups, steam, contact, unread, state, call, refresh, put, loaded, fav, roles, adopt]);
+      adopt({ fav: [], roles: [], mine: undefined, keys: undefined, keysNew: undefined }); put(null, null);
+    } }), [token, me, signups, steam, contact, unread, state, call, refresh, put, loaded, fav, roles, adopt, keys, keysNew]);
 }
 const Context = createContext<ReturnType<typeof useApi> | null>(null);
 export const ApiProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApi()}>{children}</Context.Provider>;

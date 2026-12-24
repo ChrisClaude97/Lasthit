@@ -31,7 +31,7 @@ test('a server error is tried four times, a used-up day or a wrong query only on
 });
 test('the job runs only exact versions: actions by their fingerprint, game files by version and hash', () => {
   const at = (f: string) => fileURLToPath(new URL(`../${f}`, import.meta.url).href), yml = readdirSync(at('.github/workflows')).map((f) => readFileSync(at(`.github/workflows/${f}`), 'utf8')), uses = yml.flatMap((y) => [...y.matchAll(/uses: (\S+)/g)].map((m) => m[1]));
-  assert.ok(yml.length === 4 && uses.length >= 4 && uses.every((u) => /^actions\/[\w-]+@[0-9a-f]{40}$/.test(u)), uses.join(', '));
+  assert.ok(yml.length === 5 && uses.length >= 4 && uses.every((u) => /^actions\/[\w-]+@[0-9a-f]{40}$/.test(u)), uses.join(', '));
   const json = (f: string) => JSON.parse(readFileSync(at(f), 'utf8')), lock = json('package-lock.json').packages['node_modules/dotaconstants'];
   assert.match(json('package.json').devDependencies.dotaconstants, /^\d+\.\d+\.\d+$/); assert.equal(lock.version, json('package.json').devDependencies.dotaconstants); assert.match(lock.integrity, /^sha512-/);
 });

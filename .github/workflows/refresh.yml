@@ -58,6 +58,10 @@ jobs:
       - name: Look for a new patch, and build the data if it is due
         run: npm run refresh -- ${{ github.event_name == 'workflow_dispatch' && inputs.force && '--force' || '' }}
         env: { NODE_OPTIONS: '--max-old-space-size=8000' }
+      # The live panel recognises heroes by small copies of Valve's portraits. A new hero needs its own.
+      - name: Marks of the heroes, if the game files changed
+        continue-on-error: true
+        run: git diff --quiet src/data/static.json || npm run marks
       - name: Test the new data. If a test fails, the last good data stays
         run: |
           if [ "$(node -p "require('./cache/round.json').data")" = true ] && ! npm test > cache/test.log 2>&1; then
@@ -70,7 +74,7 @@ jobs:
           if [ -z "$files" ]; then echo "Nothing to save."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add $files
+          git add $files src/data/marks.json
           git diff --cached --quiet && exit 0
           git commit -m "Data update $(date -u '+%F %H:%M') UTC"
           git checkout -- . && git pull --rebase && git push

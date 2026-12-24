@@ -6,6 +6,10 @@ import { useNav } from '../nav';
 import { Bosses, Enemies, Fresh, How, OldTimes, Soon, Start, Undo } from '../panel/Game';
 import { PanelHero } from '../panel/Lane';
 import { PanelDraft } from '../panel/Pick';
+import { Auto } from '../scan/Auto';
+import { canShare, KEYBOARD } from '../scan/eye';
+import { useScan } from '../scan/scan';
+import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
 import { CHECKED, coming, PATCH, THINGS } from '../timings';
@@ -13,7 +17,9 @@ import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx } from '../ui';
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
 
-type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'alerts';
+type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'alerts';
+/** Keys only where there are keys. */
+const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
   const { t } = useStore(), { back } = useNav(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
@@ -36,7 +42,7 @@ function Clock({ wide }: { wide: boolean }) {
 }
 function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void }) {
   const { t } = useStore();
-  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 function Alerts() {
@@ -58,18 +64,18 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  const { match } = useMatch(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Game = <><OldTimes />{match ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
-  const Rest = side === 'alerts' ? <Alerts /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
+  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const Game = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   return (
     <View testID="panel" style={{ flex: 1 }}>
       <Clock wide={wide} />
       {wide ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
           <ScrollView style={{ flex: 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{Game}</ScrollView>
-          <View style={{ flex: 1 }}><Tabs list={['draft', 'lane', 'farm', 'alerts']} tab={side} set={setTab} /><ScrollView key={side} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{Rest}</ScrollView></View>
+          <View style={{ flex: 1 }}><Tabs list={SIDE} tab={side} set={setTab} /><ScrollView key={side} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{Rest}</ScrollView></View>
         </View>
-      ) : <><Tabs list={['game', 'draft', 'lane', 'farm', 'alerts']} tab={tab} set={setTab} /><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
+      ) : <><Tabs list={['game', ...SIDE]} tab={tab} set={setTab} /><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
     </View>
   );
 }

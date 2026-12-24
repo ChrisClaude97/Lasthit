@@ -5,6 +5,7 @@ import { DATA_URL } from './config';
 import { bundled, rest } from './data/bundle';
 import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
+import type { Keys } from './scan/keys';
 import { say } from './toast';
 import { setLanguage } from './language';
 import type { Data, Hero, Lang, StaticData } from './types';
@@ -19,7 +20,7 @@ function use(d: Data) {
 use(bundled);
 
 /** `roles`: positions they play, 1 to 5. `door`: how they came in the last time on this device, with their account or on purpose without one. Nothing: the app opens on the sign-in. */
-interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
+interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Positions of enemies they put right themselves: hero, position. */ seat?: Record<number, number>; /** The keys of the live panel, and whether the account doesn't have the last change yet. */ keys?: Keys; keysNew?: true; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -82,7 +83,8 @@ function useApp() {
   }, [refresh, needAll]);
 
   useEffect(() => { if (loaded) setLanguage(prefs.lang); }, [loaded, prefs.lang]);
-  const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine'>>) => change((p) => ({ ...p, ...x, pos: x.roles?.length === 1 ? x.roles[0] : p.pos })), [change]);
+  const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine' | 'keys' | 'keysNew'>>) => change((p) => ({ ...p, ...x, pos: x.roles?.length === 1 ? x.roles[0] : p.pos })), [change]);
+  const setKeys = useCallback((keys: Keys, mine = true) => change((p) => ({ ...p, keys, keysNew: mine || undefined })), [change]), keysSaved = useCallback((keys: Keys) => change((p) => (p.keys === keys ? { ...p, keysNew: undefined } : p)), [change]);
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
     ...prefs, loaded, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
@@ -97,8 +99,10 @@ function useApp() {
     setFrom: (from: string) => change((p) => ({ ...p, from })),
     setDoor: (door?: 'in' | 'guest') => change((p) => (p.door === door ? p : { ...p, door })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
-    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt]);
+    /** `mine`: they changed them here, so the account has to hear it. */
+    setKeys, /** The account has these. */ keysSaved,
+    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival' | 'seat'>>) => change((p) => ({ ...p, ...d })),
+  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt, setKeys, keysSaved]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

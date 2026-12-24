@@ -1,0 +1,40 @@
+name: Windows program
+# By hand only: builds LastHit for Windows, proves it on a real Windows against a stand-in for the game, and only then, if asked, offers it to download.
+on:
+  workflow_dispatch:
+    inputs:
+      publish: { description: Offer it to download if the proof passes, type: boolean, default: false }
+permissions:
+  contents: write
+jobs:
+  program:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with: { node-version: 22 }
+      - name: Build the program
+        run: dotnet build windows/LastHit.csproj -c Release -o out
+      - name: Build the site it opens
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx expo export -p web
+          node --import tsx scripts/pack.mjs
+        env: { EXPO_PUBLIC_API_URL: '/', CI: '1' }
+      - name: Prove it
+        run: |
+          mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
+          node check.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/7ab506.png).Path
+      - name: Pictures of the proof
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: for f in panel screen; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
+      - name: Offer it
+        if: ${{ inputs.publish }}
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd out && sha256sum LastHit.exe | tee LastHit.exe.sha256
+          gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego. No toca la carpeta de Dota 2 ni su memoria. En prueba." --prerelease
+          gh release upload windows LastHit.exe LastHit.exe.sha256 --clobber
