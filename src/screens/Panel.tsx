@@ -58,7 +58,8 @@ function Alerts() {
 }
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
-  const { t, foes } = useStore(), { match } = useMatch(), wide = useWindowDimensions().width >= WIDE, [tab, setTab] = useState<Tab>(match || foes.length === 5 ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
+  const { match } = useMatch(), wide = useWindowDimensions().width >= WIDE, [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Game = <><OldTimes />{match ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
   const Rest = side === 'alerts' ? <Alerts /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   return (
