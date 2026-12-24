@@ -65,7 +65,8 @@ Rules the code follows:
 - Nothing is published unless every check in `pipeline/validate.ts` and every test passes. If something fails, the last good
   data stays, the job tries again every three hours, and the owner gets a GitHub issue that closes when it is fixed.
 - The ranked games are found and read whole by `.github/workflows/matches.yml` and `pipeline/gather.ts`, with the owner's paid OpenDota key, which
-  only the server has (`pipeline/key.ts`). 100 requests cost one cent. The code stops at 150,000 requests a month (15 dollars) and 60,000 a day. The
+  only the server has (`pipeline/key.ts`). 100 requests cost one cent. The code stops at 150,000 requests a month (15 dollars) and 30,000 a day, at most 3,000 of them to look
+  for matches. The rest read them whole, until every hero has 1,000 of the last 30 days or there are no more. The
   matches are kept in the branch `matches`, without names; the account numbers it needs to look for matches are locked with the key (`people.lock`).
 - What changes with the enemy (first skill point, skill order, items, talents) comes from `pipeline/variants.ts`. A line against an enemy needs 30
   games and a gap that chance almost never gives (`BAR`). Ranked and pro are never added together.

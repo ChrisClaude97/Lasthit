@@ -23,8 +23,8 @@ export const MIN = {
 };
 /** An item from this price on is an expensive one: when it comes says how the game went. */
 export const BIG = 2000;
-/** With this many games a sample can say against almost any enemy whether something changes. The reading goes on until every hero has them. */
-export const DEEP = 600;
+/** The games of each hero the reading goes for: with them about three of every four enemies have the 30 a line against them needs. */
+export const DEEP = 1000;
 /** Above the minimum but still few: the number is shown with a warning, and never above the ones with more games. `draft`: ranked games per enemy or ally. `lane`: pro games in the lane. */
 export const THIN = { draft: 1000, lane: 30 };
 /** The app's id in the owner's free Expo account. Without it a phone can't receive notifications, and the app doesn't ask. */

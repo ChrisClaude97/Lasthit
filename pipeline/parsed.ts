@@ -7,6 +7,7 @@
 import { gunzipSync, gzipSync } from 'node:zlib';
 import type { StaticData } from '../src/types';
 import { position } from '../src/stats';
+import { DEEP } from '../src/config';
 import type { Row } from './aggregate';
 import type { ProPlayer } from './fetch';
 import { keyed, left, page, sql } from './opendota';
@@ -39,7 +40,7 @@ export const RESERVE = 250;
 /** Requests a day for looking which matches there are. The rest read them. Tried out with real ones: with fewer the rare heroes run out, with more there is too little left to read. */
 export const LOOK = 300;
 /** The games of each hero this goes for. A match where every hero has them isn't read. */
-export const GOAL = 1000;
+export const GOAL = DEEP;
 /** Candidates kept for the next day. */
 const KEEP = 25_000;
 
