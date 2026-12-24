@@ -17,7 +17,7 @@ const usage = () => Number(ps("$s=(Get-Process LastHit,msedgewebview2 -ErrorActi
   let b, last; for (let i = 0; i < 40 && !b; i++) { await wait(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch((e) => { last = e.message.split('\n')[0]; return null; }); if (app.exitCode !== null) break; }
   const say = (x) => console.log('LOOK', x); let ok = true; const must = (x, what) => { say(`${x ? 'OK ' : 'NO '} ${what}`); if (!x) ok = false; };
   try {
-    if (!b) throw new Error(`the program did not open its page: ${last}`); const p = b.contexts()[0].pages()[0]; p.on('pageerror', (e) => say(`page error ${e.message}`)); await wait(4000);
+    if (!b) throw new Error(`the program did not open its page: ${last}`); let p; for (let i = 0; i < 20 && !p; i++) { p = b.contexts().flatMap((c) => c.pages()).find((x) => x.url().startsWith('http')); if (!p) await wait(1000); } p.on('pageerror', (e) => say(`page error ${e.message}`)); await wait(4000);
     const skip = p.getByRole('button', { name: /Seguir sin cuenta|Continue without an account/ }); if (await skip.count()) { await skip.first().click(); await p.goto('http://localhost:8123/panel'); await wait(4000); }
     const text = async (id) => (await p.getByTestId(id).allInnerTexts()).join(' / ').replace(/\n+/g, ' | '); say(await p.evaluate(() => navigator.userAgent.split(' ').pop()));
     say(`in front: ${front()}`); for (let i = 0; i < 20 && !(await p.getByTestId('enemy').count()); i++) await wait(1000); await wait(6000); say(`auto: ${await text('auto')}`); say(`clock: ${await text('clock')}`); const n = await p.getByTestId('enemy').count(); must(n >= 4, `${n} rivals found alone`);
