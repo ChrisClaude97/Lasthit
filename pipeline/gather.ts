@@ -12,7 +12,7 @@ import { readJson } from './files';
 import { crawl, forget, habits, line, proof, readPeople, savePeople, watch, type High, type World } from './high';
 import { bringKey, site } from './key';
 import { calls } from './opendota';
-import { collect, fair, given, GOAL, later, look, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { collect, fair, given, GOAL, later, level, look, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
 /** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
@@ -58,13 +58,14 @@ async function main() {
   // With enough of them it is known who plays most, and tomorrow's search starts there.
   if (more - got0 >= 2000) { habits(w, times, (more - got0) / known); keep(); } note();
 
-  // 3. A few of every medal, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
-  const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], other: Waiting[] = same && get('waiting.pack') ? unpack<Waiting>(get('waiting.pack')!) : [], todo = NORMAL - (reach.looked ?? 0), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
+  // 3. A few of every medal, the same of each, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
+  const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], other: Waiting[] = same && get('waiting.pack') ? unpack<Waiting>(get('waiting.pack')!) : [], todo = arg('normal', NORMAL - (reach.looked ?? 0)), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
   if (todo > 0 && room() > 0) {
-    const seen = new Set([...(normal(patch.id) ?? []).map((m) => m[0]), ...read]);
+    const had = (normal(patch.id) ?? []).filter((m) => m[1] >= from), seen = new Set([...had.map((m) => m[0]), ...read]), medals: Record<number, number> = {}; for (const m of had) if (whole(m)) { const k = Math.floor(m[4] / 10); medals[k] = (medals[k] ?? 0) + 1; }
     await asked().then((l) => given(l, seen, aside, facts, from, Math.min(GIVEN, room()))).then((l) => { few.push(...l); if (l.length) put(mine, pack(few)); }).catch(stopped);
     await look(aside, other, 12).catch(stopped); reach.seen = aside.seen;
-    await collect(aside, other.filter((m) => m[1] >= from && !seen.has(m[0]) && !w.high.has(m[0])).sort((a, b) => b[0] - a[0]).slice(0, todo), facts, todo, (list) => { if (list.length) { few.push(...list); put(mine, pack(few)); } }).catch(stopped);
+    const next = level(other.filter((m) => m[1] >= from && !seen.has(m[0]) && !w.high.has(m[0])), medals, todo); console.log(`Read for each medal, by the average of the match: ${JSON.stringify(medals)}. Now ${next.length} more: ${JSON.stringify(next.reduce<Record<number, number>>((a, m) => { const k = Math.floor(m[2] / 10); a[k] = (a[k] ?? 0) + 1; return a; }, {}))}`);
+    await collect(aside, next, facts, todo, (list) => { if (list.length) { few.push(...list); put(mine, pack(few)); } }).catch(stopped);
     reach.looked = NORMAL; put('waiting.pack', pack(later(other)));
   }
   note(); const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);

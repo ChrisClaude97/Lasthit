@@ -1,6 +1,6 @@
 import type { Farm, GameData, HeroData, Lane, Norm, Norms, Spot, StaticData, Tally } from '../src/types';
 import { BIG, MIN } from '../src/config';
-import { phaseOf, position } from '../src/stats';
+import { phaseOf, position, fell } from '../src/stats';
 import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
@@ -79,8 +79,8 @@ export function ranked(matches: RankedMatch[], ids: number[]) {
 
 // ---------- pro matches
 
-/** `dead`: the second of each death. `medal`: the player's own, 1 to 8. Only ranked matches read whole have them. */
-export type Row = ProPlayer & { won: boolean; pos: number; dead?: number[]; medal?: number };
+/** `dead`: the second of each death. `medal`: the player's own, 1 to 8. `how`: howDied (src/stats.ts). Only ranked matches read whole have them. */
+export type Row = ProPlayer & { won: boolean; pos: number; dead?: number[]; medal?: number; how?: string };
 const spread = (rows: [value: number, weight: number][], ps: number[]) => {
   const v = [...rows].sort((a, b) => a[0] - b[0]), all = v.reduce((a, r) => a + r[1], 0); let sum = 0, i = 0;
   return ps.map((p) => { while (i < v.length - 1 && sum + v[i][1] < p * all) sum += v[i++][1]; return v[i][0]; });
@@ -94,11 +94,13 @@ export function norms(all: Row[], picks?: Record<string, number>): Record<string
   const weigh = (p: Row) => (picks ? (picks[p.h] ?? 0) / seen.get(p.h)! : 1), ok = all.filter((p) => p.pos && p.lh?.[10] != null && p.gpm && weigh(p) > 0);
   const one = (g: Row[]): Norm | null => {
     if (g.length < MIN.norm) return null;
-    const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead), fell = g.filter((p) => p.dead || p.dt != null);
+    const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead), dies = g.filter((p) => p.dead || p.dt != null);
     const mean = (l: Row[], read: (p: Row) => number) => Math.round((100 * l.reduce((a, p) => a + read(p) * weigh(p), 0)) / l.reduce((a, p) => a + weigh(p), 0)) / 100;
+    const bkb = g.flatMap((p) => { if (p.how === undefined) return []; const l = fell(p.how, p.dead!), had = l.reduce((a, x) => a + x.had, 0); return had ? [[had, l.reduce((a, x) => a + x.no, 0), weigh(p)]] : []; }), had = bkb.reduce((a, x) => a + x[0], 0);
     return { n: g.length, lh10: of((p) => p.lh![10]), gpm: of((p) => p.gpm!), wards: [mean(g, (p) => p.obs ?? 0), mean(g, (p) => p.sen ?? 0)],
-      ...(fell.length >= MIN.norm ? { falls: mean(fell, (p) => p.dead?.length ?? p.dt!) } : {}),
-      ...(died.length >= MIN.norm ? { dead: [died.length, ...[0, 1, 2].map((ph) => mean(died, (p) => p.dead!.filter((s) => phaseOf(s) === ph).length))] as Norm['dead'] } : {}) };
+      ...(dies.length >= MIN.norm ? { falls: mean(dies, (p) => p.dead?.length ?? p.dt!) } : {}),
+      ...(died.length >= MIN.norm ? { dead: [died.length, ...[0, 1, 2].map((ph) => mean(died, (p) => p.dead!.filter((s) => phaseOf(s) === ph).length))] as Norm['dead'] } : {}),
+      ...(had >= MIN.bkb ? { bkb: [had, Math.round((1000 * bkb.reduce((a, x) => a + x[1] * x[2], 0)) / bkb.reduce((a, x) => a + x[0] * x[2], 0)) / 10] as Norm['bkb'] } : {}) };
   };
   return Object.fromEntries([1, 2, 3, 4, 5].map((pos) => {
     const mine = ok.filter((p) => p.pos === pos), rows = [['all', mine] as const, ...[1, 2, 3, 4, 5, 6, 7, 8].map((m) => [String(m), mine.filter((p) => p.medal === m)] as const)];

@@ -5,6 +5,7 @@ import { readJson } from '../pipeline/files';
 import { ASKS, Busy, empty, LEAST, openDota, pause, stateOf, visit, whose, whyNot, type Ask, type Kept } from '../src/me/games';
 import { en, es } from '../src/tenText';
 import { readMine, SURE, TEN, ten, type Mine, type RawMatch } from '../src/ten';
+import { fell, howDied, type Fight } from '../src/stats';
 import type { Norm, Snapshot, StaticData } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), real: Snapshot = readJson('src/data/snapshot.json'), id = (k: string) => facts.heroes.find((h) => h.key === k)!.id, am = id('antimage'), NOW = 1_800_000_000, SINCE = NOW - 60 * 86_400, ME = 7;
@@ -56,6 +57,32 @@ test('the first expensive item is timed against the closest group with enough ga
   assert.equal(wide([['boots', 200], ['relic', 900]]).keys.length, 0, 'a piece of an item is not an item');
   for (const w of [es, en]) assert.notEqual(w.keyBy.item('Kez', 'x'), w.keyBy.hero('Kez', 'x')); assert.match(es.keyBy.item('Kez', 'Carry'), /Todos los héroes/); assert.match(en.keyBy.any('Kez', 'Carry'), /All heroes and items/);
 });
+/** A team fight, and how many times player 0 used Black King Bar in it. */
+const fight = (start: number, end: number, used = 0): Fight => ({ start, end, players: [{ item_uses: used ? { black_king_bar: used } : {} as Record<string, number> }] });
+test('only the deaths where it is certain count as Black King Bar unused', () => {
+  const f = [fight(900, 950), fight(1600, 1650), fight(2000, 2050, 1), fight(2300, 2350)];
+  // Before buying it, unused in a fight, used in a fight, right after that one (it may be recharging), in a later fight, alone.
+  assert.equal(howDied(0, [500, 920, 1620, 2030, 2100, 2320, 2500], 1500, 1, f), '-fnuOno|0');
+  const how = '-fnuOno|0', dead = [500, 920, 1620, 2030, 2100, 2320, 2500]; assert.deepEqual(fell(how, dead), [{ n: 1, out: 1, had: 0, no: 0, used: 0 }, { n: 1, out: 0, had: 0, no: 0, used: 0 }, { n: 5, out: 2, had: 5, no: 3, used: 1 }]);
+  // Two uses outside fights can have come before two of three lonely deaths: only one is certain.
+  assert.equal(fell(howDied(0, [1700, 1900, 2500], 1500, 2, []), [1700, 1900, 2500])[2].no, 1); assert.equal(fell(howDied(0, [1700, 1900], 1500, 5, []), [1700, 1900])[2].no, 0);
+  // A use inside two fights that share seconds is one use: the other one was outside.
+  assert.equal(howDied(0, [2500], 1500, 2, [fight(1600, 1700, 1), fight(1690, 1750, 1)]), 'o|1'); assert.equal(howDied(0, [2500], undefined, 0, []), '-|0');
+});
+test('the summary says in which stretch they died with Black King Bar unused, next to the normal of their medal', () => {
+  const how = '-f-no|0', n7 = norm({ bkb: [400, 20] }), d = ten(games(10, { how }), snap({ all: norm(), 7: n7 } as any), facts, 7)!;
+  assert.deepEqual(d.why!.ph.map((x) => [x.n, x.had, x.no]), [[10, 0, 0], [20, 0, 0], [20, 20, 20]]); assert.deepEqual(d.why!.norm, { p: 20, n: 400, medal: 7 }); const tip = d.tips[0]; assert.ok(tip.k === 'bkb' && tip.no === 20 && tip.had === 20);
+  const bare = ten(games(10, { how }), snap({ all: norm() } as any), facts, 7)!; assert.equal(bare.why!.norm, null); assert.ok(!bare.tips.some((x) => x.k === 'bkb'), 'without a normal number it is not called a mistake');
+  assert.equal(ten(games(10, { how: null }), snap({ all: norm() } as any), facts, 7)!.why, null); for (const w of [es, en]) assert.match(w.noTp, /OpenDota/);
+  const g = readMine(raw(1, NOW, { item_uses: { black_king_bar: 1 }, purchase_log: [{ key: 'black_king_bar', time: 1500 }] }, { teamfights: [{ start: 1580, end: 1640, players: Array.from({ length: 10 }, () => ({ item_uses: {} })) }] }), ME, facts) as Mine; assert.equal(g.how, '--n|1');
+  assert.equal((readMine(raw(1, NOW), ME, facts) as Mine).how, null, 'without the fights nobody knows');
+});
+test('the weakest hero is the one with the worst result, not the most played', () => {
+  const [a, b, x] = ['axe', 'lina', 'zuus'].map(id), l = (rows: [number, boolean, number?][]) => rows.map(([h, won, gpm = 600], i) => game(i + 1, { h, won, gpm })), of = (rows: [number, boolean, number?][]) => ten(l(rows), snap({ all: norm() } as any), facts, 7)!.weak;
+  const w = of([[a, true], [a, false], [a, false], [a, true], [a, false], [b, false], [b, false], [x, true]])!; assert.deepEqual([w.h, w.won, w.n, w.next, w.same], [b, 0, 2, null, []]);
+  const one = of([[a, true], [a, false], [a, false], [b, false, 500], [x, false, 550]])!; assert.deepEqual([one.h, one.n, one.same, one.next], [b, 1, [x], { h: a, n: 3, won: 1 }]); assert.deepEqual(one.gpm, [500, 600]);
+  assert.equal(of([[a, true], [b, true]]), null, 'nobody is weak without a defeat'); assert.equal(of([[a, false], [a, true]]), null, 'with one hero there is nothing to choose');
+});
 test('both languages say that ten games are a trend and not the truth', () => { assert.match(es.trend, /tendencia, no la verdad/); assert.match(en.trend, /trend, not the truth/); });
 
 /** An OpenDota of our own: `list` is what it knows, and what was asked is written down. */
@@ -80,6 +107,11 @@ test('without a summary it says why: which account it is, and how many games it 
   const st = stateOf(await go(empty(ME), w), NOW, SINCE); assert.equal(st.have, 4); assert.equal(whyNot(st, false), 'few'); assert.equal(whyNot(st, true), 'reading'); assert.match(es.acc.few(4, 5, '7.42'), /Tiene 4 clasificatorias.*al menos 5/); assert.match(en.acc.few(0, 5, '7.42'), /no ranked games/);
   assert.equal(whyNot(stateOf({ ...empty(ME), at: NOW }, NOW, SINCE), false), 'none');
   assert.deepEqual(await whose(w.ask, ME), { name: 'nobody', medal: 7 }); assert.equal(await whose(async () => ({ rank_tier: null, profile: {} }) as any, ME), null);
+});
+test('a summary kept by an earlier version gets what is new without waiting for ten more games', async () => {
+  const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let k = await go(empty(ME), w); k = { ...k, games: k.games.map(({ how: _, ...g }) => g) }; assert.equal(pause(k, NOW + 60, SINCE), 60);
+  w.asked.length = 0; k = await go(k, w, NOW + 120); assert.ok(k.games.every((g) => g.how !== undefined)); assert.equal(k.set.length, TEN); assert.equal(w.asked.filter((x) => /\/matches\/\d/.test(x)).length, TEN); assert.equal(pause(k, NOW + 120, SINCE), 3 * H);
+  w.asked.length = 0; await go(k, w, NOW + 180); assert.ok(!w.asked.some((x) => /\/matches\/\d/.test(x)), 'once is enough');
 });
 test('the next summary comes with ten new games, not before', async () => {
   const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let k = await go(empty(ME), w); const old = [...k.set];

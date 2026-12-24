@@ -43,8 +43,10 @@ export const whyNot = (s: State | null, busy: boolean): 'none' | 'wait' | 'few' 
 export async function whose(ask: Ask, id: number): Promise<{ name: string; medal: number } | null> {
   const x = await ask<{ rank_tier?: number | null; profile?: { personaname?: unknown } }>(`/players/${id}`), name = x.profile?.personaname; return typeof name === 'string' && name.trim() ? { name: name.trim().slice(0, 40), medal: Math.floor((x.rank_tier ?? 0) / 10) } : null;
 }
+/** Games of the summary read by an earlier LastHit, which did not keep how each death came. */
+const old = (k: Kept) => k.games.filter((g) => k.set.includes(g.m) && g.how === undefined);
 /** How long until it is worth looking again: a few minutes while OpenDota reads, a quarter of an hour before the first summary, three hours after it. */
-export const pause = (k: Kept, now: number, since: number) => (k.at && stateOf(k, now, since).wait > 0 ? 150 : k.set.length ? 3 * HOUR : HOUR / 4);
+export const pause = (k: Kept, now: number, since: number) => (old(k).length ? 60 : k.at && stateOf(k, now, since).wait > 0 ? 150 : k.set.length ? 3 * HOUR : HOUR / 4);
 /** One visit. It gives back what to keep, also when something failed half way: nothing read is read twice. `save` runs after each step. */
 export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since: number, save: (k: Kept) => void): Promise<Kept> {
   let next = { ...k }; const put = (x: Partial<Kept>) => { next = { ...next, ...x }; save(next); };
@@ -54,6 +56,8 @@ export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since:
   // First the ones nobody has read: their replays run out.
   const p = plan(next, now, since); let sent = 0;
   for (const x of p.unread) if (sent < ASKS && now - (next.asked[x.match_id] ?? 0) > AGAIN) { sent++; await ask(`/request/${x.match_id}`, 'POST'); put({ asked: { ...next.asked, [x.match_id]: now } }); }
+  // The summary on screen gets what this version adds. A game that can no longer be read stays as it was.
+  for (const g of old(next)) { const x = await ask<RawMatch>(`/matches/${g.m}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; }); put({ games: next.games.map((y) => (y.m === g.m ? (typeof x === 'string' ? { ...y, how: null } : x) : y)) }); }
   if (!p.due) return next;
   for (const x of p.missing) {
     const g = await ask<RawMatch>(`/matches/${x.match_id}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; });

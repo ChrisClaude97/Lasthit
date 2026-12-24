@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       now: { description: Even if it ran a moment ago, type: boolean, default: true }
+      normal: { description: 'Only this many matches of every medal, for the personal summary, and nothing else', type: string, default: '' }
 # id-token: GitHub signs that it is this job, so the site can give it the key and tell it which matches people let count. No password is shared.
 permissions:
   actions: write
@@ -42,9 +43,9 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: bash scripts/pile.sh bring
       - id: gather
-        run: npm run gather
+        run: if [[ "$NORMAL" =~ ^[0-9]{1,4}$ ]]; then npm run gather -- --find 0 --look 0 --read 0 --normal "$NORMAL"; else npm run gather; fi
         timeout-minutes: 90
-        env: { NODE_OPTIONS: '--max-old-space-size=8000' }
+        env: { NODE_OPTIONS: '--max-old-space-size=8000', NORMAL: '${{ inputs.normal }}' }
       - if: ${{ !cancelled() }}
         run: bash scripts/pile.sh keep
       # Not for a handful: the daily job takes those.

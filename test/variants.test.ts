@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { assemble } from '../pipeline/assemble';
 import { readJson } from '../pipeline/files';
-import { choose, collect, damageTypes, fair, given, GOAL, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
+import { choose, collect, damageTypes, fair, given, GOAL, level, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
 import { BAR, every, fromParsed } from '../pipeline/variants';
@@ -42,6 +42,7 @@ test('what is normal: a hero read on purpose more often does not weigh more than
   // Hero 1 was read three times as often as hero 2, but is picked a tenth as much.
   const all = [...Array.from({ length: 300 }, () => row(1, 20, [100, 700], 7)), ...Array.from({ length: 100 }, () => row(2, 60, [1600], 7))];
   assert.equal(norms(all)[1].all.lh10[1], 20); const w = norms(all, { 1: 10, 2: 100 })[1]; assert.equal(w.all.lh10[1], 60); assert.equal(w['7'].n, 400); assert.equal(w['6'], undefined);
+  const how = all.map((p) => ({ ...p, dead: [1600, 1700], how: p.h === 1 ? 'nu|0' : 'uu|0' })), used = norms(how)[1].all.bkb!; assert.equal(used[0], 800); assert.ok(used[1] > 0 && used[1] < 50); assert.equal(w.all.bkb, undefined, 'read before we kept it');
   assert.deepEqual(w.all.dead, [400, 0.09, 0.09, 0.91]); assert.deepEqual(norms(all.slice(0, 40))[1], {}, 'below the minimum nothing is normal');
 });
 test('the first expensive item: only the first one counts, only from 20 games, and heroes weigh what they are picked', () => {
@@ -138,4 +139,8 @@ test('the pile counts each match once, only of its patch, and lives with a damag
     assert.equal(pile('7.42', 0, dir), null); writeFileSync(`${dir}/7.42-a.gz`, pack(list.slice(0, 10))); writeFileSync(`${dir}/7.42-b.gz`, pack(list.slice(5, 15))); writeFileSync(`${dir}/7.41-a.gz`, pack(list.slice(20, 30))); writeFileSync(`${dir}/7.42-c.gz`, 'broken');
     assert.equal(pile('7.42', 0, dir)!.length, 15); assert.equal(pile('7.43', 0, dir), null); assert.equal(pile('7.42', 0, `${dir}/no`), null);
   } finally { rmSync(dir, { recursive: true }); }
+});
+test('what is normal at each medal: the medal with the fewest matches is read first, and 7,000 MMR or more never', () => {
+  const m = (id: number, rank: number): Waiting => [id, 0, rank, []], wait = [...Array.from({ length: 30 }, (_, i) => m(i + 1, 74)), ...Array.from({ length: 5 }, (_, i) => m(100 + i, 33.4)), m(200, 80), m(201, 0)];
+  const got = level(wait, { 7: 2, 3: 0 }, 12), of = (k: number) => got.filter((x) => Math.floor(x[2] / 10) === k); assert.equal(got.length, 12); assert.equal(of(3).length, 5); assert.equal(of(7).length, 7); assert.equal(of(7)[0][0], 30, 'the newest first'); assert.equal(level(wait, {}, 99).length, 35);
 });

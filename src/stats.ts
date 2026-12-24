@@ -21,6 +21,33 @@ export function position(team: { gpm: number | null; role: number | null }[], p:
 /** Where deaths are split: the lane until 10:00, the middle until 25:00, and the end of the game. */
 export const phaseOf = (second: number) => (second < 600 ? 0 : second < 1500 ? 1 : 2);
 
+/** A team fight as OpenDota cuts them: three deaths or more, close together. `players`: what each of the ten used in it. */
+export interface Fight { start: number; end: number; players: { item_uses?: Record<string, number> | null }[] }
+/** The most seconds Black King Bar takes to be ready again. */
+const RECHARGE = 95;
+/**
+ * How each death of player `i` came, one letter each, and after the bar how many times they used Black King Bar outside team fights.
+ * Before buying it: `f` in a team fight, `-` outside. With it: `u` used in that fight, `n` not used in it, `o` outside. In capitals (`N`, `O`) they had
+ * used it in another fight so shortly before that it may not have been ready. OpenDota keeps the uses of each fight and of the whole match, never their second.
+ */
+export function howDied(i: number, dead: number[], bought: number | undefined, uses: number, fights: Fight[]): string {
+  const of = (f: Fight) => f.players[i]?.item_uses?.black_king_bar ?? 0, list = [...fights].sort((a, b) => a.start - b.start);
+  // Two fights can share some seconds, and then a use is counted in both. Counting it once leaves more uses outside, so nobody is blamed for one we missed.
+  let inside = 0, top = 0, end = -Infinity; for (const f of list) { if (f.start > end) { inside += top; top = 0; } top = Math.max(top, of(f)); end = Math.max(end, f.end); } inside += top;
+  const one = (t: number) => {
+    const here = list.filter((f) => f.start <= t && t <= f.end); if (bought === undefined || t < bought) return here.length ? 'f' : '-';
+    if (here.some((f) => of(f) > 0)) return 'u'; const near = list.some((f) => !here.includes(f) && of(f) > 0 && f.start < t && f.end > t - RECHARGE); return here.length ? (near ? 'N' : 'n') : near ? 'O' : 'o';
+  };
+  return `${dead.map(one).join('')}|${Math.max(0, uses - inside)}`;
+}
+/** Deaths of one game in one stretch: how many, how many outside team fights, how many with Black King Bar already bought, and of those the ones where it is certain that they did not use it and the ones where they did. */
+export interface Fell { n: number; out: number; had: number; no: number; used: number }
+/** Outside team fights each use can only have come before one death. So with 3 deaths and 1 use, at least 2 came without it. */
+export function fell(how: string, dead: number[]): [Fell, Fell, Fell] {
+  const [marks, free] = how.split('|'), of = (ph: number): Fell => { const l = [...marks].filter((_, i) => phaseOf(dead[i]) === ph), k = (s: string) => l.filter((x) => s.includes(x)).length; return { n: l.length, out: k('-oO'), had: k('unNoO'), no: k('n') + Math.max(0, k('o') - Number(free)), used: k('u') }; };
+  return [of(0), of(1), of(2)];
+}
+
 export interface Edge { id: number; n: number; wr: number; lift: number; solid: boolean }
 /** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {

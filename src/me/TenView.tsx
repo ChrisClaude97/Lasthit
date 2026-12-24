@@ -5,7 +5,7 @@ import { useWhen } from '../hero/Situational';
 import { BIG } from '../config';
 import { heroById, items, useStore } from '../store';
 import type { Strings } from '../i18n';
-import { SURE, type Key, type Ten, type Tip } from '../ten';
+import { SURE, type Key, type Ten, type Tip, type Weak, type Why } from '../ten';
 import type { Hero, Source } from '../types';
 import { c, Card, clock, day, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 
@@ -18,13 +18,14 @@ function Three({ mine, normal, pro, bad }: { mine: string; normal: string; pro?:
 /** What to improve, or what goes well, in a few words. */
 export function titleOf(x: Tip, t: Strings): string {
   const w = t.ten;
-  switch (x.k) { case 'dead': return w.dead(w.phase[x.ph]); case 'lh': return w.lh(t.posName[x.pos]); case 'gpm': return w.gpm(t.posName[x.pos]); case 'late': return x.z > 0 ? w.late : w.early; case 'fit': return w.fit; case 'order': return w.order(heroById.get(x.o.g.h)!.name); case 'wards': return w.wards(t.posName[x.pos]); }
+  switch (x.k) { case 'dead': return w.dead(w.phase[x.ph]); case 'bkb': return w.bkb; case 'lh': return w.lh(t.posName[x.pos]); case 'gpm': return w.gpm(t.posName[x.pos]); case 'late': return x.z > 0 ? w.late : w.early; case 'fit': return w.fit; case 'order': return w.order(heroById.get(x.o.g.h)!.name); case 'wards': return w.wards(t.posName[x.pos]); }
 }
 function TipCard({ x, d, n }: { x: Tip; d: Ten; n?: number }) {
   const { t, lang } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), pos = (p: number) => t.posName[p], pro = (p: number) => d.rows.find((r) => r.pos === p)?.pro;
   const title = titleOf(x, t), [body, goal]: [ReactNode, string | null] = (() => {
     switch (x.k) {
       case 'dead': return [<Three key="n" mine={one(x.mine)} normal={one(x.norm)} bad={x.z >= SURE} />, w.deadGoal(one(Math.floor(x.norm * 2) / 2))];
+      case 'bkb': return [<View key="n" style={{ gap: 6 }}><Three mine={pct(x.no / x.had, lang, 0)} normal={pct(x.norm / 100, lang, 0)} bad={x.z >= SURE} /><Tx size={14} color={c.dim}>{w.phaseBkb(x.no, x.had)}</Tx></View>, w.bkbGoal(pct(x.norm / 100, lang, 0))];
       case 'lh': case 'gpm': { const p = pro(x.pos); return [<View key="n" style={{ gap: 6 }}><Three mine={num(x.mine, lang)} normal={num(x.norm, lang)} pro={p && num((x.k === 'lh' ? p.lh10 : p.gpm)[1], lang)} bad={x.z >= SURE} />{x.z > 0 ? <Tx size={14} color={c.dim}>{w.below(x.low, x.n)}</Tx> : null}</View>, x.k === 'lh' ? w.lhGoal(num(x.norm, lang)) : w.gpmGoal(num(x.norm, lang))]; }
       case 'late': return x.z > 0 ? [<Tx key="n">{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, w.lateGoal] : [<Tx key="n" color={c.dim}>{w.lateBy(clock(x.by), x.rows.length, x.n)}</Tx>, null];
       case 'fit': return [<View key="n" style={{ gap: 8 }}><Tx>{w.fitBy(x.rows.length, x.n)}</Tx>{x.rows.slice(0, 3).map((f, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Portrait hero={heroById.get(f.g.h)!} w={44} /><ItemName k={f.id} /></View>)}</View>, w.fitGoal];
@@ -55,8 +56,31 @@ function KeyRow({ x }: { x: Key }) {
 const Pair = ({ mine, normal, top, z }: { mine: number; normal: number; top: number; z: number }) => (
   <View style={{ gap: 4 }}>{[[mine, z >= SURE ? c.bad : z <= -SURE ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, backgroundColor: c.raised }}><View testID={i ? 'bar-normal' : 'bar-mine'} style={{ height: 8, borderRadius: 4, width: `${(100 * Number(v)) / top}%`, backgroundColor: String(color) }} /></View>)}</View>
 );
+/** Black King Bar at each death, and what nobody can know about the teleport scroll. */
+function Bar({ x, total }: { x: Why; total: number }) {
+  const { t, lang } = useStore(), w = t.ten, a = x.all;
+  return (
+    <View testID="bkb" style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k="black_king_bar" w={34} /><Tx bold style={{ flex: 1 }}>{w.bkb}</Tx></View>
+      {a.had ? <><Three mine={pct(a.no / a.had, lang, 0)} normal={x.norm ? pct(x.norm.p / 100, lang, 0) : '?'} /><Tx>{w.bkbAll(a.had, a.no, a.used)}</Tx><Tx size={13} color={c.dim}>{`${x.norm ? w.bkbNorm(x.norm.medal ? w.medals[x.norm.medal] : null, num(x.norm.n, lang)) : w.bkbNo} ${w.bkbHow}`}</Tx></> : <Tx>{w.bkbNone}</Tx>}
+      <Tx testID="no-tp" size={13} color={c.dim}>{w.noTp}</Tx>
+      {x.n < total ? <Tx size={13} color={c.dim}>{w.whyN(x.n, total)}</Tx> : null}
+    </View>
+  );
+}
+function Weakest({ x }: { x: Weak }) {
+  const { t, lang } = useStore(), w = t.ten, name = (h: number) => heroById.get(h)!.name, one = (v: number) => dec(v, lang);
+  return (
+    <Card testID="weak" style={{ gap: 8 }}>
+      <Line hero={heroById.get(x.h)!}><Tx bold size={18}>{name(x.h)}</Tx><Head size={30} accessibilityRole="none" color={c.bad}>{w.weakWon(x.won, x.n)}</Head></Line>
+      <Tx>{w.weakGpm(num(x.gpm[0], lang), x.gpm[1] === null ? null : num(x.gpm[1], lang), x.pos ? t.posName[x.pos] : '')}</Tx><Tx>{w.weakDead(one(x.dead[0]), one(x.dead[1]))}</Tx>
+      {x.same.length ? <Tx>{w.weakSame(x.same.map(name).join(', '))}</Tx> : null}{x.next ? <Tx>{w.weakNext(name(x.next.h), x.next.won, x.next.n)}</Tx> : null}
+      <Tx size={13} color={c.dim}>{w.weakFew(x.n)}</Tx>
+    </Card>
+  );
+}
 export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: number }) {
-  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, own = d.rows.some((r) => r.medal > 0), read: (Source & { full?: number }) | undefined = own && medal === 8 ? snap.sources.parsed : snap.sources.normal, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
+  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, ranked = d.rows.filter((r) => r.norm), own = ranked.length > 0 && ranked.every((r) => r.medal > 0), read: (Source & { full?: number }) | undefined = own && medal === 8 ? snap.sources.parsed : snap.sources.normal, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
   const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !x.buy.some(([k]) => items[k]?.c >= BIG && items[k].k !== 'c')).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
   return (
     <View style={{ gap: 28 }}>
@@ -65,23 +89,25 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
         <Head size={34}>{w.record(d.won, g.length - d.won)}</Head>
         <Tx>{w.span(g.length, day(g[g.length - 1].t, lang), day(g[0].t, lang))}</Tx>
         <View testID="trend" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, paddingVertical: 2 }}><Tx bold>{w.trend}</Tx></View>
-        {read ? <Tx testID="against-whom" size={13} color={c.dim}>{`${w.against(snap.patch.id, num(read.full ?? read.matches, lang), day(read.from, lang), day(read.to, lang))} ${own ? w.medal(w.medals[medal]) : w.anyMedal}`}</Tx> : null}
+        {read ? <Tx testID="against-whom" size={13} color={c.dim}>{own ? `${w.againstOwn(snap.patch.id, w.medals[medal], num(ranked.reduce((a, r) => a + r.norm!.n, 0), lang), day(read.from, lang), day(read.to, lang))} ${w.medal(w.medals[medal])}` : `${w.against(snap.patch.id, num(read.full ?? read.matches, lang), day(read.from, lang), day(read.to, lang))} ${w.anyMedal}`}</Tx> : null}
       </View>
       <Section title={w.better} note={d.tips.length ? w.betterNote : undefined}>{d.tips.length ? <View style={{ gap: 12 }}>{d.tips.map((x, i) => <TipCard key={i} x={x} d={d} n={i + 1} />)}</View> : <NoData title={w.noTips} />}</Section>
       {d.good ? <Section title={w.good}><TipCard x={d.good} d={d} /></Section> : null}
+      {d.weak ? <Section title={w.weak} note={w.weakNote}><Weakest x={d.weak} /></Section> : null}
       <Section title={w.farm} note={w.few}>
         <View style={{ gap: 12 }}>{d.rows.map((r) => (
           <Card key={r.pos} testID="farm-row"><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>
             {r.norm ? ([[w.lh10, r.lh10, r.norm.lh10, r.pro?.lh10], [w.gpmShort, r.gpm, r.norm.gpm, r.pro?.gpm]] as const).map(([label, mine, q, pro]) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={num(mine, lang)} normal={num(q[1], lang)} pro={pro && num(pro[1], lang)} bad={mine < q[0]} /><Tx size={13} color={c.dim}>{`${w.range(num(q[0], lang), num(q[2], lang))}.`}</Tx></View>) : <NoData title={t.noData} />}
-            {r.norm ? <Tx size={13} color={c.dim}>{w.sample(num(r.norm.n, lang))}</Tx> : null}
+            {r.norm ? <Tx size={13} color={c.dim}>{w.sample(num(r.norm.n, lang), r.medal ? w.medals[r.medal] : null)}</Tx> : null}
           </Card>
         ))}</View>
       </Section>
       <Section title={w.deaths} note={w.deathsNote}>
         <Card testID="deaths">
-          {w.phaseShort.map((label, i) => <View key={label} style={{ gap: 6 }}><View style={s.between}><Tx bold style={{ flex: 1 }}>{label}</Tx><Tx><Tx bold>{`${w.you} ${one(d.dead.mine[i])}`}</Tx>{d.dead.norm ? <Tx color={c.dim}>{`   ${w.normal} ${one(d.dead.norm[i])}`}</Tx> : null}</Tx></View>{d.dead.norm ? <Pair mine={d.dead.mine[i]} normal={d.dead.norm[i]} top={high} z={d.dead.z[i]} /> : null}</View>)}
+          {w.phaseShort.map((label, i) => <View key={label} style={{ gap: 6 }}><View style={s.between}><Tx bold style={{ flex: 1 }}>{label}</Tx><Tx><Tx bold>{`${w.you} ${one(d.dead.mine[i])}`}</Tx>{d.dead.norm ? <Tx color={c.dim}>{`   ${w.normal} ${one(d.dead.norm[i])}`}</Tx> : null}</Tx></View>{d.dead.norm ? <Pair mine={d.dead.mine[i]} normal={d.dead.norm[i]} top={high} z={d.dead.z[i]} /> : null}{d.why?.ph[i].n ? <Tx testID={`why-${i}`} size={14} color={c.dim}>{w.phaseWhy(d.why.ph[i].n, d.why.ph[i].out)}{d.why.ph[i].had ? <Tx size={14} color={d.why.ph[i].no ? c.bad : c.dim}>{` ${w.phaseBkb(d.why.ph[i].no, d.why.ph[i].had)}`}</Tx> : null}</Tx> : null}</View>)}
           {d.dead.won !== null && d.dead.lost !== null ? <Tx>{w.wonLost(one(d.dead.won), one(d.dead.lost))}</Tx> : null}
           {d.dead.pro !== null ? <Tx size={13} color={c.dim}>{w.proDead(one(d.dead.pro))}</Tx> : null}
+          {d.why ? <Bar x={d.why} total={g.length} /> : null}
         </Card>
       </Section>
       <Section title={w.key} note={w.keyNote}><Card style={{ gap: 10 }}>{d.keys.map((x) => <KeyRow key={x.g.m} x={x} />)}{noKey.length ? <Tx testID="no-key" size={14} color={c.dim}>{w.noKey(list(noKey))}</Tx> : null}{d.keys.length + noKey.length < g.length ? <Tx size={14} color={c.dim}>{w.noKeyData}</Tx> : null}</Card></Section>
