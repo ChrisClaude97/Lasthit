@@ -45,6 +45,7 @@ import Menu from './src/Menu';
 import { InstallButton, InstallSheet } from './src/screens/Install';
 import { Whole } from './src/Whole';
 import { useWide } from './src/wide';
+import { useRoom } from './src/keyboard';
 import { followNew, keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
@@ -111,7 +112,7 @@ function Shell() {
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []); useEffect(followNew, []);
-  const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
+  const wide = useWide(), room = useRoom(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
@@ -121,7 +122,7 @@ function Shell() {
   const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep && !gate && loaded) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, gate, loaded, tab]);
   return (
     <NavContext.Provider value={nav}>
-      <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
+      <SafeAreaView style={[{ flex: 1, backgroundColor: c.bg }, room ? { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', height: room } : null]}>
         <View style={{ flex: 1, flexDirection: 'row' }}>
         {wide && !front && !panel ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
         <View style={{ flex: 1, minWidth: 0, ...(wide ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
@@ -137,7 +138,7 @@ function Shell() {
           {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
-          {front || panel || wide ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {front || panel || wide || room ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />

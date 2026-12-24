@@ -24,7 +24,7 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
+  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
       <Tx bold>{title}</Tx><Head size={30}>{`${num(s.matches, lang)} ${t.matches}`}</Head>
@@ -46,13 +46,17 @@ export default function Data() {
             {offline ? <Tx size={14} color={c.bad}>{t.offline}</Tx> : null}
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}
           </View>
-          <Src title={t.rankedSrc} what={t.srcRanked} s={snap.sources.ranked} />
-          {snap.sources.parsed ? <Src title={t.readSrc} what={[t.srcRead, snap.sources.parsed.full ? t.readFull(num(snap.sources.parsed.full, lang)) : '', snap.sources.parsed.odd ? t.readOdd(num(snap.sources.parsed.odd, lang), snap.sources.parsed.odd === 1) : ''].filter(Boolean).join(' ')} s={snap.sources.parsed} /> : null}
+          <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={snap.sources.ranked} />
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
-          {snap.sources.normal ? <Src title={t.normalSrc} what={t.srcNormal} s={snap.sources.normal} /> : null}
-          <View testID="level" style={{ gap: 2 }}><Tx bold>{t.levelTitle(num(FLOOR, lang))}</Tx><Tx size={14} color={c.dim}>{t.levelText(num(FLOOR, lang), WINDOW)}</Tx></View>
-          <View style={{ gap: 2 }}><Tx bold>{t.factsSrc}</Tx><Tx size={14} color={c.dim}>{t.factsNote(snap.patch.latest)}</Tx></View>
-          <Tx size={14} color={c.dim}>{t.excluded}</Tx>
+          <Tx size={14} color={c.dim}>{t.srcMine}</Tx>
+          <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{more ? t.me.less : t.howCount}</Tx></Pressable>
+          {more ? (
+            <View testID="how-count" style={{ gap: 16 }}>
+              <View testID="level" style={{ gap: 2 }}><Tx bold>{t.levelTitle(num(FLOOR, lang))}</Tx><Tx size={14} color={c.dim}>{t.levelText(num(FLOOR, lang), WINDOW)}</Tx></View>
+              <View style={{ gap: 2 }}><Tx bold>{t.factsSrc}</Tx><Tx size={14} color={c.dim}>{t.factsNote(snap.patch.latest)}</Tx></View>
+              <Tx size={14} color={c.dim}>{[t.excluded, read?.odd ? t.readOdd(num(read.odd, lang), read.odd === 1) : ''].filter(Boolean).join(' ')}</Tx>
+            </View>
+          ) : null}
         </Card>
       </Section>
       <Pictures />

@@ -1,37 +1,25 @@
-import { memo, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Attribute, Portrait, PosChip } from '../art';
+import { Portrait, PosChip } from '../art';
+import { ChooseHero } from '../ChooseHero';
 import { Button } from '../creators/parts';
-import { find, SearchBox, useQuery } from '../heroList';
 import { pickPos } from '../pick';
 import { Stamp } from '../Stamp';
 import { against, suggest, thin, type Suggestion } from '../stats';
-import { heroById, heroes, useStore } from '../store';
-import type { Hero } from '../types';
+import { heroById, useStore } from '../store';
 import { c, Card, chosen, Head, num, pct, pts, Row, Tx } from '../ui';
 
 type Side = 'foes' | 'mates' | 'me';
-const MOST = { foes: 5, mates: 4, me: 1 }, ATTRS = ['str', 'agi', 'int', 'all'] as const;
-/** The heroes to tap, in the game's own order. It is drawn again only when somebody is chosen. */
-const Grid = memo(function Grid({ list, taken, onTap }: { list: Hero[]; taken: number[]; onTap: (id: number) => void }) {
-  return (
-    <View testID="grid" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-      {list.map((h) => { const off = taken.includes(h.id); return (
-        <Pressable key={h.id} testID={`tap-${h.key}`} accessibilityRole="button" accessibilityLabel={h.name} aria-disabled={off} disabled={off} onPress={() => onTap(h.id)} style={({ pressed }) => ({ width: 54, alignItems: 'center', gap: 2, opacity: off ? 0.25 : pressed ? 0.6 : 1 })}>
-          <Portrait hero={h} w={54} square r={10} /><Tx size={11} numberOfLines={1} color={c.dim}>{h.name}</Tx>
-        </Pressable>); })}
-    </View>
-  );
-});
+const MOST = { foes: 5, mates: 4, me: 1 };
 export function PanelDraft({ toLane }: { toLane: () => void }) {
-  const { snap, t, lang, foes, mates, me, rival, pos, setDraft } = useStore(), p = t.pn, [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : 'mates'), [q, setQ] = useQuery(), [attr, setAttr] = useState<Hero['attr']>('str'), [open, setOpen] = useState(0);
+  const { snap, t, lang, foes, mates, me, rival, pos, setDraft } = useStore(), p = t.pn, [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : 'mates'), [open, setOpen] = useState(0);
   const lists = useMemo(() => ({ foes, mates, me: me ? [me] : [] }), [foes, mates, me]), taken = useMemo(() => [...foes, ...mates, ...(me ? [me] : [])], [foes, mates, me]);
   // The next empty side comes by itself, so nobody has to change it in the middle of a draft.
   const next = (s: Side, n: number): Side => (n < MOST[s] ? s : (['foes', 'mates', 'me'] as const).find((x) => x !== s && lists[x].length < MOST[x]) ?? s);
-  const put = useCallback((id: number) => { if (lists[side].length >= MOST[side] && side !== 'me') return; setDraft(side === 'me' ? { me: id } : { [side]: [...lists[side], id] }); setSide(next(side, lists[side].length + 1)); setQ(''); }, [lists, side, setDraft, setQ]);
+  const put = useCallback((id: number) => { if (lists[side].length >= MOST[side] && side !== 'me') return; setDraft(side === 'me' ? { me: id } : { [side]: [...lists[side], id] }); setSide(next(side, lists[side].length + 1)); }, [lists, side, setDraft]);
   const out = (s: Side, id: number) => { setDraft(s === 'me' ? { me: undefined } : s === 'foes' ? { foes: foes.filter((x) => x !== id), rival: (rival ?? []).filter((x) => x !== id) } : { mates: mates.filter((x) => x !== id) }); setSide(s); };
   const rows = useMemo(() => { const all = suggest(snap, foes, mates, pos, (id) => pickPos(snap, id)?.v ?? null), l = all.length ? all.filter((r) => r.known === all[0].known) : [], good = l.filter((r) => r.score > 0), full = good.filter((r) => !thin(r)).slice(0, 8), few = good.filter(thin).slice(0, Math.max(0, 6 - full.length)); return { few, l: [...full, ...few] }; }, [snap, foes, mates, pos]);
-  const list = useMemo(() => (q ? find(q).slice(0, 12) : heroes.filter((h) => h.attr === attr).sort((a, b) => a.name.localeCompare(b.name))), [q, attr, snap]), mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.l.find((r) => r.id === open);
+  const mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.l.find((r) => r.id === open);
 
   const Slot = ({ s, i }: { s: Side; i: number }) => {
     const h = heroById.get(lists[s][i]), on = side === s && i === lists[s].length;
@@ -74,9 +62,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
       {taken.length >= 10 ? <Tx bold>{p.full}</Tx> : (
         <View style={{ gap: 10 }}>
           <Head size={24}>{p.tapNow[side]}</Head>
-          <SearchBox id="panel-search" value={q} onChange={setQ} placeholder={t.search} />
-          {q ? null : <View style={{ flexDirection: 'row', gap: 8 }}>{ATTRS.map((a) => <Pressable key={a} testID={`attr-${a}`} accessibilityRole="button" accessibilityLabel={t.attr[a]} {...chosen(attr === a)} onPress={() => setAttr(a)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: attr === a ? c.raised : 'transparent', borderWidth: 1.5, borderColor: attr === a ? c.ink : c.line }}><Attribute attr={a} size={24} /></Pressable>)}</View>}
-          {list.length ? <Grid list={list} taken={taken} onTap={put} /> : <Tx color={c.dim}>{t.none}</Tx>}
+          <ChooseHero id="panel-search" taken={taken} onPick={put} />
         </View>
       )}
     </View>

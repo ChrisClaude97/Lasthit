@@ -2,13 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { blankSwap, canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
-import { HeroLine, find, SearchBox } from '../heroList';
+import { ChooseHero } from '../ChooseHero';
+import { SearchBox } from '../heroList';
+import { nearest } from '../near';
+import { opens } from '../pick';
+import { itemPlan } from '../stats';
 import { useNav } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { ItemArt, Point, Portrait, PosChip, StatsName, TreeName, Wrap } from '../art';
 import { TalentTree, type Branch } from '../TalentTree';
-import { c, Card, Chip, day, fold, moment, s, Section, Tx } from '../ui';
+import { c, Card, Chip, day, fold, moment, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
 import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
@@ -33,9 +37,14 @@ function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build)
     </View>
   );
 }
-function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Build) => void }) {
-  const { t, lang } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
-  const found = useMemo(() => (q ? Object.entries(items).filter(([, x]) => fold(x.es).includes(fold(q)) || fold(x.en).includes(fold(q))).slice(0, 8) : []), [q]);
+function Items({ hero, phase, build, set }: { hero: Hero; phase: Phase; build: Build; set: (b: Build) => void }) {
+  const { t, lang, snap } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
+  // Before anybody types, what players of this hero buy at that moment. A box with nothing under it looked broken.
+  const { found, usual, close } = useMemo(() => {
+    const all = Object.entries(items), typed = fold(q); if (typed) { const l = all.filter(([, x]) => fold(x.es).includes(typed) || fold(x.en).includes(typed)); return { found: (l.length ? l : nearest(q, all, ([, x]) => [x.es, x.en])).slice(0, 12), usual: 0, close: !l.length }; }
+    const d = snap.heroes[hero.id], plan = itemPlan(opens(snap, hero.id) === 'ranked' ? (d?.rk as never) : d, items), l = plan ? { start: plan.start, early: [...plan.early, ...plan.flex], core: [...plan.core, ...plan.flex], late: [...plan.late, ...plan.flex] }[phase] : [];
+    return { found: l.filter((x) => items[x.k] && !list.includes(x.k)).slice(0, 12).map((x) => [x.k, items[x.k]] as const), usual: plan?.n ?? 0, close: false };
+  }, [q, list, phase, snap, hero]);
   return (
     <View style={{ gap: 8 }}>
       <Tx bold>{t.cr.phase[phase]}</Tx>
@@ -43,7 +52,7 @@ function Items({ phase, build, set }: { phase: Phase; build: Build; set: (b: Bui
         {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
-      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} /><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
+      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <Tx testID="close" size={14} color={c.dim}>{t.didYouMean}</Tx> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );
 }
@@ -62,7 +71,7 @@ function Full({ q }: { q: Quota }) {
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
   const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
-  const [d, setD] = useState(() => EMPTY(lang, start)), [q, setQ] = useState(''), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
+  const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
   const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
   // Whether today still has room is said before anybody writes, not after. Without an answer from the server the page works the same.
   const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (me) call<Quota>('GET', '/api/quota').then((x) => setQuota(id ? { ...x, why: x.edits ?? null } : x), () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
@@ -132,8 +141,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       {quota?.why ? <Full q={quota} /> : null}
       {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>
-        {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { put({ hero: 0, build: emptyBuild() }); setQ(''); }} /></View>
-          : <><SearchBox id="write-hero" value={q} onChange={setQ} placeholder={t.search} />{q ? <View>{find(q).slice(0, 5).map((h) => <HeroLine key={h.id} hero={h} onPress={() => { put({ hero: h.id }); setFail(null); }} />)}</View> : null}</>}
+        {hero ? <View style={s.line}><Portrait hero={hero} w={96} /><Tx bold size={18} style={{ flex: 1 }}>{hero.name}</Tx><Button tone="plain" label={t.cr.change} onPress={() => { put({ hero: 0, build: emptyBuild() }); }} /></View>
+          : <ChooseHero id="write-hero" onPick={(x) => { put({ hero: x }); setFail(null); }} />}
         <Fail text={errorOf('hero')} />
       </Section>
       <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { put({ pos: p }); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
@@ -151,7 +160,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
               <Tx bold>{t.talTree}</Tx>
               <TalentTree hero={hero} levels={hero.tal.map((tier, i) => ({ level: 10 + 5 * i, pair: tier.map((x, side) => { const on = build.tal[i] === side; return { id: x.id, en: x.en, name: x[lang], icon: x.icon, on, press: () => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } }) }; }) as [Branch, Branch] }))} />
             </View>
-            {PHASES.map((p) => <Items key={p} phase={p} build={build} set={(b) => put({ build: b })} />)}
+            {PHASES.map((p) => <Items key={p} hero={hero} phase={p} build={build} set={(b) => put({ build: b })} />)}
           </Card>
           <Fail text={errorOf('build')} />
         </Section>

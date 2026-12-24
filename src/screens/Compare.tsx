@@ -4,7 +4,7 @@ import { MIN } from '../config';
 import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, Page, PATHS, useLink } from '../creators/parts';
 import { SideChips } from '../hero/shared';
-import { find, SearchBox, useQuery } from '../heroList';
+import { ChooseHero } from '../ChooseHero';
 import { useNav } from '../nav';
 import { blocks, opens, type Side } from '../pick';
 import { met, pair, rate, shared, total, type Edge } from '../stats';
@@ -35,13 +35,11 @@ function Both({ label, a, b, best, head }: { label: ReactNode; a: Cell; b: Cell;
 const real = (a: Tally, b: Tally) => { const d = a[1] / a[0] - b[1] / b[0]; return Math.abs(d) > 1.96 * Math.sqrt(0.25 / a[0] + 0.25 / b[0]) ? (d > 0 ? 'a' as const : 'b' as const) : null; };
 
 function Choose({ skip, onPick }: { skip: number; onPick: (id: number) => void }) {
-  const { t, fav, recent } = useStore(), [q, setQ] = useQuery(), quick = [...new Set([...fav, ...recent])].filter((x) => x !== skip && heroById.has(x)).slice(0, 6);
-  const list = q ? find(q).filter((h) => h.id !== skip).slice(0, 6) : quick.map((x) => heroById.get(x)!);
+  const { t, fav, recent } = useStore(), quick = [...new Set([...fav, ...recent])].filter((x) => x !== skip && heroById.has(x)).slice(0, 6);
   return (
     <View style={{ gap: 8 }}>
-      <SearchBox id="compare-search" value={q} onChange={setQ} placeholder={t.me.pickOther} />
-      {list.map((h) => <Pressable key={h.id} accessibilityRole="button" onPress={() => onPick(h.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={64} /><Tx bold style={{ flex: 1 }}>{h.name}</Tx></Pressable>)}
-      {q && !list.length ? <Tx color={c.dim}>{t.none}</Tx> : null}
+      {quick.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 4 }}>{quick.map((x) => { const h = heroById.get(x)!; return <Pressable key={x} accessibilityRole="button" accessibilityLabel={h.name} onPress={() => onPick(x)} style={({ pressed }) => ({ width: 96, gap: 4, opacity: pressed ? 0.6 : 1 })}><Portrait hero={h} w={96} r={8} /><Tx size={14} bold numberOfLines={1}>{h.name}</Tx></Pressable>; })}</View> : null}
+      <ChooseHero id="compare-search" taken={[skip]} onPick={onPick} placeholder={t.me.pickOther} />
     </View>
   );
 }

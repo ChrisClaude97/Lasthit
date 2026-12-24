@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { pickPos } from './pick';
 import { rate, total } from './stats';
@@ -9,6 +9,8 @@ import { Attribute, Portrait, Positions } from './art';
 import { c, fold, Head, num, pct, s, Tx, wrColor } from './ui';
 import { Stamp } from './Stamp';
 import { useTyped } from './typed';
+import { nearest } from './near';
+import { toTop } from './keyboard';
 
 /** Nicknames players type. */
 const NICK: Record<string, string> = {
@@ -24,18 +26,24 @@ export function match(h: Hero, q: string) {
   const t = fold(q);
   return !t || fold(h.name).includes(t) || fold(h.key).includes(t) || (NICK[h.key] ?? '').split(' ').some((n) => n.startsWith(t));
 }
-export function find(q: string) {
+/** The heroes of what somebody typed. With a mistake in it, the closest names: `close` says so. */
+export function search(q: string): { list: Hero[]; close: boolean } {
+  const list = exact(q); if (list.length || !fold(q)) return { list, close: false };
+  return { list: nearest(q, heroes, (h) => [h.name]), close: true };
+}
+export const find = (q: string) => search(q).list;
+function exact(q: string) {
   const t = fold(q), order = (h: Hero) => ((NICK[h.key] ?? '').split(' ').includes(t) ? 0 : fold(h.name).startsWith(t) ? 1 : 2);
   return heroes.filter((h) => match(h, q)).sort((a, b) => order(a) - order(b));
 }
 export const useQuery = () => useState('');
 
 export function SearchBox({ value, onChange, placeholder, id }: { value: string; onChange: (v: string) => void; placeholder: string; id: string }) {
-  const { t } = useStore(), box = useTyped({ value, onChangeText: onChange });
+  const { t } = useStore(), box = useTyped({ value, onChangeText: onChange }), whole = useRef<any>(null);
   return (
-    <View>
+    <View ref={whole} style={{ scrollMarginTop: 10 } as object}>
       <TextInput ref={box} nativeID={id} accessibilityLabel={placeholder} value={value} onChangeText={onChange} placeholder={placeholder}
-        placeholderTextColor={c.dim} autoCorrect={false} autoCapitalize="none" returnKeyType="search" style={s.input} />
+        placeholderTextColor={c.dim} autoCorrect={false} autoCapitalize="none" returnKeyType="search" onFocus={() => toTop(whole.current)} style={s.input} />
       {value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t.clear} onPress={() => onChange('')}
           style={{ position: 'absolute', right: 4, top: 4, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>

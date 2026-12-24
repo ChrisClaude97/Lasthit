@@ -1,51 +1,48 @@
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { find, SearchBox, useQuery } from '../heroList';
+import { useCallback, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { ChooseHero } from '../ChooseHero';
+import { Button } from '../creators/parts';
+import { Builds, Goal, useSeats } from '../draft/Plan';
+import { drafts } from '../draftText';
 import { pickPos } from '../pick';
 import { against, answers, margin, readTeam, suggest, thin, total, type Suggestion } from '../stats';
 import { heroById, items, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
-import { c, Card, Chip, Fact, Head, NoData, num, pct, pts, Row, s, Section, Tx } from '../ui';
+import { c, Card, Chip, chosen, Fact, Head, NoData, num, pct, pts, Row, s, Section, Tx } from '../ui';
 import { Stamp } from '../Stamp';
-import { Cols, useWide } from '../wide';
+import { Cols, Full, useWide } from '../wide';
 
-type Side = 'foes' | 'mates';
-const LIMIT = { foes: 5, mates: 4 };
+type Side = 'foes' | 'mates' | 'me';
+const LIMIT = { foes: 5, mates: 4, me: 1 };
 /** The enemy skill that makes an item worth it. */
 const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore(); return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Portrait hero={h} w={40} r={5} /><Skill a={a} size={24} /><Tx size={14} color={c.dim} style={{ flex: 1 }}>{`${a[lang]} (${h.name})`}</Tx></View>; };
 export default function Draft({ open }: { open: (id: number) => void }) {
-  const { snap, t, lang, foes, mates, pos, fav, setDraft } = useStore(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>('foes'), [q, setQ] = useQuery();
-  const wide = useWide(), lists = { foes, mates }, taken = [...foes, ...mates];
+  const { snap, t, lang, foes, mates, me, rival, pos, fav, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+  const wide = useWide(), lists = useMemo(() => ({ foes, mates, me: me ? [me] : [] }), [foes, mates, me]), taken = useMemo(() => [...foes, ...mates, ...(me ? [me] : [])], [foes, mates, me]);
   const rows = useMemo(() => suggest(snap, foes, mates, pos, (id) => pickPos(snap, id)?.v ?? null), [snap, foes, mates, pos]);
-  const name = (x: Side) => (x === 'foes' ? t.enemies : t.mates);
-  const add = (id: number) => { setDraft({ [side]: [...lists[side], id] }); setQ(''); };
+  // The next empty side comes by itself, so nobody has to change it in the middle of a draft.
+  const add = useCallback((id: number) => {
+    if (side !== 'me' && lists[side].length >= LIMIT[side]) return; setDraft(side === 'me' ? { me: id } : { [side]: [...lists[side], id] });
+    if (side === 'me' || lists[side].length + 1 >= LIMIT[side]) setSide((['foes', 'mates', 'me'] as const).find((x) => x !== side && lists[x].length < LIMIT[x]) ?? side);
+  }, [side, lists, setDraft]);
+  const out = (x: Side, id: number) => { setDraft(x === 'me' ? { me: undefined } : x === 'foes' ? { foes: foes.filter((y) => y !== id), rival: (rival ?? []).filter((y) => y !== id) } : { mates: mates.filter((y) => y !== id) }); setSide(x); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
   const whole = rows.length ? rows.filter((r) => r.known === rows[0].known) : [], pool = only && fav.length > 0, seen = pool ? whole.filter((r) => fav.includes(r.id)) : whole, full = seen.filter((r) => !thin(r)), few = seen.filter(thin);
 
-  const Slots = ({ kind }: { kind: Side }) => (
-    <View style={{ gap: 8 }}>
-      <Tx bold color={side === kind ? c.ink : c.dim}>{name(kind)}</Tx>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        {Array.from({ length: LIMIT[kind] }, (_, i) => {
-          const h = heroById.get(lists[kind][i]);
-          return h ? (
-            <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.remove(h.name)} onPress={() => setDraft({ [kind]: lists[kind].filter((x) => x !== h.id) })} style={{ width: 56, minHeight: 56, alignItems: 'center' }}>
-              <Portrait hero={h} w={56} square r={12} />
-              <View style={{ position: 'absolute', right: -2, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Tx size={14} bold color={c.bg} style={{ lineHeight: 18 }}>×</Tx></View>
-            </Pressable>
-          ) : (
-            <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.addTo(name(kind))} onPress={() => setSide(kind)}
-              style={{ width: 56, height: 56, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: side === kind && i === lists[kind].length ? c.hot : c.line, alignItems: 'center', justifyContent: 'center' }}>
-              <Tx size={22} color={side === kind && i === lists[kind].length ? c.hot : c.dim}>+</Tx>
-            </Pressable>
-          );
-        })}
-        {kind === 'mates' ? <View testID="you" accessible accessibilityLabel={t.me.fifth} style={{ width: 56, height: 56, borderRadius: 14, backgroundColor: c.raised, borderWidth: 1.5, borderColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx bold color={c.hot}>{t.me.you}</Tx></View> : null}
-      </View>
-      {kind === 'mates' ? <Tx size={14} color={c.dim}>{t.me.fifth}</Tx> : null}
-    </View>
-  );
+  const Slot = ({ s: x, i }: { s: Side; i: number }) => {
+    const h = heroById.get(lists[x][i]), on = side === x && i === lists[x].length;
+    return h ? (
+      <Pressable accessibilityRole="button" accessibilityLabel={t.remove(h.name)} onPress={() => out(x, h.id)} style={{ flex: 1, maxWidth: 74, borderRadius: 13, borderWidth: 2, borderColor: x === 'me' ? c.hot : 'transparent', alignItems: 'center' }}>
+        <Portrait hero={h} w={wide ? 66 : 58} square r={11} />
+        <View style={{ position: 'absolute', right: -2, top: -4, width: 20, height: 20, borderRadius: 10, backgroundColor: c.ink, alignItems: 'center', justifyContent: 'center' }}><Tx size={14} bold color={c.bg} style={{ lineHeight: 18 }}>×</Tx></View>
+      </Pressable>
+    ) : (
+      <Pressable accessibilityRole="button" accessibilityLabel={t.pn.tapNow[x]} onPress={() => setSide(x)} style={{ flex: 1, maxWidth: 74, height: wide ? 66 : 60, borderRadius: 14, borderWidth: 1.5, borderStyle: 'dashed', borderColor: on ? c.hot : c.line, alignItems: 'center', justifyContent: 'center' }}>
+        {x === 'me' ? <Tx bold color={c.hot}>{t.me.you}</Tx> : <Tx size={22} color={on ? c.hot : c.dim}>+</Tx>}
+      </Pressable>
+    );
+  };
   /** One pairing: whose game it is, how often the suggestion wins it, and out of how many. */
   const Cross = ({ p }: { p: Suggestion['parts'][number] }) => {
     const x = heroById.get(p.id)!, tone = !p.e || !p.e.solid ? c.dim : p.e.lift > 0 ? c.good : c.bad;
@@ -93,31 +90,35 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     );
   };
   const reply = foes.length ? answers(team(foes)) : [];
+  const page = useRef<any>(null), results = useRef<any>(null), toResults = () => { if (Platform.OS === 'web') results.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); else results.current?.measureLayout?.(page.current?.getInnerViewRef?.() ?? page.current, (_: number, y: number) => page.current?.scrollTo?.({ y, animated: true })); };
+  const left = 10 - taken.length, ready = foes.length > 0 && taken.length > foes.length, picks = !me && taken.length > 0;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
-      <View style={{ gap: 14 }}>
+    <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
+      <Full style={{ gap: 14 }}>
         <View style={{ gap: 2 }}>
           <View style={s.between}>
-            <Head size={36}>{t.me.whatPick}</Head>
-            {taken.length ? <Pressable accessibilityRole="button" onPress={() => setDraft({ foes: [], mates: [] })} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.reset}</Tx></Pressable> : null}
+            <Head size={36}>{w.title}</Head>
+            {taken.length ? <Pressable accessibilityRole="button" onPress={() => { setDraft({ foes: [], mates: [], me: undefined, rival: [] }); setSide('foes'); }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.reset}</Tx></Pressable> : null}
           </View>
-          <Tx size={14} color={c.dim}>{t.me.whatPickNote}</Tx>
+          <Tx size={14} color={c.dim}>{w.note}</Tx>
         </View>
-        <Slots kind="foes" /><Slots kind="mates" />
-        {lists[side].length < LIMIT[side] ? (
-          <View style={{ gap: 8 }}>
-            <SearchBox id="draft-search" value={q} onChange={setQ} placeholder={t.addTo(name(side))} />
-            {q ? find(q).filter((h) => !taken.includes(h.id)).slice(0, 5).map((h) => (
-              <Pressable key={h.id} accessibilityRole="button" onPress={() => add(h.id)} style={({ pressed }) => [s.line, { minHeight: 56 }, pressed && { opacity: 0.6 }]}>
-                <Portrait hero={h} w={64} /><Tx bold style={{ flex: 1 }}>{h.name}</Tx><Tx bold color={c.hot}>{t.add}</Tx>
-              </Pressable>
-            )) : null}
+        <View style={{ gap: 14, maxWidth: 900 }}>
+          <View style={{ flexDirection: 'row', gap: 8 }}>{(['foes', 'mates', 'me'] as const).map((x) => <Pressable key={x} testID={`side-${x}`} accessibilityRole="button" {...chosen(side === x)} onPress={() => setSide(x)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === x ? c.ink : c.raised }}><Tx bold size={15} color={side === x ? c.bg : c.ink}>{`${t.pn.sides[x]} ${lists[x].length}/${LIMIT[x]}`}</Tx></Pressable>)}</View>
+          <View style={wide ? { flexDirection: 'row', gap: 36 } : { gap: 10 }}>
+            <View style={[{ flexDirection: 'row', gap: 6 }, wide && { flex: 1 }]}>{[0, 1, 2, 3, 4].map((i) => <Slot key={i} s="foes" i={i} />)}</View>
+            <View style={[{ flexDirection: 'row', gap: 6 }, wide && { flex: 1 }]}>{[0, 1, 2, 3].map((i) => <Slot key={i} s="mates" i={i} />)}<Slot s="me" i={0} /></View>
           </View>
-        ) : null}
-        <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{t.yourPos}</Tx><Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setDraft({ pos: p })} />)}</Row></View>
-        {fav.length && taken.length ? <View style={{ flexDirection: 'row' }}><Chip label={`\u2605 ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
-      </View>
-      {!taken.length ? <NoData title={t.draftStart} /> : !seen.length ? <NoData title={pool ? t.me.mineNone : t.draftNone} /> : (
+          <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{t.yourPos}</Tx><Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setDraft({ pos: p })} />)}</Row></View>
+          {picks || ready ? <View style={wide ? { flexDirection: 'row' } : null}><Button label={ready ? w.seePlan : w.see} onPress={toResults} /></View> : null}
+        </View>
+        {left > 0 ? <View style={{ gap: 10 }}><Head size={24}>{t.pn.tapNow[side]}</Head><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} /></View> : null}
+      </Full>
+      <Full><View ref={results} style={{ gap: 24 }}>
+        {left === 0 ? <Head testID="draft-full" size={26} color={c.good}>{w.full}</Head> : ready ? <Tx testID="draft-left" bold>{w.missing(left)}</Tx> : <Tx color={c.dim}>{taken.length ? w.planNeed : t.draftStart}</Tx>}
+        {ready ? <><Goal {...both} /><Builds {...both} /></> : null}
+      </View></Full>
+      {picks && fav.length ? <Full style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></Full> : null}
+      {!picks ? null : !seen.length ? <NoData title={pool ? t.me.mineNone : t.draftNone} /> : (
         <>
           {full.length ? <Section title={t.bestPicks} note={`${t.draftNote.split('. ')[1]} ${t.draftHow}${foes.length ? ` ${t.me.teamNote}` : ''}`} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(0, 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}
           {few.length ? <Section title={t.me.thinTitle} note={t.me.thinNote} stamp={<Stamp />}><Card testID="thin-list" style={{ gap: 0, paddingVertical: 6 }}>{few.slice(0, full.length ? 3 : 8).map((r) => <Pick key={r.id} r={r} />)}</Card></Section> : null}

@@ -1,0 +1,66 @@
+import type { Goal } from './plan';
+
+const es = {
+  title: 'Draft', note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
+  missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Draft completo', plan: 'Plan de la partida', planNeed: 'Pon al menos un héroe en cada lado y sale el plan.', see: 'Ver sugerencias', seePlan: 'Ver el plan',
+  goal: { early: 'Aprieta temprano', late: 'Alarga la partida', time: 'Compra minutos', even: 'Partida pareja' } as Record<Goal, string>,
+  why: {
+    longEarly: (p: string) => `Contra estos rivales, a tu equipo le conviene cerrar pronto: gana ${p} puntos menos pasado el minuto 45 que antes del 35.`,
+    longLate: (p: string) => `Contra estos rivales, tu equipo mejora con los minutos: gana ${p} puntos más pasado el minuto 45 que antes del 35.`,
+    farmEarly: (h: string, p: string, n: string) => `${h} vive de la jungla: ${p} de su oro sale de campamentos (${n} partidas). Cada minuto tranquilo es para él.`,
+    farmTime: (h: string, p: string, n: string) => `Tu ${h} vive de la jungla: ${p} de su oro sale de campamentos (${n} partidas). Necesita calma hasta su primer objeto grande.`,
+    even: 'Ni el largo de la partida ni la jungla favorecen claramente a un lado. Se decide en las líneas y en las peleas.',
+  },
+  chart: 'Puntos de victoria a favor de tu equipo según cuánto dura la partida', cuts: ['Menos de 25 min', '25 a 35', '35 a 45', '45 a 55', '55 o más'],
+  chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7,000 MMR o más. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
+  steps: 'Qué hacer', reading: 'Los números son reales. Los pasos son la lectura que LastHit hace de ellos, no una estadística.',
+  todo: {
+    block: (h: string) => `Bloquea la jungla de ${h}`, blockWhy: (p: string) => `Saca ${p} de su oro de campamentos. Pon centinelas en ellos antes del minuto 1:00 y repón cuando caduquen, a los 7 minutos.`,
+    item: (at: string) => `Muévete antes del minuto ${at}`, itemWhy: (h: string, i: string, n: string) => `Es cuando ${h} suele terminar ${i} (${n} partidas). Busca peleas y torres antes de eso.`,
+    lane: (a: string, b: string) => `${a} gana la línea contra ${b}`, laneWhy: (g: string, n: string) => `${g} de oro al minuto 10, de media en ${n} partidas. Aprieta ahí primero.`,
+    worst: (a: string, b: string) => `Ayuda a ${a} contra ${b}`, worstWhy: (g: string, n: string) => `${g} de oro al minuto 10, de media en ${n} partidas. Lleva ahí la primera rotación.`,
+    rotate: 'Rota pronto', rotateWhy: 'Mid y soportes se mueven en cuanto tienen la definitiva. Una torre vale más que otra oleada.',
+    towers: (h: string) => `Cambia cada muerte por una torre con ${h}`, towersWhy: (v: string, n: string) => `Hace ${v} de daño a torres por partida (${n} partidas).`,
+    spike: (h: string, i: string) => `Juega alrededor de ${i} de ${h}`, spikeWhy: (at: string, n: string) => `Lo termina hacia el minuto ${at} (${n} partidas). Antes, evita peleas de las que no puedas salir.`,
+    attack: 'Wards agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Wards defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus cores farmeen sin sustos.',
+  },
+  map: 'Ver en el mapa',
+  teams: { us: 'Tu equipo', them: 'Rivales' }, builds: 'Build de cada héroe', buildsNote: 'Toca un héroe. Todo sale de sus propias partidas y cambia con los rivales que pusiste.',
+  plays: (pos: string, p: string) => `${pos}. Así juega ${p} de sus partidas.`, playsMine: (pos: string) => `${pos}, la que elegiste.`, noPos: 'Aún no hay partidas suficientes para saber su posición.',
+  skills: 'Habilidades', order: (n: string, of: string, w: string) => `El orden más usado: ${n} de ${of} ${w}.`, talents: 'Talentos', items: 'Objetos', start: 'De salida', early: 'Primeros minutos', core: 'Núcleo', vs: 'Contra estos rivales compran más', use: 'Responden a sus habilidades', noVs: (min: number) => `Con los datos de hoy, ningún objeto cambia claramente contra ellos. A cada rival lo miramos desde ${min} partidas.`,
+  level: (l: number) => `Nivel ${l}`, page: (h: string) => `Todo sobre ${h}`, duels: 'Cara a cara', hard: 'Le cuesta', good: 'Le va bien', duel: (h: string, w: string, n: string) => `${h}: gana ${w} en ${n} partidas`,
+  swap: 'Contra ellos cambia', nine: 'Puntos en Q, W y E al nivel 9',
+};
+export type Strings = typeof es;
+const en: Strings = {
+  title: 'Draft', note: 'Tap the heroes of each side. One is enough for advice. With all ten you get the whole plan.', search: 'Search hero',
+  missing: (n) => (n === 1 ? '1 hero is missing. The plan adjusts when you add it.' : `${n} heroes are missing. The plan adjusts with each one.`), full: 'Draft complete', plan: 'Game plan', planNeed: 'Put at least one hero on each side and the plan shows up.', see: 'See suggestions', seePlan: 'See the plan',
+  goal: { early: 'Press early', late: 'Go for the long game', time: 'Buy time', even: 'Even game' },
+  why: {
+    longEarly: (p) => `Against these enemies your team should close early: it wins ${p} points less past minute 45 than before 35.`,
+    longLate: (p) => `Against these enemies your team gets better with time: it wins ${p} points more past minute 45 than before 35.`,
+    farmEarly: (h, p, n) => `${h} lives off the jungle: ${p} of its gold comes from camps (${n} games). Every quiet minute is a gift.`,
+    farmTime: (h, p, n) => `Your ${h} lives off the jungle: ${p} of its gold comes from camps (${n} games). It needs calm until its first big item.`,
+    even: 'Neither game length nor the jungle clearly favors one side. Lanes and fights decide it.',
+  },
+  chart: 'Win points in favor of your team by match length', cuts: ['Under 25 min', '25 to 35', '35 to 45', '45 to 55', '55 or more'],
+  chartNote: (n) => `${n} heroes added up, each with its games of 7,000 MMR or more. Nobody has enough games with these two exact teams, so this is a guide and not a probability.`,
+  steps: 'What to do', reading: 'The numbers are real. The steps are how LastHit reads them, not a statistic.',
+  todo: {
+    block: (h) => `Block the jungle of ${h}`, blockWhy: (p) => `${p} of its gold comes from camps. Put sentries in them before 1:00 and again when they run out, after 7 minutes.`,
+    item: (at) => `Move before minute ${at}`, itemWhy: (h, i, n) => `That is when ${h} usually finishes ${i} (${n} games). Look for fights and towers before it.`,
+    lane: (a, b) => `${a} wins the lane against ${b}`, laneWhy: (g, n) => `${g} gold at minute 10, on average in ${n} games. Press there first.`,
+    worst: (a, b) => `Help ${a} against ${b}`, worstWhy: (g, n) => `${g} gold at minute 10, on average in ${n} games. Take the first rotation there.`,
+    rotate: 'Rotate early', rotateWhy: 'Mid and supports move as soon as they have their ultimate. A tower is worth more than another wave.',
+    towers: (h) => `Trade every kill for a tower with ${h}`, towersWhy: (v, n) => `It deals ${v} damage to towers a game (${n} games).`,
+    spike: (h, i) => `Play around the ${i} of ${h}`, spikeWhy: (at, n) => `It is ready around minute ${at} (${n} games). Before that, avoid fights you can't leave.`,
+    attack: 'Aggressive wards', attackWhy: 'In the enemy jungle and its entrances: you see who farms and who comes to fight.', defend: 'Defensive wards', defendWhy: 'In your jungle and its entrances, so your cores farm without surprises.',
+  },
+  map: 'See on the map',
+  teams: { us: 'Your team', them: 'Enemies' }, builds: 'Build of each hero', buildsNote: 'Tap a hero. Everything comes from its own games and changes with the enemies you put.',
+  plays: (pos, p) => `${pos}. Played there in ${p} of its games.`, playsMine: (pos) => `${pos}, the one you chose.`, noPos: 'Not enough games yet to know its position.',
+  skills: 'Skills', order: (n, of, w) => `The most used order: ${n} of ${of} ${w}.`, talents: 'Talents', items: 'Items', start: 'To start', early: 'First minutes', core: 'Core', vs: 'Bought more against these enemies', use: 'They answer their skills', noVs: (min) => `With today's data no item clearly changes against them. We look at each enemy from ${min} games on.`,
+  level: (l) => `Level ${l}`, page: (h) => `All about ${h}`, duels: 'Face to face', hard: 'Hard for it', good: 'Good for it', duel: (h, w, n) => `${h}: wins ${w} in ${n} games`,
+  swap: 'Changes against them', nine: 'Points in Q, W and E at level 9',
+};
+export const drafts = { es, en };
