@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAlerts } from '../alerts';
 import { AlertsSettings } from '../AlertsUI';
+import { withLang } from '../language';
 import { linkOut } from '../link';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
@@ -23,7 +24,7 @@ export function UserPage({ name }: { name: string }) {
         {p.channels.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{p.channels.map((x) => <Pressable key={x.url} {...linkOut(x.url, fails)} style={s.chip}><View style={{ alignItems: 'center' }}><Tx size={15} bold>{`${PLATFORM[x.p]}: ${x.name}`}</Tx>{x.ok ? null : <Tx testID="unproved" size={12} color={c.dim}>{t.cr.unproved}</Tx>}</View></Pressable>)}</View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {p.mine || p.blocked ? null : <Button tone={p.following ? 'plain' : 'main'} busy={busy} label={p.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(p.following ? 'DELETE' : 'POST', `${at}/follow`, {})); if (x) say(x.following ? t.say.followed(p.name) : t.say.unfollowed(p.name)); if (x?.following) offer('follow', p.name); if (x) setData({ ...p, ...x, followers: p.followers + (x.following ? 1 : -1) }); }} />}
-          {canShare() ? <Button tone="plain" label={t.cr.share} onPress={() => share(p.name, url)} /> : <CopyButton label={t.cr.copyLink} text={url} />}
+          {canShare() ? <Button tone="plain" label={t.cr.share} onPress={() => share(p.name, url)} /> : <CopyButton label={t.cr.copyLink} text={withLang(url)} />}
         </View>
         <Fail text={fail?.text} />{p.blocked ? <Tx bold>{t.cr.blockedNote}</Tx> : null}
       </View>

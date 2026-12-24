@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { hasBuild, hasSwaps } from '../creators';
 import { useAlerts } from '../alerts';
+import { withLang } from '../language';
 import { linkOut } from '../link';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
@@ -53,7 +54,7 @@ export default function GuidePage({ id }: { id: number }) {
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           {g.mine ? <View style={[s.chip, { flexDirection: 'row', alignItems: 'center' }]}><Tx bold>{t.cr.likesN(num(g.likes, lang))}</Tx></View>
             : <Button tone={g.liked ? 'plain' : 'main'} busy={like.busy} icon={<Icon d={PATHS.heart} size={20} color={g.liked ? c.hot : '#2A0B04'} fill={g.liked} />} label={`${g.liked ? t.cr.liked : t.cr.like} (${num(g.likes, lang)})`} onPress={heart} />}
-          {canShare() ? <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => share(t.cr.shareText(g.title, g.by.name), url)} /> : <CopyButton label={t.cr.copyLink} text={url} />}
+          {canShare() ? <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => share(t.cr.shareText(g.title, g.by.name), url)} /> : <CopyButton label={t.cr.copyLink} text={withLang(url)} />}
         </View>
         <Fail text={like.fail?.text} />
         {g.mine ? <View style={{ flexDirection: 'row', gap: 10 }}><Button tone="plain" label={t.cr.edit} onPress={() => go({ k: 'write', id })} /><Twice label={t.cr.del} onPress={async () => { if (await like.run(() => call('DELETE', `/api/guides/${id}`, {}))) { say(t.say.deleted); back(); } }} /></View> : null}

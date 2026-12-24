@@ -92,3 +92,7 @@ test('a page has one main title: components never make another one, and a hero c
   for (const f of ['src/art.tsx', 'src/hero/Overview.tsx', 'src/creators/BuildView.tsx']) assert.doesNotMatch(readFileSync(f, 'utf8'), /h=\{1\}/, f);
   assert.match(readFileSync('src/ui.tsx', 'utf8'), /h && \(shown \|\| h > 1\)/);
 });
+test('every copied link of a page says its language; the .build file for Dota 2 has none', () => {
+  for (const f of ['src/creators/People.tsx', 'src/creators/GuidePage.tsx', 'src/screens/Install.tsx', 'src/screens/Invite.tsx']) for (const [, text] of readFileSync(f, 'utf8').matchAll(/<CopyButton label=\{[^}]*\} text=\{(.*?)\} \/>/g))
+    assert.ok(/^withLang\(/.test(text) || /\.build`$/.test(text) || (f.endsWith('Invite.tsx') && text === 'url'), `${f}: ${text}`);
+});
