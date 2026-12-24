@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
-import { pickPos } from './pick';
-import { rate, total } from './stats';
-import { MIN } from './config';
+import { pickPos, wonAt } from './pick';
+import { rate, thinRate, total } from './stats';
+import { MIN, THIN } from './config';
 import { heroes, useStore } from './store';
 import type { Hero } from './types';
 import { Attribute, Portrait, Positions } from './art';
@@ -62,23 +62,27 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
     </View>
   );
 }
-export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The position of the list: its games there are said too. */ pos?: number; onPress: () => void }) {
-  const { snap, t, lang } = useStore();
-  const d = snap.heroes[hero.id], tally = total(d?.br), wr = rate(tally, MIN.bracket), pos = pickPos(snap, hero.id);
-  const all = snap.sources.ranked.matches;
+/** A hero in a list. With a position, the big number is what it wins in that position and nowhere else, and what it wins in all of them goes apart, with its name. */
+export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The position of the list. */ pos?: number; onPress: () => void }) {
+  const { snap, t, lang } = useStore(), w = t.pl.pick;
+  const d = snap.heroes[hero.id], whole = total(d?.br), tally = at ? wonAt(snap, hero.id, at) ?? [0, 0] : whole, wr = rate(tally, MIN.bracket), every = rate(whole, MIN.bracket), pos = pickPos(snap, hero.id), n = num(tally[0], lang);
+  const all = snap.sources.ranked.matches, few = wr !== null && thinRate(tally[0]);
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.hero(hero.name, at ? t.posName[at] : '', wr === null ? '' : pct(wr, lang), n)} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, (!!at || few) && { flexWrap: 'wrap', rowGap: 2, paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
       <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={2} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
         {pos ? <Positions list={pos.v.map((p) => p.pos)} on={at} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.rk?.n ?? 0)}</Tx>}
         {pos?.side === 'pro' ? <Tx testID="pos-pro" size={13} color={c.dim}>{t.posPro}</Tx> : null}
       </View>
-      <View style={{ alignItems: 'flex-end' }}>
-        {wr === null ? <Tx size={14} color={c.dim}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}
-        {all ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(tally[0] / all, lang)}`}</Tx> : null}
-        <Tx size={13} color={c.dim}>{`${num(tally[0], lang)} ${t.games}`}</Tx>
+      <View style={{ alignItems: 'flex-end', maxWidth: 112 }}>
+        {wr === null ? <Tx size={14} color={c.dim} style={{ textAlign: 'right' }}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}
+        {all && !at ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(tally[0] / all, lang)}`}</Tx> : null}
+        <Tx testID={at ? 'in-role' : undefined} size={13} color={c.dim} style={{ textAlign: 'right' }}>{`${n} ${t.games}`}</Tx>
       </View>
+      {/* Under the row, in the whole width: which games the big number counts, and what it wins in all its positions. */}
+      {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.hot}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>
+        : few ? <Tx testID="thin-rate" size={13} bold color={c.hot} style={{ width: '100%' }}>{w.thinRate(num(THIN.draft, lang))}</Tx> : null}
     </Pressable>
   );
 }

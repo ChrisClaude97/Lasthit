@@ -5,8 +5,10 @@ import { ChooseHero } from '../ChooseHero';
 import { Button } from '../creators/parts';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
-import { Crosses, Sum } from '../draft/Sum';
-import { against, thin, type Suggestion } from '../stats';
+import { Crosses, Sum, Why } from '../draft/Sum';
+import { MIN, THIN } from '../config';
+import { wonAt } from '../pick';
+import { against, perHero, thin, type Suggestion } from '../stats';
 import { fewFrom, options } from '../draft/options';
 import { heroById, useStore } from '../store';
 import { c, Card, chosen, Head, num, pct, pts, Tx } from '../ui';
@@ -22,7 +24,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
   const out = (s: Side, id: number) => { setDraft(s === 'me' ? { me: undefined } : s === 'foes' ? { foes: foes.filter((x) => x !== id), rival: (rival ?? []).filter((x) => x !== id) } : { mates: mates.filter((x) => x !== id) }); setSide(s); };
   /** The same list as in the draft: there it is explained, here it is only chosen from. */
   const rows = useMemo(() => options(snap, foes, mates, pos), [snap, foes, mates, pos]);
-  const mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.list.find((r) => r.id === open);
+  const mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.list.find((r) => r.id === open), seenVs = seen && foes.length ? against(snap, seen.id, foes) : null, seenAt = seen && pos ? wonAt(snap, seen.id, pos) : null, w = t.pl.pick;
 
   const slot = (s: Side, i: number) => {
     const h = heroById.get(lists[s][i]), on = side === s && i === lists[s].length;
@@ -32,9 +34,9 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
   const option = (r: Suggestion) => {
     const h = heroById.get(r.id)!, x = foes.length ? against(snap, r.id, foes) : null, on = open === r.id;
     return (
-      <Pressable testID="option" accessibilityRole="button" aria-expanded={on} onPress={() => setOpen(on ? 0 : r.id)} style={({ pressed }) => ({ width: 132, borderRadius: 14, padding: 9, gap: 4, backgroundColor: c.card, borderWidth: 1.5, borderColor: on ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}>
+      <Pressable testID="option" accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang))} aria-expanded={on} onPress={() => setOpen(on ? 0 : r.id)} style={({ pressed }) => ({ width: 132, borderRadius: 14, padding: 9, gap: 4, backgroundColor: c.card, borderWidth: 1.5, borderColor: on ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Portrait hero={h} w={56} r={6} /><Head size={22} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head></View>
-        <Tx size={14} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{x ? p.wins(pct(x.wr, lang, 0), num(x.n, lang)) : t.points}</Tx>{thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{p.few}</Tx> : null}
+        <Tx size={14} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{x ? p.wins(pct(x.wr, lang, 0), num(x.n, lang)) : t.points}</Tx>{thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{t.pl.small}</Tx> : null}
       </Pressable>
     );
   };
@@ -52,11 +54,13 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
         </Card>
       ) : rows.list.length ? (
         <View testID="options" style={{ gap: 8 }}>
-          <View style={{ gap: 2 }}><Head h={2} size={24}>{p.best}</Head><Tx size={13} color={c.dim}>{`${p.bestNote} ${t.ct.sumShort}`}</Tx>{fewFrom(rows.list) > 0 ? <Tx testID="few-from" size={13} color={c.dim}>{t.ct.fewAfter(fewFrom(rows.list))}</Tx> : null}<Stamp /></View>
+          <View style={{ gap: 2 }}><Head h={2} size={24}>{w.bestTitle}</Head><Tx size={13} color={c.dim}>{`${p.bestNote} ${t.ct.sumShort} ${pos ? w.bestRole(t.posName[pos], MIN.matchup) : w.bestNote}`}</Tx>{fewFrom(rows.list) > 0 ? <Tx testID="few-from" size={13} color={c.dim}>{t.ct.fewAfter(fewFrom(rows.list))}</Tx> : null}<Stamp /></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{rows.list.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</ScrollView>
           {seen ? (
             <Card testID="numbers" style={{ gap: 6 }}>
-              <Sum r={seen} /><Crosses r={seen} />
+              <Tx bold size={17}>{heroById.get(seen.id)!.name}</Tx><Sum r={seen} />{seenVs ? <><Tx testID="wins" bold>{w.wins(pct(seenVs.wr, lang))}</Tx><Why r={seen} foes={foes} /></> : null}
+              {thin(seen) ? <Tx size={13} bold color={c.hot}>{w.thin(num(perHero(seen), lang), seen.known === 1, num(THIN.draft, lang))}</Tx> : null}<General id={seen.id} />{seenAt ? <Tx testID="here" size={13}>{t.ro.won(t.posName[pos], num(seenAt[1], lang), num(seenAt[0], lang), pct(seenAt[1] / seenAt[0], lang))}</Tx> : null}
+              <Crosses r={seen} />
               <Button label={p.choose(heroById.get(seen.id)!.name)} onPress={() => { setDraft({ me: seen.id }); setOpen(0); }} />
             </Card>
           ) : null}

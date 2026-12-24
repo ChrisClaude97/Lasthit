@@ -1,6 +1,6 @@
 import { across, CAMPS, goods, learned, talentsVs, TOWERS, type Goods, type Learned, type Pick } from './build';
 import { MIN } from './config';
-import { blocks, opens, rolesIn, viewOf, type Side } from './pick';
+import { blocks, firstBig, opens, rolesIn, viewOf, type Side } from './pick';
 import { pair, type Edge } from './stats';
 import type { Hero, Item, Purpose, Snapshot, StaticData } from './types';
 
@@ -39,7 +39,7 @@ const gamesIn = (snap: Snapshot, id: number, side: Side) => (side === 'ranked' ?
 export function farmers(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer[] {
   return team.filter((x) => x.pos && x.pos <= 3).flatMap((x) => {
     const d = gamesIn(snap, x.id, opens(snap, x.id)), f = d?.farm?.[x.pos], camps = f?.src.neutral ?? 0; if (!f || f.n < MIN.farm || camps < CAMPS) return [];
-    const b = d?.big?.[x.pos], l = b && b.n >= MIN.proGames ? b.l[0] : undefined; return [{ id: x.id, pos: x.pos, camps, n: f.n, ...(b && l && items[l[0]] ? { big: { k: l[0], at: l[3], n: l[1] } } : {}) }];
+    const b = firstBig(d, x.pos, items); return [{ id: x.id, pos: x.pos, camps, n: f.n, ...(b ? { big: { k: b.k, at: b.at, n: b.n } } : {}) }];
   }).sort((a, b) => b.camps - a.camps);
 }
 /** `time`: nothing says that a long game helps, but one of ours needs calm minutes until its first big item. */
@@ -67,13 +67,13 @@ export function gamePlan(snap: Snapshot, us: Seat[], them: Seat[], items: Record
   if (goal === 'early') {
     todo.push({ k: 'rotate' }); const t = us.flatMap((x) => { const o = viewOf(snap, x.id, opens(snap, x.id), x.pos)?.obj; return o && o.n >= MIN.farm && o.tower >= TOWERS ? [{ id: x.id, v: o.tower, n: o.n }] : []; }).sort((a, b) => b.v - a.v)[0]; if (t) todo.push({ k: 'towers', ...t }); todo.push({ k: 'attack' });
   } else {
-    const core = ours.find((x) => x.big) ?? firstBig(snap, us, items); if (core?.big) todo.push({ k: 'spike', id: core.id, item: core.big.k, at: core.big.at, n: core.big.n }); todo.push({ k: goal === 'even' ? 'attack' : 'defend' });
+    const core = ours.find((x) => x.big) ?? carry(snap, us, items); if (core?.big) todo.push({ k: 'spike', id: core.id, item: core.big.k, at: core.big.at, n: core.big.n }); todo.push({ k: goal === 'even' ? 'attack' : 'defend' });
   }
   return { goal, why, reach: r, theirs, ours, todo };
 }
-function firstBig(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer | undefined {
-  const c = team.find((x) => x.pos === 1) ?? team.find((x) => x.pos === 2), b = c && gamesIn(snap, c.id, opens(snap, c.id))?.big?.[c.pos], l = b && b.n >= MIN.proGames ? b.l[0] : undefined;
-  return c && b && l && items[l[0]] ? { id: c.id, pos: c.pos, camps: 0, n: b.n, big: { k: l[0], at: l[3], n: l[1] } } : undefined;
+function carry(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer | undefined {
+  const c = team.find((x) => x.pos === 1) ?? team.find((x) => x.pos === 2), b = c && firstBig(gamesIn(snap, c.id, opens(snap, c.id)), c.pos, items);
+  return c && b ? { id: c.id, pos: c.pos, camps: 0, n: b.of, big: { k: b.k, at: b.at, n: b.n } } : undefined;
 }
 
 /** What one hero does in this match, in its position and against the ones in front. Everything comes from real games: what is missing stays missing. */

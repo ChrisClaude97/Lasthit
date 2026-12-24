@@ -1,9 +1,10 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { MIN } from '../config';
+import { MIN, SMALL } from '../config';
 import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, Page, PATHS, useLink } from '../creators/parts';
 import { SideChips } from '../hero/shared';
+import { Small } from '../hero/Source';
 import { ChooseHero } from '../ChooseHero';
 import { useNav } from '../nav';
 import { blocks, foesAt, opens, type Side } from '../pick';
@@ -57,7 +58,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
   const peak = (k: 'a' | 'b') => [...len].filter((r) => r[k][0] >= MIN.length).sort((p, q) => q[k][1] / q[k][0] - p[k][1] / p[k][0])[0]?.label.replace(` ${t.minutes}`, '');
-  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
+  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang))} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
   return (
     <>
       <Section title={m.duel} note={m.duelNote} stamp={x.duel ? <Stamp n={x.duel.n} of={t.stampDuel(A.name, B.name)} /> : null}>
@@ -72,6 +73,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
         <Card style={{ gap: 8 }}>
           <Both head label={m.overall} {...two(total(a?.br), total(b?.br))} />
           <Both label={t.pr} a={{ text: pct(total(a?.br)[0] / snap.sources.ranked.matches, lang) }} b={{ text: pct(total(b?.br)[0] / snap.sources.ranked.matches, lang) }} />
+          <Tx testID="pick-is" size={14} color={c.dim}>{t.pl.picked(num(snap.sources.ranked.matches, lang))}</Tx>
         </Card>
       </Section>
       <Section title={m.bothBad} note={m.bothNote} stamp={each}>
@@ -80,7 +82,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             {x.s.both.slice(0, 6).map((r) => {
               const h = heroById.get(r.id)!;
               return (
-                <Pressable key={r.id} testID="both-bad" accessibilityRole="button" onPress={() => go({ k: 'hero', id: r.id })} style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
+                <Pressable key={r.id} testID="both-bad" accessibilityRole="button" accessibilityLabel={h.name} onPress={() => go({ k: 'hero', id: r.id })} style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
                   <Both label={<View style={{ alignItems: 'center', gap: 3 }}><Portrait hero={h} w={64} /><Tx size={14} bold numberOfLines={2}>{h.name}</Tx></View>}
                     a={{ text: pts(r.a.lift, lang), n: `${num(r.a.n, lang)} ${t.games}` }} b={{ text: pts(r.b.lift, lang), n: `${num(r.b.n, lang)} ${t.games}` }} />
                 </Pressable>
@@ -96,7 +98,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           <Card key={p} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Role of={Number(p)} size={18} color={c.ink} /><Tx bold style={{ flex: 1 }}>{m.laneDuel(A.name, B.name, t.posName[Number(p)])}</Tx></View>
             <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={f.gold > 0 ? c.good : c.bad}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.goldGap}</Tx></View></View>
-            <Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.latest, who)}</Tx>
+            {f.n < SMALL ? <Small n={f.n} /> : null}<Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.latest, who)}</Tx>
           </Card>
         )) : <NoData title={m.laneNone(who)} />}
         {ownA && ownB ? (
@@ -104,9 +106,10 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
             <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
             {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
+            {[[A, ownA] as const, [B, ownB] as const].map(([h, o]) => (o.l.n < SMALL ? <Small key={h.id} n={o.l.n} of={h.name} /> : null))}
           </Card>
         ) : ([[A, ownA, x.a.n], [B, ownB, x.b.n]] as const).map(([h, o, n]) => (o ? (
-          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}</Card>
+          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}{o.l.n < SMALL ? <Small n={o.l.n} /> : null}</Card>
         ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sampleOf(num(n, lang), snap.patch.latest, who)} />))}
       </Section>
       <Section title={m.power} note={m.powerNote} stamp={each}>
@@ -115,10 +118,10 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           {([[A, peak('a')], [B, peak('b')]] as const).map(([h, w]) => (w ? <Tx key={h.id} size={15} bold>{m.best(h.name, w)}</Tx> : null))}
         </Card>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([[A, x.a], [B, x.b]] as const).map(([h, y]) => { const p = y.plan, at = y.role ? t.posName[y.role] : ''; const k = p?.spike; return (
+          {([[A, x.a], [B, x.b]] as const).map(([h, y]) => { const k = y.big, at = y.role ? t.posName[y.role] : ''; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
-              <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}${at ? ` (${at})` : ''}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang), at ? t.ro.of(who, h.name, at) : who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              <Tx size={14} color={c.dim}>{`${t.pl.big}: ${h.name}${at ? ` (${at})` : ''}`}</Tx>
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(k.of, lang), at ? t.ro.of(who, h.name, at) : who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>

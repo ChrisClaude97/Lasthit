@@ -21,6 +21,7 @@ import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
 import { Stamp, useCut } from '../Stamp';
+import { useSaid } from '../say';
 
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
 function Featured() {
@@ -59,7 +60,7 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
       {five.map((r) => {
         const h = heroById.get(r.id)!;
         return (
-          <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+          <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={show === 'wr' ? t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang)) : t.pl.name.pick(h.name, pct(r.pick, lang), num(r.n, lang))} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
             <Portrait hero={h} w={60} />
             <View style={{ flex: 1, gap: 3 }}>
               <Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(r.n, lang)} ${t.games}`}</Tx>
@@ -74,7 +75,7 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), cut = useCut();
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), cut = useCut(), panel = useSaid(t.pn.title);
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
@@ -96,7 +97,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
-          <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
+          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>
           <AskCard /><InstallCard /><SummaryCard />
           <Kept />
           <Mine open={open} />

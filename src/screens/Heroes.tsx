@@ -1,15 +1,16 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
 import { DidYouMean, HeroLine, search, SearchBox, useQuery } from '../heroList';
-import { pickPos } from '../pick';
+import { pickPos, wonAt } from '../pick';
+import { winners } from '../draft/options';
 import { rate, total } from '../stats';
-import { MIN } from '../config';
+import { MIN, THIN } from '../config';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
 import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery, useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
-import { c, Chip, Head, Row, s, Tx } from '../ui';
+import { c, Chip, Head, num, Row, s, Tx } from '../ui';
 import { Stamp } from '../Stamp';
 import { useCount } from '../wide';
 
@@ -17,7 +18,7 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number, pos?: number) => void }) {
-  const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
+  const { snap, t, lang, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
   const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), cols = useCount();
   useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
@@ -25,7 +26,9 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
     const found = q.trim() ? search(q) : { list: heroes, close: false }, near = new Set(found.list);
     let rows = heroes.filter((h) => near.has(h) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
     if (pos) rows = rows.filter((h) => { const p = pickPos(snap, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
-    const score = (id: number) => { const x = total(snap.heroes[id]?.br); return sort === 'wr' ? rate(x, MIN.bracket) ?? -1 : x[0]; };
+    // With a position, everything here is of that position: the order, the number and its games.
+    const first = pos ? new Map(winners(snap, pos).map((x, i) => [x.id, -i])) : null, of = (id: number) => (pos ? wonAt(snap, id, pos) ?? [0, 0] : total(snap.heroes[id]?.br));
+    const score = (id: number) => (sort !== 'wr' ? of(id)[0] : first ? first.get(id) ?? of(id)[0] / 1e6 - 1e6 : rate(of(id), MIN.bracket) ?? -1);
     return { hidden, close: found.close, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
   return (
@@ -51,7 +54,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
             </View>
           ) : null}
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
-          <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx></View>
+          <View style={{ gap: 2 }}><Stamp read={!!pos} />{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}<Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx></View>
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>

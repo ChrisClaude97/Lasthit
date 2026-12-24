@@ -3,7 +3,7 @@ const es = {
   /** Whose games a block counts: "partidas de 7k+ de Abaddon Soporte 5". */ of: (w: string, h: string, p: string) => `${w} de ${h} ${p}`,
   ask: 'Rol', note: 'Todo lo de esta guía cuenta solo las partidas del rol que elijas: objetivos, objetos, habilidades, talentos, línea y mapa.', chip: (n: string, s: string) => `${n} (${s})`, games: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
   few: (n: string, min: number, p: string, w: string) => `Hay ${n} ${w} en el Parche ${p}. Hacen falta al menos ${min}.`, split: (n: string, p: string, w: string) => `Hay ${n} ${w} en el Parche ${p}, repartidas entre varias opciones. Ninguna llega a la muestra mínima.`,
-  none: (h: string, p: string) => `SIN DATO: ${h} de ${p}`, noneWhy: (n: string, all: string, w: string) => `${n === '0' ? 'Nadie lo juega ahí' : `Solo ${n} de sus ${all} ${w} ${n === '1' ? 'es' : 'son'} en esa posición`}. No alcanza para decir qué comprar ni qué subir, y no ponemos la build de otro rol en su lugar.`, noneGo: 'Sí tiene guía de:',
+  none: (h: string, p: string) => `SIN DATO: ${h} de ${p}`, noneWhy: (n: string, all: string, w: string) => `${n === '0' ? 'Nadie lo juega ahí' : `Solo ${n} de sus ${all} ${w} ${n === '1' ? 'es' : 'son'} en esa posición`}. No alcanza para decir qué comprar ni qué subir, y no ponemos lo de otro rol en su lugar.`, noneGo: 'Sí tiene guía de:',
   side: (h: string, p: string, w: string) => `Mira ${w} de ${h} ${p}`,
   won: (p: string, w: string, n: string, r: string) => `De ${p} ganó ${w} de ${n} partidas leídas enteras (${r}).`, everywhere: 'en todas sus posiciones',
   same: (a: string, n: string, of: string, l: string) => `Es el mismo orden que en ${l}, y no por copiarlo: en ${a} también es el que más se repite, ${n} de ${of} partidas.`, sameEnd: (p: string, n: string, of: string) => `${p} (${n} de ${of})`,
@@ -28,7 +28,7 @@ const es = {
   build: {
     title: (p: string) => `Objetos de ${p} contra ellos`, usual: (p: string) => `Objetos de ${p}`, start: 'De salida', early: 'Primeros minutos', kit: 'Para el equipo', core: 'Núcleo', vs: 'Se añaden por estos rivales', out: 'Salen del núcleo contra ellos',
     now: (h: string, a: string, b: string, n: string) => `Contra ${h} ${a} en vez de ${b} (${n} partidas)`, by: { own: '', hero: ', sumando todas sus posiciones', role: (p: string) => `, todos los héroes de ${p}` }, answers: (a: string, h: string) => `Responde a ${a} de ${h}`, more: (n: number) => ` y ${n} más`,
-    tag: { in: 'Entra', up: 'Más', down: 'Menos', out: 'Sale' }, noChange: (w: string) => `Ningún objeto cambia de forma clara contra ${w}. Sale la build normal del rol porque los datos no muestran otra, no porque falte mirar.`, base: (n: string, w: string) => `Base: ${n} ${w}.`,
+    tag: { in: 'Entra', up: 'Más', down: 'Menos', out: 'Sale' }, noChange: (w: string) => `Ningún objeto cambia de forma clara contra ${w}. Salen los objetos normales del rol porque los datos no muestran otra, no porque falte mirar.`, base: (n: string, w: string) => `Base: ${n} ${w}.`,
     line: (i: string, a: string, b: string) => `${i}: del ${a} al ${b}`, magic: 'equipos de daño mágico (3 héroes o más)', phys: 'equipos de daño físico (4 héroes o más)', how: 'Cómo se calcula', howText: (min: number, wide: number) => `Partimos de lo que compra este rol. Cada rival sube o baja un objeto solo si la diferencia casi nunca la da el azar: primero miramos este héroe en este rol, si no hay ${min} partidas contra ese rival, este héroe en cualquier rol, y si tampoco, a todos los héroes de este rol (${wide} partidas o más). Con varios rivales sumamos los cambios. Es una estimación: nadie tiene bastantes partidas contra esa combinación exacta.`,
     share: (p: string) => `${p} de las partidas`,
   },
@@ -40,7 +40,7 @@ const es = {
     was: (a: string, n: string, of: string, b: string) => `Puntos al nivel 9: ${b}. Lo normal en este rol es ${a} (${n} de ${of} partidas).`,
   },
   talent: (h: string, a: string, b: string, n: string) => `Contra ${h} ${a} en vez de ${b} (${n} partidas)`,
-  draft: { off: 'Sin dato', auto: 'La que más encaja', only: (h: string) => `Roles reales de ${h}`, real: (h: string, l: string) => `${h} se juega de ${l}. Los demás roles no tienen muestra.`, lost: (h: string, p: string) => `${h} no tiene muestra de ${p}. Elige uno de sus roles:`, general: (w: string, n: string) => `Gana el ${w} en todas sus posiciones (${n} partidas de 7k+ con resultado).`, seat: (p: string, s: string) => `${p}, el rol que más encaja aquí: ${s} de sus partidas.`, mine: (p: string) => `${p}, el que elegiste.`, open: 'Ver la build contra unos rivales', full: (h: string, p: string) => `Guía de ${h} ${p}` },
+  draft: { off: 'Sin dato', auto: 'La que más encaja', only: (h: string) => `Roles reales de ${h}`, real: (h: string, l: string) => `${h} se juega de ${l}. Los demás roles no tienen muestra.`, lost: (h: string, p: string) => `${h} no tiene muestra de ${p}. Elige uno de sus roles:`, general: (w: string, n: string) => `Gana el ${w} en todas sus posiciones (${n} partidas de 7k+ con resultado).`, seat: (p: string, s: string) => `${p}, el rol que más encaja aquí: ${s} de sus partidas.`, mine: (p: string) => `${p}, el que elegiste.`, open: 'Ver qué cambia contra unos rivales', full: (h: string, p: string) => `Guía de ${h} ${p}` },
 };
 export type RoleText = typeof es;
 const en: RoleText = {

@@ -5,6 +5,7 @@ import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
 import { useNav } from '../nav';
 import { useAims } from './Aims';
+import { Jump, usePlaces } from './Jump';
 import { Kit } from './Kit';
 import { Todo } from './Todo';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
@@ -19,10 +20,10 @@ export default function Overview({ hero, to }: TabProps) {
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
   const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.all - known, here = pos?.find((p) => p.pos === role), row = b.now?.pos?.find((r) => r[0] === role);
-  const goals = useAims(hero, side, role);
+  const goals = useAims(hero, side, role), at = usePlaces(), first = b.big, others = (b.now?.pos ?? []).filter((r) => r[1] && !pos?.some((p) => p.pos === r[0])).sort((x, y) => y[1] - x[1]), rest = others.reduce((a, r) => a + r[1], 0);
   return (
     <>
-      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
+      <Jump role={role} at={at} />
       <Card style={{ backgroundColor: c.raised, gap: 14 }}>
         <Head h={2} size={25}>{t.glance}</Head>
         {build ? (
@@ -43,15 +44,15 @@ export default function Overview({ hero, to }: TabProps) {
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
               <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
-            {plan.spike ? <View style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.spike}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={plan.spike.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(plan.spike.k), clock(plan.spike.at))}</Tx></View></View> : null}
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
+            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{t.pl.bigNote(num(first.n, lang), num(first.of, lang), role <= 3)}</Tx></View> : null}
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
-      {role ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : null}
+      {role ? <View ref={at.aims}><Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /></View> : null}
       <Kit hero={hero} />
-      <Talents hero={hero} />
-      <SituationalCard hero={hero} to={to} />
+      <View ref={at.talents}><Talents hero={hero} /></View>
+      <View ref={at.situ}><SituationalCard hero={hero} to={to} /></View>
       <View style={{ flexDirection: 'row', gap: 12 }}>
         {([[t.wr, wr, true, t.stamp(snap.patch.latest, num(all[0], lang), ` ${t.ct.withResult}`)], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.latest, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
           <Card key={label} style={{ flex: 1, gap: 2 }}>
@@ -64,7 +65,7 @@ export default function Overview({ hero, to }: TabProps) {
       </View>
       {here && here.wr !== null && row ? <Tx testID="role-won">{t.ro.won(t.posName[role], num(row[2], lang), num(row[1], lang), pct(here.wr, lang))}</Tx> : null}
       {steps?.length ? (
-        <Section title={t.plan} note={t.planNote}>
+        <View ref={at.plan}><Section title={t.plan} note={t.planNote}>
           <Card style={{ gap: 12 }}>
             {steps.map((r, i) => (
               <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -78,7 +79,7 @@ export default function Overview({ hero, to }: TabProps) {
             ))}
             <Tx size={13} color={c.dim}>{sample(plan!.n)}</Tx>
           </Card>
-        </Section>
+        </Section></View>
       ) : null}
       <Section title={t.byPos(whoAll)} note={t.posNote}>
         {pos ? (
@@ -92,11 +93,13 @@ export default function Overview({ hero, to }: TabProps) {
                 <Bar v={p.share} back={c.card} />
               </View>
             ))}
+            {rest ? <View testID="pos-others" style={{ gap: 2 }}><View style={s.between}><Tx bold>{t.pl.count.others}</Tx><Tx size={14} color={c.dim}>{`${pct(rest / known, lang, 0)}, ${num(rest, lang)} ${t.games}`}</Tx></View><Tx size={14} color={c.dim}>{t.pl.count.othersWhy(others.map((r) => `${t.posName[r[0]]} ${num(r[1], lang)}`).join(', '))}</Tx></View> : null}
             <Tx size={13} color={c.dim}>{`${t.sampleOf(num(known, lang), snap.patch.latest, whoAll)}.${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
           </View>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
+      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
       <ChangesCard hero={hero} />
       <Section title={t.profile} note={t.profileNote}>
         <View style={{ gap: 8 }}>

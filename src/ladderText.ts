@@ -6,7 +6,7 @@ const es = {
   talNote: (l: number[]) => `El árbol pequeño marca ${l.length > 1 ? 'los niveles' : 'el nivel'} ${join(l, 'y')}: además del punto eliges un talento. Desde el parche 7.40 el talento no gasta punto.`,
   after: 'Los niveles 23 y 24 no dan punto, y el 25 solo da el último talento.',
   twice: { invoker: 'En los niveles 6, 12 y 18 Invoker recibe un punto extra para sus orbes. Por eso ahí ves dos habilidades juntas.', winter_wyvern: "En el nivel 8 ves dos: el segundo no es un punto, lo da su propio objeto, Eldwurm's Edda, desde el minuto 10." } as Record<string, string>,
-  stop: (l: number) => `Llega hasta el nivel ${l}: más arriba quedan muy pocas partidas con esta build para decir qué se elige.`, stopBy: (l: number) => `El autor puso el orden hasta el nivel ${l}.`,
+  stop: (l: number) => `Llega hasta el nivel ${l}: más arriba quedan muy pocas partidas con este orden para decir qué se elige.`, stopBy: (l: number) => `El autor puso el orden hasta el nivel ${l}.`,
   done: 'Habilidades completas. Lo demás lo da el juego solo.',
 };
 type Words = typeof es;

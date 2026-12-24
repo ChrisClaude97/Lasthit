@@ -6,7 +6,7 @@
  * position without enough games has no build, and the page says how many games there are.
  */
 import { MIN } from './config';
-import { opens, power, rolesIn, viewOf, type Side } from './pick';
+import { firstBig, opens, power, rolesIn, viewOf, type Side } from './pick';
 import { answers, coreShare, itemPlan, KIT } from './stats';
 import type { Ability, Hero, HeroView, Item, Purpose, Snapshot, When } from './types';
 
@@ -130,8 +130,8 @@ export const CAMPS = 0.17;
 export const TOWERS = 4000;
 export function aims(snap: Snapshot, hero: Hero, side: Side, pos: number, them: Rival[], heroes: Map<number, Hero>, items: Record<string, Item>): Aim[] {
   const d = viewOf(snap, hero.id, side, pos), at = String(pos); if (!d || !pos) return [];
-  const lane = d.lane?.[at], farm = d.farm?.[at], big = d.big?.[at], first = big && big.n >= MIN.proGames ? big.l.find((x) => items[x[0]]) : undefined, o = d.obj && d.obj.n >= MIN.farm ? d.obj : undefined, v = d.sight && d.sight.n >= MIN.farm ? d.sight : undefined, plan = itemPlan(d, items);
-  const theirs = (id: number, p: number) => { const x = viewOf(snap, id, opens(snap, id), p), f = x?.farm?.[p], b = x?.big?.[p], l = b && b.n >= MIN.proGames ? b.l.find((y) => items[y[0]]) : undefined; return { camps: f && f.n >= MIN.farm ? f.src.neutral ?? 0 : 0, n: f?.n ?? 0, big: l && { k: l[0], at: l[3], n: l[1] } }; };
+  const lane = d.lane?.[at], farm = d.farm?.[at], first = firstBig(d, pos, items), o = d.obj && d.obj.n >= MIN.farm ? d.obj : undefined, v = d.sight && d.sight.n >= MIN.farm ? d.sight : undefined, plan = itemPlan(d, items);
+  const theirs = (id: number, p: number) => { const x = viewOf(snap, id, opens(snap, id), p), f = x?.farm?.[p]; return { camps: f && f.n >= MIN.farm ? f.src.neutral ?? 0 : 0, n: f?.n ?? 0, big: firstBig(x, p, items) }; };
   const cores = them.filter((x) => x.pos >= 1 && x.pos <= 3).map((x) => ({ ...x, ...theirs(x.id, x.pos) })), jungle = [...cores].sort((a, b) => b.camps - a.camps)[0], soonest = cores.filter((x) => x.big).sort((a, b) => a.pos - b.pos)[0];
   const front: Aim[] = them.filter((x) => across(pos, x.pos)).map((x): Aim => { const r = lane && lane.n >= MIN.lane ? lane.vs[x.id] : undefined; return r && r[0] >= MIN.laneVs ? { k: 'lane', foe: x.id, gold: r[2], won: r[1] / r[0], n: r[0] } : { k: 'laneFew', foe: x.id }; }), known = front.filter((x) => x.k === 'lane'), blind = front.filter((x) => x.k === 'laneFew');
   const hidden = them.filter((x) => heroes.get(x.id)?.ab.some((a) => a.inv)), sees = plan ? (['ward_sentry', 'dust', 'gem'] as const).flatMap((k): [string, number][] => { const e = plan.by.get(k); return e && e[1] / plan.n >= 0.05 ? [[k, e[1] / plan.n]] : []; }) : [];
@@ -147,7 +147,7 @@ export function aims(snap: Snapshot, hero: Hero, side: Side, pos: number, them: 
   } else {
     if (lane && lane.n >= MIN.lane) out.push({ k: 'hits', v: lane.lh[1], n: lane.n });
     out.push(...known);
-    if (first) out.push({ k: 'big', item: first[0], at: first[3], took: first[1], n: big!.n });
+    if (first) out.push({ k: 'big', item: first.k, at: first.at, took: first.n, n: first.of });
     if (soonest?.big) out.push({ k: 'before', foe: soonest.id, item: soonest.big.k, at: soonest.big.at, n: soonest.big.n });
     if (farm && farm.n >= MIN.farm && (farm.src.neutral ?? 0) >= CAMPS) out.push({ k: 'camps', v: farm.src.neutral, n: farm.n });
     if (o && o.tower >= TOWERS) out.push({ k: 'towers', v: o.tower, n: o.n }); else if (o) out.push({ k: 'fights', v: o.fights, n: o.n });

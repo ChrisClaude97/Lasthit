@@ -90,7 +90,7 @@ export function Start() {
   const { t } = useStore(), g = t.gr, { begin } = useMatch(), [text, setText] = useState(''), [bad, setBad] = useState(false), put = () => { const v = readClock(text); setBad(v === null); if (v !== null) { begin(v); setText(''); } };
   return (
     <Card testID="start" style={{ gap: 12 }}>
-      <Button label={g.start} onPress={() => begin(0)} /><Tx size={14} color={c.dim}>{g.startNote}</Tx>
+      <Tx testID="start-note">{g.startNote(g.start)}</Tx>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><Field label={g.already} value={text} onChangeText={(v) => { setText(v); setBad(false); }} placeholder="12:30" keyboardType="numbers-and-punctuation" maxLength={7} returnKeyType="done" onSubmitEditing={put} error={bad ? g.badTime : null} /></View><Button tone="plain" label={g.set} onPress={put} /></View>
     </Card>
   );

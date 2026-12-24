@@ -11,6 +11,7 @@ import * as clear from './clearText';
 import { counts } from './countText';
 import { teach } from './teachText';
 import { roleTexts } from './roleText';
+import { plain } from './plainText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -53,7 +54,7 @@ const es = {
     glance: 'De un vistazo',
     first5: 'Primeros 5 niveles',
     startWith: 'Empieza con',
-    spike: 'Primer pico de poder',
+
     ultAt: (o: string | number) => `Definitiva al nivel ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, hacia el minuto ${t}`,
     roleFew: (n: number) => (n ? `Sin rol claro: ${n} ${n === 1 ? 'partida leída' : 'partidas leídas'}` : 'Sin partidas leídas aún'), noData: 'No hay datos suficientes',
@@ -79,9 +80,9 @@ const es = {
     buildShare: (n: string, tot: string, p: string, w: string) => `Jugada en ${n} de ${tot} ${w} (${p})`, buildWon: (w: string, n: string, p: string) => `Ganó ${w} de ${n} (${p})`,
     and: 'y',
     laneFew: (min: number) => `Hacen falta al menos ${min} partidas de línea contra un mismo rival.`, posPro: 'Posición en partidas profesionales',
-    buildNote: 'Lo que eligieron en cada nivel las partidas con esta build. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
+    buildNote: 'Lo que eligieron en cada nivel las partidas que siguieron este orden. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
     level: 'Nivel',
-    levels: 'Niveles', notSkilled: 'No se sube en esta build.', innate: 'La tiene desde el principio. No lleva puntos.', pointsAt: (l: number, n: number) => `${l} (${n} puntos)`,
+    levels: 'Niveles', notSkilled: 'No se sube en este orden.', innate: 'La tiene desde el principio. No lleva puntos.', pointsAt: (l: number, n: number) => `${l} (${n} puntos)`,
     invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, enfriamiento y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `enfriamiento ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
     talents: 'Talentos', talTree: 'Árbol de talentos', talNote: 'Como en el juego: a cada lado, un talento. En dorado, el que eligió más de la mitad.', whenUp: 'Cuándo sube cada habilidad',
     itemsStart: 'Inicio',
@@ -115,7 +116,7 @@ const es = {
     madeOf: 'Solo partidas de 7k+ de MMR y profesionales.',
     rankedSrc: 'Partidas de 7k+',
     proSrc: 'Partidas profesionales',
-    srcRanked: 'Todas cuentan para victorias, elección, rivales y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí sale la build de cada héroe en 7k+: habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} de MMR`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} de MMR o más, de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
+    srcRanked: 'Todas cuentan para victorias, elección, rivales y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí sale lo que recomendamos de cada héroe en 7k+: habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} de MMR`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} de MMR o más, de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
     from: 'del',
     to: 'al',
     state: {bundled: 'Datos incluidos con la app',saved: 'Datos guardados en el teléfono',fresh: 'Datos recién descargados'},
@@ -149,7 +150,7 @@ const es = {
     factsSrc: 'Datos del juego', factsNote: (p: string) => `Duraciones, alcances y tipos de daño: archivos de Valve del parche ${p}.`,
     free: 'Gratis y sin anuncios',
 
-    plan: 'Plan por minuto', planNote: 'Minuto medio en que se llegó a cada punto con este héroe.',
+    plan: 'Plan por minuto', planNote: 'Minuto medio de cada compra, haya sido la primera o no. Por eso un objeto puede salir aquí algo más tarde que en «Primer objeto grande», que solo cuenta las partidas en las que fue el primero.',
     planLh: (n: string) => `${n} últimos golpes`, planWard: 'Primer observador puesto',
 
     combo: 'Piezas del combo', comboNote: (p: string) => `Al nivel máximo, según los archivos de Valve del parche ${p}.`,
@@ -169,7 +170,7 @@ const es = {
     farmTitle: 'Ritmo de farmeo', farmNote: (w: string) => `Medianas en ${w}, por minuto de juego.`, lastHits: 'Últimos golpes', netGold: 'Oro total',
     gpm: 'Oro por minuto', xpm: 'Experiencia por minuto', stacks: 'Campamentos apilados', neutrals: 'Neutrales eliminados',
     goldFrom: 'De dónde sale el oro', goldSrc: { hero: 'Héroes', lane: 'Oleadas de línea', neutral: 'Neutrales', building: 'Edificios', roshan: 'Roshan', bounty: 'Runas de recompensa', ward: 'Guardianes rotos', passive: 'Oro pasivo', other: 'Otros' },
-    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de compra en ${w}.`, byLen: 'Victorias según la duración', byLenNote: 'Partidas de 7k+. La línea marca el 50 %.', minutes: 'min',
+    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de cada compra en ${w}, haya sido la primera o no.`, byLen: 'Victorias según la duración', byLenNote: 'Partidas de 7k+. La línea marca el 50 %.', minutes: 'min',
 
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
@@ -182,10 +183,10 @@ const es = {
     does: { immune: 'Inmunidad a efectos negativos', dispel: 'Disipación básica', strongDispel: 'Disipación fuerte', reflect: 'Bloquea o refleja hechizos dirigidos', sight: 'Visión verdadera', magicShield: 'Barrera o resistencia mágica', physImmune: 'Inmunidad física', antiHeal: 'Reduce la curación', pierce: 'Ignora la evasión', noPassives: 'Desactiva pasivas', silence: 'Silencio', lock: 'Control dirigido', purge: 'Disipa al enemigo' },
 
     enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
-    bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
+    
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, ro: roleTexts.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, ro: roleTexts.es, pl: plain.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -228,7 +229,7 @@ const en: Strings = {
     glance: 'At a glance',
     first5: 'First 5 levels',
     startWith: 'Start with',
-    spike: 'First power spike',
+
     ultAt: (o: string | number) => `Ultimate at level ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, around minute ${t}`,
     roleFew: (n: number) => (n ? `No clear role: ${n} ${n === 1 ? 'game' : 'games'} read` : 'No games read yet'), noData: 'Not enough data',
@@ -324,7 +325,7 @@ const en: Strings = {
     factsSrc: 'Game facts', factsNote: (p: string) => `Durations, ranges and damage types: Valve's files for patch ${p}.`,
     free: 'Free, with no ads',
 
-    plan: 'Plan by minute', planNote: 'The median minute each point was reached with this hero.',
+    plan: 'Plan by minute', planNote: 'The median minute of each purchase, whether it came first or not. That is why an item can show a bit later here than in "First big item", which only counts the games where it came first.',
     planLh: (n: string) => `${n} last hits`, planWard: 'First observer placed',
 
     combo: 'Combo pieces', comboNote: (p: string) => `At max level, from Valve's files for patch ${p}.`,
@@ -344,7 +345,7 @@ const en: Strings = {
     farmTitle: 'Farming pace', farmNote: (w: string) => `Medians from ${w}, by game minute.`, lastHits: 'Last hits', netGold: 'Total gold',
     gpm: 'Gold per minute', xpm: 'Experience per minute', stacks: 'Camps stacked', neutrals: 'Neutrals killed',
     goldFrom: 'Where the gold comes from', goldSrc: { hero: 'Heroes', lane: 'Lane creeps', neutral: 'Neutrals', building: 'Buildings', roshan: 'Roshan', bounty: 'Bounty runes', ward: 'Wards', passive: 'Passive gold', other: 'Other' },
-    itemClock: 'Item clock', itemClockNote: (w: string) => `Median purchase minute in ${w}.`, byLen: 'Win rate by match length', byLenNote: '7k+ games. The line marks 50%.', minutes: 'min',
+    itemClock: 'Item clock', itemClockNote: (w: string) => `Median minute of each purchase in ${w}, whether it came first or not.`, byLen: 'Win rate by match length', byLenNote: '7k+ games. The line marks 50%.', minutes: 'min',
 
     objTitle: 'Objectives', objNote: (w: string) => `Average per game, in ${w}.`, towerDmg: 'Tower damage', towers: 'Towers destroyed', roshans: 'Roshan (last hit)', fightsIn: 'Joins fights',
     sightTitle: 'Vision', obsAvg: 'Observers per game', senAvg: 'Sentries per game', firstObs: 'First observer', wardMap: 'Where it places observers', wardMapAll: 'Where pros place vision',
@@ -357,9 +358,9 @@ const en: Strings = {
     does: { immune: 'Debuff immunity', dispel: 'Basic dispel', strongDispel: 'Strong dispel', reflect: 'Blocks or reflects targeted spells', sight: 'True Sight', magicShield: 'Magic barrier or resistance', physImmune: 'Physical immunity', antiHeal: 'Reduces healing', pierce: 'Ignores evasion', noPassives: 'Disables passives', silence: 'Silence', lock: 'Targeted control', purge: 'Dispels the enemy' },
 
     enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
-    bestPicks: 'Best options', worstPicks: 'Better avoided',
+    
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, ro: roleTexts.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, ro: roleTexts.en, pl: plain.en,
 };
 export const strings = { es, en };

@@ -24,7 +24,7 @@ function MyChanges() {
           {rows.slice(0, 5).map((x) => {
             const list = notes.heroes[x], h = heroById.get(x)!, say = (n: Note) => `${what(n, h) ? `${what(n, h)}: ` : ''}${n[lang]}`, one = list.find((n) => say(n).length <= 90) ?? list[0];
             return (
-              <Pressable key={x} testID="my-change" accessibilityRole="button" onPress={() => go({ k: 'patch', hero: x })} style={({ pressed }) => [s.line, { paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
+              <Pressable key={x} testID="my-change" accessibilityRole="button" accessibilityLabel={t.pl.name.changes(h.name, list.length)} onPress={() => go({ k: 'patch', hero: x })} style={({ pressed }) => [s.line, { paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
                 <Portrait hero={h} w={64} />
                 <View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={14} color={c.dim}>{say(one)}</Tx></View>
                 <Tx size={14} bold color={c.hot}>{t.changesN(list.length)}</Tx>

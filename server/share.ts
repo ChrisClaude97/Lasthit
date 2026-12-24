@@ -33,7 +33,7 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
   }
   if (h) {
     const who = facts().heroes.find((x) => x.key === h[1]); if (!who) return null;
-    return { title: `${who.name}${h[2] && tabs[h[2]] ? `: ${tabs[h[2]]}` : ''} | LastHit`, about: say('Guía de Dota 2 con datos reales: build, habilidades, rivales y líneas. / Dota 2 guide with real data: build, skills, counters and lanes.'), image: CDN + picture.hero(who) };
+    return { title: `${who.name}${h[2] && tabs[h[2]] ? `: ${tabs[h[2]]}` : ''} | LastHit`, about: say('Guía de Dota 2 con datos reales: habilidades, objetos, rivales y líneas. / Dota 2 guide with real data: build, skills, counters and lanes.'), image: CDN + picture.hero(who) };
   }
   if (sec) return { title: `${named(at)} | LastHit`, about: `${say(sec[1])} ${say(FREE)}`, image: '/share.png' };
   if (w) {
@@ -50,7 +50,7 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
   }
   if (i) {
     const a = await app.handle({ method: 'GET', path: `/api/invite/${i[1]}` }), x: any = a.body; if (a.status !== 200) return null;
-    return (ask ?? x.lang) === 'en' ? { title: `${x.name} invites you to LastHit`, about: 'Free, unofficial Dota 2 guide: builds, counters and patches with real data.', image: '/share.png' } : { title: `${x.name} te invita a LastHit`, about: 'Guía gratis y no oficial de Dota 2: builds, rivales y parches con datos reales.', image: '/share.png' };
+    return (ask ?? x.lang) === 'en' ? { title: `${x.name} invites you to LastHit`, about: 'Free, unofficial Dota 2 guide: builds, counters and patches with real data.', image: '/share.png' } : { title: `${x.name} te invita a LastHit`, about: 'Guía gratis y no oficial de Dota 2: habilidades, objetos, rivales y parches con datos reales.', image: '/share.png' };
   }
   return null;
 };

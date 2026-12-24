@@ -73,7 +73,7 @@ export const Pending = ({ title }: { title: string }) => {
 export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: ReactNode }) {
   const { t, lang } = useStore(), h = heroById.get(e.id)!;
   return (
-    <Pressable accessibilityRole="button" onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang))} onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
       <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={2}>{h.name}</Tx>

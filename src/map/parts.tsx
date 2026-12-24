@@ -1,3 +1,4 @@
+import { useSaid } from '../say';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useStore } from '../store';
@@ -48,9 +49,10 @@ export function Split({ top, map, under, children }: { top: ReactNode; map: Reac
 }
 /** A row of the list: the same number as on the map, its place and what is known of it. */
 export function Row({ i, tone, title, lines, on, press, box }: { box?: boolean; i: number | string; tone: string; title: string; lines: string[]; on?: boolean; press?: () => void }) {
+  const { t } = useStore(), said = useSaid(typeof i === 'number' ? t.pl.name.spot(i, title) : title);
   return (
-    <Pressable accessibilityRole="button" disabled={!press} {...chosen(!!on)} onPress={press} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 8, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 12, minHeight: 44, backgroundColor: on ? c.raised : 'transparent', opacity: pressed ? 0.75 : 1 })}>
-      <Badge label={i} color={tone} box={box} /><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx>{lines.map((l) => <Tx key={l} size={14} color={c.dim}>{l}</Tx>)}</View>
+    <Pressable accessibilityRole="button" {...said.button} disabled={!press} {...chosen(!!on)} onPress={press} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 8, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 12, minHeight: 44, backgroundColor: on ? c.raised : 'transparent', opacity: pressed ? 0.75 : 1 })}>
+      <Badge label={i} color={tone} box={box} /><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx><View {...said.lines} style={{ gap: 1 }}>{lines.map((l) => <Tx key={l} size={14} color={c.dim}>{l}</Tx>)}</View></View>
     </Pressable>
   );
 }

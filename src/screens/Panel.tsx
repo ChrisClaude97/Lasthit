@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTitle } from '../address';
+import { APP_NAME } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import { useNav } from '../nav';
@@ -23,12 +24,11 @@ type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'alerts';
 const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
-  const { t } = useStore(), { back } = useNav(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
+  const { t } = useStore(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 12, minHeight: wide ? 92 : 68 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 56, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: wide ? 92 : 68 }}>
         {match ? (
           <>
             <Unseen>{t.pn.title}</Unseen>
@@ -39,6 +39,16 @@ function Clock({ wide }: { wide: boolean }) {
         ) : <><Head h={1} size={26} numberOfLines={1} style={{ flex: 1 }}>{t.pn.title}</Head><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.hot, opacity: pressed ? 0.7 : 1 })}><Tx bold color="#2A0B04">{g.start}</Tx></Pressable></>}
       </View>
       {match && steps ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 640 }}>{[-10, -1, 1, 10].map((d) => <Pressable key={d} testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: sound ? '#2A0B04' : c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={sound ? '#2A0B04' : c.ink}>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)} s`}</Tx></Pressable>)}</View> : null}
+    </View>
+  );
+}
+/** The way out, always in sight: back, and the sections of the app. The match keeps running while they look at something else. On a phone, the two they need most. */
+function Way({ wide }: { wide: boolean }) {
+  const { t } = useStore(), { back, section } = useNav(), all = [t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data];
+  return (
+    <View testID="panel-nav" accessibilityRole={'navigation' as 'none'} accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 12, backgroundColor: c.bg }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 46, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
+      {(wide ? all : all.slice(0, 2)).map((label, i) => <Pressable key={label} testID={`way-${i}`} accessibilityRole="button" onPress={() => section(i)} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: 12, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={16} color={c.hot}>{label}</Tx></Pressable>)}
     </View>
   );
 }
@@ -72,7 +82,7 @@ export default function Panel() {
   useTitle(useStore().t.pn.title);
   return (
     <View testID="panel" style={{ flex: 1 }}>
-      <Clock wide={wide} />
+      <Way wide={wide} /><Clock wide={wide} />
       <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (

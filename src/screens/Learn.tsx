@@ -10,6 +10,7 @@ import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, Chip, Head, Row, Tx } from '../ui';
 import MapScreen, { type MapView } from './MapScreen';
 import { OldTimes } from '../panel/Game';
+import { useSaid } from '../say';
 
 const TONE: Record<Topic, string> = { lane: c.agi, map: c.int, fight: c.str, data: c.all };
 /** One idea, big enough to read at arm's length. */
@@ -51,10 +52,10 @@ function Words() {
 }
 /** Today's card on the home screen. */
 export function LearnCard() {
-  const { t, lang } = useStore(), { go } = useNav(), x = cardOfDay(Date.now());
+  const { t, lang } = useStore(), { go } = useNav(), x = cardOfDay(Date.now()), said = useSaid(t.pl.name.learn(x[lang][0]));
   return (
-    <Pressable testID="learn-card" accessibilityRole="button" onPress={() => go({ k: 'learn', card: x.id })} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-      <Card style={{ gap: 6, backgroundColor: c.raised, borderTopWidth: 5, borderTopColor: TONE[x.topic] }}><Tx size={14} bold color={TONE[x.topic]}>{t.gr.learn}</Tx><Head h={2} size={28}>{x[lang][0]}</Head><Tx>{x[lang][1]}</Tx></Card>
+    <Pressable testID="learn-card" accessibilityRole="button" {...said.button} onPress={() => go({ k: 'learn', card: x.id })} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
+      <Card style={{ gap: 6, backgroundColor: c.raised, borderTopWidth: 5, borderTopColor: TONE[x.topic] }}><Tx size={14} bold color={TONE[x.topic]}>{t.gr.learn}</Tx><Head h={2} size={28}>{x[lang][0]}</Head><Tx {...said.lines}>{x[lang][1]}</Tx></Card>
     </Pressable>
   );
 }

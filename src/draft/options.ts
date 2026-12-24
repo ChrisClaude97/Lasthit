@@ -1,7 +1,7 @@
 /** The heroes to pick, for the draft and for the live panel: one list, so the same draft gives the same heroes in the same order on both screens. */
-import { MIN, THIN } from '../config';
-import { pickPos } from '../pick';
-import { suggest, thin, total, type Suggestion } from '../stats';
+import { MIN } from '../config';
+import { pickPos, wonAt } from '../pick';
+import { suggest, thin, thinRate, total, type Suggestion } from '../stats';
 import type { Snapshot } from '../types';
 
 export const MOST = 8;
@@ -15,8 +15,14 @@ export function options(snap: Snapshot, foes: number[], mates: number[], pos: nu
 }
 /** Where the small samples start in the list, when there are others above them. */
 export const fewFrom = (list: Suggestion[]) => { const i = list.findIndex(thin); return i > 0 && list.slice(i).every(thin) ? i : -1; };
-/** Whoever wins most in that position against anybody. It doesn't look at the draft, and that is why it has many games. */
-export function strong(snap: Snapshot, pos: number, taken: number[], most = 5): { id: number; n: number; wr: number }[] {
-  return Object.keys(snap.heroes).map(Number).filter((id) => !taken.includes(id) && (!pos || (pickPos(snap, id)?.v.some((p) => p.pos === pos) ?? false)))
-    .map((id) => { const x = total(snap.heroes[id].br); return { id, n: x[0], wr: x[0] ? x[1] / x[0] : 0 }; }).filter((x) => x.n >= Math.max(THIN.draft, MIN.bracket) && x.wr > 0.5).sort((a, b) => b.wr - a.wr).slice(0, most);
+/**
+ * Whoever wins most against anybody. With a position, only its games in that position count, never the ones of another: change the position and the list and its numbers change.
+ * The ones with enough games go first, as in the other list. It doesn't look at the draft.
+ */
+export const strong = (snap: Snapshot, pos: number, taken: number[], most = 5): Won[] => winners(snap, pos).filter((x) => x.wr > 0.5 && !taken.includes(x.id)).slice(0, most);
+export interface Won { id: number; n: number; wr: number }
+/** Every hero with enough games for a win rate in that position (0: in any), the ones that win most first and the small samples after the rest. The list of heroes and the draft use this order. */
+export function winners(snap: Snapshot, pos: number): Won[] {
+  const rows = Object.keys(snap.heroes).map(Number).flatMap((id) => { const x = pos ? wonAt(snap, id, pos) : total(snap.heroes[id].br); return x && x[0] >= MIN.bracket ? [{ id, n: x[0], wr: x[1] / x[0] }] : []; }).sort((a, b) => b.wr - a.wr);
+  return [...rows.filter((x) => !thinRate(x.n)), ...rows.filter((x) => thinRate(x.n))];
 }

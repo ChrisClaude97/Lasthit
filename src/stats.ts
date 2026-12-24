@@ -101,8 +101,7 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).sort((a, b) => a[3] - b[3]).map(row);
   const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < CORE)).sort((a, b) => b[1] - a[1]).map(row);
   const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
-  const spike = pool.filter((e) => items[e[0]].c >= 1700 && e[1] / src.n >= 0.4).sort((a, b) => a[3] - b[3])[0];
-  return { n: src.n, start, early: early.filter((e) => !KIT.includes(e.k)), core: core.filter((e) => !KIT.includes(e.k)), kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), spike: spike ? row(spike) : null, by };
+  return { n: src.n, start, early: early.filter((e) => !KIT.includes(e.k)), core: core.filter((e) => !KIT.includes(e.k)), kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), by };
 }
 export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
 
@@ -183,8 +182,12 @@ export function addUp(total: number, base: number, parts: number[]): { total: nu
   if (by.length) for (let k = 0; k < left; k++) low[by[k % by.length][0]]++;
   return { total: T, base: B, parts: low };
 }
+/** Games behind a suggestion for each hero that was put, on average. The rule and the mark on the screen use this number, so both always say the same. */
+export const perHero = (r: Pick<Suggestion, 'parts'>) => { const l = r.parts.flatMap((p) => (p.e ? [p.e.n] : [])); return l.length ? Math.floor(l.reduce((a, n) => a + n, 0) / l.length) : 0; };
 /** So few games per pairing that the result can still change a lot. */
-export const thin = (r: Suggestion) => { const l = r.parts.flatMap((p) => (p.e ? [p.e.n] : [])); return l.reduce((a, n) => a + n, 0) < THIN.draft * l.length; };
+export const thin = (r: Pick<Suggestion, 'parts'>) => perHero(r) < THIN.draft;
+/** The same bar for a win rate that is about nobody in front: under it the number is shown with a warning. */
+export const thinRate = (n: number) => n < THIN.draft;
 /** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */
 export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
 export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
@@ -212,6 +215,15 @@ export function suggest(s: Snapshot, foes: number[], mates: number[], pos: numbe
 export function against(s: Snapshot, id: number, foes: number[]) {
   const rows = foes.map((f) => pair(s, id, f, 'vs')).filter((e) => e !== null), n = rows.reduce((a, e) => a + e.n, 0);
   return n ? { n, wr: rows.reduce((a, e) => a + e.wr * e.n, 0) / n, known: rows.length } : null;
+}
+/**
+ * Why a hero wins that often against these enemies, as a sum in tenths of a point that adds up on the screen: what it wins in general, what
+ * comes from the enemies being weaker or stronger than normal (any hero gets the same, so it gives no points), and what is left, which is the matchup itself.
+ */
+export function why(s: Snapshot, id: number, foes: number[]): { wr: number; base: number; foes: number; cross: number } | null {
+  const mine = rate(total(s.heroes[id]?.br), MIN.bracket), x = against(s, id, foes); if (mine === null || !x) return null;
+  const rows = foes.flatMap((f) => { const e = pair(s, id, f, 'vs'), r = rate(total(s.heroes[f]?.br)); return e && r !== null ? [[e.n, r]] : []; }), usual = rows.reduce((a, [n, r]) => a + n * r, 0) / x.n;
+  const { total: wr, base, parts } = addUp(x.wr, mine, [0.5 - usual || 1e-12, x.wr - mine - (0.5 - usual) || 1e-12]); return { wr: wr / 1000, base: base / 1000, foes: parts[0] / 1000, cross: parts[1] / 1000 };
 }
 export type Trend = NonNullable<ReturnType<typeof trend>>;
 export interface Rise { id: number; tr: Trend; on: Edge[] }

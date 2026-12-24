@@ -10,24 +10,26 @@ import { c, Card, num, s, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
 import { site } from './api';
 import { Button, Copied, Icon, INK, Mark, PATHS, useLink } from './parts';
+import Report from './Report';
 
 const Line = ({ icon, title, text }: { icon: string; title: string; text: string }) => (
   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><View style={{ width: 26, alignItems: 'center', paddingTop: 1 }}><Icon d={icon} size={22} color={c.hot} /></View><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx><Tx size={14} color={c.dim}>{text}</Tx></View></View>
 );
 /** The three buttons of a real guide, working: like and follow change here and say that nothing is saved, and sharing shares the creators page. */
 function Try() {
-  const { t } = useStore(), w = t.cl.ex, [liked, setLiked] = useState(false), [followed, setFollowed] = useState(false), [said, setSaid] = useState(''), link = useLink(), url = `${site()}/creators`;
+  const { t } = useStore(), w = t.cl.ex, x = t.pl.ex, [liked, setLiked] = useState(false), [followed, setFollowed] = useState(false), [said, setSaid] = useState(''), link = useLink(), url = `${site()}/creators`;
   const tap = (on: boolean, set: (x: boolean) => void, text: string) => { set(!on); setSaid(on ? '' : text); };
   return (
     <View testID="example-buttons" style={{ gap: 10 }}>
-      <Tx size={14} bold color={c.dim}>{w.tryIt}</Tx>
+      <View style={{ gap: 3 }}><Tx testID="example-note" bold>{x.note}</Tx><Tx size={14} color={c.dim}>{x.needs}</Tx></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        <Button tone={liked ? 'plain' : 'main'} icon={<Icon d={PATHS.heart} size={20} color={liked ? c.hot : INK} fill={liked} />} label={liked ? t.cr.liked : t.cr.like} onPress={() => tap(liked, setLiked, w.liked)} />
-        <Button tone="plain" icon={<Icon d={PATHS.bell} size={18} />} label={followed ? t.cr.unfollow : t.cr.follow} onPress={() => tap(followed, setFollowed, w.followed)} />
+        <Button tone={liked ? 'plain' : 'main'} icon={<Icon d={PATHS.heart} size={20} color={liked ? c.hot : INK} fill={liked} />} label={liked ? `${t.cr.liked} ${x.off}` : t.cr.like} onPress={() => tap(liked, setLiked, w.liked)} />
+        <Button tone="plain" icon={<Icon d={PATHS.bell} size={18} />} label={followed ? `${t.cr.unfollow} ${x.off}` : t.cr.follow} onPress={() => tap(followed, setFollowed, w.followed)} />
         <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => { setSaid(w.shared); link.give(w.shareText, url); }} />
       </View>
       {link.done ? <Copied url={url} /> : null}
       {said ? <Tx testID="example-said" size={14} accessibilityLiveRegion="polite">{said}</Tx> : null}
+      <View testID="example-report" style={{ alignItems: 'flex-start' }}><Report kind="guide" id="" example={x.reported} /></View>
     </View>
   );
 }

@@ -32,7 +32,7 @@ const What = ({ how }: { how: How }) => { const { t } = useStore(), w = t.ct.put
 export function InstallButton({ label }: { label?: boolean }) {
   const { t } = useStore(), how = useInstall(), w = t.ct.put; if (!how) return null;
   return (
-    <Pressable testID="install-icon" accessibilityRole="button" accessibilityLabel={`${w.title}. ${w.hint}`} onPress={() => sheet(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 46, minWidth: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: label ? 16 : 0, opacity: pressed ? 0.6 : 1 })}>
+    <Pressable testID="install-icon" accessibilityRole="button" accessibilityLabel={w.title} onPress={() => sheet(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 46, minWidth: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: label ? 16 : 0, opacity: pressed ? 0.6 : 1 })}>
       <Icon d={DOWN} size={24} color={c.hot} />{label ? <Tx bold numberOfLines={1}>{w.title}</Tx> : null}
     </Pressable>
   );

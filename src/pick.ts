@@ -1,6 +1,6 @@
 import { MIN } from './config';
 import { itemPlan, positions, rolesOf, talents, timeline } from './stats';
-import type { Hero, HeroBlocks, HeroView, Item, Lane, Snapshot, Variant, Variants, When } from './types';
+import type { Hero, HeroBlocks, HeroView, Item, Lane, Snapshot, Tally, Variant, Variants, When } from './types';
 
 /** Whose games: ranked matches of 7,000 MMR or more read whole, or pro ones. A page shows one of the two, never both added. */
 export type Side = 'ranked' | 'pro';
@@ -24,6 +24,11 @@ export const rolesIn = (snap: Snapshot, id: number, side: Side = opens(snap, id)
 export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => rolesIn(snap, id, side)[0]?.pos ?? 0;
 /** Games of a hero in one position, few or many. */
 export const gamesAt = (snap: Snapshot, id: number, side: Side, pos: number) => source(snap, id, side)?.pos?.find((r) => r[0] === pos)?.[1] ?? 0;
+/** Games and wins of a hero in one position in 7k+, from the matches read whole: only those say who played where. */
+export const wonAt = (snap: Snapshot, id: number, pos: number): Tally | null => { const r = snap.heroes[id]?.rk?.pos?.find((x) => x[0] === pos); return r ? [r[1], r[2]] : null; };
+/** The first expensive item of a hero in one position: the one it starts with in most games, in how many, and the middle minute. The goals, the summary, the farm page and the comparison all show this one, so they never disagree. */
+export interface Big { k: string; /** Games that started with it. */ n: number; /** Games with a first big item. */ of: number; at: number }
+export function firstBig(d: Pick<HeroBlocks, 'big'> | undefined, pos: number, items: Record<string, Item>): Big | null { const b = d?.big?.[String(pos)], l = b && b.n >= MIN.proGames ? b.l.find((x) => items[x[0]]) : undefined; return b && l ? { k: l[0], n: l[1], of: b.n, at: l[3] } : null; }
 /** What the data has of a hero in one position, and only there. Never what it does in another one. */
 export function viewOf(snap: Snapshot, id: number, side: Side, pos: number): HeroView | undefined { const d = source(snap, id, side); if (!d) return undefined; const { by, ...rest } = d; return { ...rest, ...by?.[pos], role: pos }; }
 
@@ -39,7 +44,7 @@ export function blocks(hero: Hero, snap: Snapshot, items: Record<string, Item>, 
   const d = viewOf(snap, hero.id, side, role), plan = itemPlan(d, items), here = String(role), only = <T,>(l: [string, T][] | null) => l?.filter(([p]) => p === here), builds = (d?.skills ?? []).filter((x) => x.n >= MIN.build && x.order.length >= 9);
   const enough = <T extends { n: number }>(x: T | undefined, min: number) => (x && x.n >= min ? x : null);
   return {
-    plan, builds: builds.length ? builds : null, pos: positions(d), steps: plan && timeline(d, items)!, tal: talents(hero, d),
+    plan, big: firstBig(d, role, items), builds: builds.length ? builds : null, pos: positions(d), steps: plan && timeline(d, items)!, tal: talents(hero, d),
     /** Of this position. */ lane: only(byGames(d?.lane, MIN.lane))?.[0]?.[1] ?? null, foes: foes(d?.lane?.[here]), farm: only(byGames(d?.farm, MIN.farm))?.[0]?.[1] ?? null, obj: enough(d?.obj, MIN.farm), sight: enough(d?.sight, MIN.farm), dmg: enough(d?.dmg, MIN.damage),
     wards: [0, 1, 2].map((ph) => { const spots = (d?.sight?.spots ?? []).filter((s) => s[0] === ph); return { n: d?.sight?.all?.[ph] ?? spots.reduce((a, s) => a + s[3], 0), spots }; }),
     /** Games of the hero in this position, on this side. */ n: gamesAt(snap, hero.id, side, role), /** In all its positions. */ all: gamesOf(snap, hero.id, side), role, now: d,

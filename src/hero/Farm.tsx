@@ -12,12 +12,12 @@ const MARK = [5, 10, 15, 20, 25, 30];
 export default function Farm({ hero }: TabProps) {
   const { d, b, who, t, lang, iname, few, sample } = useHero(hero), plan = b.plan, x = b.farm, pos = b.role;
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
-  const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), often = big.filter((e) => plan && e.n / plan.n >= 0.4), first = often.find((e) => (items[e.k]?.c ?? 0) >= 2000) ?? often[0], of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
+  const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), first = b.big, of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
   // What to do, from the numbers right below.
   const todo: Do[] = x ? [
     ...(pos <= 3 && lh(1) && lh(3) ? [{ what: w.pace(lh(1), lh(3)), why: w.paceWhy(hero.name, num(x.n, lang)) }] : []),
     ...(from('neutral') >= 0.15 ? [{ what: w.camps(of('neutral')), why: w.campsWhy }] : []), ...(from('lane') >= 0.3 && from('neutral') < 0.3 ? [{ what: w.waves(of('lane')), why: w.wavesWhy }] : []), ...(from('hero') >= 0.25 ? [{ what: w.kills(of('hero')), why: w.killsWhy }] : []),
-    ...(first ? [{ what: w.item(iname(first.k), clock(first.at)), why: w.itemWhy(pct(first.n / plan!.n, lang, 0), num(plan!.n, lang)) }] : []),
+    ...(first ? [{ what: w.item(iname(first.k), clock(first.at)), why: w.itemWhy(num(first.n, lang), num(first.of, lang)) }] : []),
     ...(x.stacks >= 1 ? [{ what: w.stack(dec(x.stacks, lang)), why: w.stackWhy }] : []),
   ] : [];
   return (
