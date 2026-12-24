@@ -1,16 +1,31 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Page } from '../creators/parts';
-import { Changes, Newcomer } from '../hero/Changes';
+import { Changes, Newcomer, ToGuide } from '../hero/Changes';
 import { Portrait } from '../art';
 import { match, SearchBox, useQuery } from '../heroList';
 import { blocks, variantsOf } from '../pick';
 import { heroes, items, useStore } from '../store';
 import { c, Card, day, Head, moment, num, s, Section, Tx } from '../ui';
 import { ENOUGH_RANKED } from '../config';
+import type { Hero } from '../types';
 
 const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight', 'change'] as const;
 type Part = (typeof PARTS)[number];
+/** One hero of the list. It lives outside the page on purpose: inside, every time the page was drawn again the line was a new one, and a tap in progress was lost. */
+function Line({ hero: h, n, on, press }: { hero: Hero; n: number; on: boolean; press: () => void }) {
+  const { t } = useStore(), fresh = !n && !!h.fresh;
+  return (
+    <View>
+      <Pressable testID="patch-hero" accessibilityRole="button" aria-expanded={on} onPress={press} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+        <Portrait hero={h} w={64} />
+        <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} bold={fresh} color={fresh ? c.good : c.dim}>{n ? t.changesN(n) : fresh ? t.freshHero : t.noChanges}</Tx></View>
+        <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx>
+      </Pressable>
+      {on ? <View style={{ paddingBottom: 14, gap: 12 }}>{n ? <Changes hero={h} /> : fresh ? <Newcomer hero={h} /> : null}<ToGuide hero={h} /></View> : null}
+    </View>
+  );
+}
 /** What the newest patch is, what already uses its games, and what Valve changed on each hero. The person's own heroes go first. */
 export default function PatchPage({ hero }: { hero?: number }) {
   const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status;
@@ -19,22 +34,10 @@ export default function PatchPage({ hero }: { hero?: number }) {
     return PARTS.map((k, i) => ({ name: t.partNames[i], rk: rk(k), pro: pro(k) }));
   }, [snap, t]);
   const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => (q ? match(h, q) : !fav.includes(h.id)));
-  const Line = ({ id }: { id: number }) => {
-    const h = heroes.find((x) => x.id === id)!, n = count(id), on = open === id && (n > 0 || !!h.fresh);
-    return (
-      <View>
-        <Pressable testID="patch-hero" accessibilityRole="button" disabled={!n && !h.fresh} aria-expanded={on} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
-          <Portrait hero={h} w={64} />
-          <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} bold={!n && !!h.fresh} color={!n && h.fresh ? c.good : c.dim}>{n ? t.changesN(n) : h.fresh ? t.freshHero : t.noChanges}</Tx></View>
-          {n || h.fresh ? <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx> : null}
-        </Pressable>
-        {on ? <View style={{ paddingBottom: 14 }}>{n ? <Changes hero={h} /> : <Newcomer hero={h} />}</View> : null}
-      </View>
-    );
-  };
+  const line = (h: Hero) => <Line key={h.id} hero={h} n={count(h.id)} on={open === h.id} press={() => setOpen(open === h.id ? 0 : h.id)} />;
   return (
     <Page title={`${t.patch} ${live.latest}`}>
-      {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map((h) => <Line key={h.id} id={h.id} />)}</Card></Section> : null}
+      {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map(line)}</Card></Section> : null}
       <Card style={{ gap: 10 }}>
         {live.seen ? <Tx>{t.seenAt(moment(live.seen, lang))}</Tx> : null}
         <Tx>{live.first ? t.firstPro(day(live.first, lang)) : t.noPro}</Tx>
@@ -52,7 +55,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
       </Section>
       <Section title={mine.length ? t.otherChanges : t.allChanges} note={known ? `${told}${mine.length ? '' : ` ${t.valveText}`}` : undefined}>
         {known ? <><SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} />
-          {rest.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map((h) => <Line key={h.id} id={h.id} />)}</Card> : <Tx color={c.dim}>{t.none}</Tx>}</> : <Tx color={c.dim}>{t.noNotes}</Tx>}
+          {rest.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map(line)}</Card> : <Tx color={c.dim}>{t.none}</Tx>}</> : <Tx color={c.dim}>{t.noNotes}</Tx>}
       </Section>
     </Page>
   );

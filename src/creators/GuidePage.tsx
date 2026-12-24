@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { hasBuild, hasSwaps } from '../creators';
 import { useAlerts } from '../alerts';
+import { linkOut } from '../link';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
 import { heroById, useStore } from '../store';
@@ -12,7 +13,7 @@ import BuildView from './BuildView';
 import Own from './Own';
 import { TikTok } from './Player';
 import { SwapsView } from './Swaps';
-import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, Status, Thumb, Twice, useOpen, useSend, useShare } from './parts';
+import { Avatar, Button, canShare, CopyButton, Fail, Field, Icon, Mark, Name, Page, PATHS, PLATFORM, Status, Thumb, Twice, useOpenFail, useSend, useShare } from './parts';
 import Report from './Report';
 
 function Follow({ g, onChange }: { g: Guide; onChange: (on: boolean) => void }) {
@@ -32,10 +33,10 @@ function Says({ m, onGone }: { m: Comment; onGone: () => void }) {
 }
 export default function GuidePage({ id }: { id: number }) {
   const { t, lang, status } = useStore(), { go, back } = useNav(), { call, me } = useServer(), { data: g, error, load, setData } = useLoad<Guide>(`/api/guides/${id}`), hero = g ? heroById.get(g.hero) : undefined;
-  const like = useSend(), talk = useSend(), open = useOpen(), share = useShare(), [text, setText] = useState(''), url = `${site()}/g/${id}`;
+  const like = useSend(), talk = useSend(), fails = useOpenFail(), share = useShare(), [text, setText] = useState(''), url = `${site()}/g/${id}`;
   useEffect(() => { if (g) call('POST', `/api/guides/${id}/view`, {}).catch(() => {}); }, [!g, id]);
   if (!g || !hero) return <Page title={t.cr.maker}><Status error={error} retry={load} /></Page>;
-  const seen = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); }, watch = (i: number) => { seen(i); open(g.videos[i].url); };
+  const seen = (i: number) => { call('POST', `/api/guides/${id}/click`, { i }).catch(() => {}); };
   const heart = async () => { const x = await like.run(() => call<{ liked: boolean; likes: number }>(g.liked ? 'DELETE' : 'POST', `/api/guides/${id}/like`, {})); if (x) setData({ ...g, ...x }); };
   const comment = async () => { const x = await talk.run(() => call<Comment>('POST', `/api/guides/${id}/comments`, { body: text })); if (x) { setText(''); setData({ ...g, comments: g.comments + (x.state === 'live' ? 1 : 0), list: [x, ...g.list] }); } };
   return (
@@ -63,10 +64,10 @@ export default function GuidePage({ id }: { id: number }) {
           <View style={{ gap: 16 }}>{g.videos.map((v, i) => v.p === 'tiktok' && !v.thumb && TikTok ? (
             <View key={v.url} testID="video" style={{ gap: 7 }}>
               <TikTok url={v.url} name={`${PLATFORM[v.p]}: ${v.title || t.cr.untitled}`} onPlay={() => seen(i)} />{v.title ? <Tx bold numberOfLines={2}>{v.title}</Tx> : null}
-              <Pressable accessibilityRole="link" onPress={() => watch(i)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx size={14} color={c.dim}>{t.cr.openVideo(PLATFORM[v.p])}</Tx></Pressable>
+              <Pressable {...linkOut(v.url, fails, () => seen(i))} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx size={14} color={c.dim}>{t.cr.openVideo(PLATFORM[v.p])}</Tx></Pressable>
             </View>
           ) : (
-            <Pressable key={v.url} testID="video" accessibilityRole="link" accessibilityLabel={`${t.cr.openVideo(PLATFORM[v.p])}: ${v.title || t.cr.untitled}`} onPress={() => watch(i)} style={({ pressed }) => ({ gap: 7, opacity: pressed ? 0.75 : 1 })}>
+            <Pressable key={v.url} testID="video" {...linkOut(v.url, fails, () => seen(i))} accessibilityLabel={`${t.cr.openVideo(PLATFORM[v.p])}: ${v.title || t.cr.untitled}`} style={({ pressed }) => ({ gap: 7, opacity: pressed ? 0.75 : 1 })}>
               <Thumb v={v} big /><Tx bold numberOfLines={2}>{v.title || t.cr.untitled}</Tx><Tx size={14} color={c.dim}>{t.cr.openVideo(PLATFORM[v.p])}</Tx>
             </Pressable>
           ))}</View>

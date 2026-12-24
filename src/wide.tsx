@@ -1,11 +1,14 @@
-import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
-import { Platform, useWindowDimensions, View, type ViewProps, type ViewStyle } from 'react-native';
+import { useLayoutEffect, useRef, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { Dimensions, Platform, View, type ViewProps, type ViewStyle } from 'react-native';
 
+const hear = (tell: () => void) => { const x = Dimensions.addEventListener('change', tell); return () => x.remove(); };
+/** Something about the window's width. The keyboard of a phone changes the height, and that alone never draws a page again: a button drawn again in the middle of a tap loses it. */
+export function useWidth<T extends number | boolean>(of: (width: number) => T): T { const now = () => of(Dimensions.get('window').width); return useSyncExternalStore(hear, now, now); }
 /** From this width on it is a computer's screen: a menu on the left and the page in several columns. */
 export const WIDE = 1000;
-export const useWide = () => useWindowDimensions().width >= WIDE && Platform.OS === 'web';
+export const useWide = () => useWidth((w) => w >= WIDE && Platform.OS === 'web');
 /** How many columns fit: one on phones. */
-export const useCount = () => { const { width } = useWindowDimensions(); return Platform.OS !== 'web' || width < WIDE ? 1 : width < 1750 ? 2 : 3; };
+export const useCount = () => useWidth((w) => (Platform.OS !== 'web' || w < WIDE ? 1 : w < 1750 ? 2 : 3));
 const ROW = 4, GAP = 26;
 /** Takes the whole width inside `Cols`. */
 export const Full = (p: ViewProps) => <View {...p} {...({ dataSet: { span: 'all' } } as object)} />;

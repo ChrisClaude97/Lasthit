@@ -211,4 +211,5 @@ export function useLink() {
 /** Under the icon: the link that was just copied. */
 export const Copied = ({ url }: { url: string }) => { const { t } = useStore(); return <View testID="copied" accessibilityLiveRegion="polite" style={{ backgroundColor: c.raised, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={20} color={c.good} /><Tx style={{ flex: 1 }}><Tx bold>{t.say.copied}</Tx>{` ${url.replace(/^https?:\/\//, '')}`}</Tx></View>; };
 /** Opens another site, or says that it couldn't. */
-export function useOpen() { const { t } = useStore(); return (url: string) => { Linking.openURL(url).catch(() => say(t.say.openFail, true)); }; }
+export function useOpenFail() { const { t } = useStore(); return () => say(t.say.openFail, true); }
+export function useOpen() { const fail = useOpenFail(); return (url: string) => { Linking.openURL(url).catch(fail); }; }

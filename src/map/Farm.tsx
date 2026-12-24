@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { Portrait } from '../art';
+import { linkTo } from '../link';
 import { useNav } from '../nav';
 import { heroes, useStore } from '../store';
 import type { Snapshot } from '../types';
@@ -38,7 +39,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
         {top.length ? (
           <Section title={w.fit[deep]} note={w.fitNote[deep]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map((x) => { const h = heroes.find((y) => y.id === x.id)!; return (
-              <Pressable key={x.id} accessibilityRole="link" accessibilityLabel={h.name} onPress={() => go({ k: 'hero', id: x.id })} style={({ pressed }) => ({ width: 104, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+              <Pressable key={x.id} accessibilityLabel={h.name} {...linkTo({ k: 'hero', id: x.id }, go)} style={({ pressed }) => ({ width: 104, gap: 3, opacity: pressed ? 0.7 : 1 })}>
                 <Portrait hero={h} w={104} /><Tx size={13} bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{deep ? num(Math.round(x.v / 100) * 100, lang) : pct(x.v, lang, 0)}</Tx>
               </Pressable>); })}</View>
           </Section>

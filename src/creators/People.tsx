@@ -2,24 +2,25 @@ import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAlerts } from '../alerts';
 import { AlertsSettings } from '../AlertsUI';
+import { linkOut } from '../link';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
 import { heroById, useStore } from '../store';
 import { c, day, num, s, Tx } from '../ui';
 import { say } from '../toast';
 import { site, useLoad, useServer, type Profile } from './api';
-import { Avatar, Button, canShare, CopyButton, Fail, GuideRow, Name, Page, PLATFORM, Status, Twice, useOpen, useSend, useShare } from './parts';
+import { Avatar, Button, canShare, CopyButton, Fail, GuideRow, Name, Page, PLATFORM, Status, Twice, useOpenFail, useSend, useShare } from './parts';
 import Report from './Report';
 
 export function UserPage({ name }: { name: string }) {
-  const { t, lang } = useStore(), { call } = useServer(), { offer } = useAlerts(), { go } = useNav(), at = `/api/users/${encodeURIComponent(name)}`, { data: p, error, load, setData } = useLoad<Profile>(at), { run, busy, fail } = useSend(), open = useOpen(), share = useShare(), url = `${site()}/u/${encodeURIComponent(name)}`;
+  const { t, lang } = useStore(), { call } = useServer(), { offer } = useAlerts(), { go } = useNav(), at = `/api/users/${encodeURIComponent(name)}`, { data: p, error, load, setData } = useLoad<Profile>(at), { run, busy, fail } = useSend(), fails = useOpenFail(), share = useShare(), url = `${site()}/u/${encodeURIComponent(name)}`;
   if (!p) return <Page title={name}><Status error={error} retry={load} /></Page>;
   return (
     <Page title={p.name}>
       <View style={{ gap: 14 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><Avatar by={p} size={84} /><View style={{ flex: 1, gap: 2 }}><Name by={p} size={24} />{p.verified ? <Tx size={14} color={c.int}>{t.cr.verified}</Tx> : null}<Tx size={14} color={c.dim}>{`${t.cr.followersN(num(p.followers, lang))}, ${t.cr.guidesN(num(p.guides, lang))}, ${t.cr.likesN(num(p.likes, lang))}`}</Tx></View></View>
         {p.bio ? <Tx>{p.bio}</Tx> : null}
-        {p.channels.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{p.channels.map((x) => <Pressable key={x.url} accessibilityRole="link" onPress={() => open(x.url)} style={s.chip}><View style={{ alignItems: 'center' }}><Tx size={15} bold>{`${PLATFORM[x.p]}: ${x.name}`}</Tx>{x.ok ? null : <Tx testID="unproved" size={12} color={c.dim}>{t.cr.unproved}</Tx>}</View></Pressable>)}</View> : null}
+        {p.channels.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{p.channels.map((x) => <Pressable key={x.url} {...linkOut(x.url, fails)} style={s.chip}><View style={{ alignItems: 'center' }}><Tx size={15} bold>{`${PLATFORM[x.p]}: ${x.name}`}</Tx>{x.ok ? null : <Tx testID="unproved" size={12} color={c.dim}>{t.cr.unproved}</Tx>}</View></Pressable>)}</View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
           {p.mine || p.blocked ? null : <Button tone={p.following ? 'plain' : 'main'} busy={busy} label={p.following ? t.cr.unfollow : t.cr.follow} onPress={async () => { const x = await run(() => call<{ following: boolean }>(p.following ? 'DELETE' : 'POST', `${at}/follow`, {})); if (x) say(x.following ? t.say.followed(p.name) : t.say.unfollowed(p.name)); if (x?.following) offer('follow', p.name); if (x) setData({ ...p, ...x, followers: p.followers + (x.following ? 1 : -1) }); }} />}
           {canShare() ? <Button tone="plain" label={t.cr.share} onPress={() => share(p.name, url)} /> : <CopyButton label={t.cr.copyLink} text={url} />}

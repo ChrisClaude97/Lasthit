@@ -24,7 +24,7 @@ export function RealMap({ pins, heat, line, rings, on, pick, label }: { pins: Pi
   // The place chosen goes to the middle, as far as the edge of the map lets it.
   const edge = (v: number) => Math.min(0, Math.max(size - size * zoom, size / 2 - (v / 100) * size * zoom)), left = at && near ? edge(at[0]) : 0, top = at && near ? edge(at[1]) : 0;
   const x = (d: Dot) => left + (d[0] / 100) * size * zoom, y = (d: Dot) => top + (d[1] / 100) * size * zoom;
-  const Pic = ({ name, set }: { name: string; set: boolean }) => <Pressable accessibilityRole="button" {...chosen(mini === set)} onPress={() => { last = set; setMini(set); }} style={{ minHeight: 44, minWidth: 64, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: mini === set ? c.ink : 'transparent' }}><Tx size={14} bold color={mini === set ? c.bg : c.ink}>{name}</Tx></Pressable>;
+  const pic = (name: string, set: boolean) => <Pressable key={name} accessibilityRole="button" {...chosen(mini === set)} onPress={() => { last = set; setMini(set); }} style={{ minHeight: 44, minWidth: 64, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: mini === set ? c.ink : 'transparent' }}><Tx size={14} bold color={mini === set ? c.bg : c.ink}>{name}</Tx></Pressable>;
   return (
     <View ref={box} style={{ gap: 8, width: '100%', maxWidth: Math.max(320, height - (wide ? 200 : 130)), alignSelf: wide ? 'flex-start' : 'center', scrollMarginVertical: 12 } as object}>
       <View testID="real-map" accessibilityLabel={label} onLayout={(e) => setSize(e.nativeEvent.layout.width)} style={{ width: '100%', aspectRatio: 1, borderRadius: 16, overflow: 'hidden', backgroundColor: c.card }}>
@@ -47,7 +47,7 @@ export function RealMap({ pins, heat, line, rings, on, pick, label }: { pins: Pi
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-        <View style={{ flexDirection: 'row', borderRadius: 22, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}><Pic name={w.photo} set={false} /><Pic name={w.mini} set /></View>
+        <View style={{ flexDirection: 'row', borderRadius: 22, borderWidth: 1, borderColor: c.line, overflow: 'hidden' }}>{pic(w.photo, false)}{pic(w.mini, true)}</View>
         {at ? <Pressable testID="zoom" accessibilityRole="button" onPress={() => setNear(!near)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{near ? w.out : w.near(pins[on!].label)}</Tx></Pressable> : null}
       </View>
     </View>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import Combos from '../hero/Combos';
 import Counters from '../hero/Counters';
 import Farm from '../hero/Farm';
@@ -18,7 +18,7 @@ import { GuideFeedback } from './Feedback';
 import { opens, pickPos, type Side } from '../pick';
 import { heroById, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
-import { Cols, Full, useWide } from '../wide';
+import { Cols, Full, useWide, useWidth } from '../wide';
 
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
@@ -33,7 +33,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
   const wide = useWide(), sides = tab < BOTH ? <Full><Sides hero={hero} side={side} set={setSide} /></Full> : null;
   /** What the back arrow, the portrait, the star and the share button leave for the name: the whole name always fits. */
-  const { width } = useWindowDimensions(), room = wide ? 900 : width - (CONNECTED ? 226 : 178);
+  const room = useWidth((w) => (wide ? 900 : w - (CONNECTED ? 226 : 178)));
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
   return (
     <View style={{ flex: 1 }}>

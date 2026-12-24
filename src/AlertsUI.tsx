@@ -32,10 +32,10 @@ export function AskCard() {
 /** What they want to get is the same everywhere and can always be chosen. Whether it arrives is up to each device, and that is said apart, on top. */
 export function AlertsSettings() {
   const { t, lang } = useStore(), a = useAlerts(), { me } = useServer(), { go } = useNav(), p = t.push, q = a.choice.quiet;
-  const Step = ({ i, w }: { i: 0 | 1; w: string }) => {
+  const step = (i: 0 | 1, w: string) => {
     const move = (d: number) => { const next: [number, number] = [...q!]; next[i] = (next[i] + d + 24) % 24; if (next[0] !== next[1]) a.set({ quiet: next }); };
-    const Key = ({ d, label }: { d: number; label: string }) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => move(d)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={22} bold style={{ lineHeight: 28 }}>{d < 0 ? '−' : '+'}</Tx></Pressable>;
-    return <View style={s.between}><Tx>{w}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Key d={-1} label={p.earlier(w)} /><Head size={24} accessibilityRole="none" style={{ width: 62, textAlign: 'center' }}>{hour(q![i])}</Head><Key d={1} label={p.later(w)} /></View></View>;
+    const key = (d: number, label: string) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => move(d)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={22} bold style={{ lineHeight: 28 }}>{d < 0 ? '−' : '+'}</Tx></Pressable>;
+    return <View style={s.between}><Tx>{w}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{key(-1, p.earlier(w))}<Head size={24} accessibilityRole="none" style={{ width: 62, textAlign: 'center' }}>{hour(q![i])}</Head>{key(1, p.later(w))}</View></View>;
   };
   const device = FIRST_INSTALL ? <><Tx testID="push-install">{p.firstInstall}</Tx><Button label={t.gr.put.add} onPress={() => go({ k: 'install' })} /></>
     : !a.available ? <Tx>{Platform.OS === 'web' ? p.browser : p.notYet}</Tx>
@@ -54,7 +54,7 @@ export function AlertsSettings() {
           </View>
         ))}
         <View style={s.between}><View style={{ flex: 1, paddingRight: 12, gap: 2 }}><Tx bold>{p.night}</Tx><Tx size={14} color={c.dim}>{q ? p.nightWhat(hour(q[0]), hour(q[1])) : p.nightOff}</Tx></View><Toggle label={p.night} on={!!q} onChange={(v) => a.set({ quiet: v ? [22, 8] : null })} /></View>
-        {q ? <><Step i={0} w={p.from} /><Step i={1} w={p.to} /></> : null}
+        {q ? <>{step(0, p.from)}{step(1, p.to)}</> : null}
         <Tx testID="push-saved" size={14} color={c.dim}>{me ? p.savedMe : p.savedHere}</Tx>
       </Card>
       {a.failed ? <Tx size={14} color={c.bad}>{p.failed}</Tx> : null}
