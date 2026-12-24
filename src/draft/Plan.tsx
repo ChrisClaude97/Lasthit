@@ -1,3 +1,4 @@
+import { General } from '../General';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, letterOf, Point, Portrait, Skill, Talent } from '../art';
@@ -91,7 +92,7 @@ const One = memo(function One({ seat, foes }: { seat: Seat; foes: Seat[] }) {
   const tal = p.b.tal.flatMap((l) => { const x = l.sides.find((y) => y.share !== null && y.share >= 0.5); return x ? [{ level: l.level, x }] : []; });
   return (
     <Card testID="hero-plan" style={{ gap: 18 }}>
-      <View style={[s.line, { minHeight: 60 }]}><Portrait hero={hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Head size={28}>{hero.name}</Head><Tx size={14}>{where}</Tx>{vs ? <Tx size={13} color={c.dim}>{t.pn.mine(hero.name, pct(vs.wr, lang), num(vs.n, lang), vs.known, team.length)}</Tx> : null}</View></View>
+      <View style={[s.line, { minHeight: 60 }]}><Portrait hero={hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Head size={28}>{hero.name}</Head><Tx size={14}>{where}</Tx><General id={hero.id} />{vs ? <Tx size={13} color={c.dim}>{t.pn.mine(pct(vs.wr, lang), num(vs.n, lang), vs.known, team.length)}</Tx> : null}</View></View>
       <View style={two ? { flexDirection: 'row', gap: 36 } : { gap: 18 }}>
         <View style={two ? { flex: 1, gap: 18 } : { gap: 18 }}>
           <Block title={w.skills}>

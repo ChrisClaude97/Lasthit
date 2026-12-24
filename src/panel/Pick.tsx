@@ -4,6 +4,7 @@ import { Portrait, PosChip } from '../art';
 import { ChooseHero } from '../ChooseHero';
 import { Button } from '../creators/parts';
 import { pickPos } from '../pick';
+import { General } from '../General';
 import { Stamp } from '../Stamp';
 import { against, suggest, thin, type Suggestion } from '../stats';
 import { heroById, useStore } from '../store';
@@ -45,7 +46,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
       <Row>{[0, 1, 2, 3, 4, 5].map((x) => <PosChip key={x} p={x} on={pos === x} onPress={() => setDraft({ pos: x })} />)}</Row>
       {mine ? (
         <Card testID="my-hero" style={{ gap: 8 }}>
-          {vs ? <Tx>{p.mine(mine.name, pct(vs.wr, lang), num(vs.n, lang), vs.known, foes.length)}</Tx> : <Tx bold>{mine.name}</Tx>}<Button tone="plain" label={p.toLane} onPress={toLane} />
+          <View style={{ gap: 2 }}><Tx bold>{mine.name}</Tx><General id={mine.id} size={15} />{vs ? <Tx size={15}>{p.mine(pct(vs.wr, lang), num(vs.n, lang), vs.known, foes.length)}</Tx> : null}</View><Button tone="plain" label={p.toLane} onPress={toLane} />
         </Card>
       ) : rows.l.length ? (
         <View testID="options" style={{ gap: 8 }}>

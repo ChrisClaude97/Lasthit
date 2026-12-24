@@ -4,7 +4,6 @@
  */
 import { controls, edges } from './stats';
 import { blocks, type Side } from './pick';
-import { CHECKED, PATCH } from './timings';
 import type { Hero, HeroData, Item, Lang, Snapshot } from './types';
 import { clock, dec, num, pct } from './ui-text';
 
@@ -32,7 +31,7 @@ const objective = (k: string, es: string, en: string) => (x: Ctx): Example | nul
   const f = x.snap.game?.first[k]; if (!f || f[0] < 100) return null;
   return { text: say(x, `${es} cae hacia el minuto ${clock(f[2])}, y quien lo consigue gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `${en} falls around minute ${clock(f[2])}, and the team that gets it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) };
 };
-const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${CHECKED.games} partidas profesionales del Parche ${PATCH}.`, `Checked in ${CHECKED.games} pro games of Patch ${PATCH}.`) });
+const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${num(x.snap.sources.pro.matches, 'es')} partidas profesionales del Parche ${x.snap.patch.id}.`, `Checked in ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.id}.`) });
 
 export const CARDS: Card[] = [
   {
@@ -130,7 +129,7 @@ export const CARDS: Card[] = [
     id: 'chain', topic: 'fight',
     es: ['Encadenar control', 'Si dos aturdimientos se solapan, se pierde tiempo. Espera a que el primero esté por terminar y entonces usa el siguiente.'],
     en: ['Chaining disables', 'If two stuns overlap, time is wasted. Wait until the first one is about to end, then use the next.'],
-    example: (x) => { const r = find(x, (h) => { const k = controls(h); return k.length > 1 && k; }); return r && { hero: r.hero.id, text: say(x, `Al nivel máximo, el control de ${r.hero.name} suma ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'es', 2)} s si no se solapa: ${r.v.map((k) => k.a.es).join(', ')}. Parche ${x.snap.patch.id}.`, `At max level, ${r.hero.name}'s disables add up to ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'en', 2)} s if they don't overlap: ${r.v.map((k) => k.a.en).join(', ')}. Patch ${x.snap.patch.id}.`) }; },
+    example: (x) => { const r = find(x, (h) => { const k = controls(h).filter((x) => x.secs); return k.length > 1 && k; }); return r && { hero: r.hero.id, text: say(x, `Al nivel máximo, el control de ${r.hero.name} suma ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'es', 2)} s si no se solapa: ${r.v.map((k) => k.a.es).join(', ')}. Parche ${x.snap.patch.id}.`, `At max level, ${r.hero.name}'s disables add up to ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'en', 2)} s if they don't overlap: ${r.v.map((k) => k.a.en).join(', ')}. Patch ${x.snap.patch.id}.`) }; },
   },
   {
     id: 'spike', topic: 'fight',

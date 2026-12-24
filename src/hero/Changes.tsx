@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { useNav } from '../nav';
 import { useStore } from '../store';
 import type { Hero, Note } from '../types';
 import { Attribute, Extra, Skill, Tree } from '../art';
@@ -25,6 +26,17 @@ export function Changes({ hero }: { hero: Hero }) {
     </View>
   );
 }
+/** A hero no patch notes name yet has no changes to show: what there is to see is the hero. */
+export function Newcomer({ hero }: { hero: Hero }) {
+  const { t, lang } = useStore(), { go } = useNav();
+  return (
+    <View testID="newcomer" style={{ gap: 12 }}>
+      <Tx size={15}>{t.freshText}</Tx>
+      {hero.ab.map((a) => <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Skill a={a} size={34} /><Tx bold style={{ flex: 1 }}>{a[lang]}</Tx></View>)}
+      <Pressable accessibilityRole="link" onPress={() => go({ k: 'hero', id: hero.id })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{t.cr.seeGuide}</Tx></Pressable>
+    </View>
+  );
+}
 /** On the hero's own page. Closed at first, because some heroes have twenty lines. */
 export function ChangesCard({ hero }: { hero: Hero }) {
   const { t, notes } = useStore(), [open, setOpen] = useState(false), n = notes.heroes[hero.id]?.length ?? 0;
@@ -32,7 +44,7 @@ export function ChangesCard({ hero }: { hero: Hero }) {
   return (
     <Section title={t.heroChanges(notes.patch)} note={t.valveText}>
       <Card style={{ gap: 12 }}>
-        <Tx bold>{n ? t.changesN(n) : t.noChanges}</Tx>
+        <Tx bold>{n ? t.changesN(n) : hero.fresh ? t.freshHero : t.noChanges}</Tx>
         {open ? <Changes hero={hero} /> : null}
         {n ? <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{open ? t.hide : t.showAll}</Tx></Pressable> : null}
       </Card>

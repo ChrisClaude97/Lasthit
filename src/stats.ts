@@ -48,13 +48,13 @@ export function fell(how: string, dead: number[]): [Fell, Fell, Fell] {
   return [of(0), of(1), of(2)];
 }
 
-export interface Edge { id: number; n: number; wr: number; lift: number; solid: boolean }
+export interface Edge { id: number; kind: 'vs' | 'al'; n: number; wr: number; lift: number; solid: boolean }
 /** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {
   if (t[0] < MIN.matchup || !a[0] || !b[0]) return null;
   const wr = t[1] / t[0], wa = a[1] / a[0], wb = b[1] / b[0];
   const lift = kind === 'vs' ? wr - (0.5 + wa - wb) : wr - (wa + wb - 0.5);
-  return { id: 0, n: t[0], wr, lift, solid: Math.abs(lift) > 1.96 * Math.sqrt(0.25 / t[0]) };
+  return { id: 0, kind, n: t[0], wr, lift, solid: Math.abs(lift) > 1.96 * Math.sqrt(0.25 / t[0]) };
 }
 export function edges(s: Snapshot, id: number, kind: 'vs' | 'al'): Edge[] {
   const h = s.heroes[id], mine = total(h?.br), out: Edge[] = [];
@@ -131,8 +131,9 @@ export function meta(s: Snapshot) {
 /** The four main skills and, for Invoker, the spells he makes. */
 export const skillsOf = (hero: Hero) => [...hero.ab, ...(hero.more ?? [])];
 /** Longest control at max level. Passive procs are left out: you can't start a combo with them. */
+/** Seconds at max level, longest first. 0: Valve doesn't say how long it lasts. */
 export const controls = (hero: Hero) => skillsOf(hero).filter((a) => a.ctl && a.t !== 'passive')
-  .map((a) => ({ a, secs: a.ctl!.s[a.ctl!.s.length - 1] })).sort((x, y) => y.secs - x.secs);
+  .map((a) => ({ a, secs: a.ctl!.s.at(-1) ?? 0 })).sort((x, y) => y.secs - x.secs);
 
 /** What Valve's data says about a group of heroes. Counts only, no opinion. */
 export function readTeam(team: Hero[]) {

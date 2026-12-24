@@ -6,7 +6,7 @@ import * as growth from '../src/growth';
 import { strings } from '../src/i18n';
 import { cardOfDay, CARDS, TOPICS } from '../src/learn';
 import { lines } from '../src/news';
-import { alive, broken, coming, PATCH, readClock, roshanBack, THINGS, warnings, type Thing } from '../src/timings';
+import { alive, broken, checked, coming, PATCH, readClock, roshanBack, THINGS, warnings, type Thing } from '../src/timings';
 import type { Entry, Snapshot, StaticData } from '../src/types';
 import { heroOfTheWeek, latestWeek, weekOf } from '../src/weekly';
 
@@ -38,6 +38,7 @@ test('the daily job notices when real matches break the timings', () => {
   const o = (t: number, k = 'CHAT_MESSAGE_ROSHAN_KILL') => ({ t, k }), good = { obj: [o(1000), o(1000 + 8 * M), o(1000 + 15 * M)] }, bad = { obj: [o(1000), o(1000 + 6 * M)] };
   assert.deepEqual(broken([good, good, { obj: null }, bad, bad]), []); assert.equal(broken([bad, bad, bad]).length, 1); assert.match(broken([bad, bad, bad])[0], /Roshan .* 3 partidas/);
   const early = { obj: [o(880, 'CHAT_MESSAGE_MINIBOSS_KILL'), o(1300, 'CHAT_MESSAGE_MINIBOSS_KILL')] }; assert.equal(broken([early, early, early]).length, 2);
+  assert.deepEqual(checked([good, good, { obj: null }, bad]), { roshan: 5, tormentor: 0, odd: 1 }); assert.deepEqual(checked([early, good]), { roshan: 2, tormentor: 1, odd: 1 });
 });
 test('hero of the week: the biggest proven rise of the last seven days at 7k or more, a new one each week, never repeated on a patch', () => {
   // Wins of a thousand games, a day before and a day now.

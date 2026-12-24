@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Page } from '../creators/parts';
-import { Changes } from '../hero/Changes';
+import { Changes, Newcomer } from '../hero/Changes';
 import { Portrait } from '../art';
 import { match, SearchBox, useQuery } from '../heroList';
 import { blocks, variantsOf } from '../pick';
@@ -18,17 +18,17 @@ export default function PatchPage({ hero }: { hero?: number }) {
     const [rk, pro] = (['ranked', 'pro'] as const).map((side) => { const all = heroes.map((h) => ({ ...blocks(h, snap, items, side), change: variantsOf(snap, h.id, side) })); return (k: Part) => all.filter((b) => b[k]).length; });
     return PARTS.map((k, i) => ({ name: t.partNames[i], rk: rk(k), pro: pro(k) }));
   }, [snap, t]);
-  const known = notes.patch === live.id, rows = known ? heroes.filter((h) => notes.heroes[h.id]?.length) : [], mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => (q ? match(h, q) : !fav.includes(h.id)));
+  const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => (q ? match(h, q) : !fav.includes(h.id)));
   const Line = ({ id }: { id: number }) => {
-    const h = heroes.find((x) => x.id === id)!, on = open === id;
+    const h = heroes.find((x) => x.id === id)!, n = count(id), on = open === id && (n > 0 || !!h.fresh);
     return (
       <View>
-        <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+        <Pressable testID="patch-hero" accessibilityRole="button" disabled={!n && !h.fresh} aria-expanded={on} onPress={() => setOpen(on ? 0 : id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
           <Portrait hero={h} w={64} />
-          <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} color={c.dim}>{t.changesN(notes.heroes[id].length)}</Tx></View>
-          <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx>
+          <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} bold={!n && !!h.fresh} color={!n && h.fresh ? c.good : c.dim}>{n ? t.changesN(n) : h.fresh ? t.freshHero : t.noChanges}</Tx></View>
+          {n || h.fresh ? <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx> : null}
         </Pressable>
-        {on ? <View style={{ paddingBottom: 14 }}><Changes hero={h} /></View> : null}
+        {on ? <View style={{ paddingBottom: 14 }}>{n ? <Changes hero={h} /> : <Newcomer hero={h} />}</View> : null}
       </View>
     );
   };
@@ -50,7 +50,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
         </Card>
         <Tx size={14} color={c.dim}>{t.partsWhy}</Tx>
       </Section>
-      <Section title={mine.length ? t.otherChanges : t.allChanges} note={mine.length ? undefined : t.valveText}>
+      <Section title={mine.length ? t.otherChanges : t.allChanges} note={known ? `${told}${mine.length ? '' : ` ${t.valveText}`}` : undefined}>
         {known ? <><SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} />
           {rest.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map((h) => <Line key={h.id} id={h.id} />)}</Card> : <Tx color={c.dim}>{t.none}</Tx>}</> : <Tx color={c.dim}>{t.noNotes}</Tx>}
       </Section>

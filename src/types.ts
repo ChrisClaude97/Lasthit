@@ -1,7 +1,7 @@
 export type Lang = 'es' | 'en';
 /** [games, wins] */
 export type Tally = [number, number];
-export type Effect = 'stun' | 'root' | 'hex' | 'silence' | 'sleep' | 'fear' | 'taunt' | 'leash' | 'disarm' | 'banish' | 'hold' | 'trap' | 'pull';
+export type Effect = 'stun' | 'root' | 'hex' | 'silence' | 'sleep' | 'fear' | 'taunt' | 'leash' | 'disarm' | 'banish' | 'hold' | 'trap' | 'pull' | 'push';
 export type Purpose =
   | 'immune' | 'dispel' | 'strongDispel' | 'reflect' | 'sight' | 'magicShield' | 'physImmune' | 'antiHeal' | 'pierce' | 'noPassives' | 'silence' | 'lock' | 'purge';
 
@@ -13,13 +13,14 @@ export interface Ability {
   /** Goes through debuff immunity (Black King Bar). */ bkb?: boolean;
   /** Dispellable: yes, no, strong dispel only. */ dis?: 'y' | 'n' | 's';
   rng?: number[]; cp?: number;
+  /** Seconds by level. Empty: Valve doesn't give them. */
   ctl?: { e: Effect; s: number[]; max?: boolean };
   inv?: boolean; eva?: boolean;
   /** Invoker's spells: the three orbs that make it. */ orbs?: string;
   /** The hero has it from the start: no points go into it. */ own?: true;
 }
 export interface Hero {
-  id: number; key: string; name: string; attr: 'str' | 'agi' | 'int' | 'all'; range: number; melee: boolean; cx: 1 | 2 | 3;
+  id: number; key: string; name: string; attr: 'str' | 'agi' | 'int' | 'all'; range: number; melee: boolean; cx: 1 | 2 | 3; /** New: no patch notes of Valve name it yet. */ fresh?: true;
   roles: [string, number][]; ab: Ability[]; /** Skills that take no place among the four: the ten Invoker makes with his orbs. */ more?: Ability[]; tal: { id: number; code: string; en: string; es: string; /** It names a skill outside the four main ones: that skill's code, or `innate`. */ icon?: string }[][];
 }
 export interface Item { en: string; es: string; c: number; of: string[]; k: 'b' | 'i' | 'c'; cd?: number }
@@ -82,6 +83,7 @@ export interface GameData {
   /** [games where it happened, 25th, median, 75th percentile second, games won by the team that got it] */
   first: Record<string, [number, number, number, number, number]>;
   wards: { r: Spot[]; d: Spot[]; n: number };
+  /** Valve's times against these matches (src/timings.ts): how often Roshan and the Tormentor died again, and matches with a time that doesn't fit. */ rules?: { roshan: number; tormentor: number; odd: number };
   /** Where pros put observers and sentries: by side, five moments and three parts of the map. */ vision?: Vision;
   /** Sentries in camps before the first creeps of 1:00. */ blocks?: Blocks;
   /** Where the three top farmers of each team are until 10:00. OpenDota keeps no positions after that. */ walks?: Walks;

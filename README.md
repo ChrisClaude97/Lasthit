@@ -155,7 +155,7 @@ The database refuses a fourth kind.
 ## Timers, learning cards, hero of the week, changelog
 
 - **Match timers** (`src/timings.ts`, `src/timer.tsx`): Roshan, Tormentor, runes, Shrines of Wisdom and stacks, with voice and
-  vibration while the app is open. The rules come from Valve's patch notes and were checked against 702 pro games of 7.42.
+  vibration while the app is open. The rules come from Valve's patch notes and are checked every day against every pro game the app uses.
   Every daily update checks them again: if three games break a rule, the owner gets a review note. When a newer patch is
   out, the page says that the times may have changed.
 - **The live panel fills itself in** (`src/scan/`): on a computer it looks at a picture of the screen, which the browser shares

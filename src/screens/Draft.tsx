@@ -5,7 +5,8 @@ import { Button } from '../creators/parts';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { pickPos } from '../pick';
-import { against, answers, margin, readTeam, suggest, thin, total, type Suggestion } from '../stats';
+import { against, answers, margin, readTeam, suggest, thin, type Suggestion } from '../stats';
+import { General } from '../General';
 import { heroById, items, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
@@ -54,7 +55,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     );
   };
   const Pick = ({ r }: { r: Suggestion }) => {
-    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), all = total(snap.heroes[r.id].br);
+    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id);
     return (
       <View testID="pick" style={{ paddingVertical: 10, gap: 6 }}>
         <Pressable accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
@@ -68,7 +69,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         </Pressable>
         {vs ? <View><Tx size={15} bold>{t.me.wins(pct(vs.wr, lang))}</Tx><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length)}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
         {thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{t.me.thin}</Tx> : null}
-        <Tx size={13} color={c.dim}>{t.me.usual(pct(all[1] / all[0], lang), num(all[0], lang))}</Tx>
+        <General id={r.id} />
         {on ? <View style={{ gap: 3 }}>{r.parts.map((p) => <Cross key={p.kind + p.id} p={p} />)}</View> : null}
         <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setMore(on ? 0 : r.id)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{on ? t.me.less : t.me.detail}</Tx></Pressable>
       </View>

@@ -12,7 +12,7 @@ import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
-import { CHECKED, coming, PATCH, THINGS } from '../timings';
+import { coming, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx } from '../ui';
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
@@ -46,7 +46,7 @@ function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 function Alerts() {
-  const { t, lang } = useStore(), g = t.gr, { setup, change, warn } = useMatch();
+  const { t, lang, snap } = useStore(), g = t.gr, { setup, change, warn } = useMatch(), r = snap.game?.rules;
   return (
     <View style={{ gap: 22 }}>
       <Section title={g.alerts} note={g.keepOpen}>
@@ -57,7 +57,7 @@ function Alerts() {
         </Card>
       </Section>
       <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>
-      <Tx size={14} color={c.dim}>{g.proof(num(CHECKED.games, lang), num(CHECKED.roshan, lang), num(CHECKED.tormentor, lang), PATCH)}</Tx>
+      <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.id) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.id)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
     </View>
   );
 }

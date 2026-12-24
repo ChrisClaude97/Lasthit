@@ -1,11 +1,9 @@
 /**
  * When things appear on the map, and the clock that warns about them.
- * The rules come from Valve's patch notes (7.33, 7.38 and 7.42) and were checked against real pro matches of `PATCH`.
- * The daily job checks them again with every new batch of matches (`broken`) and tells the owner if one stops being true.
+ * The rules come from Valve's patch notes (7.33, 7.38 and 7.42). The daily job checks them with every pro match the app uses (`checked`), writes
+ * what it saw next to those matches, and tells the owner if a rule stops being true (`broken`).
  */
 export const PATCH = '7.42';
-/** Pro matches the rules were checked with, and how many times Roshan died again in them. */
-export const CHECKED = { games: 702, roshan: 674, tormentor: 171 };
 
 export type Thing = 'water' | 'power' | 'bounty' | 'wisdom' | 'roshan' | 'tormentor' | 'stack';
 export const THINGS: Thing[] = ['roshan', 'tormentor', 'power', 'bounty', 'wisdom', 'water', 'stack'];
@@ -50,15 +48,23 @@ export function readClock(text: string): number | null {
   const s = Number(m[2] ?? 0); return s < 60 ? Number(m[1]) * 60 + s : null;
 }
 
-/** Looks for matches that break the rules. One odd match can be a recording error; three can't. */
-export function broken(matches: { obj: { t: number; k: string }[] | null }[]): string[] {
-  const bad = { back: 0, early: 0, first: 0 };
+type Seen = { obj: { t: number; k: string }[] | null }[];
+/** How many times Roshan and the Tormentor died again in these matches, and in how many matches some time doesn't fit the rules. */
+function look(matches: Seen) {
+  const bad = { back: 0, early: 0, first: 0 }, n = { roshan: 0, tormentor: 0, odd: 0 };
   for (const x of matches) {
     const at = (k: string) => (x.obj ?? []).filter((o) => o.k === k).map((o) => o.t), r = at('CHAT_MESSAGE_ROSHAN_KILL'), t = at('CHAT_MESSAGE_MINIBOSS_KILL');
-    if (r.some((v, i) => i && v - r[i - 1] < roshanBack(i)[0])) bad.back++;
-    if (t.some((v, i) => i && v - t[i - 1] < TORMENTOR.again)) bad.early++;
-    if (t.length && t[0] < TORMENTOR.first) bad.first++;
+    const back = r.some((v, i) => i && v - r[i - 1] < roshanBack(i)[0]), early = t.some((v, i) => i && v - t[i - 1] < TORMENTOR.again), first = !!t.length && t[0] < TORMENTOR.first;
+    if (back) bad.back++; if (early) bad.early++; if (first) bad.first++;
+    n.roshan += Math.max(0, r.length - 1); n.tormentor += Math.max(0, t.length - 1); if (back || early || first) n.odd++;
   }
-  const say = (n: number, what: string) => (n >= 3 ? [`${what} en ${n} partidas profesionales. Los tiempos de src/timings.ts pueden haber cambiado.`] : []);
+  return { bad, n };
+}
+export const checked = (matches: Seen) => look(matches).n;
+/** One odd match can be a recording error; three can't. */
+export const ODD = 3;
+export function broken(matches: Seen): string[] {
+  const { bad } = look(matches);
+  const say = (n: number, what: string) => (n >= ODD ? [`${what} en ${n} partidas profesionales. Los tiempos de src/timings.ts pueden haber cambiado.`] : []);
   return [...say(bad.back, 'Roshan volvió antes de lo que dice la app'), ...say(bad.early, 'El Tormentor volvió antes de los 10 minutos'), ...say(bad.first, 'El Tormentor cayó antes del minuto 15')];
 }

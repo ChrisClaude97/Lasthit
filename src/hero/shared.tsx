@@ -45,7 +45,7 @@ export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) =>
       <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={1}>{h.name}</Tx>
-        <Tx size={13} color={c.dim}>{`${t.wr} ${pct(e.wr, lang)}, ${num(e.n, lang)} ${t.games}`}</Tx>
+        <Tx size={13} color={c.dim}>{(e.kind === 'vs' ? t.inDuel : t.inPair)(pct(e.wr, lang), num(e.n, lang))}</Tx>
         {extra}
       </View>
       <Head size={26} color={e.solid ? (e.lift > 0 ? c.good : c.bad) : c.dim}>{pts(e.lift, lang)}</Head>

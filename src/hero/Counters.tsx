@@ -3,6 +3,7 @@ import { find, SearchBox, useQuery } from '../heroList';
 import { edges, met, pair, total } from '../stats';
 import { c, Card, NoData, num, Section, Tx } from '../ui';
 import { EdgeList, EdgeRow, Pending, useHero, type TabProps } from './shared';
+import { General } from '../General';
 import { Stamp } from '../Stamp';
 import { heroes } from '../store';
 
@@ -12,6 +13,7 @@ export default function Counters({ hero, open }: TabProps) {
   return (
     <>
       <Section title={t.anyVs} note={t.vsNote} stamp={stamp}>
+        <General id={hero.id} size={15} />
         <Tx testID="known" size={14} color={c.dim}>{t.vsHave(hero.name, vs.length, all, MIN.matchup)}</Tx>
         <SearchBox id="vs-search" value={q} onChange={setQ} placeholder={t.pickEnemy} />
         {hits.map((h) => {

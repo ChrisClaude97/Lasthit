@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { Pressable, ScrollView, useWindowDimensions, View, type ScrollViewInstance } from 'react-native';
 import Combos from '../hero/Combos';
 import Counters from '../hero/Counters';
 import Farm from '../hero/Farm';
@@ -32,18 +32,20 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
   useEffect(() => { visit(id); setTab(0); setSide(opens(snap, id)); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
   const wide = useWide(), sides = tab < BOTH ? <Full><Sides hero={hero} side={side} set={setSide} /></Full> : null;
+  /** What the back arrow, the portrait, the star and the share button leave for the name: the whole name always fits. */
+  const { width } = useWindowDimensions(), room = wide ? 900 : width - (CONNECTED ? 226 : 178);
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingTop: 10 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 10 : 4, paddingHorizontal: 8 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Tx size={34} style={{ lineHeight: 38 }}>‹</Tx>
           </Pressable>
-          <Portrait hero={hero} w={70} />
+          <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
-            <Head size={28} numberOfLines={1}>{hero.name}</Head>
-            <Tx size={13} color={c.dim} numberOfLines={1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
+            <Head size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
+            <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => toggleFav(id)}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>

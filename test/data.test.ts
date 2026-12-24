@@ -7,7 +7,7 @@ import { main } from '../pipeline/notes';
 import { buildProblem, emptyBuild, lettersOf } from '../src/creators';
 import { coherent } from '../src/download';
 import { ENOUGH_RANKED, FLOOR, WINDOW } from '../src/config';
-import { itemPlan, positions, total } from '../src/stats';
+import { controls, itemPlan, positions, total } from '../src/stats';
 import type { Notes, Snapshot, StaticData, Status } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json');
@@ -60,10 +60,26 @@ test("control durations are Valve's: each one is read again from the game files"
   if (Object.keys(readJson('node_modules/dotaconstants/build/patchnotes.json')).at(-1)!.replace('_', '.') !== facts.patch) return t.skip('the game files are from another patch');
   const ab = readJson('node_modules/dotaconstants/build/abilities.json'); let n = 0;
   for (const a of facts.heroes.flatMap((h) => h.ab)) if (a.ctl) {
-    const raw = [ab[a.code].attrib.find((x: any) => x.key === CONTROL[a.code][1]).value].flat().map((x: string) => Number(String(x).replace(/[%+]/g, '')));
+    const [, field, , from] = CONTROL[a.code]; if (!field) { assert.deepEqual(a.ctl.s, [], a.code); continue; }
+    if (from) { assert.equal(ab[from].attrib.find((x: any) => x.key === field).value[0], String(a.ctl.s[0]), a.code); continue; }
+    const raw = [ab[a.code].attrib.find((x: any) => x.key === field).value].flat().map((x: string) => Number(String(x).replace(/[%+]/g, '')));
     assert.deepEqual(a.ctl.s, raw.every((x) => x === raw[0]) ? [raw[0]] : raw, a.code); n++;
   }
-  assert.ok(n > 90, String(n));
+  assert.ok(n > 120, String(n));
+});
+test('a hero whose text in the game stuns, roots, silences or hexes has control, unless it is written here why not', () => {
+  const by = (key: string) => controls(facts.heroes.find((h) => h.key === key)!).map((x) => [x.a.ctl!.e, x.secs]);
+  assert.deepEqual(by('crystal_maiden'), [['root', 3]]); assert.ok(by('enigma').some(([e, s]) => e === 'hold' && s === 4)); assert.ok(by('naga_siren').length === 2); assert.deepEqual(by('pudge').find(([e]) => e === 'pull'), ['pull', 0]);
+  /** Skills whose text names one of these and that don't do it to an enemy. */
+  const NOT = new Set(['legion_commander_press_the_attack', 'oracle_false_promise' /* they take them off an ally */, 'lion_finger_of_death' /* "disabled" is its own melee attack */, 'luna_eclipse' /* "do not stun" */, 'lycan_howl' /* less armor and damage */,
+    'monkey_king_tree_dance', 'ringmaster_the_box' /* to themselves */, 'silencer_curse_of_the_silent' /* the silence is another skill's */, 'viper_viper_strike' /* only passives */]);
+  const ab = readJson('node_modules/dotaconstants/build/abilities.json'), odd: string[] = [];
+  for (const a of facts.heroes.flatMap((h) => [...h.ab, ...(h.more ?? [])])) if (!a.ctl && a.t !== 'passive' && !NOT.has(a.code) && /\b(stun|stuns|stunned|stunning|root|roots|rooted|rooting|silence|silences|silenced|silencing|hex|hexes|hexed|taunt|taunts|fear|fears|sleep|cyclone|disarm|disarms|disarming|leash|leashes|immobiliz\w+|disabl\w+)\b/i.test(ab[a.code]?.desc ?? '')) odd.push(`${a.code}: ${ab[a.code].desc}`);
+  assert.deepEqual(odd, []);
+});
+test('only heroes that no patch notes name yet are new', (t) => {
+  const notes = readJson('node_modules/dotaconstants/build/patchnotes.json'); if (Object.keys(notes).at(-1)!.replace('_', '.') !== facts.patch) return t.skip('the game files are from another patch');
+  const named = new Set(Object.values<any>(notes).flatMap((n) => Object.keys(n.heroes ?? {}))); for (const h of facts.heroes) assert.equal(!!h.fresh, !named.has(h.key), h.key);
 });
 test('no build spends more points than a skill has', () => {
   // Winter Wyvern's innate item (Eldwurm's Edda) raises one basic skill to level 5; Valve lets Invoker's orbs reach 8.

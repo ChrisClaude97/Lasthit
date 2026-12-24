@@ -16,6 +16,7 @@ import { c, Card, Chip, day, fold, moment, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
 import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
+import Preview from './Preview';
 import { SwapsEditor } from './Swaps';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
 
@@ -71,7 +72,7 @@ function Full({ q }: { q: Quota }) {
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
   const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
-  const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false);
+  const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false), [look, setLook] = useState(false);
   const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
   // Whether today still has room is said before anybody writes, not after. Without an answer from the server the page works the same.
   const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (me) call<Quota>('GET', '/api/quota').then((x) => setQuota(id ? { ...x, why: x.edits ?? null } : x), () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
@@ -136,8 +137,11 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
         <Button label={t.say.draftGo} onPress={() => { const { at, ...x } = other; setD(x); setBack(at); setOther(null); }} /><Twice label={t.say.draftNew} onPress={() => { remove(key); setOther(null); say(t.say.draftGone); }} /></Card>
     </Page>
   );
+  const label = busy ? t.cr.sending : id ? t.cr.saveChanges : quota?.why ? t.say.notYet : me ? t.cr.publishNow : t.cr.publishIn;
+  if (look && hero) return <Preview hero={hero} d={d} back={() => setLook(false)}><Button label={label} busy={busy} disabled={!!quota?.why} onPress={() => { setLook(false); send(); }} /></Preview>;
   return (
     <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}>
+      {!me && state !== 'wait' ? <Tx testID="try-note" color={c.dim}>{t.cr.tryNote}</Tx> : null}
       {quota?.why ? <Full q={quota} /> : null}
       {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>
@@ -170,7 +174,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
       <Fail text={fail?.text} />
-      <Button label={busy ? t.cr.sending : id ? t.cr.saveChanges : quota?.why ? t.say.notYet : t.cr.publishNow} busy={busy} disabled={!!quota?.why} onPress={send} />
+      <View style={{ gap: 10 }}><Button tone="plain" label={t.cr.look} onPress={() => (hero ? setLook(true) : setFail({ code: 'hero', text: t.cr.lookPick, field: 'hero', more: {} }))} /><Button label={label} busy={busy} disabled={!!quota?.why} onPress={send} /></View>
       {kept ? <View style={{ gap: 10 }}><Tx testID="draft-kept" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.say.draftKept}</Tx>{back ? null : <Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} />}</View> : null}
     </Page>
   );

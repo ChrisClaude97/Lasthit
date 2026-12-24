@@ -113,7 +113,7 @@ export const Check = ({ label, on, onPress, error }: { label: string; on: boolea
 /** On the first screen there is nowhere to go back to: the name of the app takes the place of the arrow, and the way in without an account goes at the end. */
 export const FrontContext = createContext<{ skip: () => void; /** The icon to put it on the home screen. */ install: ReactNode } | null>(null);
 /** Top bar and scroll of every page in this section. */
-export function Page({ title, right, wide = 'cols', children }: { title: string; right?: ReactNode; /** On a computer's screen: in columns, one column to read or fill in, or as the page itself says. */ wide?: 'cols' | 'read' | 'own'; children: ReactNode }) {
+export function Page({ title, right, wide = 'cols', onBack, children }: { title: string; right?: ReactNode; /** Where the arrow goes when it isn't the page before. */ onBack?: () => void; /** On a computer's screen: in columns, one column to read or fill in, or as the page itself says. */ wide?: 'cols' | 'read' | 'own'; children: ReactNode }) {
   const { t } = useStore(), { back } = useNav(), front = useContext(FrontContext), big = useWide();
   if (front && big) return <Front title={title} {...front}>{children}</Front>;
   if (front) return (
@@ -129,7 +129,7 @@ export function Page({ title, right, wide = 'cols', children }: { title: string;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingHorizontal: 8, minHeight: 62, borderBottomWidth: 1, borderBottomColor: c.line, ...(big ? { paddingHorizontal: 14 } : {}) }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={onBack ?? back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
         <Head size={26} numberOfLines={1} style={{ flex: 1 }}>{title}</Head>{right}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={big ? { padding: 28, paddingBottom: 56 } : { padding: 16, paddingBottom: 48 }}>{wide === 'cols' ? <Cols>{children}</Cols> : <View style={[{ gap: 24 }, wide === 'read' && { width: '100%', maxWidth: 760 }]}>{children}</View>}</ScrollView>

@@ -2,6 +2,7 @@ import { sights, walks } from './sights';
 import type { Farm, GameData, HeroData, Lane, Norm, Norms, Spot, StaticData, Tally } from '../src/types';
 import { BIG, MIN } from '../src/config';
 import { phaseOf, position, fell } from '../src/stats';
+import { checked } from '../src/timings';
 import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
@@ -298,5 +299,5 @@ export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, str
   for (const hero of facts.heroes) heroes[hero.id].ban = [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, games.get(hero.id)?.length ?? 0];
   const wards = (radiant: boolean) => all.filter((p) => p.s < 128 === radiant).flatMap(wardsOf);
   const r = wards(true), d = wards(false);
-  return { heroes, game: { n: pro.matches.length, first: objectives(pro.matches), wards: { r: spots(r), d: spots(d), n: r.length + d.length }, ...sights(all, pro.matches.length), ...(pro.walks?.length ? { walks: walks(pro.walks) } : {}) } satisfies GameData };
+  return { heroes, game: { n: pro.matches.length, first: objectives(pro.matches), wards: { r: spots(r), d: spots(d), n: r.length + d.length }, rules: checked(pro.matches), ...sights(all, pro.matches.length), ...(pro.walks?.length ? { walks: walks(pro.walks) } : {}) } satisfies GameData };
 }

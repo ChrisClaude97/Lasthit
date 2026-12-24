@@ -58,7 +58,9 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
     if (point) out.cp = point[0];
     const rule = CONTROL[code];
     if (rule) {
-      const time = levels(field(rule[1]))?.slice(0, a.orbs ? ORB_LEVELS : undefined);
+      const own = rule[3] ? abilities[rule[3]]?.attrib?.find((t: any) => t.key === rule[1])?.value : rule[1] ? field(rule[1]) : undefined;
+      // A summoned unit's skill has one level more than its ultimate: that one needs Aghanim's Scepter.
+      const time = rule[1] === null ? [] : levels(own)?.slice(0, a.orbs ? ORB_LEVELS : rule[3] ? 3 : undefined);
       if (time) out.ctl = { e: rule[0], s: time, ...(rule[2] ? { max: true } : {}) };
       else dropped.push(`${code}: field ${rule[1]} is empty or gone`);
     }
@@ -70,8 +72,9 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
     }
     return out;
   };
+  const old = new Set(Object.values<any>(notes).flatMap((n) => Object.keys(n.heroes ?? {})));
   const heroes = base.heroes.map((h: any) => ({
-    ...h, ab: h.ab.map(skill(h)), ...(h.more ? { more: h.more.map(skill(h)) } : {}),
+    ...h, ...(old.has(h.key) ? {} : { fresh: true }), ab: h.ab.map(skill(h)), ...(h.more ? { more: h.more.map(skill(h)) } : {}),
     tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); const icon = side(h, t.en, abilities); return { ...t, code: ids[t.id], ...(icon ? { icon } : {}) }; })),
   }));
   for (const code of [...Object.keys(CONTROL), ...INVISIBLE, ...EVASION]) if (!seen.has(code)) dropped.push(`${code}: not among the heroes' abilities`);

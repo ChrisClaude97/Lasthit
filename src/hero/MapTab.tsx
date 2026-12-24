@@ -2,12 +2,14 @@ import { MIN } from '../config';
 import { ItemArt } from '../art';
 import { c, Card, clock, dec, Fact, NoData, num, pct, Section, Tx } from '../ui';
 import { WardMap } from '../WardMap';
+import { Full } from '../wide';
 import { useHero, type TabProps } from './shared';
 
 export default function MapTab({ hero }: TabProps) {
   const { b, who, t, lang, few, sample } = useHero(hero), o = b.obj, v = b.sight;
   return (
     <>
+      {b.wards.some((w) => w.n) ? <Full><Section title={t.wardMap}><WardMap phases={b.wards} label={t.wardMap} /></Section></Full> : null}
       <Section title={t.objTitle} note={t.objNote(who)}>
         {o ? (
           <Card>
@@ -29,7 +31,6 @@ export default function MapTab({ hero }: TabProps) {
           </Card>
         ) : <NoData title={t.noData} why={few(MIN.farm)} />}
       </Section>
-      {b.wards.some((w) => w.n) ? <Section title={t.wardMap}><WardMap phases={b.wards} label={t.wardMap} /></Section> : null}
     </>
   );
 }

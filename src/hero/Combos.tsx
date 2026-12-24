@@ -7,9 +7,10 @@ import type { Strings } from '../i18n';
 import { ItemArt, Role, Skill, SkillName } from '../art';
 import { Bar, c, Card, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { EdgeRow, useHero, type TabProps } from './shared';
+import { General } from '../General';
 import { Stamp } from '../Stamp';
 
-const secs = (a: Ability, lang: Lang, t: Strings) => `${t.effect[a.ctl!.e]}${a.ctl!.max ? ` ${t.upTo}` : ''} ${dec(a.ctl!.s[a.ctl!.s.length - 1], lang, 2)} s`;
+const secs = (a: Ability, lang: Lang, t: Strings) => (a.ctl!.s.length ? `${t.effect[a.ctl!.e]}${a.ctl!.max ? ` ${t.upTo}` : ''} ${dec(a.ctl!.s.at(-1)!, lang, 2)} s` : t.effect[a.ctl!.e]);
 const ControlLine = ({ h, lang, t }: { h: Hero; lang: Lang; t: Strings }) => {
   const list = controls(h);
   return list.length ? <View style={{ gap: 3, paddingTop: 3 }}>{list.slice(0, 2).map(({ a }) => <SkillName key={a.key} a={a} size={13} color={c.dim} extra={`: ${secs(a, lang, t).toLowerCase()}`} />)}</View> : <Tx size={13} color={c.dim}>{t.noControl}</Tx>;
@@ -31,7 +32,7 @@ const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }
 export default function Combos({ hero, open }: TabProps) {
   const { b, d, t, lang, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
   const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
-  const sum = own.reduce((a, x) => a + x.secs, 0);
+  const sum = own.reduce((a, x) => a + x.secs, 0), timed = own.filter((x) => x.secs).length;
   const top = b.dmg ? b.dmg.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
   /** Everything not named above, so the bars always add up to the whole. */
   const rest = 1 - top.reduce((a, x) => a + x.v, 0), dmg = top.length ? [...top, ...(rest >= 0.005 ? [{ k: 'other', v: rest, n: t.otherDmg }] : [])] : null;
@@ -49,10 +50,10 @@ export default function Combos({ hero, open }: TabProps) {
             <>
               {own.map(({ a }) => (
                 <View key={a.id} style={[s.between, { justifyContent: 'flex-start' }]}>
-                  <Skill a={a} size={44} bare={!!a.orbs} /><View style={{ flex: 1, gap: 3 }}><Tx bold>{a[lang]}</Tx>{a.orbs ? <Orbs hero={hero} of={a.orbs} size={18} /> : null}</View><Tx bold>{secs(a, lang, t)}</Tx>
+                  <Skill a={a} size={44} bare={!!a.orbs} /><View style={{ flex: 1, gap: 3 }}><Tx bold>{a[lang]}</Tx>{a.orbs ? <Orbs hero={hero} of={a.orbs} size={18} /> : null}{a.ctl!.s.length ? null : <Tx size={13} color={c.dim}>{t.noSecs}</Tx>}</View><Tx bold>{secs(a, lang, t)}</Tx>
                 </View>
               ))}
-              {own.length > 1 ? <Head size={24}>{t.chainSum(dec(sum, lang, 2))}</Head> : null}
+              {timed > 1 ? <Head size={24}>{t.chainSum(dec(sum, lang, 2))}</Head> : null}
             </>
           ) : <Tx>{t.chainNone}</Tx>}
         </Card>
@@ -95,6 +96,7 @@ export default function Combos({ hero, open }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.damage)} />}
       </Section>
       <Section title={t.comboAllies} note={t.comboAlliesNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>
+        <General id={hero.id} size={14} />
         {mates.length ? <Card style={{ gap: 6, paddingVertical: 10 }}>{mates.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} extra={<ControlLine h={heroById.get(e.id)!} lang={lang} t={t} />} />)}</Card>
           : <NoData title={t.noData} />}
       </Section>
