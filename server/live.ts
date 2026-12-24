@@ -114,5 +114,7 @@ export function live({ app, origin, log = console.log }: LiveOptions) {
   app.on('DELETE', '/api/owner/live', async (_r, u) => { app.boss(u); const x = await load(); x.hash = null; x.until = 0; clearTimeout(timer); await quiet(); return shown(); });
   /** The result goes a month after the test. */
   const tidy = async () => { const x = await load(); if (x.list.length && !(await isOpen()) && now() - Math.max(...x.list.map((m) => m.to)) > 30 * 86_400_000) { x.list = []; await save(); } };
-  return { isOpen, take, bad: () => { if (t) t.bad++; }, may: (who: string) => slow(who, 300), tidy, quiet };
+  /** After a restart: what the last server measured and had no time to say. */
+  const wake = async () => { await load(); await quiet(); };
+  return { isOpen, take, wake, bad: () => { if (t) t.bad++; }, may: (who: string) => slow(who, 300), tidy, quiet };
 }

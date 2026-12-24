@@ -75,5 +75,13 @@ const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catc
 if (url) quiet('start', async () => { await people.crown(); const n = await db.q("select (select count(*) from users)::int users, (select count(*) from guides)::int guides, current_setting('statement_timeout') most"); console.log(`Database ready. Longest question: ${n[0].most}. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
 quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);
 if (url) quiet('contact', async () => { if (await people.contact(tidyEmail(env.CONTACT_EMAIL))) console.log('Test email sent to the contact address.'); })();
+if (url) quiet('live', async () => { await trial.wake(); })();
+// For a day: why the owner's summary says there are no games. Only counts, in the server's own log.
+if (url) quiet('summary check', async () => {
+  const [u] = await db.q<{ dota: string | null }>('select dota from users where owner limit 1'); if (!u?.dota) return console.log('SUMMARY no Dota account connected.');
+  const ask = async (p: string) => { const r = await fetch(`https://api.opendota.com/api/players/${u.dota}${p}`, { signal: AbortSignal.timeout(20_000) }); return r.ok ? json<any>(r, 12_000_000) : null; };
+  const me = await ask(''), all = (await ask('/matches?limit=20')) ?? [], l = (await ask('/matches?lobby_type=7&limit=40&project=start_time&project=duration&project=game_mode&project=version')) ?? [], since = facts ? Date.UTC(2026, 10, 18, 21) / 1000 : 0, now = l.filter((m: any) => m.start_time > since);
+  console.log(`SUMMARY id ends in ${String(u.dota).slice(-3)}, medal ${me?.rank_tier ?? 'none'}, public ${!!me?.profile}, any games ${all.length}, ranked ${l.length}, of this patch ${now.length}, all pick ${now.filter((m: any) => m.game_mode === 22).length}, read ${now.filter((m: any) => m.version != null).length}.`);
+})();
 setTimeout(quiet('tidy up', tidy), 60_000); setInterval(quiet('tidy up', tidy), 6 * 3_600_000);
-process.on('SIGTERM', () => { server.close(() => people.settled().then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });
+process.on('SIGTERM', () => { server.close(() => people.settled().then(() => (url ? trial.quiet().catch(() => {}) : undefined)).then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });
