@@ -32,7 +32,7 @@ export function AskCard() {
 }
 /** What they want to get is the same everywhere and can always be chosen. Whether it arrives is up to each device, and that is said apart, on top. */
 export function AlertsSettings() {
-  const { t, lang } = useStore(), a = useAlerts(), { me } = useServer(), { go } = useNav(), p = t.push, q = a.choice.quiet;
+  const { t, lang } = useStore(), a = useAlerts(), { me } = useServer(), { go } = useNav(), p = t.push, q = a.choice.quiet, some = KINDS.some((k) => a.choice[k]);
   const step = (i: 0 | 1, w: string) => {
     const move = (d: number) => { const next: [number, number] = [...q!]; next[i] = (next[i] + d + 24) % 24; if (next[0] !== next[1]) a.set({ quiet: next }); };
     const key = (d: number, label: string) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => move(d)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={22} bold style={{ lineHeight: 28 }}>{d < 0 ? '−' : '+'}</Tx></Pressable>;
@@ -43,7 +43,7 @@ export function AlertsSettings() {
   const device = FIRST_INSTALL ? <><Tx testID="push-install">{p.firstInstall}</Tx><Button label={t.gr.put.add} onPress={() => go({ k: 'install' })} /></>
     : !a.available ? <Tx>{Platform.OS === 'web' ? p.browser : p.notYet}</Tx>
       : a.may === 'no' ? <><Tx>{phone?.settings ? p.blocked : p.blockedWeb}</Tx>{phone?.settings ? <Button tone="plain" label={p.openPhone} onPress={() => phone?.settings?.()} /> : null}</>
-        : a.on ? <><Tx testID="push-on" bold>{KINDS.some((k) => a.choice[k]) ? p.isOn : p.isNone}</Tx><Button tone="plain" label={p.turnOff} onPress={a.off} /></>
+        : a.on ? <><Tx testID="push-on" bold>{some ? p.isOn : p.isNone}</Tx><Button tone="plain" label={p.turnOff} onPress={a.off} /></>
           : <><Tx testID="push-off">{p.isOff}</Tx><Button label={p.turnOn} onPress={() => a.allow()} /></>;
   return (
     <Section title={p.title} note={p.intro}>
@@ -56,8 +56,9 @@ export function AlertsSettings() {
             <Toggle label={p.kinds[k].name} on={a.choice[k]} onChange={(v) => turn(k, v)} />
           </View>
         ))}
-        <View style={s.between}><View style={{ flex: 1, paddingRight: 12, gap: 2 }}><Tx bold>{p.night}</Tx><Tx size={14} color={c.dim}>{q ? p.nightWhat(hour(q[0]), hour(q[1])) : p.nightOff}</Tx></View><Toggle label={p.night} on={!!q} onChange={(v) => a.set({ quiet: v ? [22, 8] : null })} /></View>
-        {q ? <>{step(0, p.from)}{step(1, p.to)}</> : null}
+        {/* With everything off there is nothing to silence, and a switch that shows as on would say otherwise. */}
+        {some ? <View style={s.between}><View style={{ flex: 1, paddingRight: 12, gap: 2 }}><Tx bold>{p.night}</Tx><Tx size={14} color={c.dim}>{q ? p.nightWhat(hour(q[0]), hour(q[1])) : p.nightOff}</Tx></View><Toggle label={p.night} on={!!q} onChange={(v) => a.set({ quiet: v ? [22, 8] : null })} /></View> : null}
+        {some && q ? <>{step(0, p.from)}{step(1, p.to)}</> : null}
         <Tx testID="push-saved" size={14} color={c.dim}>{me ? p.savedMe : p.savedHere}</Tx>
       </Card>
       {a.failed ? <Tx size={14} color={c.bad}>{p.failed}</Tx> : null}
