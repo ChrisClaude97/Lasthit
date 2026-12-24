@@ -35,6 +35,7 @@ function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, f
     must(v.first.l.every((x) => skills.has(x.id)) && v.items.l.every((x) => facts.items[x.id]) && v.tal.every((t, i) => t.l.every((x) => hero.tal[i].some((y) => y.id === x.id))), `${hero.name}: a variant of something that does not exist`);
     must([v.first, v.order, v.items, ...v.tal].every((b) => b.l.every((x) => (x.vs ?? []).every((w) => typeof w[0] !== 'number' || facts.heroes.some((y) => y.id === w[0])))), `${hero.name}: a variant against an unknown hero`);
   }
+  if (h.rk) for (const pair of hero.tal) must(pair.reduce((a, t) => a + (h.rk!.tal?.[t.id]?.[0] ?? 0), 0) <= h.rk.n, `${hero.name}: more talents chosen than games`);
   for (const sp of h.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${hero.name}: ward off the map`);
 }
 

@@ -280,8 +280,8 @@ export function perHero(all: Row[], length: Map<number, number>, facts: StaticDa
   const heroes: Record<number, Partial<HeroData>> = {};
   for (const hero of facts.heroes) {
     const list = byHero.get(hero.id) ?? [], played = list.filter((p) => p.pos), tal: Record<string, Tally> = {};
-    const ids = new Set(hero.tal.flat().map((t) => t.id));
-    for (const p of list) for (const a of new Set(p.ab ?? [])) if (ids.has(a)) add(tal, a, p.won);
+    // The first of the two is the choice. In a long game the other one comes too, from level 27 on, and says nothing about it.
+    for (const p of list) for (const pair of hero.tal) { const a = p.ab?.find((x) => pair.some((t) => t.id === x)); if (a) add(tal, a, p.won); }
     heroes[hero.id] = {
       pos: [...group(played, (p) => p.pos)].map(([k, g]) => [k, g.length, g.filter((p) => p.won).length] as [number, number, number]).sort((a, b) => a[0] - b[0]),
       ...(list.length ? {

@@ -99,9 +99,15 @@ test('skill orders: Invoker has two points at 6, 12 and 18, and the talents of L
     let n = 0; const h = by(hero), ab = [...letters].map((k) => (k === 'T' ? h.tal[n++][0].id : code(hero, k)));
     return { m: i + 1, s: 0, h: h.id, lane: 2, role: 2, gpm: 500, xpm: 500, nw: 9000, g: null, lh: null, dn: null, xp: null, gr: null, stacks: 0, neutrals: 0, td: 0, tk: 0, rk: 0, tp: 0.5, obs: 0, sen: 0, dmg: null, ab: extra(ab), buy: null, wards: null };
   });
-  const run = (players: any[]) => pros({ matches: players.map((p) => ({ m: p.m, rw: true, t: 1, d: 2400, tower: null, bans: null, obj: null })), players }, facts, ids).heroes[players[0].h].skills!;
+  const all = (players: any[]) => pros({ matches: players.map((p) => ({ m: p.m, rw: true, t: 1, d: 2400, tower: null, bans: null, obj: null })), players }, facts, ids).heroes[players[0].h], run = (players: any[]) => all(players).skills!;
   const inv = run(play('invoker', 'EQEQEQWEQETEWWEWWEWTWW'))[0]; assert.equal(inv.order.length, 22); assert.deepEqual(inv.order.filter((o) => o[0] === 6).length, 2);
   const bear = run(play('lone_druid', 'QWQWQERWQTWEREETRT', (ab) => [...ab.slice(0, 9), 5917, ...ab.slice(9), 1690]))[0]; assert.equal(bear.n, 20); assert.ok(bear.order.length >= 16 && bear.order.every((o) => o[1] !== 5917 && o[1] !== 1690));
+});
+test('of each pair of talents only the first one taken counts: the other comes by itself in a long game', () => {
+  const h = facts.heroes.find((x) => x.key === 'axe')!, [a, b] = h.tal[0], [c, d] = h.tal[3], games = [[a.id, c.id], [b.id, d.id, a.id], [a.id, c.id, b.id, d.id], [b.id]];
+  const base = { s: 0, h: h.id, lane: 3, role: 3, gpm: 400, xpm: 400, nw: 9000, g: null, lh: null, dn: null, xp: null, gr: null, stacks: 0, neutrals: 0, td: 0, tk: 0, rk: 0, tp: 0.5, obs: 0, sen: 0, dmg: null, buy: null, wards: null };
+  const tal = (pros({ matches: games.map((_, i) => ({ m: i + 1, rw: i % 2 === 0, t: 1, d: 2400, tower: null, bans: null, obj: null })), players: games.map((ab, i) => ({ ...base, m: i + 1, ab })) } as any, facts, {}).heroes[h.id] as any).tal;
+  assert.deepEqual([a, b, c, d].map((x) => tal[x.id]?.[0]), [2, 2, 2, 1]); assert.deepEqual(tal[a.id], [2, 2]);
 });
 test('no hero shows an empty skill order', () => {
   for (const [id, h] of Object.entries((readJson('src/data/snapshot.json') as Snapshot).heroes as Record<string, HeroData>)) for (const b of [...(h.skills ?? []), ...(h.rk?.skills ?? [])]) assert.ok(b.order.length >= 9, `${id}: ${b.order.length} points`);
