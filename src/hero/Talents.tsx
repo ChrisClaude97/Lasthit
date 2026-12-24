@@ -1,0 +1,22 @@
+import { View } from 'react-native';
+import { MIN } from '../config';
+import { TalentTree } from '../TalentTree';
+import type { Hero } from '../types';
+import { Card, NoData, num, pct, Section } from '../ui';
+import { useHero } from './shared';
+
+/** The hero's talent tree with how many took each one. The marked one was taken by more than half. */
+export default function Talents({ hero }: { hero: Hero }) {
+  const { b, t, lang, few, sample } = useHero(hero), tal = b.tal, enough = tal.some((x) => x.n >= MIN.talentTier);
+  return (
+    <Section title={t.talTree} note={enough ? `${t.talNote} ${sample(b.n)}` : undefined}>
+      {enough ? null : <NoData title={t.noData} why={few(MIN.talentTier)} />}
+      <Card>
+        <TalentTree hero={hero} levels={tal.map((l) => { const ok = l.n >= MIN.talentTier; return {
+          level: l.level, foot: ok || !enough ? undefined : `${t.noData}. ${few(MIN.talentTier)}`,
+          pair: l.sides.map((x) => ({ id: x.t.id, en: x.t.en, name: x.t[lang], icon: x.t.icon, on: ok && x.share! > 0.5, ...(ok ? { big: pct(x.share!, lang, 0), sub: `${t.of(num(x.n, lang), num(l.n, lang))}. ${t.wr}: ${x.wr === null ? t.noData.toLowerCase() : pct(x.wr, lang, 0)}` } : {}) })) as any,
+        }; })} />
+      </Card>
+    </Section>
+  );
+}

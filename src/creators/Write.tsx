@@ -6,7 +6,8 @@ import { HeroLine, find, SearchBox } from '../heroList';
 import { useNav } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
-import { ItemArt, Point, Portrait, PosChip, StatsName, Talent, TreeName, Wrap } from '../art';
+import { ItemArt, Point, Portrait, PosChip, StatsName, TreeName, Wrap } from '../art';
+import { TalentTree, type Branch } from '../TalentTree';
 import { c, Card, Chip, day, fold, moment, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
@@ -147,13 +148,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
           <Card style={{ gap: 22 }}>
             <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
-              <Tx bold>{t.cr.talents}</Tx>
-              {hero.tal.map((tier, i) => (
-                <View key={i} style={{ gap: 6 }}>
-                  <Tx size={14} color={c.dim}>{`${t.level} ${10 + 5 * i}`}</Tx>
-                  {tier.map((x, side) => { const on = build.tal[i] === side; return <Pressable key={x.id} accessibilityRole="radio" aria-checked={on} onPress={() => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } })} style={{ minHeight: 46, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.hot : c.line, paddingHorizontal: 14, paddingVertical: 9, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Talent hero={hero} t={x} /><Tx size={15} bold={on} style={{ flex: 1 }}>{x[lang]}</Tx></Pressable>; })}
-                </View>
-              ))}
+              <Tx bold>{t.talTree}</Tx>
+              <TalentTree hero={hero} levels={hero.tal.map((tier, i) => ({ level: 10 + 5 * i, pair: tier.map((x, side) => { const on = build.tal[i] === side; return { id: x.id, en: x.en, name: x[lang], icon: x.icon, on, press: () => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } }) }; }) as [Branch, Branch] }))} />
             </View>
             {PHASES.map((p) => <Items key={p} phase={p} build={build} set={(b) => put({ build: b })} />)}
           </Card>

@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { letterOf, Point, Skill, Talent } from '../art';
+import { letterOf, Point, Skill } from '../art';
 import { STATS } from '../creators';
 import { Bar, c, Card, Chip, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
+import Talents from './Talents';
 
 export default function Skills({ hero, to }: TabProps) {
   const { b: all, t, lang, few, sample, snap, who } = useHero(hero), [pick, setPick] = useState(0);
-  const builds = all.builds ?? [], b = builds[pick] ?? builds[0], tal = all.tal;
+  const builds = all.builds ?? [], b = builds[pick] ?? builds[0];
   /** Everything taken at one level, together. Only Invoker takes two points at some levels. */
   const steps = (b?.order ?? []).reduce<NonNullable<typeof b>['order'][]>((a, o) => { const last = a[a.length - 1]; if (last?.[0][0] === o[0]) last.push(o); else a.push([o]); return a; }, []);
   const keyOf = (id: number) => hero.ab.find((a) => a.id === id)?.key;
@@ -35,52 +36,28 @@ export default function Skills({ hero, to }: TabProps) {
               ))}
             </View>
             {steps.some((g) => g.length > 1) ? <Tx size={14} color={c.dim}>{t.orbPoints}</Tx> : null}
-            <Card style={{ gap: 4 }}>
-              {hero.ab.map((a) => (
-                <View key={a.key} style={[s.line, { minHeight: 64 }]}>
-                  <Skill a={a} size={48} />
-                  <View style={{ flex: 1 }}>
-                    <Tx bold>{a[lang]}</Tx>
-                    {lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}
-                    <Tx size={14} color={c.dim}>{b.order.some((o) => o[1] === a.id) ? `${t.levels} ${steps.map((g) => [g[0][0], g.filter((o) => o[1] === a.id).length]).filter(([, n]) => n).map(([l, n]) => (n > 1 ? t.pointsAt(l, n) : l)).join(', ')}` : a.own ? t.innate : t.notSkilled}</Tx>
-                  </View>
-                </View>
-              ))}
-            </Card>
             {b.order.some((o) => o[1] === STATS) ? <Tx size={14} color={c.dim}>{t.statsNote}</Tx> : null}
-            {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
           </>
         ) : <NoData title={t.noData} why={few(MIN.build)} />}
       </Section>
-      <Section title={t.talents}>
-        {tal.some((x) => x.n >= MIN.talentTier) ? (
-          <View style={{ gap: 12 }}>
-            {[...tal].reverse().map((tier) => {
-              const none = tier.n < MIN.talentTier;
-              return (
-                <Card key={tier.level} style={{ gap: 10 }}>
-                  <View style={s.between}><Head size={24}>{`${t.level} ${tier.level}`}</Head></View>
-                  {tier.sides.map((x) => {
-                    const top = x.share !== null && x.share > 0.5;
-                    return (
-                      <View key={x.t.id} style={{ gap: 5 }}>
-                        <View style={[s.between, { gap: 10 }]}>
-                          <Talent hero={hero} t={x.t} size={34} /><Tx bold={top} style={{ flex: 1 }} color={top ? c.ink : c.dim}>{x.t[lang]}</Tx>
-                          <Tx bold={top} color={top ? c.ink : c.dim}>{x.share === null ? '' : pct(x.share, lang, 0)}</Tx>
-                        </View>
-                        {none ? null : <><Bar v={x.share ?? 0} color={top ? undefined : c.dim} />
-                          <Tx size={13} color={c.dim}>{`${t.of(num(x.n, lang), num(tier.n, lang))}. ${t.wr}: ${x.wr === null ? t.noData.toLowerCase() : pct(x.wr, lang, 0)}`}</Tx></>}
-                      </View>
-                    );
-                  })}
-                  {none ? <Tx size={13} color={c.dim}>{`${t.noData}. ${few(MIN.talentTier)}`}</Tx>
-                    : <Tx size={13} color={c.dim}>{sample(tier.n)}</Tx>}
-                </Card>
-              );
-            })}
-          </View>
-        ) : <NoData title={t.noData} why={few(MIN.talentTier)} />}
-      </Section>
+      <Talents hero={hero} />
+      {b ? (
+        <Section title={t.whenUp}>
+          <Card style={{ gap: 4 }}>
+            {hero.ab.map((a) => (
+              <View key={a.key} style={[s.line, { minHeight: 64 }]}>
+                <Skill a={a} size={48} />
+                <View style={{ flex: 1 }}>
+                  <Tx bold>{a[lang]}</Tx>
+                  {lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}
+                  <Tx size={14} color={c.dim}>{b.order.some((o) => o[1] === a.id) ? `${t.levels} ${steps.map((g) => [g[0][0], g.filter((o) => o[1] === a.id).length]).filter(([, n]) => n).map(([l, n]) => (n > 1 ? t.pointsAt(l, n) : l)).join(', ')}` : a.own ? t.innate : t.notSkilled}</Tx>
+                </View>
+              </View>
+            ))}
+          </Card>
+          {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
+        </Section>
+      ) : null}
     </>
   );
 }

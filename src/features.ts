@@ -1,6 +1,7 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-24', es: 'El árbol de talentos se ve como en el juego, en Resumen y en Habilidades de cada héroe, y en las guías de creadores', en: 'The talent tree looks as in the game, in Overview and Skills of every hero, and in creator guides' },
   { day: '2026-12-24', es: 'LastHit abre en tu cuenta. Al entrar ves Mi perfil, con tus héroes guardados. La guía se sigue pudiendo usar sin cuenta', en: 'LastHit opens on your account. Once in you see My profile, with your heroes saved. The guide still works without an account', server: true },
   { day: '2026-12-24', es: 'La política de privacidad explica qué se guarda si conectas Steam. El botón está en pruebas y se abrirá pronto', en: 'The privacy policy explains what is kept if you connect Steam. The button is being tested and will open soon', server: true },
   { day: '2026-12-23', es: 'La guía usa solo partidas de 7k+ de MMR y profesionales del Parche 7.42, de los últimos 30 días. Ya no se rellena con el 7.41 ni con rangos menores: si faltan partidas, lo dice', en: 'The guide only uses games of 7k+ MMR and pro games of Patch 7.42, from the last 30 days. It is no longer filled with 7.41 or lower ranks: when games are missing, it says so' },
