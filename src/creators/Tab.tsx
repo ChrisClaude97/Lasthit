@@ -35,14 +35,14 @@ function Found({ q }: { q: string }) {
 }
 /** Nobody has published yet. It says so, tells how it works and lets anybody try it, without an account and without made-up guides. */
 function First() {
-  const { t } = useStore(), { me } = useServer(), { go } = useNav();
+  const { t } = useStore(), { me } = useServer(), { go } = useNav(), wide = useWide();
   return (
-    <Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
-      <Card testID="first-guide" style={{ gap: 16 }}>
-        {t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12 }}><Head size={26} color={c.hot} accessibilityRole="none" style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}
-        <Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} />
+    <Full><Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
+      <Card testID="first-guide" style={{ gap: wide ? 22 : 16, padding: wide ? 24 : 16 }}>
+        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} accessibilityRole="none" style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
+        <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>
       </Card>
-    </Section>
+    </Section></Full>
   );
 }
 export default function CreatorsTab() {
@@ -52,7 +52,7 @@ export default function CreatorsTab() {
   const { data: rank, error, load } = useLoad<Ranking>(seen ? '/api/ranking' : null), home = useLoad<{ featured: GuideCard | null }>(seen ? '/api/home' : null);
   const list = rank?.[by] ?? [], empty = !!rank && !rank.top.length && !rank.week.length && !rank.fresh.length && !!home.data && !home.data.featured;
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
       <Full style={{ gap: 12 }}>
         <View style={s.between}><Head size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}{wide ? null : <LangSwitch />}</View>
         <Tx size={15} color={c.dim}>{t.cr.intro}</Tx>
@@ -60,9 +60,10 @@ export default function CreatorsTab() {
       </Full>
       {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
+          {empty ? <First /> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
-          <View style={{ gap: 10 }}>{empty ? null : <Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>
-          {empty ? <First /> : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
+          {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
+          {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
             <Row>{(['top', 'week', 'fresh'] as const).map((k) => <Chip key={k} label={t.cr[k]} on={by === k} onPress={() => setBy(k)} />)}</Row>
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>
               : <Card style={{ gap: 0, paddingVertical: 6 }}>{(list as Person[]).map((p) => <PersonRow key={p.name} p={p} />)}</Card>}
