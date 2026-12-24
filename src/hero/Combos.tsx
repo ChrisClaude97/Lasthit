@@ -6,6 +6,7 @@ import type { Ability, Hero, Lang } from '../types';
 import type { Strings } from '../i18n';
 import { ItemArt, Role, Skill, SkillName } from '../art';
 import { Bar, c, Card, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
+import { Sequence } from './Sequence';
 import { EdgeRow, useHero, type TabProps } from './shared';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
@@ -30,8 +31,8 @@ const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }
   return <View testID="orbs" accessibilityLabel={list.map((a) => a[lang]).join(' + ')} style={{ flexDirection: 'row', gap: 3 }}>{list.map((a, i) => <Skill key={i} a={a} size={size} />)}</View>;
 };
 export default function Combos({ hero, open }: TabProps) {
-  const { b, d, t, lang, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
-  const mates = edges(snap, hero.id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
+  const { b, d, t, lang, both, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
+  const allies = edges(snap, hero.id, 'al'), known = allies.length, mates = allies.filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
   const sum = own.reduce((a, x) => a + x.secs, 0), timed = own.filter((x) => x.secs).length;
   const top = b.dmg ? b.dmg.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
   /** Everything not named above, so the bars always add up to the whole. */
@@ -44,6 +45,7 @@ export default function Combos({ hero, open }: TabProps) {
   const one = (v: Ability['cd'], say: (x: string) => string) => (v == null ? null : say(typeof v === 'string' ? v : v[v.length - 1]));
   return (
     <>
+      <Sequence hero={hero} />
       <Section title={t.chain} note={t.factsNote(snap.patch.latest)}>
         <Card style={{ backgroundColor: c.raised, gap: 10 }}>
           {own.length ? (
@@ -63,7 +65,7 @@ export default function Combos({ hero, open }: TabProps) {
           {hero.ab.map((a) => (
             <View key={a.key} style={{ flexDirection: 'row', gap: 12 }}>
               <Skill a={a} size={48} />
-              <View style={{ flex: 1, gap: 2 }}><Tx bold>{a[lang]}</Tx>{lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}<Tx size={14} color={c.dim}>{facts(a).join(', ')}</Tx></View>
+              <View style={{ flex: 1, gap: 2 }}><Tx bold>{a[lang]}</Tx>{both && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}<Tx size={14} color={c.dim}>{facts(a).join(', ')}</Tx></View>
             </View>
           ))}
         </Card>
@@ -75,7 +77,7 @@ export default function Combos({ hero, open }: TabProps) {
               <View key={a.id} testID="invoked" style={{ flexDirection: 'row', gap: 12 }}>
                 <Skill a={a} size={48} bare />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <View style={[s.between, { gap: 8, alignItems: 'flex-start' }]}><View style={{ flex: 1 }}><Tx bold>{a[lang]}</Tx>{lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}</View><Orbs hero={hero} of={a.orbs!} /></View>
+                  <View style={[s.between, { gap: 8, alignItems: 'flex-start' }]}><View style={{ flex: 1 }}><Tx bold>{a[lang]}</Tx>{both && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}</View><Orbs hero={hero} of={a.orbs!} /></View>
                   <Tx size={14} color={c.dim}>{[...facts(a), one(a.cd, t.cooldown), one(a.mc, t.mana)].filter(Boolean).join(', ')}</Tx>
                 </View>
               </View>
@@ -98,9 +100,8 @@ export default function Combos({ hero, open }: TabProps) {
       <Section title={t.comboAllies} note={t.comboAlliesNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>
         <General id={hero.id} size={14} />
         {mates.length ? <Card style={{ gap: 6, paddingVertical: 10 }}>{mates.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} extra={<ControlLine h={heroById.get(e.id)!} lang={lang} t={t} />} />)}</Card>
-          : <NoData title={t.noData} />}
+          : <NoData title={t.noData} why={known ? t.pairEven(known) : t.pairNone(MIN.matchup)} />}
       </Section>
-      <NoData title={t.order} why={t.orderWhy} />
     </>
   );
 }

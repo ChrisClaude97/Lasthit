@@ -1,15 +1,15 @@
 /** Texts of the live panel. */
 export const es = {
   title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. En la computadora detecta los héroes y el reloj de tu partida; tú solo marcas lo que pasa, con un toque o con tu tecla.', go: 'Abrir el panel',
-  tabs: { game: 'Partida', draft: 'Draft', lane: 'Línea', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'farm' | 'alerts', string>,
+  tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'farm' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
-  foesNote: 'Toca el botón cuando veas que lo usan. Verde: no lo tienen. Amarillo: puede volver. Naranja: acaba de volver.', noFoes: 'Toca los héroes rivales en Draft y aquí salen sus botones.', toDraft: 'Elegir rivales',
+  foesNote: 'Toca el botón cuando veas que lo usan. Verde: no lo tienen. Amarillo: puede volver. Naranja: acaba de volver.', noFoes: 'Toca los héroes rivales en Selección y aquí salen sus botones.', toDraft: 'Elegir rivales',
   bkb: 'BKB', back: 'Recompra', big: 'Ulti', noBig: 'Sin ulti larga', level: (n: number) => (n ? `Ulti ${n}` : 'Ulti ?'), levelA11y: (h: string, n: number) => `Nivel de la ulti de ${h}: ${n || 'sin marcar'}. Toca para cambiarlo.`,
   may: 'puede volver', returned: '¡Volvió!', ready: 'Lista', away: 'no la tiene', undo: (x: string) => `Deshacer: ${x}`, of: (x: string, h: string) => `${x} de ${h}`,
   a11y: (x: string, h: string, state: string) => `${x} de ${h}. ${state}`, idle: 'Toca cuando la use.',
   sayBack: (x: string, h: string) => `${x} de ${h}, lista`, sayMay: (x: string, h: string) => `${x} de ${h} puede volver`,
-  how: (n: string) => `La cuenta sale de los tiempos de recarga de Valve del parche de la guía. Sin nivel de ulti marcado avisamos en lo más pronto que puede volver. Octarine Core, Refresher Orb y algunos talentos la traen antes. La recompra vuelve a los 8 minutos: el 24 dic 2026 miramos ${n} segundas recompras de partidas profesionales y ninguna salió antes.`,
+  how: (n: string) => `La cuenta sale de los tiempos de recarga de Valve del parche de la guía. Sin nivel de ulti marcado avisamos en lo más pronto que puede volver. El Núcleo Octarino, el Orbe Revigorizante y algunos talentos la traen antes. La recompra vuelve a los 8 minutos: el 24 dic 2026 miramos ${n} segundas recompras de partidas profesionales y ninguna salió antes.`,
   talent: (h: string, x: string, s: number) => `${h}: con su talento, ${x} vuelve ${s} s antes.`,
   roshan: 'Murió Roshan', tormentor: 'Cayó el Tormentor', alive: 'Está vivo', from: (x: string) => `Sale al ${x}`, backAt: (x: string) => `Desde el ${x}`, mayBe: 'Puede estar', fresh: 'Partida nueva', freshNote: 'Borra el reloj, lo marcado y los héroes elegidos.',
   // Draft
@@ -17,7 +17,7 @@ export const es = {
   best: 'Mejores opciones', bestNote: 'Toca una para ver sus números.', bestWait: 'Toca un rival o un aliado y salen las mejores opciones con sus partidas.', choose: (h: string) => `Voy con ${h}`, wins: (p: string, n: string) => `Contra ellos: ${p} en ${n}`, mine: (p: string, n: string, k: number, of: number) => `Contra estos rivales gana el ${p}, uno contra uno (${n} partidas, datos de ${k} de ${of})`, few: 'Pocas partidas',
   full: 'Ya están los diez.', toLane: 'Ver mi línea',
   // Lane
-  needMe: 'Elige tu héroe en Draft para ver tu línea y tu farmeo.', toMe: 'Elegir mi héroe', rival: '¿A quién tienes enfrente?', rivalNote: 'Toca uno o dos.', noRival: 'Pon los rivales en Draft para elegir a los de tu línea.', against: (h: string) => `Contra ${h}`, laneFew: (h: string, n: string, min: number) => `${h}: ${n} partidas en esta línea. Hacen falta ${min}.`,
+  needMe: 'Elige tu héroe en Selección para ver tu línea y tu farmeo.', toMe: 'Elegir mi héroe', rival: '¿A quién tienes enfrente?', rivalNote: 'Toca uno o dos.', noRival: 'Pon los rivales en Selección para elegir a los de tu línea.', against: (h: string) => `Contra ${h}`, laneFew: (h: string, n: string, min: number) => `${h}: ${n} partidas en esta línea. Hacen falta ${min}.`,
   laneWon: (p: string) => `Línea ganada el ${p}`, goldAt10: 'oro al 10', normal: 'Lo normal en tu línea', items: 'Objeto situacional', itemsLane: 'Contra tu línea', itemsRest: 'Contra los otros rivales', itemsNone: (n: number) => `Con lo que hay hasta hoy, ningún objeto cambia claramente contra estos rivales. Hacen falta ${n} partidas contra cada uno.`,
   vs: (h: string, p: string, u: string, n: string) => `Contra ${h}: ${p} lo compra, y lo normal es ${u}. ${n} partidas`, minute: 'min', useful: 'Por las habilidades rivales', usefulNote: 'Lo que hacen sus habilidades según Valve, y lo que este héroe compra de verdad para responder.', share: (p: string, n: string) => `${p} de las partidas (${n})`, key: 'Tu objeto clave', keyAt: (a: string, b: string) => `La mitad lo tiene entre ${a} y ${b}`, order: 'Habilidades contra tu línea',
   // Farm

@@ -30,7 +30,7 @@ export function Pickers<T extends string | number>({ label, list, on, set, tones
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 8 : 6 }}>
         {list.map((x, i) => (
           <Pressable key={x.k} accessibilityRole="button" {...chosen(on === x.k)} onPress={() => set(x.k)} style={({ pressed }) => ({ minHeight: 44, minWidth: 48, justifyContent: 'center', paddingHorizontal: wide ? 14 : 11, borderRadius: 22, borderWidth: 1, borderColor: on === x.k ? tones?.[i] ?? c.ink : c.line, backgroundColor: on === x.k ? tones?.[i] ?? c.ink : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
-            {wide ? x.icon : null}<Tx size={wide ? 15 : 14} bold color={on === x.k ? c.bg : c.ink}>{x.name}</Tx>
+            {x.icon}<Tx size={wide ? 15 : 14} bold color={on === x.k ? c.bg : c.ink}>{x.name}</Tx>
           </Pressable>
         ))}
       </View>
@@ -47,13 +47,16 @@ export function Split({ top, map, under, children }: { top: ReactNode; map: Reac
   return <View style={{ flexDirection: 'row', gap: 32, alignItems: 'flex-start' }}><View style={{ flex: 1, maxWidth: 720, gap: 24 }}>{map}{under}</View><View style={{ flex: 1, gap: 18, maxWidth: 720 }}>{top}{children}</View></View>;
 }
 /** A row of the list: the same number as on the map, its place and what is known of it. */
-export function Row({ i, tone, title, lines, on, press }: { i: number | string; tone: string; title: string; lines: string[]; on?: boolean; press?: () => void }) {
+export function Row({ i, tone, title, lines, on, press, box }: { box?: boolean; i: number | string; tone: string; title: string; lines: string[]; on?: boolean; press?: () => void }) {
   return (
     <Pressable accessibilityRole="button" disabled={!press} {...chosen(!!on)} onPress={press} style={({ pressed }) => ({ flexDirection: 'row', gap: 12, paddingVertical: 8, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 12, minHeight: 44, backgroundColor: on ? c.raised : 'transparent', opacity: pressed ? 0.75 : 1 })}>
-      <Badge label={i} color={tone} /><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx>{lines.map((l) => <Tx key={l} size={14} color={c.dim}>{l}</Tx>)}</View>
+      <Badge label={i} color={tone} box={box} /><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx>{lines.map((l) => <Tx key={l} size={14} color={c.dim}>{l}</Tx>)}</View>
     </Pressable>
   );
 }
+/** How many of the spots shown keep more than half of their wards until the last second of their life. */
+export const full = (l: Post[], kind: number) => l.filter((p) => p[4] !== null && p[4] >= LIFE[kind] - 5).length;
+export const lifeOf = (kind: number) => time(LIFE[kind]);
 /** What a spot's own numbers say of how long it stays up. */
 export function stays(p: Post, kind: number, lang: Lang): string[] { const w = maps[lang]; return p[4] === null ? [] : [p[4] >= LIFE[kind] - 5 ? w.whole(time(LIFE[kind])) : w.falls(long(p[4], lang))]; }
-export const pinsOf = (l: Post[], tone: string, lang: Lang): Pin[] => l.map((p, i) => ({ at: dot(p), label: String(i + 1), color: tone, say: `${i + 1}. ${where(dot(p), lang)}` }));
+export const pinsOf = (l: Post[], tone: string, lang: Lang, box = false): Pin[] => l.map((p, i) => ({ box, at: dot(p), label: String(i + 1), color: tone, say: `${i + 1}. ${where(dot(p), lang)}` }));

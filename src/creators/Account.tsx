@@ -1,7 +1,8 @@
 import { useContext, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useNav } from '../nav';
-import { useStore } from '../store';
+import { Portrait } from '../art';
+import { heroById, useStore } from '../store';
 import { c, Card, Chip, Tx } from '../ui';
 import Profile from './Profile';
 import { useLoad, useServer, type GuideCard, type Me, type Person } from './api';
@@ -13,12 +14,12 @@ type Waiting = { pending: true; email: string; wait: number };
 const EMPTY = { email: '', name: '', password: '', age: false, rules: false };
 type Form = typeof EMPTY;
 /** Signed in: their profile. Otherwise, the way in. It is also the first screen of LastHit when nobody is signed in. */
-export default function Account({ join, act }: { join?: boolean; act?: boolean }) {
+export default function Account({ join, act, hero }: { join?: boolean; act?: boolean; hero?: number }) {
   const { t } = useStore(), { me, state, refresh } = useServer(), front = !!useContext(FrontContext), [how, setHow] = useState<'in' | 'up' | 'lost'>(join ? 'up' : 'in'), [form, setForm] = useState<Form>(EMPTY), [wait, setWait] = useState<Waiting | null>(null);
   // The first screen doesn't wait for the server: they can start writing while it wakes up.
   if (state !== 'ok' && !front && !(state === 'fail' && me)) return <Page wide="read" title={t.cr.joinTitle}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
   const put = (x: Partial<Form>) => setForm((f) => ({ ...f, ...x }));
-  return me ? <Profile me={me} /> : wait ? <Code act={act} wait={wait} password={form.password} other={() => setWait(null)} /> : how === 'lost' ? <Lost form={form} put={put} close={() => setHow('in')} /> : <Join act={act} how={how} turn={setHow} form={form} put={put} onWait={setWait} />;
+  return me ? <Profile me={me} /> : wait ? <Code act={act} hero={hero} wait={wait} password={form.password} other={() => setWait(null)} /> : how === 'lost' ? <Lost form={form} put={put} close={() => setHow('in')} /> : <Join act={act} hero={hero} how={how} turn={setHow} form={form} put={put} onWait={setWait} />;
 }
 /** In. From the first screen, to their profile. From something that needed the account, back to it. From anywhere else this same page becomes their profile. */
 function useEnter(act?: boolean) { const { enter, refresh } = useServer(), { back, go } = useNav(), front = !!useContext(FrontContext); return (x: In) => { enter(x); refresh(); if (front) go({ k: 'account' }); else if (act) back(); }; }
@@ -29,7 +30,12 @@ function Slow() {
   useEffect(() => { if (state === 'ok') return; const x = setTimeout(() => setLate(true), 5000); return () => clearTimeout(x); }, [state]);
   return state !== 'ok' && (late || state === 'fail') ? <Tx testID="slow" size={14} color={c.dim}>{state === 'fail' ? t.cr.noNet : t.cr.waking}</Tx> : null;
 }
-function Join({ act, how, turn, form, put, onWait }: { act?: boolean; how: 'in' | 'up'; turn: (h: 'in' | 'up' | 'lost') => void; form: Form; put: (x: Partial<Form>) => void; onWait: (x: Waiting) => void }) {
+/** They come from a guide they wrote without an account: it says which one, that it is safe, and what happens when they get in. */
+function Door({ hero }: { hero?: number }) {
+  const { t } = useStore(), { back } = useNav(), h = heroById.get(hero ?? 0); if (!h) return null;
+  return <Card testID="door" style={{ gap: 12, borderLeftWidth: 4, borderLeftColor: c.hot }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Portrait hero={h} w={84} /><Tx bold size={18} style={{ flex: 1 }}>{t.cl.door(h.name)}</Tx></View><Tx>{t.cl.doorWhy}</Tx><Button tone="plain" label={t.cl.doorBack} onPress={back} /></Card>;
+}
+function Join({ act, hero, how, turn, form, put, onWait }: { act?: boolean; hero?: number; how: 'in' | 'up'; turn: (h: 'in' | 'up' | 'lost') => void; form: Form; put: (x: Partial<Form>) => void; onWait: (x: Waiting) => void }) {
   const { t, lang, from } = useStore(), { call, signups, steam, state } = useServer(), { go } = useNav(), enter = useEnter(act), front = !!useContext(FrontContext), { run, busy, fail, errorOf, setFail } = useSend(), up = how === 'up', { email, name, password, age, rules } = form, turnTo = (h: 'in' | 'up' | 'lost') => { setFail(null); if (fail?.code === 'wrongPass' || h === 'lost') put({ password: '' }); turn(h); };
   const send = async () => {
     if (busy || !email || !password || (up && !name)) return;
@@ -40,7 +46,7 @@ function Join({ act, how, turn, form, put, onWait }: { act?: boolean; how: 'in' 
   const [anyway, setAnyway] = useState(false), closed = up && !signups && state === 'ok', shut = closed && !anyway;
   return (
     <Page wide="read" title={front ? (up ? t.cr.gateUp : t.cr.gateIn) : t.cr.joinTitle}>
-      <Tx>{front ? (steam ? t.cr.gateSteam : t.cr.gateWhy) : t.cr.joinWhy}</Tx>
+      {hero ? <Door hero={hero} /> : <Tx>{front ? (steam ? t.cr.gateSteam : t.cr.gateWhy) : t.cr.joinWhy}</Tx>}
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Chip label={t.cr.signIn} on={!up} onPress={() => turnTo('in')} /><Chip label={t.cr.signUp} on={up} onPress={() => turnTo('up')} /></View>
       {closed ? <Card><Tx bold>{t.cr.closed}</Tx></Card> : null}
       {shut ? <Button tone="plain" label={t.cr.iOwn} onPress={() => setAnyway(true)} /> : (
@@ -64,7 +70,7 @@ function Join({ act, how, turn, form, put, onWait }: { act?: boolean; how: 'in' 
   );
 }
 /** Six numbers from the email. There is no account until they are written here. */
-function Code({ act, wait, password, other }: { act?: boolean; wait: Waiting; password: string; other: () => void }) {
+function Code({ act, hero, wait, password, other }: { act?: boolean; hero?: number; wait: Waiting; password: string; other: () => void }) {
   const { t } = useStore(), { call } = useServer(), enter = useEnter(act), { run, busy, fail } = useSend(), more = useSend(), [code, setCode] = useState(''), [until, setUntil] = useState(() => Date.now() + wait.wait * 1000), [now, setNow] = useState(Date.now), [sent, setSent] = useState(false), left = Math.max(0, Math.ceil((until - now) / 1000)), email = wait.email;
   useEffect(() => { if (Date.now() >= until) return; const x = setInterval(() => { setNow(Date.now()); if (Date.now() >= until) clearInterval(x); }, 500); return () => clearInterval(x); }, [until]);
   useEffect(() => { if (more.fail?.code === 'wait') { setNow(Date.now()); setUntil(Date.now() + (more.fail.more.wait ?? 60) * 1000); } }, [more.fail]);
@@ -73,6 +79,7 @@ function Code({ act, wait, password, other }: { act?: boolean; wait: Waiting; pa
   const again = async () => { const x = await more.run(() => call<{ wait?: number }>('POST', '/api/resend', { email }), false); if (x) { setSent(true); setCode(''); setNow(Date.now()); setUntil(Date.now() + 60_000); } };
   return (
     <Page wide="read" title={t.cr.codeTitle}>
+      <Door hero={hero} />
       <Tx testID="code-sent" size={18}>{t.cr.codeWhy(email)}</Tx>
       <Field label={t.cr.code} value={code} onChangeText={type} keyboardType="number-pad" autoComplete="one-time-code" autoFocus maxLength={9} style={{ fontSize: 30, lineHeight: 36, letterSpacing: 8, textAlign: 'center' }} error={fail?.text} />
       <Button label={busy ? t.cr.sending : t.cr.confirm} busy={busy} disabled={code.length !== 6} onPress={() => send(code)} />

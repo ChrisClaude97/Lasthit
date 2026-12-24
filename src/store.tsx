@@ -20,7 +20,7 @@ function use(d: Data) {
 use(bundled);
 
 /** `roles`: positions they play, 1 to 5. `door`: how they came in the last time on this device, with their account or on purpose without one. Nothing: the app opens on the sign-in. */
-interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Positions of enemies they put right themselves: hero, position. */ seat?: Record<number, number>; /** The keys of the live panel, and whether the account doesn't have the last change yet. */ keys?: Keys; keysNew?: true; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
+interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; /** In Spanish, also the English name of skills and items below their own. */ both?: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Positions of enemies they put right themselves: hero, position. */ seat?: Record<number, number>; /** The keys of the live panel, and whether the account doesn't have the last change yet. */ keys?: Keys; keysNew?: true; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -83,7 +83,7 @@ function useApp() {
   }, [refresh, needAll]);
 
   useEffect(() => { if (loaded) setLanguage(prefs.lang); }, [loaded, prefs.lang]);
-  const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine' | 'keys' | 'keysNew'>>) => change((p) => ({ ...p, ...x, pos: x.roles?.length === 1 ? x.roles[0] : p.pos })), [change]);
+  const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine' | 'keys' | 'keysNew'>>) => change((p) => ({ ...p, ...x })), [change]);
   const setKeys = useCallback((keys: Keys, mine = true) => change((p) => ({ ...p, keys, keysNew: mine || undefined })), [change]), keysSaved = useCallback((keys: Keys) => change((p) => (p.keys === keys ? { ...p, keysNew: undefined } : p)), [change]);
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
@@ -91,11 +91,14 @@ function useApp() {
     /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
+    /** One name for the patch everywhere: the current one always carries its letter (7.42 is written 7.42a). */
+    named: (id: string) => (id === snap.patch.id ? snap.patch.latest : id),
     setLang: (lang: Lang) => change((p) => ({ ...p, lang, chose: true })),
+    both: prefs.lang === 'es' && !!prefs.both, setBoth: (both: boolean) => change((p) => ({ ...p, both })),
     /** What the person's account brought from another device. */
     adopt,
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
-    setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort(), pos: roles.length === 1 ? roles[0] : p.pos })),
+    setRoles: (roles: number[]) => change((p) => ({ ...p, roles: [...roles].sort() })),
     setFrom: (from: string) => change((p) => ({ ...p, from })),
     setDoor: (door?: 'in' | 'guest') => change((p) => (p.door === door ? p : { ...p, door })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),

@@ -22,7 +22,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { Safe, watchErrors } from './src/crash';
-import { atTheDoor, NavContext, pageOf, sectionOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { atTheDoor, NavContext, pageOf, sectionOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -51,6 +51,7 @@ import { ScanProvider } from './src/scan/scan';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
+import { warmMap } from './src/map/RealMap';
 import { heroById, heroes, items, StoreProvider, useStore } from './src/store';
 import { Toasts } from './src/toast';
 import { c, day, Tx } from './src/ui';
@@ -63,7 +64,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'guide': return <GuidePage id={p.id} />;
     case 'user': return <UserPage name={p.name} />;
     case 'write': return <Write id={p.id} hero={p.hero} />;
-    case 'account': return <Account join={p.join} act={p.act} />;
+    case 'account': return <Account join={p.join} act={p.act} hero={p.hero} />;
     case 'manage': return me ? <Manage me={me} /> : <Account act />;
     case 'picks': return <Picks />;
     case 'verify': return <Verify token={p.token} />;
@@ -80,7 +81,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'learn': return <Learn card={p.card} />;
     case 'panel': return <Panel />;
     case 'news': return <News />;
-    case 'map': return <MapPage tab={p.tab} plan={p.plan} />;
+    case 'map': return <MapPage tab={p.tab} plan={p.plan} kind={p.kind} />;
     case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
     case 'legal': return <Legal doc={p.doc} />;
     case 'invite': return <Invite />;
@@ -110,7 +111,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.
@@ -119,13 +120,17 @@ function Shell() {
   }, [nav]);
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
+  // The small map comes ahead of time, so the Map section never opens on an empty box.
+  useEffect(() => { const x = setTimeout(warmMap, 3000); return () => clearTimeout(x); }, []);
   useEffect(keepOffline, []); useEffect(followNew, []);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
   const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
-  const gate = CONNECTED && loaded && atTheDoor({ inside: !!me, door, server: state }), front = gate && !deep;
+  // A link to a section opens that section first, like a shared guide does. The way in comes when they move on.
+  const linked = start.tab > 0 && !start.stack.length && tab === start.tab;
+  const gate = CONNECTED && loaded && !linked && atTheDoor({ inside: !!me, door, server: state }), front = gate && !deep;
   // Each tab is drawn the first time somebody opens it, and stays as they left it.
   const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep && !gate && loaded) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, gate, loaded, tab]);
   return (
@@ -138,7 +143,7 @@ function Shell() {
           {panel ? null : <TimerBar />}
           {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
-              <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>
+              <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.latest, snap.patch.latest)} ${t.seeChanges}.`}</Tx>
             </Pressable>
           ) : null}
           {/* It stays as it was while they read the terms, so nothing they wrote is lost. */}

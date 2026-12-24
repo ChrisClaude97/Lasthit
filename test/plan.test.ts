@@ -12,6 +12,9 @@ const id = (name: string) => facts.heroes.find((h) => h.name === name)!.id, hero
 test('a name with mistakes finds its hero, and another word finds nobody', () => {
   assert.equal(steps('abc', 'acb'), 1); assert.equal(steps('', 'ab'), 2); assert.equal(steps('same', 'same'), 0);
   for (const [q, h] of [['cristal', 'Crystal Maiden'], ['jugernaut', 'Juggernaut'], ['invoquer', 'Invoker'], ['antimaje', 'Anti-Mage'], ['maiden', 'Crystal Maiden'], ['phantom asasin', 'Phantom Assassin'], ['pugde', 'Pudge'], ['rubik', 'Rubick']] as const) assert.ok(names(q).includes(h), `${q}: ${names(q)}`);
+  // Three letters: the owner's own case, and only names that start the same or have the same letters.
+  for (const [q, h] of [['aex', 'Axe'], ['xae', 'Axe'], ['puk', 'Puck'], ['svn', 'Sven'], ['kze', 'Kez'], ['jgu', 'Juggernaut']] as const) assert.deepEqual(names(q), [h], q);
+  assert.deepEqual(names('lyna'), ['Lina', 'Luna']);
   for (const q of ['zzzz', 'qwerty', 'xx', '...', 'hola que tal']) assert.deepEqual(names(q), [], q);
   assert.equal(far('ab', 'Abaddon'), Infinity, 'two letters are too few to guess');
 });

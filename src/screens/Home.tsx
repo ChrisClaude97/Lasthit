@@ -5,6 +5,7 @@ import { Avatar, GuideRow, Icon, INK, PATHS } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { meta } from '../stats';
+import { useTitle } from '../address';
 import { useNav } from '../nav';
 import { InstallButton, InstallCard } from './Install';
 import { Cols, Full, useWide } from '../wide';
@@ -33,43 +34,44 @@ function Who() {
     </Pressable>
   );
 }
-export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide();
-  const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
-    <Section title={title}>
-      <Row>
-        {ids.map((id) => {
-          const h = heroById.get(id);
-          return h ? (
-            <Pressable key={id} accessibilityRole="button" onPress={() => open(id)} style={{ width: 104, alignItems: 'center', gap: 6 }}>
-              <Portrait hero={h} w={104} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
-            </Pressable>
-          ) : null;
-        })}
-      </Row>
+/** Heroes in a row. `why`: where the list comes from, so nobody wonders who chose them. */
+function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; why: string; open: (id: number) => void; edit?: () => void }) {
+  const { t } = useStore(), list = ids.flatMap((id) => heroById.get(id) ?? []); if (!list.length) return null;
+  return (
+    <Section title={title} note={why}>
+      <Row>{list.map((h) => (
+        <Pressable key={h.id} accessibilityRole="button" onPress={() => open(h.id)} style={{ width: 104, alignItems: 'center', gap: 6 }}>
+          <Portrait hero={h} w={104} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
+        </Pressable>
+      ))}</Row>
+      {edit ? <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{t.me.editHeroes}</Tx></Pressable> : null}
     </Section>
-  ) : null;
-  const Top = ({ title, rows, show }: { title: string; rows: typeof m.picked; show: 'wr' | 'pick' }) => {
-    const five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
-    return (
-      <View style={{ gap: 4 }}>
-        <Tx bold color={c.dim}>{title}</Tx>
-        {five.map((r) => {
-          const h = heroById.get(r.id)!;
-          return (
-            <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
-              <Portrait hero={h} w={60} />
-              <View style={{ flex: 1, gap: 3 }}>
-                <Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(r.n, lang)} ${t.games}`}</Tx>
-                {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
-              </View>
-              <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
-            </Pressable>
-          );
-        })}
-      </View>
-    );
-  };
+  );
+}
+function Top({ title, rows, show, open }: { title: string; rows: ReturnType<typeof meta>['picked']; show: 'wr' | 'pick'; open: (id: number) => void }) {
+  const { t, lang } = useStore(), five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
+  return (
+    <View style={{ gap: 4 }}>
+      <Tx bold color={c.dim}>{title}</Tx>
+      {five.map((r) => {
+        const h = heroById.get(r.id)!;
+        return (
+          <Pressable key={r.id} accessibilityRole="button" onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+            <Portrait hero={h} w={60} />
+            <View style={{ flex: 1, gap: 3 }}>
+              <Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(r.n, lang)} ${t.games}`}</Tx>
+              {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
+            </View>
+            <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
+  useTitle('');
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
@@ -95,13 +97,13 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           <Mine open={open} />
           <HeroOfTheWeek open={open} />
           <LearnCard />
-          <Shelf title={t.me.yourHeroes} ids={fav} />
-          <Shelf title={t.recent} ids={recent} />
+          <Shelf title={t.me.yourHeroes} ids={fav} why={me ? t.cl.favWhy : t.cl.favGuest} open={open} edit={() => go({ k: 'picks' })} />
+          <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}
           <Section title={t.meta} stamp={<Stamp />}>
             <View style={[s.card, { gap: 20 }]}>
-              {m.winners.length ? <Top title={t.best} rows={m.winners} show="wr" /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
-              <Top title={t.picked} rows={m.picked} show="pick" />
+              {m.winners.length ? <Top title={t.best} rows={m.winners} show="wr" open={open} /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
+              <Top title={t.picked} rows={m.picked} show="pick" open={open} />
               <Tx size={13} color={c.dim}>{t.bestNote}</Tx>
             </View>
             <Pressable accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>

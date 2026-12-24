@@ -10,7 +10,7 @@ import { hasLink, judge, plain } from './words';
 
 export interface Request { method: string; path: string; query?: Record<string, string>; token?: string; who?: string; body?: any; /** Their session was made longer: a browser gets its cookie again. */ renewed?: boolean }
 export interface Options {
-  db: Db; facts: () => StaticData; patch: () => string; now?: () => number; get?: typeof fetch;
+  db: Db; facts: () => StaticData; patch: () => string; /** With its letter, such as 7.42a: what a guide says it was written for. */ latest?: () => string; now?: () => number; get?: typeof fetch;
   twitch?: () => Promise<Record<string, string> | null>;
   /** Where people can write to LastHit, if there is an address. */ contact?: string | null;
   /** Everybody can connect their Dota account. Until then, only the owner. */ steam?: boolean;
@@ -42,7 +42,7 @@ const id = (v: string) => (/^\d{1,9}$/.test(v) ? Number(v) : no(404, 'none'));
 const sec = (d: Date | null) => (d ? Math.floor(new Date(d).getTime() / 1000) : null);
 
 export function createApp(o: Options) {
-  const { db } = o, now = o.now ?? Date.now, get = o.get ?? fetch, at = () => new Date(now()), today = () => at().toISOString().slice(0, 10), slow = brake(now);
+  const { db } = o, letter = () => o.latest?.() ?? o.patch(), now = o.now ?? Date.now, get = o.get ?? fetch, at = () => new Date(now()), today = () => at().toISOString().slice(0, 10), slow = brake(now);
 
   /** Counts one use and says whether it still fits. */
   async function use(q: Q, key: string, max: number, win = today()) {
@@ -82,7 +82,7 @@ export function createApp(o: Options) {
   const shown = (gid: number, list: Video[]) => list.map((v, i) => ({ ...v, thumb: v.p === 'tiktok' && v.thumb ? `/t/${gid}/${i}?v=${v.id}` : v.thumb }));
   const card = (r: any) => {
     const all = shown(r.id, r.videos), v = all.find((x) => x.thumb) ?? all[0];
-    return { id: r.id, hero: r.hero, pos: r.pos, title: r.title, by: by(r), patch: r.patch, old: r.patch !== o.patch(), lang: r.lang, likes: r.likes, comments: r.n_comments, at: sec(r.created_at), upd: sec(r.updated_at), video: v ? { p: v.p, thumb: v.thumb } : null, state: r.state };
+    return { id: r.id, hero: r.hero, pos: r.pos, title: r.title, by: by(r), patch: r.patch, old: r.patch.replace(/[a-z]$/, '') !== o.patch(), lang: r.lang, likes: r.likes, comments: r.n_comments, at: sec(r.created_at), upd: sec(r.updated_at), video: v ? { p: v.p, thumb: v.thumb } : null, state: r.state };
   };
   const CARD = `select g.*, u.name by_name, u.photo by_photo, u.verified by_verified, (select count(*)::int from comments c join users cu on cu.id = c.user_id where c.guide_id = g.id and c.state = 'live' and cu.banned_at is null) n_comments
     from guides g join users u on u.id = g.user_id where u.banned_at is null`;
@@ -187,7 +187,7 @@ export function createApp(o: Options) {
     if (p.hero) add('g.hero = ?', id(p.hero));
     if (p.heroes) add('g.hero = any(?::int[])', p.heroes.split(',').slice(0, 40).map(id));
     if (p.pos) add('g.pos = ?', id(p.pos));
-    if (p.now === '1') add('g.patch = ?', o.patch());
+    if (p.now === '1') add("regexp_replace(g.patch, '[a-z]$', '') = ?", o.patch());
     const page = Math.min(50, Number(p.page) || 0);
     const rows = await db.q(`${sql} order by ${p.sort === 'new' ? 'g.created_at desc' : 'g.likes desc, g.created_at desc'}, g.id desc limit 21 offset ${20 * page}`, args);
     return { list: rows.slice(0, 20).map(card), more: rows.length > 20 };
@@ -279,7 +279,7 @@ export function createApp(o: Options) {
       if (saved) { await q('update guides set pos=$2, build=$3, videos=$4, lang=$5 where id=$1', [saved.id, g.pos, JSON.stringify(g.build), JSON.stringify(g.videos), g.lang]); return saved; }
       const { posts, max } = await full(q); await use(q, `posts:${u.id}`, LIMITS.posts);
       const [n] = await q('insert into guides (user_id, hero, pos, title, body, build, videos, patch, lang, state, created_at, updated_at) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11) returning id, state',
-        [u.id, g.hero.id, g.pos, g.title, g.body, JSON.stringify(g.build), JSON.stringify(g.videos), o.patch(), g.lang, g.hold ? 'review' : 'live', at()]);
+        [u.id, g.hero.id, g.pos, g.title, g.body, JSON.stringify(g.build), JSON.stringify(g.videos), letter(), g.lang, g.hold ? 'review' : 'live', at()]);
       // Publishing and deleting over and over doesn't tell the followers every time.
       if (!u.owner && posts >= max) await q('update guides set announced = true where id = $1', [n.id]); else await announce(q, n.id);
       return { id: n.id, state: n.state };
@@ -292,7 +292,7 @@ export function createApp(o: Options) {
     const g = await readGuide(same0 ? { ...r.body, videos: [] } : r.body, u, async () => { if (!(await use(db.q, `edits:${u.id}`, LIMITS.edits))) no(429, 'limitEdits'); });
     if (same0) g.videos = (old.videos as Video[]).filter((v) => r.body.videos.includes(v.url));
     // Only the author can say the guide holds on the new patch. Fixing a typo doesn't.
-    const patch = r.body.checked === true ? o.patch() : old.patch;
+    const patch = r.body.checked === true ? letter() : old.patch;
     return db.tx(async (q) => {
       const [n] = await q(`update guides set hero=$2, pos=$3, title=$4, body=$5, build=$6, videos=$7, patch=$8, lang=$9, state = case when $10 or state = 'review' then 'review' else 'live' end, cleared = cleared and not $10, updated_at=$11 where id=$1 returning id, state`,
         [old.id, g.hero.id, g.pos, g.title, g.body, JSON.stringify(g.build), JSON.stringify(g.videos), patch, g.lang, g.hold, at()]);

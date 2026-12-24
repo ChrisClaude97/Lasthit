@@ -7,11 +7,12 @@ import type { Hero } from '../types';
 import { Portrait, PosChip } from '../art';
 import { c, Chip, NoData, num, pct, Row, s, Section, Tx } from '../ui';
 import { CONNECTED, useLoad, useServer, type GuideCard } from './api';
+import { Deal, Example } from './Welcome';
 import { Button, GuideRow, Status } from './parts';
 
 /** The app's own guide on top, then the creators', with their filters. `inside`: already on the hero's page. */
 export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: boolean }) {
-  const { t, lang, snap } = useStore(), { go } = useNav(), { call } = useServer(), [pos, setPos] = useState(0), [now, setNow] = useState(false), [sort, setSort] = useState<'likes' | 'new'>('likes');
+  const { t, lang, snap } = useStore(), { go } = useNav(), { call } = useServer(), [pos, setPos] = useState(0), [now, setNow] = useState(false), [show, setShow] = useState(false), [sort, setSort] = useState<'likes' | 'new'>('likes');
   const path = `/api/guides?hero=${hero.id}${pos ? `&pos=${pos}` : ''}${now ? '&now=1' : ''}&sort=${sort}`, { data, error, load } = useLoad<{ list: GuideCard[]; more: boolean }>(path);
   const [rest, setRest] = useState<{ list: GuideCard[]; more: boolean; page: number } | null>(null);
   useEffect(() => setRest(null), [path]);
@@ -25,8 +26,8 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
           <Portrait hero={hero} w={96} />
           <View style={{ flex: 1 }}>
             <Tx bold size={18}>{hero.name}</Tx>
-            {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang), snap.patch.id)}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
-            <Tx size={14} color={c.dim}>{t.cr.oursPro(num(pro, lang), snap.patch.id)}</Tx>
+            {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang), snap.patch.latest)}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+            <Tx size={14} color={c.dim}>{t.cr.oursPro(num(pro, lang), snap.patch.latest)}</Tx>
           </View>
         </Pressable>
       </Section>
@@ -34,13 +35,15 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; inside?: bool
         {CONNECTED ? (
           <View style={{ gap: 8 }}>
             <Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setPos(p)} />)}</Row>
-            <Row><Chip label={t.cr.byLikes} on={sort === 'likes'} onPress={() => setSort('likes')} /><Chip label={t.cr.byNew} on={sort === 'new'} onPress={() => setSort('new')} /><Chip label={t.cr.nowOnly(snap.patch.id)} on={now} onPress={() => setNow(!now)} /></Row>
+            <Row><Chip label={t.cr.byLikes} on={sort === 'likes'} onPress={() => setSort('likes')} /><Chip label={t.cr.byNew} on={sort === 'new'} onPress={() => setSort('new')} /><Chip label={t.cr.nowOnly(snap.patch.latest)} on={now} onPress={() => setNow(!now)} /></Row>
           </View>
         ) : null}
         {!data ? <Status error={error} retry={load} /> : list.length ? <View style={{ gap: 12 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : <NoData title={pos || now ? t.cr.none : t.cr.noneOf(hero.name)} why={t.cr.first} />}
+        {CONNECTED && data && !list.length ? <Pressable accessibilityRole="button" onPress={() => setShow(!show)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{show ? t.me.less : t.cl.ex.title}</Tx></Pressable> : null}
         {more ? <Button tone="plain" label={t.cr.more} onPress={next} /> : null}
         {CONNECTED ? <Button label={t.cr.publishFor(hero.name)} onPress={() => go({ k: 'write', hero: hero.id })} /> : null}
       </Section>
+      {show ? <Example hero={hero} /> : null}{CONNECTED ? <Deal short /> : null}
     </>
   );
 }

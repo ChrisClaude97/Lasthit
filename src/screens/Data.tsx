@@ -3,6 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { FLOOR, STALE_DAYS, WINDOW } from '../config';
 import { allPictures } from '../images';
 import { savedPictures, savePictures } from '../pictures';
+import { useTitle } from '../address';
 import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
@@ -24,7 +25,7 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
+  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400); useTitle(t.data);
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
       <Tx bold>{title}</Tx><Head size={30}>{`${num(s.matches, lang)} ${t.matches}`}</Head>
@@ -42,6 +43,7 @@ export default function Data() {
           <View>
             <Tx bold>{`${t.patch} ${snap.patch.latest}`}</Tx>
             <Tx size={14} color={c.dim}>{`${t.updated}: ${day(snap.generatedAt, lang)}. ${t.state[origin]}.`}</Tx>
+            {snap.patch.latest !== snap.patch.id ? <Tx testID="letter" size={14} color={c.dim}>{t.cl.letter(snap.patch.latest, snap.patch.id)}</Tx> : null}
             {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
             {offline ? <Tx size={14} color={c.bad}>{t.offline}</Tx> : null}
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}

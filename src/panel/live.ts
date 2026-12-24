@@ -91,3 +91,6 @@ export function useful(foes: Hero[], h: HeroData | undefined, items: Record<stri
     return rows.length ? [{ purpose, why, rows }] : [];
   });
 }
+/** Before this second of the match an ultimate marked without its level asks for a second tap: it is learned at level 6. Whoever set the level already knows. */
+export const EARLY = 240;
+export const tooSoon = (m: Match, id: number, k: Key, now: number) => k === 'ult' && now < EARLY && !m.lv?.[id];

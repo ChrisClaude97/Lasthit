@@ -55,6 +55,6 @@ test('items against what enemies do: each one names the skill, and this hero rea
   for (const g of l) { assert.ok(g.why.length && g.why.every((w) => foes.includes(w.h))); assert.ok(g.rows.length <= 2 && g.rows.every((x) => facts.purposes[g.purpose].includes(x.k) && x.n >= 20 && x.at > 0)); } assert.deepEqual(useful(foes, undefined, items, facts.purposes), []);
 });
 test('the panel has its address, the old one of the clock still works, and both languages say the same things', () => {
-  assert.deepEqual(pageOf('/panel'), { k: 'panel' }); assert.deepEqual(pageOf('/timers'), { k: 'panel' }); assert.equal(sectionOf({ k: 'panel' }), 0);
+  assert.deepEqual(pageOf('/panel'), { k: 'panel' }); assert.deepEqual(pageOf('/timers'), { k: 'panel' }); assert.equal(sectionOf({ k: 'panel' }), -1);
   const shape = (x: unknown): unknown => (x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])) : typeof x); assert.deepEqual(shape(strings.es.pn), shape(strings.en.pn));
 });

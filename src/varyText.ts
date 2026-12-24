@@ -2,8 +2,7 @@
 export const es = {
   intro: 'Qué cambia según a quién tienes delante. Todo sale de partidas reales, con su número.',
   ranked: (p: string, n: string) => `7k+ en ${p}: ${n}`, pro: (p: string, n: string) => `Pro en ${p}: ${n}`,
-  whose: 'De qué partidas salen los números', readOf: (n: string, h: string, d: string) => `${n} partidas de 7k+ de ${h} leídas enteras${d}.`, earlier: (n: string) => `Lo que cambia según el rival cuenta ${n} más, leídas antes sin el oro ni la línea.`, soon: (min: number) => `Con menos de ${min} partidas algún bloque queda sin dato. Cada día leemos más, empezando por los héroes con menos.`,
-  prosOnly: (d: string) => `Solo partidas profesionales${d}. Van aparte, sin mezclar con las de 7k+.`,
+  whose: 'De qué partidas salen los números', earlier: (n: string) => `Lo que cambia según el rival cuenta ${n} más, leídas antes sin el oro ni la línea.`, soon: (min: number) => `Con menos de ${min} partidas algún bloque queda sin dato. Cada día leemos más, empezando por los héroes con menos.`,
   lowRanked: (n: string, h: string, p: string) => (n === '0' ? `Todavía no hay partidas de 7k+ con ${h} en el Parche ${p}` : `Muestra insuficiente: solo ${n === '1' ? '1 partida' : `${n} partidas`} de 7k+ con ${h} en el Parche ${p}`), lowPro: (n: string, h: string, p: string) => (n === '0' ? `Ningún profesional ha jugado ${h} en el Parche ${p}` : `Muestra insuficiente: los profesionales jugaron ${h} ${n === '1' ? '1 vez' : `${n} veces`} en el Parche ${p}`),
   lowWhy: (min: number) => `Hacen falta al menos ${min} para casi todo. No lo rellenamos con rangos menores ni con parches viejos.`,
   from: (p: string, n: string, h: string, all: string, d: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+ de ${h}, de ${all} leídas enteras${d}.`,
@@ -24,8 +23,7 @@ export const es = {
 export type VaryText = typeof es;
 export const en: VaryText = {
   intro: 'What changes with who is in front of you. All of it from real games, with their number.',
-  ranked: (p, n) => `7k+ on ${p}: ${n}`, whose: 'Whose games the numbers come from', readOf: (n, h, d) => `${n} 7k+ games of ${h} read whole${d}.`, earlier: (n) => `What changes with the enemy counts ${n} more, read earlier without the gold or the lane.`, soon: (min) => `Below ${min} games some blocks have no data. We read more every day, starting with the heroes that have the fewest.`,
-  prosOnly: (d) => `Pro games only${d}. They are kept apart, never mixed with the 7k+ ones.`,
+  ranked: (p, n) => `7k+ on ${p}: ${n}`, whose: 'Whose games the numbers come from', earlier: (n) => `What changes with the enemy counts ${n} more, read earlier without the gold or the lane.`, soon: (min) => `Below ${min} games some blocks have no data. We read more every day, starting with the heroes that have the fewest.`,
   lowRanked: (n, h, p) => (n === '0' ? `There are no 7k+ games with ${h} on Patch ${p} yet` : `Sample too small: only ${n === '1' ? '1 7k+ game' : `${n} 7k+ games`} with ${h} on Patch ${p}`), lowPro: (n, h, p) => (n === '0' ? `No pro has played ${h} on Patch ${p}` : `Sample too small: pros played ${h} ${n === '1' ? 'once' : `${n} times`} on Patch ${p}`),
   lowWhy: (min) => `Almost everything takes at least ${min}. We do not fill the gap with lower ranks or older patches.`,
   pro: (p, n) => `Pro on ${p}: ${n}`,

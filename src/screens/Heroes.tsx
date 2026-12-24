@@ -1,12 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { FlatList, Pressable, View } from 'react-native';
-import { HeroLine, match, SearchBox, useQuery } from '../heroList';
+import { DidYouMean, HeroLine, search, SearchBox, useQuery } from '../heroList';
 import { pickPos } from '../pick';
 import { rate, total } from '../stats';
 import { MIN } from '../config';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
-import { useNav } from '../nav';
+import { useTitle, useView, viewAt } from '../address';
+import { asQuery, fromQuery, useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
 import { c, Chip, Head, Row, s, Tx } from '../ui';
 import { Stamp } from '../Stamp';
@@ -16,14 +17,16 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number) => void }) {
-  const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
-  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>('wr'), [more, setMore] = useState(false), cols = useCount();
+  const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
+  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), cols = useCount();
+  useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
-  const { list, hidden } = useMemo(() => {
-    let rows = heroes.filter((h) => match(h, q) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
+  const { list, hidden, close } = useMemo(() => {
+    const found = q.trim() ? search(q) : { list: heroes, close: false }, near = new Set(found.list);
+    let rows = heroes.filter((h) => near.has(h) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
     if (pos) rows = rows.filter((h) => { const p = pickPos(snap, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
     const score = (id: number) => { const x = total(snap.heroes[id]?.br); return sort === 'wr' ? rate(x, MIN.bracket) ?? -1 : x[0]; };
-    return { hidden, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
+    return { hidden, close: found.close, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
   return (
     <FlatList key={cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 40 } : undefined} data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
@@ -47,8 +50,9 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
               <Group label={t.complexity}>{[0, 1, 2, 3].map((x) => <Chip key={x} label={x ? t.cx[x] : t.all} on={cx === x} onPress={() => setCx(x)} />)}</Group>
             </View>
           ) : null}
-          {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.id}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
-          <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.posFrom(snap.patch.id)}</Tx></View>
+          {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
+          <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx></View>
+          {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>
       }

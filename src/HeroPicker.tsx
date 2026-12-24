@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { search, SearchBox, useQuery } from './heroList';
+import { DidYouMean, search, SearchBox, useQuery } from './heroList';
 import { total } from './stats';
 import { heroById, heroes, useStore } from './store';
 import type { Hero, Snapshot } from './types';
@@ -30,7 +30,7 @@ function Tile({ hero, sub }: { hero: Hero; sub?: string }) {
         <Portrait hero={hero} w={104} r={8} />
         {on ? <View style={{ position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx size={15} bold color="#2A0B04" style={{ lineHeight: 20 }}>✓</Tx></View> : null}
       </View>
-      <Tx size={14} bold={on} numberOfLines={1} style={{ textAlign: 'center' }}>{hero.name}</Tx>
+      <Tx size={14} bold={on} numberOfLines={2} style={{ textAlign: "center" }}>{hero.name}</Tx>
       {sub ? <Tx size={13} color={c.dim} style={{ textAlign: 'center', marginTop: -4 }}>{sub}</Tx> : null}
     </Pressable>
   );
@@ -44,11 +44,11 @@ export function HeroPicker({ id }: { id: string }) {
     <View style={{ gap: 14 }}>
       <View style={{ gap: 2 }}><Tx bold size={18}>{t.me.heroesQ}</Tx><Tx size={14} color={c.dim}>{fav.length ? t.me.chosen(fav.length) : t.me.noHeroes}</Tx></View>
       <SearchBox id={id} value={q} onChange={setQ} placeholder={t.search} />
-      {q ? (() => { const x = search(q), hits = x.list.slice(0, 9); return hits.length ? <View style={{ gap: 10 }}>{x.close ? <Tx testID="close" size={14} color={c.dim}>{t.didYouMean}</Tx> : null}<Grid>{hits.map((h) => <Tile key={h.id} hero={h} />)}</Grid></View> : <Tx color={c.dim}>{t.none}</Tx>; })() : (
+      {q ? (() => { const x = search(q), hits = x.list.slice(0, 9); return hits.length ? <View style={{ gap: 10 }}>{x.close ? <DidYouMean list={hits.map((h) => h.name)} /> : null}<Grid>{hits.map((h) => <Tile key={h.id} hero={h} />)}</Grid></View> : <Tx color={c.dim}>{t.none}</Tx>; })() : (
         <>
           {mine.length ? <Grid>{mine.map((h) => <Tile key={h.id} hero={h} />)}</Grid> : null}
           <View style={{ gap: 10 }}>
-            <Tx size={14} bold color={c.dim}>{`${roles.length ? t.me.ideas(names) : t.me.ideasAll}. ${t.patch} ${snap.patch.id}`}</Tx>
+            <Tx size={14} bold color={c.dim}>{`${roles.length ? t.me.ideas(names) : t.me.ideasAll}. ${t.patch} ${snap.patch.latest}`}</Tx>
             <Grid>{list.filter((x) => !fav.includes(x.id)).map((x) => <Tile key={x.id} hero={heroById.get(x.id)!} sub={t.me.ideaN(num(x.n, lang))} />)}</Grid>
           </View>
         </>

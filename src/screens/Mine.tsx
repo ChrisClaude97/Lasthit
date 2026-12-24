@@ -19,14 +19,14 @@ function MyChanges() {
   const { t, lang, fav, notes, status } = useStore(), { go } = useNav(), id = status.live.id, known = notes.patch === id, rows = fav.filter((x) => heroById.has(x) && notes.heroes[x]?.length);
   return (
     <Section title={t.me.changes} note={known && rows.length ? t.me.changesNote(status.live.latest) : undefined}>
-      {!known ? <NoData title={t.me.noNotes(id)} /> : !rows.length ? <NoData title={t.me.noChanges(id)} /> : (
+      {!known ? <NoData title={t.me.noNotes(status.live.latest)} /> : !rows.length ? <NoData title={t.me.noChanges(status.live.latest)} /> : (
         <Card style={{ gap: 2, paddingVertical: 8 }}>
           {rows.slice(0, 5).map((x) => {
             const list = notes.heroes[x], h = heroById.get(x)!;
             return (
               <Pressable key={x} testID="my-change" accessibilityRole="button" onPress={() => go({ k: 'patch', hero: x })} style={({ pressed }) => [s.line, { paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
                 <Portrait hero={h} w={64} />
-                <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} color={c.dim} numberOfLines={2}>{`${what(list[0], h) ? `${what(list[0], h)}: ` : ''}${list[0][lang]}`}</Tx></View>
+                <View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={14} color={c.dim} numberOfLines={2}>{`${what(list[0], h) ? `${what(list[0], h)}: ` : ''}${list[0][lang]}`}</Tx></View>
                 <Tx size={14} bold color={c.hot}>{t.changesN(list.length)}</Tx>
               </Pressable>
             );
@@ -58,7 +58,7 @@ function Rising({ open }: { open: (id: number) => void }) {
               <Pressable key={id} testID="my-rise" accessibilityRole="button" onPress={() => open(id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start', paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
                 <Portrait hero={h} w={64} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Tx bold numberOfLines={1}>{h.name}</Tx>
+                  <Tx bold numberOfLines={2}>{h.name}</Tx>
                   {on.slice(0, 3).map((e) => { const x = heroById.get(e.id)!; return <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Portrait hero={x} w={28} r={4} /><Tx size={14} style={{ flex: 1 }}>{t.me.beats(x.name, pct(e.wr, lang), num(e.n, lang), pts(e.lift, lang).slice(1))}</Tx></View>; })}
                   <Tx size={13} color={c.dim}>{t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(at(tr.cut), lang))}</Tx>
                 </View>

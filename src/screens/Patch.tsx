@@ -19,7 +19,7 @@ function Line({ hero: h, n, on, press }: { hero: Hero; n: number; on: boolean; p
     <View>
       <Pressable testID="patch-hero" accessibilityRole="button" aria-expanded={on} onPress={press} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
         <Portrait hero={h} w={64} />
-        <View style={{ flex: 1 }}><Tx bold numberOfLines={1}>{h.name}</Tx><Tx size={14} bold={fresh} color={fresh ? c.good : c.dim}>{n ? t.changesN(n) : fresh ? t.freshHero : t.noChanges}</Tx></View>
+        <View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={14} bold={fresh} color={fresh ? c.good : c.dim}>{n ? t.changesN(n) : fresh ? t.freshHero : t.noChanges}</Tx></View>
         <Tx size={22} color={c.dim}>{on ? '−' : '+'}</Tx>
       </Pressable>
       {on ? <View style={{ paddingBottom: 14, gap: 12 }}>{n ? <Changes hero={h} /> : fresh ? <Newcomer hero={h} /> : null}<ToGuide hero={h} /></View> : null}
@@ -41,12 +41,12 @@ export default function PatchPage({ hero }: { hero?: number }) {
       <Card style={{ gap: 10 }}>
         {live.seen ? <Tx>{t.seenAt(moment(live.seen, lang))}</Tx> : null}
         <Tx>{live.first ? t.firstPro(day(live.first, lang)) : t.noPro}</Tx>
-        {late ? <Tx bold color={c.old}>{t.lateBar(live.id, snap.patch.id)}</Tx> : null}
-        <Tx color={c.dim}>{late ? t.soFar(live.id, num(live.pro, lang), num(live.ranked ?? 0, lang)) : t.usingNow(live.id, num(snap.sources.pro.matches, lang), num(snap.sources.ranked.matches, lang))}</Tx>
+        {late ? <Tx bold color={c.old}>{t.lateBar(live.latest, snap.patch.latest)}</Tx> : null}
+        <Tx color={c.dim}>{late ? t.soFar(live.latest, num(live.pro, lang), num(live.ranked ?? 0, lang)) : t.usingNow(live.latest, num(snap.sources.pro.matches, lang), num(snap.sources.ranked.matches, lang))}</Tx>
         {status.wait ? <Tx color={c.dim}>{status.wait === 'facts' ? t.waitFacts : t.waitMatches(num(ENOUGH_RANKED, lang))}</Tx> : null}
         {status.soon?.length ? <Tx>{t.newHeroes(status.soon.map((x) => x.name).join(', '))}</Tx> : null}
       </Card>
-      <Section title={t.partsTitle(snap.patch.id)} note={t.partsNote(heroes.length)}>
+      <Section title={t.partsTitle(snap.patch.latest)} note={t.partsNote(heroes.length)}>
         <Card testID="parts" style={{ gap: 0, paddingVertical: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', paddingVertical: 8 }}><View style={{ flex: 1 }} />{[t.partsHigh, t.partsPro].map((x, i) => <Tx key={x} size={14} bold color={i ? c.dim : c.good} style={{ width: 96, textAlign: 'right' }}>{x}</Tx>)}</View>
           {table.map((r) => <View key={r.name} testID="part" accessible accessibilityLabel={`${r.name}. ${t.partsHigh}: ${t.ofHeroes(r.rk, heroes.length)}. ${t.partsPro}: ${t.ofHeroes(r.pro, heroes.length)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}><Tx bold style={{ flex: 1 }}>{r.name}</Tx><Head size={24} accessibilityRole="none" style={{ width: 96, textAlign: 'right' }}>{r.rk}</Head><Head size={24} accessibilityRole="none" color={c.dim} style={{ width: 96, textAlign: 'right' }}>{r.pro}</Head></View>)}

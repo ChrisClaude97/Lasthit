@@ -9,7 +9,7 @@ import { SITUATIONAL } from './Situational';
 import Talents from './Talents';
 
 export default function Skills({ hero, to }: TabProps) {
-  const { b: all, t, lang, few, sample, snap, who } = useHero(hero), [pick, setPick] = useState(0);
+  const { b: all, t, lang, both, few, sample, snap, who } = useHero(hero), [pick, setPick] = useState(0);
   const builds = all.builds ?? [], b = builds[pick] ?? builds[0];
   /** Everything taken at one level, together. Only Invoker takes two points at some levels. */
   const steps = (b?.order ?? []).reduce<NonNullable<typeof b>['order'][]>((a, o) => { const last = a[a.length - 1]; if (last?.[0][0] === o[0]) last.push(o); else a.push([o]); return a; }, []);
@@ -20,7 +20,7 @@ export default function Skills({ hero, to }: TabProps) {
         {b ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{builds.map((x, i) => <Chip key={i} label={`${i ? t.alt : t.main}: ${num(x.n, lang)} ${t.games}`} on={x === b} onPress={() => setPick(i)} />)}</View>
-            <Tx color={c.dim}>{`${t.patch} ${snap.patch.id}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0), who)}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
+            <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0), who)}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {steps.map((g) => (
                 <View key={g[0][0]} testID="skill-level" style={g.length > 1 ? { borderRadius: 11, backgroundColor: c.raised, marginHorizontal: -2, paddingHorizontal: 2 } : null}>
@@ -49,7 +49,7 @@ export default function Skills({ hero, to }: TabProps) {
                 <Skill a={a} size={48} />
                 <View style={{ flex: 1 }}>
                   <Tx bold>{a[lang]}</Tx>
-                  {lang === 'es' && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}
+                  {both && a.en !== a.es ? <Tx size={13} color={c.dim}>{a.en}</Tx> : null}
                   <Tx size={14} color={c.dim}>{b.order.some((o) => o[1] === a.id) ? `${t.levels} ${steps.map((g) => [g[0][0], g.filter((o) => o[1] === a.id).length]).filter(([, n]) => n).map(([l, n]) => (n > 1 ? t.pointsAt(l, n) : l)).join(', ')}` : a.own ? t.innate : t.notSkilled}</Tx>
                 </View>
               </View>

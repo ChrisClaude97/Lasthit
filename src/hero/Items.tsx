@@ -9,7 +9,7 @@ import { Pending, useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
 
 export default function Items({ hero, to }: TabProps) {
-  const { b, who, t, lang, few, iname, sample } = useHero(hero), plan = b.plan;
+  const { b, who, t, lang, both, few, iname, sample } = useHero(hero), plan = b.plan;
   if (!plan) return <NoData title={t.noData} why={few(MIN.proGames)} />;
   const groups = situational(b.now as HeroData, items, purposes) ?? [], all = num(plan.n, lang);
   const List = ({ rows, time = true }: { rows: { k: string; share: number; n: number; wr: number | null; at: number }[]; time?: boolean }) => rows.length ? (
@@ -20,7 +20,7 @@ export default function Items({ hero, to }: TabProps) {
             <ItemArt k={e.k} w={52} />
             <View style={{ flex: 1 }}>
               <Tx bold>{iname(e.k)}</Tx>
-              {lang === 'es' && items[e.k].en !== items[e.k].es ? <Tx size={13} color={c.dim}>{items[e.k].en}</Tx> : null}
+              {both && items[e.k].en !== items[e.k].es ? <Tx size={13} color={c.dim}>{items[e.k].en}</Tx> : null}
             </View>
             <Tx bold>{time ? `${t.min} ${clock(e.at)}` : pct(e.share, lang, 0)}</Tx>
           </View>

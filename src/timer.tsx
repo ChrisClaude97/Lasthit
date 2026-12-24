@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
-import { lastMark, returned, span, tapped, type Key, type Tap } from './panel/live';
+import { lastMark, returned, span, tapped, tooSoon, type Key, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
 import { clockOf, coming, THINGS, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
+import { say as tell } from './toast';
 import { buzz, speak } from './voice';
 
 export const LEADS = [10, 15, 30, 60];
@@ -32,6 +33,7 @@ function useTimer() {
   }, []);
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
   const warn = useCallback((text: string) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang); if (setup.buzz) buzz(); }, [setup, lang]);
+  /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; at: number } | null>(null);
   const running = !!match && match.held === null;
   useEffect(() => {
     if (!running) return;
@@ -57,11 +59,15 @@ function useTimer() {
       shift: (sec: number) => edit((m) => (m.held !== null ? { ...m, held: Math.max(0, m.held + sec) } : { ...m, zero: Math.min(Math.max(Date.now(), m.zero), m.zero - sec * 1000) })),
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),
       fell: (k: 'roshan' | 'tormentor') => edit((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => edit((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
-      tap: (id: number, k: Key) => edit((m, now) => ({ ...m, taps: tapped(m.taps ?? [], { id, k, at: now }) })), level: (id: number, n: number) => edit((m) => ({ ...m, lv: { ...m.lv, [id]: n } })),
+      tap: (id: number, k: Key) => {
+        const now = match ? clockOf(match, Date.now()) : 0, twice = asked.current?.id === id && Date.now() - asked.current.at < 8000;
+        if (match && tooSoon(match, id, k, now) && !twice) { asked.current = { id, at: Date.now() }; /* On the clock, without a sound: a note over the buttons would hide the one to tap. */ setLast({ text: t.tc.panel.early(mmss(now)), at: Date.now() }); return; }
+        if (asked.current) setLast(null); asked.current = null; edit((m, now) => ({ ...m, taps: tapped(m.taps ?? [], { id, k, at: now }) })); },
+      /** The clock over the other pages, put away until the next match. It keeps counting. */ hide: () => { setMatch((m) => (m ? { ...m, hid: true } : m)); tell(t.tc.panel.hidden); }, level: (id: number, n: number) => edit((m) => ({ ...m, lv: { ...m.lv, [id]: n } })),
       takeBack: () => edit((m) => { const x = lastMark(m); return !x ? m : x.k === 'tap' ? { ...m, taps: m.taps!.slice(0, -1) } : { ...m, [x.k]: m[x.k].slice(0, -1) }; }),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };
-  }, [match, setup, last, warn]);
+  }, [match, setup, last, warn, t]);
 }
 const Context = createContext<ReturnType<typeof useTimer> | null>(null);
 export const TimerProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useTimer()}>{children}</Context.Provider>;
@@ -83,11 +89,15 @@ const fresh = (last: { text: string; at: number } | null) => (last && Date.now()
 export { fresh, nameOf };
 /** The clock stays on top of every other page while a match runs. */
 export function TimerBar() {
-  const { t } = useStore(), { go } = useNav(), { match, setup, last } = useMatch(), now = useClock(match); if (!match) return null;
+  const { t } = useStore(), { go } = useNav(), { match, setup, last, hide } = useMatch(), now = useClock(match); if (!match || match.hid) return null;
   const next = coming(match, now, setup.on)[0], text = fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.pn.title);
+  const ink = fresh(last) ? '#2A0B04' : c.ink;
   return (
-    <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.pn.title} onPress={() => go({ k: 'panel' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16, backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <Head size={26} accessibilityRole="none" color={fresh(last) ? '#2A0B04' : c.ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={fresh(last) ? '#2A0B04' : c.ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
-    </Pressable>
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
+      <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.pn.title} onPress={() => go({ k: 'panel' })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 16 }}>
+        <Head size={26} accessibilityRole="none" color={ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
+      </Pressable>
+      <Pressable testID="timer-hide" accessibilityRole="button" accessibilityLabel={t.tc.panel.hide} onPress={hide} style={({ pressed }) => ({ width: 52, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={24} color={ink} style={{ lineHeight: 26 }}>×</Tx></Pressable>
+    </View>
   );
 }

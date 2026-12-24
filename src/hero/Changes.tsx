@@ -44,10 +44,10 @@ export function ToGuide({ hero }: { hero: Hero }) {
 }
 /** On the hero's own page. Closed at first, because some heroes have twenty lines. */
 export function ChangesCard({ hero }: { hero: Hero }) {
-  const { t, notes } = useStore(), [open, setOpen] = useState(false), n = notes.heroes[hero.id]?.length ?? 0;
+  const { t, notes, named } = useStore(), [open, setOpen] = useState(false), n = notes.heroes[hero.id]?.length ?? 0;
   if (!Object.keys(notes.heroes).length) return null;
   return (
-    <Section title={t.heroChanges(notes.patch)} note={t.valveText}>
+    <Section title={t.heroChanges(named(notes.patch))} note={t.valveText}>
       <Card style={{ gap: 12 }}>
         <Tx bold>{n ? t.changesN(n) : hero.fresh ? t.freshHero : t.noChanges}</Tx>
         {open ? <Changes hero={hero} /> : null}

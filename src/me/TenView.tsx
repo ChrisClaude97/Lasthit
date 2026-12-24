@@ -91,7 +91,7 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
         <Head size={34}>{w.record(d.won, g.length - d.won)}</Head>
         <Tx>{w.span(g.length, day(g[g.length - 1].t, lang), day(g[0].t, lang))}</Tx>
         <View testID="trend" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, paddingVertical: 2 }}><Tx bold>{w.trend}</Tx></View>
-        <Tx testID="against-whom" size={14} color={ranked.length ? c.ink : c.bad}>{ranked.length && read ? `${w.againstOwn(snap.patch.id, name, num(ranked.reduce((a, r) => a + r.norm!.n, 0), lang), day(read.from, lang), day(read.to, lang))} ${w.medal(name)}` : none}</Tx>
+        <Tx testID="against-whom" size={14} color={ranked.length ? c.ink : c.bad}>{ranked.length && read ? `${w.againstOwn(snap.patch.latest, name, num(ranked.reduce((a, r) => a + r.norm!.n, 0), lang), day(read.from, lang), day(read.to, lang))} ${w.medal(name)}` : none}</Tx>
         <Tx testID="guide-base" size={14} color={c.dim}>{w.twoBases}</Tx>
       </View>
       <Section title={w.better} note={d.tips.length ? w.betterNote : undefined}>{d.tips.length ? <View style={{ gap: 12 }}>{d.tips.map((x, i) => <TipCard key={i} x={x} d={d} n={i + 1} />)}</View> : <NoData title={w.noTips} />}</Section>

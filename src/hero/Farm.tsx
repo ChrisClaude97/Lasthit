@@ -7,6 +7,7 @@ import { total } from '../stats';
 import type { Farm as FarmData } from '../types';
 import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { HalfBars, useHero, type TabProps } from './shared';
+import { Todo, type Do } from './Todo';
 import { Stamp } from '../Stamp';
 
 const MARK = [5, 10, 15, 20, 25, 30];
@@ -15,12 +16,21 @@ export default function Farm({ hero }: TabProps) {
   const all = (b.farm ?? []) as [string, FarmData][];
   const [pos, x] = all[pick] ?? all[0] ?? [];
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
+  const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), often = big.filter((e) => plan && e.n / plan.n >= 0.4), first = often.find((e) => (items[e.k]?.c ?? 0) >= 2000) ?? often[0], of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
+  // What to do, from the numbers right below.
+  const todo: Do[] = x ? [
+    ...(Number(pos) <= 3 && lh(1) && lh(3) ? [{ what: w.pace(lh(1), lh(3)), why: w.paceWhy(hero.name, num(x.n, lang)) }] : []),
+    ...(from('neutral') >= 0.15 ? [{ what: w.camps(of('neutral')), why: w.campsWhy }] : []), ...(from('lane') >= 0.3 && from('neutral') < 0.3 ? [{ what: w.waves(of('lane')), why: w.wavesWhy }] : []), ...(from('hero') >= 0.25 ? [{ what: w.kills(of('hero')), why: w.killsWhy }] : []),
+    ...(first ? [{ what: w.item(iname(first.k), clock(first.at)), why: w.itemWhy(pct(first.n / plan!.n, lang, 0), num(plan!.n, lang)) }] : []),
+    ...(x.stacks >= 1 ? [{ what: w.stack(dec(x.stacks, lang)), why: w.stackWhy }] : []),
+  ] : [];
   return (
     <>
+      {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
+      {x ? <Todo list={todo} sample={`${t.posName[Number(pos)]}. ${sample(x.n)}`} /> : null}
       <Section title={t.farmTitle} note={t.farmNote(who)}>
         {x ? (
           <>
-            {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
             <Card style={{ gap: 10 }}>
               <View style={{ flexDirection: 'row' }}>
                 <Tx size={13} color={c.dim} style={{ width: 52 }}>{t.minutes}</Tx>

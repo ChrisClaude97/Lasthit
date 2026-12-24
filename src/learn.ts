@@ -24,14 +24,14 @@ function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number
 }
 const say = (x: Ctx, es: string, en: string) => (x.lang === 'es' ? es : en);
 const who = (side: Side) => (side === 'ranked' ? { es: 'de 7k+', en: '7k+' } : { es: 'profesionales', en: 'pro' });
-const from = (x: Ctx, n: number, side: Side) => say(x, `Parche ${x.snap.patch.id}, ${num(n, 'es')} partidas ${who(side).es}.`, `Patch ${x.snap.patch.id}, ${num(n, 'en')} ${who(side).en} games.`);
+const from = (x: Ctx, n: number, side: Side) => say(x, `Parche ${x.snap.patch.latest}, ${num(n, 'es')} partidas ${who(side).es}.`, `Patch ${x.snap.patch.latest}, ${num(n, 'en')} ${who(side).en} games.`);
 const farmOf = (x: Ctx, ok: (f: NonNullable<HeroData['farm']>[string], p: string) => boolean = () => true) => find(x, (_h, b) => b.farm?.find(([p, f]) => ok(f, p)));
 const laneOf = (x: Ctx) => find(x, (_h, b) => b.lane?.[0]);
 const objective = (k: string, es: string, en: string) => (x: Ctx): Example | null => {
   const f = x.snap.game?.first[k]; if (!f || f[0] < 100) return null;
   return { text: say(x, `${es} cae hacia el minuto ${clock(f[2])}, y quien lo consigue gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `${en} falls around minute ${clock(f[2])}, and the team that gets it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) };
 };
-const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${num(x.snap.sources.pro.matches, 'es')} partidas profesionales del Parche ${x.snap.patch.id}.`, `Checked in ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.id}.`) });
+const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${num(x.snap.sources.pro.matches, 'es')} partidas profesionales del Parche ${x.snap.patch.latest}.`, `Checked in ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.latest}.`) });
 
 export const CARDS: Card[] = [
   {
@@ -61,7 +61,7 @@ export const CARDS: Card[] = [
     id: 'lanewin', topic: 'lane',
     es: ['Ganar la línea', 'En esta app, una línea está ganada si al minuto 10 tienes más oro que tu rival de línea. No cuenta quién mató más.'],
     en: ['Winning the lane', 'In this app, a lane is won if you have more gold than your lane rival at minute 10. Kills are not what counts.'],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) ganó ${r.v[1].won} de ${r.v[1].n} líneas. Parche ${x.snap.patch.id}, partidas ${who(r.side).es}.`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) won ${r.v[1].won} of ${r.v[1].n} lanes. Patch ${x.snap.patch.id}, ${who(r.side).en} games.`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) ganó ${r.v[1].won} de ${r.v[1].n} líneas. Parche ${x.snap.patch.latest}, partidas ${who(r.side).es}.`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) won ${r.v[1].won} of ${r.v[1].n} lanes. Patch ${x.snap.patch.latest}, ${who(r.side).en} games.`) }; },
   },
   {
     id: 'aggro', topic: 'lane',
@@ -111,31 +111,31 @@ export const CARDS: Card[] = [
     id: 'bkb', topic: 'fight',
     es: ['Para qué sirve el BKB', 'Black King Bar te da inmunidad a efectos negativos unos segundos: casi ningún control rival te detiene. Úsalo antes de que te atrapen, no después.'],
     en: ['What BKB does', 'Black King Bar gives you debuff immunity for a few seconds: almost no enemy disable can stop you. Use it before they catch you, not after.'],
-    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)), n = all.filter((k) => k.a.bkb).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.id}, ${n} atraviesan el BKB.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.id}, ${n} go through BKB.`) }; },
+    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)), n = all.filter((k) => k.a.bkb).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.latest}, ${n} atraviesan el BKB.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.latest}, ${n} go through BKB.`) }; },
   },
   {
     id: 'dispel', topic: 'fight',
     es: ['Disipar', 'Disipar quita efectos. Hay dos tipos: la disipación básica y la fuerte. La fuerte quita también lo que la básica no puede, como muchos aturdimientos.'],
     en: ['Dispel', "Dispelling removes effects. There are two kinds: basic and strong. A strong dispel also removes what a basic one can't, like many stuns."],
-    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)).filter((k) => k.a.dis), n = (d: string) => all.filter((k) => k.a.dis === d).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.id}: ${n('y')} se quitan con la básica, ${n('s')} solo con la fuerte y ${n('n')} no se disipan.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.id}: ${n('y')} go with a basic dispel, ${n('s')} only with a strong one, and ${n('n')} can't be dispelled.`) }; },
+    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)).filter((k) => k.a.dis), n = (d: string) => all.filter((k) => k.a.dis === d).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.latest}: ${n('y')} se quitan con la básica, ${n('s')} solo con la fuerte y ${n('n')} no se disipan.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.latest}: ${n('y')} go with a basic dispel, ${n('s')} only with a strong one, and ${n('n')} can't be dispelled.`) }; },
   },
   {
     id: 'damage', topic: 'fight',
     es: ['Tres tipos de daño', 'La armadura reduce el daño físico. La resistencia mágica reduce el mágico. El puro no lo reduce ninguna de las dos.'],
     en: ['Three kinds of damage', 'Armor reduces physical damage. Magic resistance reduces magical damage. Neither one reduces pure damage.'],
-    example: (x) => { const n = (d: string) => x.heroes.reduce((a, h) => a + h.ab.filter((k) => k.dt === d).length, 0); return { text: say(x, `Habilidades principales en el Parche ${x.snap.patch.id}: ${n('Magical')} de daño mágico, ${n('Physical')} de físico y ${n('Pure')} de puro.`, `Main skills in Patch ${x.snap.patch.id}: ${n('Magical')} deal magical damage, ${n('Physical')} physical and ${n('Pure')} pure.`) }; },
+    example: (x) => { const n = (d: string) => x.heroes.reduce((a, h) => a + h.ab.filter((k) => k.dt === d).length, 0); return { text: say(x, `Habilidades principales en el Parche ${x.snap.patch.latest}: ${n('Magical')} de daño mágico, ${n('Physical')} de físico y ${n('Pure')} de puro.`, `Main skills in Patch ${x.snap.patch.latest}: ${n('Magical')} deal magical damage, ${n('Physical')} physical and ${n('Pure')} pure.`) }; },
   },
   {
     id: 'chain', topic: 'fight',
     es: ['Encadenar control', 'Si dos aturdimientos se solapan, se pierde tiempo. Espera a que el primero esté por terminar y entonces usa el siguiente.'],
     en: ['Chaining disables', 'If two stuns overlap, time is wasted. Wait until the first one is about to end, then use the next.'],
-    example: (x) => { const r = find(x, (h) => { const k = controls(h).filter((x) => x.secs); return k.length > 1 && k; }); return r && { hero: r.hero.id, text: say(x, `Al nivel máximo, el control de ${r.hero.name} suma ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'es', 2)} s si no se solapa: ${r.v.map((k) => k.a.es).join(', ')}. Parche ${x.snap.patch.id}.`, `At max level, ${r.hero.name}'s disables add up to ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'en', 2)} s if they don't overlap: ${r.v.map((k) => k.a.en).join(', ')}. Patch ${x.snap.patch.id}.`) }; },
+    example: (x) => { const r = find(x, (h) => { const k = controls(h).filter((x) => x.secs); return k.length > 1 && k; }); return r && { hero: r.hero.id, text: say(x, `Al nivel máximo, el control de ${r.hero.name} suma ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'es', 2)} s si no se solapa: ${r.v.map((k) => k.a.es).join(', ')}. Parche ${x.snap.patch.latest}.`, `At max level, ${r.hero.name}'s disables add up to ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'en', 2)} s if they don't overlap: ${r.v.map((k) => k.a.en).join(', ')}. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'spike', topic: 'fight',
     es: ['Momento fuerte', 'Cada héroe tiene momentos en que pega más de lo normal, casi siempre al terminar un objeto clave. Busca pelear entonces y evita pelear justo antes.'],
     en: ['Power spike', 'Every hero has moments of extra strength, usually right after finishing a key item. Look for fights then, and avoid them just before.'],
-    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan; return p?.core[0] && { e: p.core[0], n: p.n }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.id}.`, `${r.hero.name} finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.id}.`) }; },
+    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan; return p?.core[0] && { e: p.core[0], n: p.n }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'buyback', topic: 'fight',
@@ -144,15 +144,15 @@ export const CARDS: Card[] = [
   },
   {
     id: 'counter', topic: 'data',
-    es: ['Qué es un counter', 'Es un héroe que le gana a otro más de lo que tocaría por lo bien que les va a los dos en general. Inclina la balanza, pero no decide la partida.'],
+    es: ['Rivales que te ganan', 'Los jugadores lo llaman «counter». Es un héroe que le gana a otro más de lo que tocaría por lo bien que les va a los dos en general. Inclina la balanza, pero no decide la partida.'],
     en: ['What a counter is', 'It is a hero that beats another one more than you would expect from how well both do in general. It tilts the game, it does not decide it.'],
-    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} contra ${o.name}. Parche ${x.snap.patch.id}, ${num(r.v.n, 'es')} partidas de 7k+.`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} against ${o.name}. Patch ${x.snap.patch.id}, ${num(r.v.n, 'en')} 7k+ games.`) } : null; },
+    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} contra ${o.name}. Parche ${x.snap.patch.latest}, ${num(r.v.n, 'es')} partidas de 7k+.`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} against ${o.name}. Patch ${x.snap.patch.latest}, ${num(r.v.n, 'en')} 7k+ games.`) } : null; },
   },
   {
     id: 'sample', topic: 'data',
     es: ['Por qué ves las partidas', 'Con 10 partidas, ganar 7 puede ser suerte. Con 10.000, ganar 7.000 no lo es. Por eso cada número lleva sus partidas y, si son pocas, no lo mostramos.'],
     en: ['Why you see the games', 'With 10 games, winning 7 can be luck. With 10,000, winning 7,000 is not. That is why every number shows its games, and with too few we show nothing.'],
-    example: (x) => ({ text: say(x, `Ahora mismo contamos ${num(x.snap.sources.ranked.matches, 'es')} partidas de 7k+ y ${num(x.snap.sources.pro.matches, 'es')} profesionales del Parche ${x.snap.patch.id}.`, `Right now we count ${num(x.snap.sources.ranked.matches, 'en')} 7k+ and ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.id}.`) }),
+    example: (x) => ({ text: say(x, `Ahora mismo contamos ${num(x.snap.sources.ranked.matches, 'es')} partidas de 7k+ y ${num(x.snap.sources.pro.matches, 'es')} profesionales del Parche ${x.snap.patch.latest}.`, `Right now we count ${num(x.snap.sources.ranked.matches, 'en')} 7k+ and ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.latest}.`) }),
   },
 ];
 /** A different card each day, the same for everybody. */

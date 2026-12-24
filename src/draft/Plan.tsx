@@ -28,7 +28,7 @@ export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
       <Card testID="goal" style={two ? { flexDirection: 'row', gap: 40, padding: 22 } : { gap: 16 }}>
         <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head size={36} color={c.hot}>{w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
         <View style={[{ gap: 14 }, two && { flex: 1 }]}><View style={{ gap: 14 }}><Tx bold color={c.dim}>{w.steps}</Tx>{g.todo.map((x, i) => <Step key={x.k} n={i + 1} x={x} />)}</View>
-        <Tx size={13} color={c.dim}>{`${w.reading} ${t.patch} ${snap.patch.id}.`}</Tx>
+        <Tx size={13} color={c.dim}>{`${w.reading} ${t.patch} ${snap.patch.latest}.`}</Tx>
         <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.map} onPress={() => go({ k: 'map', plan: g.goal === 'early' ? 2 : 0 })} /></View></View>
       </Card>
     </Section>
@@ -111,7 +111,7 @@ const One = memo(function One({ seat, foes }: { seat: Seat; foes: Seat[] }) {
         <View style={two ? { flex: 1, gap: 18 } : { gap: 18 }}>
           <Block title={w.items}>
             {plan ? ([[w.start, plan.start.slice(0, 6), false], [w.early, plan.early, true], [w.core, plan.core, true]] as const).map(([label, l, when]) => (l.length ? <View key={label} style={{ gap: 7 }}><Tx size={14} bold color={c.dim}>{label}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{l.map((x) => <View key={x.k} accessible accessibilityLabel={`${items[x.k]?.[lang] ?? x.k}${when ? `, ${t.pn.minute} ${clock(x.at)}` : ''}`} style={{ alignItems: 'center', gap: 2 }}><ItemArt k={x.k} w={50} /><Tx size={13} color={c.dim}>{when ? `${clock(x.at)}'` : pct(x.share, lang, 0)}</Tx></View>)}</View></View> : null)) : <Tx color={c.dim}>{t.noData}</Tx>}
-            {plan ? <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.id}, ${num(plan.n, lang)} ${who}.`}</Tx> : null}
+            {plan ? <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}, ${num(plan.n, lang)} ${who}.`}</Tx> : null}
           </Block>
           <Block title={w.vs}>{p.more.length ? p.more.map((x) => <Change key={x.k} foe={x.w[0] as number} title={`${items[x.k][lang]}, ${clock(x.at)}'`} now={x.w[2] / x.w[1]} was={x.w[3]} n={x.w[1]}><ItemArt k={x.k} w={50} /></Change>) : <Tx size={14} color={c.dim}>{w.noVs(MIN.against)}</Tx>}</Block>
           {p.use.length ? <Block title={w.use}>{p.use.slice(0, 4).map((g) => <View key={g.purpose} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><View style={{ flexDirection: 'row', gap: 5 }}>{g.rows.map((x) => <ItemArt key={x.k} k={x.k} w={44} />)}</View><View style={{ flex: 1, gap: 3 }}><Tx size={15} bold>{g.rows.map((x) => items[x.k][lang]).join(lang === 'es' ? ' o ' : ' or ')}</Tx><Tx size={13} color={c.dim}>{t.does[g.purpose]}</Tx></View><View style={{ flexDirection: 'row', gap: 4 }}>{g.why.slice(0, 3).map((x) => <View key={`${x.h.id}${x.a.id}`} accessible accessibilityLabel={`${x.a[lang]} (${x.h.name})`}><Skill a={x.a} size={28} bare /></View>)}</View></View>)}</Block> : null}

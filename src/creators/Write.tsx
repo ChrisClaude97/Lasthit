@@ -3,11 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { blankSwap, canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { ChooseHero } from '../ChooseHero';
-import { SearchBox } from '../heroList';
+import { DidYouMean, SearchBox } from '../heroList';
 import { nearest } from '../near';
 import { opens } from '../pick';
 import { itemPlan } from '../stats';
-import { useNav } from '../nav';
+import { useNav, useShown } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { ItemArt, Point, Portrait, PosChip, StatsName, TreeName, Wrap } from '../art';
@@ -53,7 +53,7 @@ function Items({ hero, phase, build, set }: { hero: Hero; phase: Phase; build: B
         {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
-      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <Tx testID="close" size={14} color={c.dim}>{t.didYouMean}</Tx> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
+      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );
 }
@@ -71,8 +71,11 @@ function Full({ q }: { q: Quota }) {
   );
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
-  const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
+  const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
   const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false), [look, setLook] = useState(false);
+  /** They wanted to publish without an account: as soon as they are in and back here, it goes out. Coming back without one forgets it. */
+  const wants = useRef(false), out = useRef<() => void>(() => {}), shown = useShown();
+  useEffect(() => { if (!shown || !wants.current) return; wants.current = false; if (me && ready) out.current(); }, [shown, me?.name, ready]);
   const base = useRef(d), put = useCallback((x: Partial<Draft>) => setD((v) => ({ ...v, ...x })), []), { hero: heroId, pos, title, body, videos, build, lang: guideLang } = d;
   // Whether today still has room is said before anybody writes, not after. Without an answer from the server the page works the same.
   const [quota, setQuota] = useState<Quota | null>(null), ask = useCallback(() => { if (me) call<Quota>('GET', '/api/quota').then((x) => setQuota(id ? { ...x, why: x.edits ?? null } : x), () => {}); else setQuota(null); }, [id, me?.name, call]); useEffect(ask, [ask]);
@@ -116,6 +119,11 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     if (!hero) return setFail({ code: 'hero', text: t.cr.err.hero, field: 'hero', more: {} });
     if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
     const swaps = (build.swaps ?? []).filter((x) => !blankSwap(x)), odd = swapProblem(hero, swaps, items, [...heroById.values()]); if (odd) return setFail({ code: `swap_${odd}`, text: t.cr.err[`swap_${odd}`], field: 'swaps', more: {} });
+    if (!me) {
+      // What the server would refuse is said here, before anybody makes an account for it.
+      for (const [field, x, least] of [['title', title, 6], ['body', body, 40]] as const) if (x.trim().length < least) return setFail({ code: 'short', text: t.cr.err.short, field, more: {} });
+      wants.current = true; return go({ k: 'account', join: true, act: true, hero: heroId });
+    }
     const links = videos.map((v) => v.trim()).filter(Boolean), mine = (old?.videos ?? []).map((v) => v.url), wait = young && links.some((v) => !mine.includes(v));
     const done = await run(async () => {
       const go = () => call<{ id: number; state: string }>(id ? 'PUT' : 'POST', id ? `/api/guides/${id}` : '/api/guides', { hero: heroId, pos, title, body, videos: wait ? mine.filter((v) => links.includes(v)) : links, build, lang: guideLang, checked });
@@ -131,6 +139,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     const review = done.state === 'review'; say(`${id ? (review ? t.say.savedReview : t.say.saved) : review ? t.say.publishedReview : t.say.published}${wait ? ` ${t.say.linksKept(links.length, day(me!.linksFrom!, lang))}` : ''}`);
     stale(`/api/guides/${done.id}`); settle({ k: 'guide', id: done.id });
   };
+  out.current = send;
   if (other) return (
     <Page wide="read" title={t.cr.writeNew}>
       <Card style={{ gap: 14 }}><Tx bold size={18}>{t.say.draftOther}</Tx><Tx>{t.say.draftOtherText(heroById.get(other.hero)?.name ?? '', other.title, when(other.at))}</Tx><Tx size={14} color={c.dim}>{t.say.draftOtherNote}</Tx>
@@ -171,7 +180,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       ) : null}
       {hero ? <SwapsEditor hero={hero} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
-      {old?.old ? <Check label={t.cr.checked(live.live.id)} on={checked} onPress={() => setChecked(!checked)} /> : null}
+      {old?.old ? <Check label={t.cr.checked(live.live.latest)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
       <Fail text={fail?.text} />
       <View style={{ gap: 10 }}><Button tone="plain" label={t.cr.look} onPress={() => (hero ? setLook(true) : setFail({ code: 'hero', text: t.cr.lookPick, field: 'hero', more: {} }))} /><Button label={label} busy={busy} disabled={!!quota?.why} onPress={send} /></View>

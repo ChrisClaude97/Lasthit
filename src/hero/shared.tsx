@@ -4,15 +4,15 @@ import { MIN } from '../config';
 import { blocks, gamesOf, type Side } from '../pick';
 import type { Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
-import type { Hero, Source } from '../types';
+import type { Hero } from '../types';
 import { Portrait } from '../art';
-import { c, Card, Chip, day, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
+import { c, Card, Chip, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 
 export type TabProps = { hero: Hero; open: (id: number) => void; /** Goes to another tab of the same hero. */ to?: (tab: number) => void };
 /** Whose games the page shows. */
 export const SideOf = createContext<Side>('ranked');
 export function useHero(hero: Hero) {
-  const st = useStore(), side = useContext(SideOf), d = st.snap.heroes[hero.id], b = useMemo(() => blocks(hero, st.snap, items, side), [hero, st.snap, side]), who = st.t.who[side], p = st.snap.patch.id;
+  const st = useStore(), side = useContext(SideOf), d = st.snap.heroes[hero.id], b = useMemo(() => blocks(hero, st.snap, items, side), [hero, st.snap, side]), who = st.t.who[side], p = st.snap.patch.latest;
   /** Why a number is missing: too few games, or enough games split too thin. */
   const few = (min: number) => (b.n >= min ? st.t.fewSplit(num(b.n, st.lang), p, who) : side === 'ranked' ? st.t.fewRanked(b.n, min, p) : st.t.fewPro(b.n, min, p));
   /** The sample line under every block: which patch, and how many of the hero's games. */
@@ -21,18 +21,18 @@ export function useHero(hero: Hero) {
 }
 /** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
 export function Sides({ hero, side, set }: { hero: Hero; side: Side; set: (s: Side) => void }) {
-  const { t, lang, snap } = useStore(), n = gamesOf(snap, hero.id, 'ranked'), pro = gamesOf(snap, hero.id, 'pro'), more = (snap.heroes[hero.id]?.var?.n ?? 0) - n, p = snap.sources.parsed, r = snap.sources.pro, days = (x?: Source) => (x?.matches ? t.stampDays(day(x.from, lang), day(x.to, lang)) : ''), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames;
+  const { t, lang, snap } = useStore(), n = gamesOf(snap, hero.id, 'ranked'), pro = gamesOf(snap, hero.id, 'pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames;
   return (
     <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={num(n, lang)} pro={num(pro, lang)} />
-      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), hero.name, snap.patch.id) : t.va.lowPro(num(pro, lang), hero.name, snap.patch.id)}</Tx><Tx size={14} color={c.dim}>{t.va.lowWhy(MIN.proGames)}</Tx></View> : null}
-      <Tx testID="side-note" size={14} color={c.dim}>{side === 'ranked' ? [t.va.readOf(num(n, lang), hero.name, n ? days(p) : ''), more > 0 ? t.va.earlier(num(more, lang)) : '', !low && n < MIN.variants ? t.va.soon(MIN.variants) : ''].filter(Boolean).join(' ') : t.va.prosOnly(days(r))}</Tx>
+      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), hero.name, snap.patch.latest) : t.va.lowPro(num(pro, lang), hero.name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{t.va.lowWhy(MIN.proGames)}</Tx></View> : null}
+      {side === 'ranked' && !low && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
     </View>
   );
 }
 export function SideChips({ side, set, n, pro }: { side: Side; set: (s: Side) => void; n: string; pro: string }) {
   const { t, snap } = useStore();
-  return <View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.id, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.id, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View>;
+  return <View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View>;
 }
 export const Pending = ({ title }: { title: string }) => {
   const { t, snap } = useStore();
@@ -44,7 +44,7 @@ export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) =>
     <Pressable accessibilityRole="button" onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
       <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
-        <Tx bold numberOfLines={1}>{h.name}</Tx>
+        <Tx bold numberOfLines={2}>{h.name}</Tx>
         <Tx size={13} color={c.dim}>{(e.kind === 'vs' ? t.inDuel : t.inPair)(pct(e.wr, lang), num(e.n, lang))}</Tx>
         {extra}
       </View>

@@ -38,7 +38,7 @@ function Choose({ skip, onPick }: { skip: number; onPick: (id: number) => void }
   const { t, fav, recent } = useStore(), quick = [...new Set([...fav, ...recent])].filter((x) => x !== skip && heroById.has(x)).slice(0, 6);
   return (
     <View style={{ gap: 8 }}>
-      {quick.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 4 }}>{quick.map((x) => { const h = heroById.get(x)!; return <Pressable key={x} accessibilityRole="button" accessibilityLabel={h.name} onPress={() => onPick(x)} style={({ pressed }) => ({ width: 96, gap: 4, opacity: pressed ? 0.6 : 1 })}><Portrait hero={h} w={96} r={8} /><Tx size={14} bold numberOfLines={1}>{h.name}</Tx></Pressable>; })}</View> : null}
+      {quick.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 4 }}>{quick.map((x) => { const h = heroById.get(x)!; return <Pressable key={x} accessibilityRole="button" accessibilityLabel={h.name} onPress={() => onPick(x)} style={({ pressed }) => ({ width: 96, gap: 4, opacity: pressed ? 0.6 : 1 })}><Portrait hero={h} w={96} r={8} /><Tx size={14} bold numberOfLines={2}>{h.name}</Tx></Pressable>; })}</View> : null}
       <ChooseHero id="compare-search" taken={[skip]} onPick={onPick} placeholder={t.me.pickOther} />
     </View>
   );
@@ -57,7 +57,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
   const peak = (k: 'a' | 'b') => [...len].filter((r) => r[k][0] >= MIN.length).sort((p, q) => q[k][1] / q[k][0] - p[k][1] / p[k][0])[0]?.label.replace(` ${t.minutes}`, '');
-  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
+  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
   return (
     <>
       <Section title={m.duel} note={m.duelNote} stamp={x.duel ? <Stamp n={x.duel.n} of={t.stampDuel(A.name, B.name)} /> : null}>
@@ -81,7 +81,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
               const h = heroById.get(r.id)!;
               return (
                 <Pressable key={r.id} testID="both-bad" accessibilityRole="button" onPress={() => go({ k: 'hero', id: r.id })} style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
-                  <Both label={<View style={{ alignItems: 'center', gap: 3 }}><Portrait hero={h} w={64} /><Tx size={14} bold numberOfLines={1}>{h.name}</Tx></View>}
+                  <Both label={<View style={{ alignItems: 'center', gap: 3 }}><Portrait hero={h} w={64} /><Tx size={14} bold numberOfLines={2}>{h.name}</Tx></View>}
                     a={{ text: pts(r.a.lift, lang), n: `${num(r.a.n, lang)} ${t.games}` }} b={{ text: pts(r.b.lift, lang), n: `${num(r.b.n, lang)} ${t.games}` }} />
                 </Pressable>
               );
@@ -96,18 +96,18 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           <Card key={p} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Role of={Number(p)} size={18} color={c.ink} /><Tx bold style={{ flex: 1 }}>{m.laneDuel(A.name, B.name, t.posName[Number(p)])}</Tx></View>
             <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={f.gold > 0 ? c.good : c.bad}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.goldGap}</Tx></View></View>
-            <Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.id, who)}</Tx>
+            <Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.latest, who)}</Tx>
           </Card>
         )) : <NoData title={m.laneNone(who)} />}
         {ownA && ownB ? (
           <Card testID="own-lanes" style={{ gap: 8 }}>
-            <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.id)}</Tx>
+            <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
             <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
             {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
           </Card>
         ) : ([[A, ownA, x.a.n], [B, ownB, x.b.n]] as const).map(([h, o, n]) => (o ? (
-          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.id, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}</Card>
-        ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sampleOf(num(n, lang), snap.patch.id, who)} />))}
+          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}</Card>
+        ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sampleOf(num(n, lang), snap.patch.latest, who)} />))}
       </Section>
       <Section title={m.power} note={m.powerNote} stamp={each}>
         <Card style={{ gap: 8 }}>
@@ -118,7 +118,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           {([[A, x.a.plan], [B, x.b.plan]] as const).map(([h, p]) => { const k = p?.spike; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
               <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.id}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang))}, ${who}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang))}, ${who}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>
@@ -132,12 +132,12 @@ export default function Compare({ a, b }: { a: number; b?: number }) {
   if (!A) return null;
   const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (
     <Pressable accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
-      {h ? <><Portrait hero={h} w={171} r={12} style={{ borderWidth: pick === i ? 3 : 0, borderColor: c.hot }} /><Head size={23} numberOfLines={1}>{h.name}</Head><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={h.attr} size={16} /><Tx size={14} color={c.dim}>{t.attr[h.attr]}</Tx></View></>
+      {h ? <><Portrait hero={h} w={171} r={12} style={{ borderWidth: pick === i ? 3 : 0, borderColor: c.hot }} /><Head size={23} numberOfLines={2}>{h.name}</Head><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={h.attr} size={16} /><Tx size={14} color={c.dim}>{t.attr[h.attr]}</Tx></View></>
         : <View style={{ height: 96, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Head size={34} color={c.hot}>+</Head></View>}
     </Pressable>
   );
   return (
-    <Page title={t.me.compareTitle}>
+    <Page title={t.me.compareTitle} tabTitle={[A?.name, B?.name].filter(Boolean).join(' / ')}>
       <View style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
       {pick !== null ? <Choose skip={(pick ? two[0] : two[1]) ?? 0} onPick={(id) => { setPick(null); replace({ k: 'compare', a: pick ? two[0] : id, b: pick ? id : two[1] }); }} /> : null}
       {A && B && CONNECTED ? (() => { const url = `${site()}/compare/${A.key}/${B.key}`; return <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), url)} />{link.done ? <Copied url={url} /> : null}</View>; })() : null}

@@ -40,7 +40,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
           <Section title={w.fit[deep]} note={w.fitNote[deep]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map((x) => { const h = heroes.find((y) => y.id === x.id)!; return (
               <Pressable key={x.id} accessibilityLabel={h.name} {...linkTo({ k: 'hero', id: x.id }, go)} style={({ pressed }) => ({ width: 104, gap: 3, opacity: pressed ? 0.7 : 1 })}>
-                <Portrait hero={h} w={104} /><Tx size={13} bold numberOfLines={1}>{h.name}</Tx><Tx size={13} color={c.dim}>{deep ? num(Math.round(x.v / 100) * 100, lang) : pct(x.v, lang, 0)}</Tx>
+                <Portrait hero={h} w={104} /><Tx size={13} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{deep ? num(Math.round(x.v / 100) * 100, lang) : pct(x.v, lang, 0)}</Tx>
               </Pressable>); })}</View>
           </Section>
         ) : null}
@@ -65,7 +65,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
             </Card>
             {more ? <Tx size={14} color={c.dim}>{w.earlyMore}</Tx> : null}
             {walk.camps.length ? <Card style={{ gap: 8 }}><Tx size={14} bold color={c.dim}>{w.campTime}</Tx>{walk.camps.map(([s, k, v]) => <View key={s + k} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}><Tx style={{ flex: 1 }}>{`${w.camps[k as Camp]} (${w.sides[s]})`}</Tx><Tx bold>{w.secs(num(v, lang))}</Tx></View>)}</Card> : null}
-            <Tx size={13} color={c.dim}>{w.earlySum(num(walk.n[0] + walk.n[1], lang), snap.patch.id)}</Tx>
+            <Tx size={13} color={c.dim}>{w.earlySum(num(walk.n[0] + walk.n[1], lang), snap.patch.latest)}</Tx>
           </Split>
         ) : <NoData title={w.noMap} />}
       </Section>

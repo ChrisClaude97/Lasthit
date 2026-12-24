@@ -40,7 +40,7 @@ export default function GuidePage({ id }: { id: number }) {
   const heart = async () => { const x = await like.run(() => call<{ liked: boolean; likes: number }>(g.liked ? 'DELETE' : 'POST', `/api/guides/${id}/like`, {})); if (x) setData({ ...g, ...x }); };
   const comment = async () => { const x = await talk.run(() => call<Comment>('POST', `/api/guides/${id}/comments`, { body: text })); if (x) { setText(''); setData({ ...g, comments: g.comments + (x.state === 'live' ? 1 : 0), list: [x, ...g.list] }); } };
   return (
-    <Page title={hero.name}>
+    <Page title={hero.name} tabTitle={g.title}>
       <View style={{ gap: 12 }}>
         <Banner hero={hero} />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Mark label={t.cr.maker} />{g.old ? <Mark warn label={t.cr.maybeOld(g.patch)} /> : null}</View>
@@ -48,7 +48,7 @@ export default function GuidePage({ id }: { id: number }) {
         <Pressable accessibilityRole="button" onPress={() => go({ k: 'hero', id: hero.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}><Role of={g.pos} size={22} color={c.ink} /><Tx bold>{`${hero.name}, ${t.posName[g.pos]}`}</Tx></Pressable>
         <Pressable accessibilityRole="button" onPress={() => go({ k: 'user', name: g.by.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Avatar by={g.by} size={44} /><View style={{ flex: 1 }}><Name by={g.by} size={17} /><Tx size={14} color={c.dim}>{t.cr.followersN(num(g.followers, lang))}</Tx></View>{g.mine ? null : <Follow g={g} onChange={(on) => setData({ ...g, following: on, followers: g.followers + (on ? 1 : -1) })} />}</Pressable>
         <Tx size={14} color={c.dim}>{`${t.cr.forPatch(g.patch)}. ${g.upd > g.at + 60 ? t.cr.updated(day(g.upd, lang)) : t.cr.published(day(g.at, lang))}. ${t.cr.inLang[g.lang]}.`}</Tx>
-        {g.old ? <View style={{ borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12 }}><Tx size={14} color={c.dim}>{t.cr.maybeOldWhy(g.patch, status.live.id)}</Tx></View> : null}
+        {g.old ? <View style={{ borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12 }}><Tx size={14} color={c.dim}>{t.cr.maybeOldWhy(g.patch, status.live.latest)}</Tx></View> : null}
         {g.state === 'review' ? <Tx bold color={c.all}>{t.cr.guideInReview}</Tx> : null}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           {g.mine ? <View style={[s.chip, { flexDirection: 'row', alignItems: 'center' }]}><Tx bold>{t.cr.likesN(num(g.likes, lang))}</Tx></View>

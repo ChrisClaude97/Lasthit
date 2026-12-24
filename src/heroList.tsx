@@ -29,12 +29,21 @@ export function match(h: Hero, q: string) {
 /** The heroes of what somebody typed. With a mistake in it, the closest names: `close` says so. */
 export function search(q: string): { list: Hero[]; close: boolean } {
   const list = exact(q); if (list.length || !fold(q)) return { list, close: false };
-  return { list: nearest(q, heroes, (h) => [h.name]), close: true };
+  return { list: nearest(q, heroes, (h) => [h.name, ...(NICK[h.key] ?? '').split(' ').filter((n) => n.length > 3)]), close: true };
 }
-export const find = (q: string) => search(q).list;
 function exact(q: string) {
   const t = fold(q), order = (h: Hero) => ((NICK[h.key] ?? '').split(' ').includes(t) ? 0 : fold(h.name).startsWith(t) ? 1 : 2);
   return heroes.filter((h) => match(h, q)).sort((a, b) => order(a) - order(b));
+}
+/** Nothing is written like that: which names it could be. The names are right below, to tap. */
+export function DidYouMean({ list }: { list: string[] }) {
+  const { t } = useStore();
+  return <Tx testID="close" bold>{t.didYouMean(list)}</Tx>;
+}
+/** The first heroes of a search with, before them, the line that says they are only the closest names. */
+export function useHits(q: string, max: number, keep: (h: Hero) => boolean = () => true) {
+  const all = q.trim() ? search(q) : { list: [], close: false }, hits = all.list.filter(keep).slice(0, max);
+  return { hits, line: all.close && hits.length ? <DidYouMean list={hits.map((h) => h.name)} /> : null };
 }
 export const useQuery = () => useState('');
 
@@ -74,6 +83,6 @@ export function HeroLine({ hero, onPress }: { hero: Hero; onPress: () => void })
   );
 }
 export function Results({ q, onOpen, max = 8 }: { q: string; onOpen: (id: number) => void; max?: number }) {
-  const { t } = useStore(), list = find(q).slice(0, max);
-  return <View>{list.length ? [<Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx color={c.dim}>{t.none}</Tx>}</View>;
+  const { t } = useStore(), { hits: list, line } = useHits(q, max);
+  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx color={c.dim}>{t.none}</Tx>}</View>;
 }

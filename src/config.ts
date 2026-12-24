@@ -29,5 +29,7 @@ export const BIG = 2000;
 export const DEEP = 1000;
 /** Above the minimum but still few: the number is shown with a warning, and never above the ones with more games. `draft`: ranked games per enemy or ally. `lane`: pro games in the lane. */
 export const THIN = { draft: 1000, lane: 30 };
+/** Under this many games a whole block says on top that its sample is small. */
+export const SMALL = 100;
 /** The app's id in the owner's free Expo account. Without it a phone can't receive notifications, and the app doesn't ask. */
 export const PUSH_ID: string = process.env.EXPO_PUBLIC_PUSH_ID ?? '';

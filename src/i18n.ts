@@ -7,6 +7,8 @@ import * as vary from './varyText';
 import * as panel from './panelText';
 import * as scan from './scan/text';
 import * as tenth from './tenText';
+import * as clear from './clearText';
+import { teach } from './teachText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -15,7 +17,7 @@ const es = {
     data: 'Datos',
     search: 'Busca un héroe',
     clear: 'Borrar',
-    none: 'Ningún héroe coincide.', didYouMean: 'Ninguno se escribe así. ¿Es este?', noneTap: (q: string) => `Ningún héroe se llama «${q}». Tócalo aquí abajo.`,
+    none: 'Ningún héroe coincide.', didYouMean: (l: string[]) => (l.length > 3 ? '¿Quisiste decir uno de estos?' : `¿Quisiste decir ${l.length > 1 ? `${l.slice(0, -1).join(', ')} o ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `Ningún héroe se llama «${q}». Tócalo aquí abajo.`,
     patch: 'Parche',
     updated: 'Actualizado',
     matches: 'partidas',
@@ -29,7 +31,7 @@ const es = {
     seeAll: 'Ver los 128 héroes',
     bestNote: 'Héroes elegidos en al menos el 1 % de las partidas.',
     all: 'Todos',
-    posName: ['','Carry','Medio','Offlane','Soporte 4','Soporte 5'],
+    posName: ['','Carry','Medio','Línea difícil','Soporte 4','Soporte 5'],
     attr: {str: 'Fuerza',agi: 'Agilidad',int: 'Inteligencia',all: 'Universal'},
     cx: ['','Fácil','Media','Difícil'],
     filters: 'Filtros',
@@ -103,14 +105,14 @@ const es = {
     pairNone: (min: number) => `Ninguno llega todavía a las ${min} partidas de 7k+ que hacen falta.`, pairEven: (n: number) => (n === 1 ? 'El único con muestra suficiente queda dentro del margen de error.' : `Los ${n} con muestra suficiente quedan dentro del margen de error.`),
     edgeUp: 'Ventaja',
     edgeDown: 'Desventaja',
-    whenCountered: 'Qué hacer si te hacen counter',
+    whenCountered: 'Qué hacer contra los que te ganan',
     editorial: 'Consejo editorial',
     pending: (o: string | number) => `Sin revisar para el parche ${o}. No mostramos consejos sin revisar.`,
     src: 'De dónde salen los números',
     madeOf: 'Solo partidas de 7k+ de MMR y profesionales.',
     rankedSrc: 'Partidas de 7k+',
     proSrc: 'Partidas profesionales',
-    srcRanked: 'Todas cuentan para victorias, elección, counters y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí salen habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} de MMR`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} de MMR o más, de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
+    srcRanked: 'Todas cuentan para victorias, elección, rivales y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí sale la build de cada héroe en 7k+: habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} de MMR`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} de MMR o más, de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
     from: 'del',
     to: 'al',
     state: {bundled: 'Datos incluidos con la app',saved: 'Datos guardados en el teléfono',fresh: 'Datos recién descargados'},
@@ -124,7 +126,7 @@ const es = {
     newHeroes: (x: string) => `Héroe nuevo: ${x}. No hay datos suficientes todavía.`, soonTag: 'Nuevo',
     partsTitle: (p: string) => `Cuántos héroes tienen datos del Parche ${p}`, partsNote: (n: number) => `De ${n} héroes, los que llegan al mínimo de partidas en cada bloque.`, partsHigh: 'Con partidas de 7k+', partsPro: 'Solo con partidas pro', partsWhy: 'Son dos cuentas aparte, nunca se suman. En cada héroe eliges ver 7k+ o Pro. Hay muchas menos partidas profesionales, por eso esa columna es menor. Donde no llega, la app dice que no hay datos suficientes.',
     partNames: ['Habilidades', 'Objetos', 'Línea', 'Farmeo', 'Objetivos', 'Visión', 'Situacional'], ofHeroes: (n: number, all: number) => `${n} de ${all}`,
-    yourChanges: 'Cambios en tus héroes', otherChanges: 'Cambios en los demás', allChanges: 'Cambios por héroe', valveText: 'Texto de Valve, sin resumir.', changesN: (n: number) => (n === 1 ? '1 cambio' : `${n} cambios`), noNotes: 'Las notas de Valve todavía no están disponibles.', baseStats: 'Valores base', otherChange: 'Otros cambios', seeChanges: 'Ver los cambios', whatChanged: (p: string) => `Qué cambió en el Parche ${p}`, heroChanges: (p: string) => `Cambios en el Parche ${p}`, showAll: 'Ver todos', noChanges: 'Valve no lo cambió en este parche.', freshHero: 'Héroe nuevo', freshText: 'Es tan nuevo que Valve todavía no le ha cambiado nada: así salió. Estas son sus habilidades.', changesOf: (n: number, all: number) => `${n} de ${all} héroes con cambios.`, hide: 'Ocultar',
+    yourChanges: 'Cambios en tus héroes', otherChanges: 'Cambios en los demás', allChanges: 'Cambios por héroe', valveText: 'Texto de Valve, sin resumir.', changesN: (n: number) => (n === 1 ? '1 cambio' : `${n} cambios`), noNotes: 'Las notas de Valve todavía no están disponibles.', baseStats: 'Valores base', otherChange: 'Otros cambios', seeChanges: 'Ver los cambios', whatChanged: (p: string) => `Qué cambió en el Parche ${p}`, heroChanges: (p: string) => `Cambios hasta el Parche ${p}`, showAll: 'Ver todos', noChanges: 'Valve no lo cambió en este parche.', freshHero: 'Héroe nuevo', freshText: 'Es tan nuevo que Valve todavía no le ha cambiado nada: así salió. Estas son sus habilidades.', changesOf: (n: number, all: number) => `${n} de ${all} héroes con cambios.`, hide: 'Ocultar',
     stale: (o: string | number) => `Los datos tienen ${o} días.`,
     thresholds: 'Cuándo callamos',
     thresholdsText: 'Si la muestra es pequeña, la app dice «No hay datos suficientes» en lugar de un número. No la rellena con rangos menores ni con parches viejos.',
@@ -132,14 +134,14 @@ const es = {
     pics: {title: 'Imágenes',note: 'Retratos de héroes, iconos de habilidades y de objetos: son de Valve y vienen de su servidor.',saved: (n: string,of: string) => `${n} de ${of} guardadas en este teléfono`,saving: (n: string,of: string) => `Guardando: ${n} de ${of}`,done: (of: string) => `Las ${of} imágenes están guardadas`,web: (of: string) => `La guía usa ${of} imágenes`,save: 'Guardar todas ahora (unos 50 MB)',wifi: 'Con Wi-Fi, la app del teléfono las guarda sola. Si una imagen no carga, ves las iniciales.'},
     legal: 'Guía no oficial hecha por fans. No está afiliada a Valve ni cuenta con su respaldo. Dota 2 es una marca de Valve Corporation.',
     credit: 'Estadísticas: OpenDota. Imágenes, nombres y textos cortos del juego: Valve.',
-    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Situacional', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Counters', 'Creadores'],
-    draft: 'Draft', map: 'Mapa', sampleOf: (n: string, p: string, w: string, of?: string) => `Parche ${p}. Muestra: ${of ? `${n} de ${of}` : n} ${w}`, posLost: (n: number) => (n === 1 ? 'En 1 partida los datos no dejan saber su posición.' : `En ${n} partidas los datos no dejan saber su posición.`),
+    tabs: ['Resumen', 'Habilidades', 'Objetos', 'Situacional', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Rivales', 'Creadores'],
+    draft: 'Selección', map: 'Mapa', sampleOf: (n: string, p: string, w: string, of?: string) => `Parche ${p}. Muestra: ${of ? `${n} de ${of}` : n} ${w}`, posLost: (n: number) => (n === 1 ? 'En 1 partida los datos no dejan saber su posición.' : `En ${n} partidas los datos no dejan saber su posición.`),
     fewRanked: (n: number, min: number, p: string) => `${n === 0 ? 'No hay partidas' : n === 1 ? 'Solo hay 1 partida' : `Solo hay ${n} partidas`} de 7k+ con este héroe en el Parche ${p}. Hacen falta al menos ${min}.`,
     fewPro: (n: number, min: number, p: string) => `Los profesionales lo eligieron ${n} ${n === 1 ? 'vez' : 'veces'} en el Parche ${p}. Hacen falta al menos ${min} partidas.`,
     talFew: (n: number, all: string, min: number) => `${n === 0 ? 'En ninguna' : n === 1 ? 'Solo en 1' : `Solo en ${n}`} de ${all} partidas eligieron un talento de este nivel. Hacen falta ${min}.`,
     fewSplit: (n: string, p: string, w: string) => `Hay ${n} ${w} de este héroe en el Parche ${p}, repartidas entre varias opciones. Ninguna llega a la muestra mínima.`,
     notYet: 'Se llena con la actualización diaria.', otherDmg: 'Otras fuentes',
-    srcPro: 'Habilidades, talentos, objetos, posiciones, bloqueos, línea, farmeo, objetivos y visión.',
+    srcPro: 'Llenan solo el lado «Pro» de cada héroe y los mapas de wards. Nunca se suman a las de 7k+.',
     excluded: 'No contamos Turbo, bots ni el evento cooperativo Dark Carnival. Las profesionales van siempre aparte.',
     factsSrc: 'Datos del juego', factsNote: (p: string) => `Duraciones, alcances y tipos de daño: archivos de Valve del parche ${p}.`,
     free: 'Gratis y sin anuncios',
@@ -153,7 +155,6 @@ const es = {
     upTo: 'hasta', passive: 'Pasiva', channel: 'Se canaliza', rangeOf: 'Alcance', castTime: 'Lanzamiento',
     dmgType: { Magical: 'Daño mágico', Physical: 'Daño físico', Pure: 'Daño puro' },
     bkbYes: 'Atraviesa BKB', bkbNo: 'BKB lo bloquea', dis: { y: 'Se puede disipar', n: 'No se disipa', s: 'Solo disipación fuerte' },
-    order: 'Orden del combo', orderWhy: 'OpenDota cuenta cuántas veces se usa cada habilidad, pero no en qué orden. Por eso mostramos las piezas y no una secuencia inventada.',
     comboAllies: 'Con quién combina', comboAlliesNote: 'Aliados con los que gana más de lo esperado, y el control que aportan.', noControl: 'Sin control directo',
     dmgFrom: 'De dónde sale su daño', dmgFromNote: (w: string) => `Parte del daño a héroes en ${w}.`, attacks: 'Ataques normales',
 
@@ -177,11 +178,11 @@ const es = {
     purpose: { immune: 'Contra mucho control', dispel: 'Para quitarte efectos', strongDispel: 'Contra aturdimientos largos', reflect: 'Contra hechizos dirigidos', sight: 'Contra invisibles', magicShield: 'Contra daño mágico', physImmune: 'Contra daño físico', antiHeal: 'Contra curación', pierce: 'Contra evasión', noPassives: 'Contra pasivas', silence: 'Para silenciar', lock: 'Para sujetar al rival', purge: 'Para quitarle mejoras al rival' },
     does: { immune: 'Inmunidad a efectos negativos', dispel: 'Disipación básica', strongDispel: 'Disipación fuerte', reflect: 'Bloquea o refleja hechizos dirigidos', sight: 'Visión verdadera', magicShield: 'Barrera o resistencia mágica', physImmune: 'Inmunidad física', antiHeal: 'Reduce la curación', pierce: 'Ignora la evasión', noPassives: 'Desactiva pasivas', silence: 'Silencio', lock: 'Control dirigido', purge: 'Disipa al enemigo' },
 
-    draftNote: 'Elige rivales y aliados. Sumamos cuánto gana cada héroe por encima de lo esperado en cada cruce.', enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
-    yourPos: 'Tu posición', bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
+    enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
+    bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, tc: teach.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -190,7 +191,7 @@ const en: Strings = {
     data: 'Data',
     search: 'Find a hero',
     clear: 'Clear',
-    none: 'No hero matches.', didYouMean: 'None is spelled like that. Is it this one?', noneTap: (q: string) => `No hero is called “${q}”. Tap it below.`,
+    none: 'No hero matches.', didYouMean: (l: string[]) => (l.length > 3 ? 'Did you mean one of these?' : `Did you mean ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `No hero is called “${q}”. Tap it below.`,
     patch: 'Patch',
     updated: 'Updated',
     matches: 'matches',
@@ -285,7 +286,7 @@ const en: Strings = {
     madeOf: 'Only games of 7k+ MMR and pro games.',
     rankedSrc: '7k+ matches',
     proSrc: 'Pro matches',
-    srcRanked: 'All of them count for win rate, pick rate, counters and allies.', srcRead: (n: string) => `For ${n} of them we also have the whole match: skills, talents, items, lane, farming, vision and what changes with the enemy come from there.`, srcMine: 'Your personal summary compares you with players of your own medal. Those games are kept apart and count in no hero.', howCount: 'How we count', levelTitle: (n: string) => `What 7k+ is: ${n} MMR`, levelText: (n: string, days: number) => `Ranked matches where the ten players average ${n} MMR or more, from the last ${days} days. OpenDota does not give that average, so we work it out from the place of each player on Valve's official leaderboard. The measure comes from live matches, where Valve does give the average. When in doubt, the match stays out.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'was' : 'were'} left out: somebody had more gold by minute 5 than a normal game gives.`,
+    srcRanked: 'All of them count for win rate, pick rate, counters and allies.', srcRead: (n: string) => `For ${n} of them we also have the whole match: the 7k+ build of each hero comes from there: skills, talents, items, lane, farming, vision and what changes with the enemy.`, srcMine: 'Your personal summary compares you with players of your own medal. Those games are kept apart and count in no hero.', howCount: 'How we count', levelTitle: (n: string) => `What 7k+ is: ${n} MMR`, levelText: (n: string, days: number) => `Ranked matches where the ten players average ${n} MMR or more, from the last ${days} days. OpenDota does not give that average, so we work it out from the place of each player on Valve's official leaderboard. The measure comes from live matches, where Valve does give the average. When in doubt, the match stays out.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'was' : 'were'} left out: somebody had more gold by minute 5 than a normal game gives.`,
     from: 'from',
     to: 'to',
     state: {bundled: 'Data shipped with the app',saved: 'Data saved on this phone',fresh: 'Data just downloaded'},
@@ -299,7 +300,7 @@ const en: Strings = {
     newHeroes: (x: string) => `New hero: ${x}. Not enough data yet.`, soonTag: 'New',
     partsTitle: (p: string) => `How many heroes have data of Patch ${p}`, partsNote: (n: number) => `Out of ${n} heroes, the ones that reach the minimum number of games in each block.`, partsHigh: 'With 7k+ games', partsPro: 'With pro games only', partsWhy: 'They are two separate counts, never added together. On each hero you choose to see 7k+ or Pro. There are far fewer pro games, so that column is lower. Where it falls short, the app says there is not enough data.',
     partNames: ['Skills', 'Items', 'Lane', 'Farming', 'Objectives', 'Vision', 'Situational'], ofHeroes: (n: number, all: number) => `${n} of ${all}`,
-    yourChanges: 'Changes to your heroes', otherChanges: 'Changes to the rest', allChanges: 'Changes by hero', valveText: "Valve's text, not summed up.", changesN: (n: number) => (n === 1 ? '1 change' : `${n} changes`), noNotes: "Valve's notes are not available yet.", baseStats: 'Base stats', otherChange: 'Other changes', seeChanges: 'See the changes', whatChanged: (p: string) => `What changed in Patch ${p}`, heroChanges: (p: string) => `Changes in Patch ${p}`, showAll: 'Show all', noChanges: 'Valve did not change it in this patch.', freshHero: 'New hero', freshText: 'So new that Valve has not changed anything yet: this is how they came out. These are their skills.', changesOf: (n, all) => `${n} of ${all} heroes with changes.`, hide: 'Hide',
+    yourChanges: 'Changes to your heroes', otherChanges: 'Changes to the rest', allChanges: 'Changes by hero', valveText: "Valve's text, not summed up.", changesN: (n: number) => (n === 1 ? '1 change' : `${n} changes`), noNotes: "Valve's notes are not available yet.", baseStats: 'Base stats', otherChange: 'Other changes', seeChanges: 'See the changes', whatChanged: (p: string) => `What changed in Patch ${p}`, heroChanges: (p: string) => `Changes up to Patch ${p}`, showAll: 'Show all', noChanges: 'Valve did not change it in this patch.', freshHero: 'New hero', freshText: 'So new that Valve has not changed anything yet: this is how they came out. These are their skills.', changesOf: (n, all) => `${n} of ${all} heroes with changes.`, hide: 'Hide',
     stale: (o: string | number) => `This data is ${o} days old.`,
     thresholds: 'When we stay quiet',
     thresholdsText: 'If a sample is small, the app says "Not enough data" and shows no number. It never fills the gap with lower ranks or older patches.',
@@ -314,7 +315,7 @@ const en: Strings = {
     talFew: (n: number, all: string, min: number) => `${n === 0 ? 'None' : `Only ${n}`} of ${all} games took a talent at this level. We need ${min}.`,
     fewSplit: (n: string, p: string, w: string) => `There are ${n} ${w} of this hero on Patch ${p}, split between several options. None reaches the minimum sample.`,
     notYet: 'The daily refresh fills this in.', otherDmg: 'Other sources',
-    srcPro: 'Skills, talents, items, positions, bans, lane, farm, objectives and vision.',
+    srcPro: 'They fill only the “Pro” side of each hero and the ward maps. They are never added to the 7k+ ones.',
     excluded: 'Turbo, bots and the co-op Dark Carnival event are not counted. Pro matches are always kept apart.',
     factsSrc: 'Game facts', factsNote: (p: string) => `Durations, ranges and damage types: Valve's files for patch ${p}.`,
     free: 'Free, with no ads',
@@ -328,7 +329,6 @@ const en: Strings = {
     upTo: 'up to', passive: 'Passive', channel: 'Channeled', rangeOf: 'Range', castTime: 'Cast time',
     dmgType: { Magical: 'Magical damage', Physical: 'Physical damage', Pure: 'Pure damage' },
     bkbYes: 'Goes through BKB', bkbNo: 'BKB blocks it', dis: { y: 'Can be dispelled', n: 'Can\'t be dispelled', s: 'Strong dispel only' },
-    order: 'Combo order', orderWhy: 'OpenDota counts how often each ability is used, but not in what order. So we show the pieces and never an invented sequence.',
     comboAllies: 'Who it combines with', comboAlliesNote: 'Allies it wins more than expected with, and the control they bring.', noControl: 'No direct control',
     dmgFrom: 'Where its damage comes from', dmgFromNote: (w: string) => `Share of hero damage in ${w}.`, attacks: 'Plain attacks',
 
@@ -352,10 +352,10 @@ const en: Strings = {
     purpose: { immune: 'Against heavy control', dispel: 'To clear effects off you', strongDispel: 'Against long stuns', reflect: 'Against targeted spells', sight: 'Against invisibility', magicShield: 'Against magical damage', physImmune: 'Against physical damage', antiHeal: 'Against healing', pierce: 'Against evasion', noPassives: 'Against passives', silence: 'To silence', lock: 'To hold an enemy', purge: 'To strip enemy buffs' },
     does: { immune: 'Debuff immunity', dispel: 'Basic dispel', strongDispel: 'Strong dispel', reflect: 'Blocks or reflects targeted spells', sight: 'True Sight', magicShield: 'Magic barrier or resistance', physImmune: 'Physical immunity', antiHeal: 'Reduces healing', pierce: 'Ignores evasion', noPassives: 'Disables passives', silence: 'Silence', lock: 'Targeted control', purge: 'Dispels the enemy' },
 
-    draftNote: 'Pick enemies and allies. We add up how much each hero wins above what is expected in each pairing.', enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
-    yourPos: 'Your position', bestPicks: 'Best options', worstPicks: 'Better avoided',
+    enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
+    bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, tc: teach.en,
 };
 export const strings = { es, en };

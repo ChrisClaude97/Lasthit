@@ -32,7 +32,7 @@ test('the three texts, in both languages, always with names', () => {
   assert.equal(patchText('en', '7.43', ['Invoker'], true).body, '1 of your favorite heroes changed: Invoker.'); assert.equal(patchText('es', '7.43', ['Invoker'], true).body, 'Cambió 1 de tus héroes favoritos: Invoker.');
   assert.equal(patchText('es', '7.43', [], true).body, 'Ninguno de tus héroes favoritos cambió.'); assert.match(patchText('es', '7.43', null, true).body, /Todavía no tenemos la lista/);
   assert.equal(creatorsText('es', [{ by: 'Ana', hero: 'Invoker', pos: 2 }]).body, 'Ana subió una guía nueva de Invoker medio.'); assert.equal(creatorsText('en', [{ by: 'Ana', hero: 'Invoker', pos: 2 }]).body, 'Ana posted a new Invoker mid guide.');
-  assert.deepEqual(creatorsText('es', [{ by: 'Ana', hero: 'Invoker', pos: 2 }, { by: 'Beto', hero: 'Axe', pos: 3 }]), { title: '2 guías nuevas de 2 creadores que sigues', body: 'Ana (Invoker medio) y Beto (Axe offlane).' });
+  assert.deepEqual(creatorsText('es', [{ by: 'Ana', hero: 'Invoker', pos: 2 }, { by: 'Beto', hero: 'Axe', pos: 3 }]), { title: '2 guías nuevas de 2 creadores que sigues', body: 'Ana (Invoker medio) y Beto (Axe línea difícil).' });
   assert.equal(mineText('es', [{ hero: 'Pudge', likes: 12, comments: 0 }], true).body, 'Tu guía de Pudge recibió 12 likes hoy.'); assert.equal(mineText('en', [{ hero: 'Pudge', likes: 1, comments: 2 }], false).body, 'Your Pudge guide got 1 like and 2 comments since yesterday.');
   assert.equal(names(['A', 'B', 'C', 'D', 'E'], 'es'), 'A, B, C y 2 más');
   assert.ok(isQuiet(23, [22, 8]) && isQuiet(7, [22, 8]) && !isQuiet(8, [22, 8]) && !isQuiet(21, [22, 8]) && isQuiet(3, [1, 5]) && !isQuiet(5, [1, 5]) && !isQuiet(3, null));
@@ -62,7 +62,7 @@ test('creators they follow: one a day at most, grouped, and nothing they already
   const first = await post(ana, { title: 'Primera de Ana' }); assert.deepEqual(await w.take(), [], 'waits a little to group'); w.later(31 * MIN);
   const one = await w.take(); assert.equal(one.length, 1); assert.equal(one[0].to, phone(1)); assert.equal(one[0].body, 'Ana subió una guía nueva de Invoker medio.'); assert.equal(one[0].data.url, `/g/${first}`); assert.equal(one[0].channelId, 'creators'); assert.ok(one[0].ttl <= 12 * 3600 && one[0].ttl > 11 * 3600);
   await post(ana, { title: 'Segunda de Ana', hero: ids.pudge, pos: 4 }); await post(beto, { title: 'Una de Beto', hero: 2, pos: 3 }); w.later(3 * HOUR); assert.deepEqual(await w.take(), [], 'the second message of the day never goes');
-  w.later(21 * HOUR); const two = await w.take(); assert.equal(two.length, 1); assert.equal(two[0].title, '2 guías nuevas de 2 creadores que sigues'); assert.equal(two[0].body, 'Ana (Pudge soporte 4) y Beto (Axe offlane).'); assert.equal(two[0].data.url, '/notices');
+  w.later(21 * HOUR); const two = await w.take(); assert.equal(two.length, 1); assert.equal(two[0].title, '2 guías nuevas de 2 creadores que sigues'); assert.equal(two[0].body, 'Ana (Pudge soporte 4) y Beto (Axe línea difícil).'); assert.equal(two[0].data.url, '/notices');
   w.later(DAYS); await post(ana, { title: 'Tercera de Ana', pos: 1 }); await w.call('POST', '/api/notices/read', fan.token, {}); w.later(HOUR); assert.deepEqual(await w.take(), [], 'already read in the app');
   const gone = await post(beto, { title: 'Otra de Beto', pos: 1 }); await w.call('DELETE', `/api/guides/${gone}`, beto.token); w.later(HOUR); assert.deepEqual(await w.take(), [], 'a deleted guide says nothing');
 });

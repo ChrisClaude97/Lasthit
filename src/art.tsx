@@ -1,4 +1,4 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { STATS } from './creators';
@@ -18,15 +18,22 @@ interface Box { w: number; h: number; r?: number; style?: StyleProp<ViewStyle>; 
 function Art({ path, fit = 'cover', children, ...box }: Box & { path: string; fit?: 'cover' | 'contain'; children: ReactNode }) {
   return <One key={`${path}|${useRound()}`} path={path} fit={fit} {...box}>{children}</One>;
 }
+/** A picture that doesn't come is asked for again this many times. If it is slow or lost, the letters stand in its place. */
+const TRIES = 2, SLOW = 6000;
+/** What stands where a picture is on its way: a soft box that breathes, so it never reads as empty or broken. */
+export const Waiting = ({ style }: { style?: StyleProp<ViewStyle> }) => <View {...({ dataSet: { wait: '' } } as object)} style={[{ backgroundColor: c.line }, style]} />;
 function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: string; fit: 'cover' | 'contain'; children: ReactNode }) {
-  const src = usePicture(path), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), now = src && opened.has(src) ? 'ok' : state;
+  const src = usePicture(path), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [n, setN] = useState(0), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
+  useEffect(() => { if (state !== 'wait') return; const id = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(id); }, [state]);
+  const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); useEffect(() => () => clearTimeout(again.current), []);
   return (
     <View testID={`art:${now}:${path}`} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}
       style={[{ width: w, height: h, borderRadius: r, overflow: 'hidden' }, style]}>
-      {now === 'ok' ? null : children}
-      {src && now !== 'bad' ? (
-        <Image source={{ uri: src }} resizeMode={fit} style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h } as ImageStyle, now === 'ok' ? null : { opacity: 0 }]}
-          onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); set('bad'); broken(path); }} />
+      {/* It stays below until this very picture is painted: a picture seen before still takes a moment on a new screen. */}
+      {state === 'ok' ? null : state === 'bad' || slow || !src ? children : <Waiting style={{ width: w, height: h }} />}
+      {src && state !== 'bad' ? (
+        <Image key={n} source={{ uri: src }} resizeMode={fit} style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h } as ImageStyle, now === 'ok' ? null : { opacity: 0 }]}
+          onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); if (n < TRIES) again.current = setTimeout(() => setN(n + 1), 900 * (n + 1)); else { set('bad'); broken(path); } }} />
       ) : null}
     </View>
   );
@@ -127,6 +134,6 @@ export const Positions = ({ list, size = 14, color = c.dim }: { list: number[]; 
   const { t } = useStore();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>{list.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Role of={p} size={size} color={color} /><Tx size={size} color={color}>{t.posName[p]}</Tx></View>)}</View>;
 };
-export const PosChip = ({ p, on, onPress }: { p: number; on?: boolean; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : t.all} icon={p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : undefined} on={on} onPress={onPress} />; };
+export const PosChip = ({ p, on, any, onPress }: { p: number; on?: boolean; /** How "all" is called here. */ any?: string; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : any ?? t.all} icon={p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : undefined} on={on} onPress={onPress} />; };
 /** A skill outside Q, W, E and R, from Valve's patch notes. */
 export const Extra = ({ icon, size = 34 }: { icon: string; size?: number }) => <Art path={picture.extra(icon)} w={size} h={size} r={Math.round(size / 5)}><View style={{ width: size, height: size, backgroundColor: c.raised }} /></Art>;

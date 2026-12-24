@@ -9,14 +9,18 @@ import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import Skills from '../hero/Skills';
+import { From } from '../hero/Source';
 import { SideOf, Sides, type TabProps } from '../hero/shared';
-import { CONNECTED, site } from '../creators/api';
+import { CONNECTED, site, useServer } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
 import { Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
 import { opens, pickPos, type Side } from '../pick';
+import { useTitle, useView, viewAt } from '../address';
+import { asQuery, fromQuery, SLUGS } from '../nav';
 import { heroById, useStore } from '../store';
+import { say } from '../toast';
 import { c, chosen, day, Head, Tx } from '../ui';
 import { Cols, Full, useWide, useWidth } from '../wide';
 
@@ -25,13 +29,15 @@ const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, 
 /** Counters come from every ranked match of 7,000 MMR or more, and guides from their authors: the switch changes nothing there. */
 const BOTH = TABS.length - 2;
 export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
-  const { snap, t, lang, fav, toggleFav, visit } = useStore(), [tab, setTab] = useState(0), [side, setSide] = useState<Side>(() => opens(snap, id));
-  const page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
-  const hero = heroById.get(id)!, on = fav.includes(id), Body = TABS[tab], link = useLink(), url = `${site()}/h/${hero.key}`;
+  const hero = heroById.get(id)!, base = `/h/${hero.key}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; });
+  const { me } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
+  const on = fav.includes(id), Body = TABS[tab], link = useLink(), view = `${tab ? `/${SLUGS[tab]}` : ''}${asQuery({ side: side !== usual && (side === 'pro' ? 'pro' : '7k') })}`, url = `${site()}${base}${view}`;
+  useView(base, view); useTitle(tab ? `${hero.name}: ${t.tabs[tab]}` : hero.name);
   const pos = pickPos(snap, id)?.v;
-  useEffect(() => { visit(id); setTab(0); setSide(opens(snap, id)); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
+  // Each hero is a page of its own: what the address says of the tab is only read when it opens.
+  useEffect(() => visit(id), [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
-  const wide = useWide(), sides = tab < BOTH ? <Full><Sides hero={hero} side={side} set={setSide} /></Full> : null;
+  const wide = useWide(), sides = <Full style={{ gap: 12 }}>{tab < BOTH ? <Sides hero={hero} side={side} set={setSide} /> : null}<From hero={hero} tab={tab} /></Full>;
   /** What the back arrow, the portrait, the star and the share button leave for the name: the whole name always fits. */
   const room = useWidth((w) => (wide ? 900 : w - (CONNECTED ? 226 : 178)));
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
@@ -47,7 +53,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             <Head size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
             <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
           </View>
-          <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => toggleFav(id)}
+          <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
             <Tx size={28} color={on ? c.hot : c.dim} style={{ lineHeight: 32 }}>{on ? '\u2605' : '\u2606'}</Tx>
           </Pressable>
@@ -61,7 +67,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
         <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
             {t.tabs.map((label, i) => (
-              <Pressable key={label} accessibilityRole="tab" aria-selected={i === tab} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; }}
+              <Pressable key={label} accessibilityRole="tab" aria-selected={i === tab} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; if (i === tab && i > 2) bar.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 90), animated: false }); }}
                 style={{ minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: i === tab ? c.hot : 'transparent' }}>
                 <Tx size={16} bold color={i === tab ? c.ink : c.dim}>{label}</Tx>
               </Pressable>

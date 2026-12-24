@@ -1,5 +1,5 @@
 import { MIN } from '../config';
-import { find, SearchBox, useQuery } from '../heroList';
+import { SearchBox, useHits, useQuery } from '../heroList';
 import { edges, met, pair, total } from '../stats';
 import { c, Card, NoData, num, Section, Tx } from '../ui';
 import { EdgeList, EdgeRow, Pending, useHero, type TabProps } from './shared';
@@ -9,13 +9,14 @@ import { heroes } from '../store';
 
 export default function Counters({ hero, open }: TabProps) {
   const { snap, t, d, lang } = useHero(hero), all = heroes.length - 1, stamp = <Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />, [q, setQ] = useQuery(), vs = edges(snap, hero.id, 'vs'), al = edges(snap, hero.id, 'al');
-  const hits = q ? find(q).filter((h) => h.id !== hero.id).slice(0, 4) : [];
+  const { hits, line } = useHits(q, 4, (h) => h.id !== hero.id);
   return (
     <>
       <Section title={t.anyVs} note={t.vsNote} stamp={stamp}>
         <General id={hero.id} size={15} />
         <Tx testID="known" size={14} color={c.dim}>{t.vsHave(hero.name, vs.length, all, MIN.matchup)}</Tx>
         <SearchBox id="vs-search" value={q} onChange={setQ} placeholder={t.pickEnemy} />
+        {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
         {hits.map((h) => {
           const e = pair(snap, hero.id, h.id, 'vs');
           return e ? (

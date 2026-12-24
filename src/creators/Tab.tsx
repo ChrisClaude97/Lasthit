@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { find, HeroLine, SearchBox } from '../heroList';
+import { HeroLine, SearchBox, useHits } from '../heroList';
 import LangSwitch from '../LangSwitch';
+import { useTitle } from '../address';
 import { useNav, useShown } from '../nav';
 import { useStore } from '../store';
 import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
 import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
+import { Deal, Example } from './Welcome';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
 type Ranking = { top: Person[]; week: GuideCard[]; fresh: Person[] };
@@ -23,12 +25,12 @@ function Corner() {
   );
 }
 function Found({ q }: { q: string }) {
-  const { t } = useStore(), { go } = useNav(), [asked, setAsked] = useState(q), hero = find(q).slice(0, 5);
+  const { t } = useStore(), { go } = useNav(), [asked, setAsked] = useState(q), { hits: hero, line } = useHits(q, 5);
   useEffect(() => { const x = setTimeout(() => setAsked(q), 300); return () => clearTimeout(x); }, [q]);
   const { data, error, load } = useLoad<{ list: Person[] }>(asked.trim().length > 1 ? `/api/search?q=${encodeURIComponent(asked.trim())}` : null);
   return (
     <>
-      {hero.length ? <Section title={t.cr.heroesFound}><View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
+      {hero.length ? <Section title={t.cr.heroesFound}>{line}<View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
       {asked.trim().length > 1 ? <Section title={t.cr.peopleFound}>{data ? (data.list.length ? <View>{data.list.map((p) => <PersonRow key={p.name} p={p} />)}</View> : <Tx color={c.dim}>{t.cr.nobody}</Tx>) : <Status error={error} retry={load} />}</Section> : null}
     </>
   );
@@ -48,7 +50,7 @@ function First() {
 export default function CreatorsTab() {
   const shown = useShown(), wide = useWide();
   const { t } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useState(''), [by, setBy] = useState<keyof Ranking>('top'), [seen, setSeen] = useState(shown);
-  useEffect(() => { if (shown) setSeen(true); }, [shown]);
+  useEffect(() => { if (shown) setSeen(true); }, [shown]); useTitle(t.cr.title);
   const { data: rank, error, load } = useLoad<Ranking>(seen ? '/api/ranking' : null), home = useLoad<{ featured: GuideCard | null }>(seen ? '/api/home' : null);
   const list = rank?.[by] ?? [], empty = !!rank && !rank.top.length && !rank.week.length && !rank.fresh.length && !!home.data && !home.data.featured;
   return (
@@ -60,7 +62,7 @@ export default function CreatorsTab() {
       </Full>
       {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
-          {empty ? <First /> : null}
+          {empty ? <><First /><Full><Example /></Full><Deal /></> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
           {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
           {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
@@ -68,9 +70,10 @@ export default function CreatorsTab() {
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>
               : <Card style={{ gap: 0, paddingVertical: 6 }}>{(list as Person[]).map((p) => <PersonRow key={p.name} p={p} />)}</Card>}
           </Section>}
+          {empty ? null : <Deal short />}
         </>
       )}
-      <Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} /><Tx size={14} color={c.dim}>{t.legal}</Tx>
+      {empty ? null : <Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} />}<Tx size={14} color={c.dim}>{t.legal}</Tx>
     </Cols></ScrollView>
   );
 }

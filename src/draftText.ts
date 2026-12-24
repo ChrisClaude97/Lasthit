@@ -1,8 +1,8 @@
 import type { Goal } from './plan';
 
 const es = {
-  title: 'Draft', note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
-  missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Draft completo', plan: 'Plan de la partida', planNeed: 'Pon al menos un héroe en cada lado y sale el plan.', see: 'Ver sugerencias', seePlan: 'Ver el plan',
+  title: 'Selección de héroes', note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
+  missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Selección completa', plan: 'Plan de la partida', planNeed: 'Pon al menos un héroe en cada lado y sale el plan.', see: 'Ver sugerencias', seePlan: 'Ver el plan',
   goal: { early: 'Aprieta temprano', late: 'Alarga la partida', time: 'Compra minutos', even: 'Partida pareja' } as Record<Goal, string>,
   why: {
     longEarly: (p: string) => `Contra estos rivales, a tu equipo le conviene cerrar pronto: gana ${p} puntos menos pasado el minuto 45 que antes del 35.`,
@@ -20,10 +20,10 @@ const es = {
     item: (at: string) => `Muévete antes del minuto ${at}`, itemWhy: (h: string, i: string, n: string) => `Es cuando ${h} suele terminar ${i} (${n} partidas). Busca peleas y torres antes de eso.`,
     lane: (a: string, b: string) => `${a} gana la línea contra ${b}`, laneWhy: (g: string, n: string) => `${g} de oro al minuto 10, de media en ${n} partidas. Aprieta ahí primero.`,
     worst: (a: string, b: string) => `Ayuda a ${a} contra ${b}`, worstWhy: (g: string, n: string) => `${g} de oro al minuto 10, de media en ${n} partidas. Lleva ahí la primera rotación.`,
-    rotate: 'Rota pronto', rotateWhy: 'Mid y soportes se mueven en cuanto tienen la definitiva. Una torre vale más que otra oleada.',
+    rotate: 'Rota pronto', rotateWhy: 'El medio y los soportes se mueven en cuanto tienen la definitiva. Una torre vale más que otra oleada.',
     towers: (h: string) => `Cambia cada muerte por una torre con ${h}`, towersWhy: (v: string, n: string) => `Hace ${v} de daño a torres por partida (${n} partidas).`,
     spike: (h: string, i: string) => `Juega alrededor de ${i} de ${h}`, spikeWhy: (at: string, n: string) => `Lo termina hacia el minuto ${at} (${n} partidas). Antes, evita peleas de las que no puedas salir.`,
-    attack: 'Wards agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Wards defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus cores farmeen sin sustos.',
+    attack: 'Wards agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Wards defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus héroes principales farmeen sin sustos.',
   },
   map: 'Ver en el mapa',
   teams: { us: 'Tu equipo', them: 'Rivales' }, builds: 'Build de cada héroe', buildsNote: 'Toca un héroe. Todo sale de sus propias partidas y cambia con los rivales que pusiste.',

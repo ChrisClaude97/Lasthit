@@ -4,27 +4,32 @@ import { ItemArt } from '../art';
 import { useStore } from '../store';
 import { c, Card, NoData, num, pct, Section, Tx } from '../ui';
 import { CAMPS, type Camp, type Side } from './places';
-import { Both, dot, moment, Pickers, pinsOf, Row, Sides, Split, stays, TONES, where } from './parts';
+import { Both, dot, full, lifeOf, moment, Pickers, pinsOf, Row, Sides, Split, stays, TONES, where } from './parts';
 import { RealMap } from './RealMap';
 import { maps } from './text';
 
+/** Observers (0) or sentries (1), the moment of the match and the plan. */
+export interface See { kind: number; ph: number; zone: number }
 /** Where pros put wards: by side, kind, moment and plan. */
-export function Vision({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Side) => void; plan?: 0 | 1 | 2 }) {
-  const { snap, lang } = useStore(), w = maps[lang], v = snap.game?.vision, [kind, setKind] = useState(0), [ph, setPh] = useState(plan === 2 ? 1 : 2), [zone, setZone] = useState<number>(plan), [on, setOn] = useState<number | null>(null);
+export function Vision({ side, setSide, see: { kind, ph, zone }, setSee }: { side: Side; setSide: (s: Side) => void; see: See; setSee: (x: See) => void }) {
+  const { snap, lang } = useStore(), w = maps[lang], v = snap.game?.vision, [on, setOn] = useState<number | null>(null), set = (x: Partial<See>) => { setOn(null); setSee({ kind, ph, zone, ...x }); };
   if (!v) return <NoData title={w.noMap} />;
-  const by = v[side][kind ? 'sen' : 'obs'], z = by[ph][zone], tone = TONES[zone], back = <T,>(f: (x: T) => void) => (x: T) => { setOn(null); f(x); };
+  const by = v[side][kind ? 'sen' : 'obs'], z = by[ph][zone], good = full(z.l, kind), tone = TONES[zone];
   return (
     <Split
       top={<>
-        <Both><Sides on={side} set={back(setSide)} /><Pickers label={w.tabs[0]} list={w.kind.map((name, k) => ({ k, name, icon: <ItemArt k={k ? 'ward_sentry' : 'ward_observer'} w={30} /> }))} on={kind} set={back(setKind)} /></Both>
-        <Pickers label={w.how} list={w.zones.map((name, k) => ({ k, name }))} on={zone} set={back(setZone)} tones={TONES} />
-        <Pickers label={w.when} list={w.moments.map((name, k) => ({ k, name }))} on={ph} set={back(setPh)} />
+        <Both><Sides on={side} set={(s) => { setOn(null); setSide(s); }} /><Pickers label={w.tabs[0]} list={w.kind.map((name, k) => ({ k, name: `${name}: ${num(v[side][k ? 'sen' : 'obs'][ph][zone].n, lang)}`, icon: <ItemArt k={k ? 'ward_sentry' : 'ward_observer'} w={26} /> }))} on={kind} set={(k) => set({ kind: k })} /></Both>
+        <Pickers label={w.how} list={w.zones.map((name, k) => ({ k, name }))} on={zone} set={(k) => set({ zone: k })} tones={TONES} />
+        <Pickers label={w.when} list={w.moments.map((name, k) => ({ k, name }))} on={ph} set={(k) => set({ ph: k })} />
       </>}
-      map={<RealMap label={`${w.zones[zone]}, ${w.span[ph]}`} pins={pinsOf(z.l, tone, lang)} on={on} pick={setOn} />}>
-      <View style={{ gap: 4 }}><Tx>{w.zoneWhy[zone]}</Tx><Tx bold color={tone}>{w.lasts[kind]}</Tx></View>
+      map={<RealMap label={`${w.many[kind]}, ${w.zones[zone]}, ${w.span[ph]}`} tag={<><ItemArt k={kind ? 'ward_sentry' : 'ward_observer'} w={26} /><Tx size={13} bold>{w.tag[kind]}</Tx></>} pins={pinsOf(z.l, tone, lang, !!kind)} on={on} pick={setOn} />}>
+      <View style={{ gap: 6 }}>
+        <View testID="ward-kind" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={kind ? 'ward_sentry' : 'ward_observer'} w={46} /><Tx bold size={18} style={{ flex: 1 }}>{w.shown(w.many[kind], num(z.n, lang), w.zoneIn[zone], w.span[ph])}</Tx></View>
+        <Tx testID="lasts" bold color={tone}>{w.lasts[kind]}</Tx>{good ? <Tx size={14} color={c.dim}>{w.proof(good, z.l.length, lifeOf(kind))}</Tx> : null}<Tx>{w.zoneWhy[zone]}</Tx>
+      </View>
       <Section title={`${w.posts}, ${w.span[ph]}`} note={z.l.length ? w.postsNote : undefined}>
-        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} tone={tone} title={where(dot(p), lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
-        <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.id, num(z.n, lang))} ${w.credit}`}</Tx>
+        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={where(dot(p), lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
+        <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.latest, num(z.n, lang))} ${w.credit}`}</Tx>
       </Section>
     </Split>
   );

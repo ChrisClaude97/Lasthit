@@ -21,7 +21,8 @@ export function PanelHero({ show, toDraft }: { show: 'lane' | 'farm'; toDraft: (
 const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style={[s.line, { minHeight: 48 }]}><Portrait hero={hero} w={78} /><View style={{ flex: 1 }}><Head size={24}>{hero.name}</Head><Tx size={13} color={c.dim}>{note}</Tx></View></View>;
 /** The chosen position if the hero has games there, or the one it is played in most. */
 const at = <T,>(rows: [string, T][] | null, pos: number) => rows?.find(([p]) => Number(p) === pos) ?? rows?.[0];
-function Places({ rows, on }: { rows: [string, unknown][] | null; on?: string }) { const { setDraft } = useStore(); return rows && rows.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{rows.map(([p]) => <PosChip key={p} p={Number(p)} on={p === on} onPress={() => setDraft({ pos: Number(p) })} />)}</View> : null; }
+/** Which position the numbers are from and why that one, so nobody reads somebody else's lane by mistake. */
+function Places({ rows, on, hero }: { rows: [string, unknown][] | null; on?: string; hero: Hero }) { const { t, pos, setDraft } = useStore(), w = t.tc.panel; return rows && on ? <View testID="seat" style={{ gap: 6 }}><Tx size={14} bold={pos !== Number(on)}>{pos === Number(on) ? w.seatMine(t.posName[pos]) : pos ? w.seatNot(t.posName[Number(on)], t.posName[pos], hero.name) : w.seat(t.posName[Number(on)], hero.name)}</Tx>{rows.length > 1 ? <><Tx size={13} color={c.dim}>{w.tapSeat}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{rows.map(([p]) => <PosChip key={p} p={Number(p)} on={p === on} onPress={() => setDraft({ pos: Number(p) })} />)}</View></> : null}</View> : null; }
 
 function Goods({ title, list }: { title: string; list: Answer[] }) {
   const { t, lang } = useStore(); if (!list.length) return null;
@@ -39,7 +40,7 @@ function Lane({ hero }: { hero: Hero }) {
   const hits = (w?: When[]) => (w ?? []).filter((x) => typeof x[0] === 'number' && mine.includes(x[0]) && power(x) > 0), skill = v ? [...v.first.l.flatMap((x) => hits(x.vs).map((w) => ({ id: x.id, at: '', w }))), ...v.order.l.flatMap((x) => hits(x.vs).map((w) => ({ id: 0, at: x.at, w })))].sort((a, z) => power(z.w) - power(a.w)).slice(0, 3) : [];
   return (
     <>
-      <View style={{ gap: 10 }}><Me hero={hero} note={row ? `${t.posName[place]}. ${sample(row[1].n)}` : few(MIN.lane)} /><Places rows={b.lane} on={row?.[0]} /></View>
+      <View style={{ gap: 10 }}><Me hero={hero} note={row ? `${t.posName[place]}. ${sample(row[1].n)}` : few(MIN.lane)} /><Places rows={b.lane} on={row?.[0]} hero={hero} /></View>
       <Section title={p.rival} note={team.length ? p.rivalNote : p.noRival}>
         {team.length ? <View style={{ flexDirection: 'row', gap: 6 }}>{team.map((h) => { const on = mine.includes(h.id); return <Pressable key={h.id} testID={`rival-${h.key}`} accessibilityRole="button" accessibilityLabel={h.name} {...chosen(on)} onPress={() => setDraft({ rival: on ? mine.filter((x) => x !== h.id) : [...mine, h.id].slice(-2) })} style={{ flex: 1, maxWidth: 70, borderRadius: 13, borderWidth: 3, borderColor: on ? c.hot : 'transparent', overflow: 'hidden', alignItems: 'center', opacity: mine.length && !on ? 0.55 : 1 }}><Portrait hero={h} w={62} square r={9} /></Pressable>; })}</View> : null}
         {row ? mine.map((id) => {
@@ -73,7 +74,7 @@ function Farm({ hero }: { hero: Hero }) {
   const [place, f] = row, legs = route(f, b.now as never, items), big = b.now?.big?.[place], src = Object.entries(f.src).filter(([, v]) => v >= 0.02).sort((a, z) => z[1] - a[1]);
   return (
     <>
-      <View style={{ gap: 10 }}><Me hero={hero} note={p.routeNote(hero.name, t.posName[Number(place)])} /><Places rows={b.farm} on={place} /></View>
+      <View style={{ gap: 10 }}><Me hero={hero} note={p.routeNote(hero.name, t.posName[Number(place)])} /><Places rows={b.farm} on={place ? String(place) : undefined} hero={hero} /></View>
       <Section title={p.route}>
         {legs.map((x, i) => { const here = !!match && now === i; return (
           <Card key={x.to} testID={here ? 'leg-now' : 'leg'} style={{ gap: 8, borderWidth: 2, borderColor: here ? c.hot : 'transparent' }}>

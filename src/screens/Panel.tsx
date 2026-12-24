@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
+import { useTitle } from '../address';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import { useNav } from '../nav';
@@ -57,25 +58,28 @@ function Alerts() {
         </Card>
       </Section>
       <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>
-      <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.id) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.id)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
+      <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.latest) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.latest)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
     </View>
   );
 }
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Game = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const Foes = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
+  useTitle(useStore().t.pn.title);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       <Clock wide={wide} />
+      <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
+      {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (
-        <View style={{ flex: 1, flexDirection: 'row' }}>
-          <ScrollView style={{ flex: 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{Game}</ScrollView>
-          <View style={{ flex: 1 }}><Tabs list={SIDE} tab={side} set={setTab} /><ScrollView key={side} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{Rest}</ScrollView></View>
+        <View testID={tab === 'game' ? 'whole-game' : 'beside'} style={{ flex: 1, flexDirection: 'row' }}>
+          <ScrollView key={tab === 'game' ? 'foes' : 'game'} style={{ flex: tab === 'game' ? 1.6 : 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{tab === 'game' ? Foes : Game}</ScrollView>
+          <ScrollView key={tab} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Map : Rest}</ScrollView>
         </View>
-      ) : <><Tabs list={['game', ...SIDE]} tab={tab} set={setTab} /><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
+      ) : <><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
     </View>
   );
 }

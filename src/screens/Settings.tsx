@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { AlertsSettings } from '../AlertsUI';
 import { CONNECTED, useServer } from '../creators/api';
-import { Button, Page } from '../creators/parts';
+import { Button, Check, Page } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
 import { useInstall } from '../install';
 import { useNav } from '../nav';
@@ -9,10 +9,11 @@ import { useStore } from '../store';
 import { c, s, Tx } from '../ui';
 
 export default function Settings() {
-  const { t } = useStore(), { go } = useNav(), how = useInstall(), { me, state } = useServer();
+  const { t, lang, both, setBoth } = useStore(), { go } = useNav(), how = useInstall(), { me, state } = useServer();
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
+      {lang === 'es' ? <View testID="both-names" style={{ gap: 2 }}><Check label={t.cl.both} on={both} onPress={() => setBoth(!both)} /><Tx size={14} color={c.dim}>{t.cl.bothNote}</Tx></View> : null}
       <View style={{ gap: 10 }}>
         {CONNECTED ? <><Tx testID="sync-note" size={14} color={c.dim}>{me ? t.say.syncOn(me.name) : state === 'ok' ? t.say.syncOff : state === 'wait' ? t.say.syncWait : t.say.syncFail}</Tx><Button label={me ? t.cr.account : t.me.enter} onPress={() => go({ k: 'account' })} /></> : null}
         <Button tone="plain" label={t.cr.changeHeroes} onPress={() => go({ k: 'picks' })} />

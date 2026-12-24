@@ -1,18 +1,19 @@
 import * as Clipboard from 'expo-clipboard';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Image, Linking, Platform, Pressable, ScrollView, Share, TextInput, View, type TextInputProps } from 'react-native';
+import { Image, Linking, Platform, Pressable, ScrollView, Share, TextInput, View, type TextInputProps } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { useTitle } from '../address';
 import { useNav } from '../nav';
 import { APP_NAME } from '../config';
 import LangSwitch from '../LangSwitch';
 import { heroById, useStore } from '../store';
-import { Portrait, Role } from '../art';
+import { Portrait, Role, Waiting } from '../art';
 import { say } from '../toast';
 import { meta } from '../stats';
 import { DESK, useTyped } from '../typed';
 import { Cols, useWide } from '../wide';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
-import { ApiError, CONNECTED, full, useServer, type By, type GuideCard, type Person } from './api';
+import { ApiError, CONNECTED, full, site, useServer, type By, type GuideCard, type Person } from './api';
 
 export const INK = '#2A0B04', PLATFORM: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok' };
 export const Icon = ({ d, size = 22, color = c.ink, fill }: { d: string; size?: number; color?: string; fill?: boolean }) => (
@@ -51,7 +52,7 @@ export function Thumb({ v, w = 112, big }: { v: { p: string; thumb: string | nul
   );
 }
 export function GuideRow({ g, extra }: { g: GuideCard; extra?: ReactNode }) {
-  const { t, lang } = useStore(), { go } = useNav(), hero = heroById.get(g.hero);
+  const { t, lang } = useStore(), { go } = useNav(), hero = heroById.get(g.hero), link = useLink(), url = `${site()}/g/${g.id}`;
   return (
     <Pressable testID="creator-guide" accessibilityRole="button" onPress={() => go({ k: 'guide', id: g.id })} style={({ pressed }) => [s.card, { padding: 13, gap: 9, borderLeftWidth: 3, borderLeftColor: c.all }, pressed && { opacity: 0.75 }]}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -64,10 +65,12 @@ export function GuideRow({ g, extra }: { g: GuideCard; extra?: ReactNode }) {
       </View>
       {g.old ? <Mark warn label={t.cr.maybeOld(g.patch)} /> : null}
       {g.state === 'review' ? <Tx size={14} bold color={c.all}>{t.cr.held}</Tx> : null}
-      <View style={{ flexDirection: 'row', gap: 16, flexWrap: 'wrap' }}>
-        <Tx size={14} bold>{t.cr.likesN(num(g.likes, lang))}</Tx>{g.week ? <Tx size={14} bold color={c.good}>{t.cr.weekN(num(g.week, lang))}</Tx> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 16, flexWrap: 'wrap' }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Icon d={PATHS.heart} size={16} color={c.hot} /><Tx size={14} bold>{t.cr.likesN(num(g.likes, lang))}</Tx></View>{g.week ? <Tx size={14} bold color={c.good}>{t.cr.weekN(num(g.week, lang))}</Tx> : null}
         <Tx size={14} color={c.dim}>{t.cr.commentsN(num(g.comments, lang))}</Tx><Tx size={14} color={c.dim}>{t.cr.inLang[g.lang]}</Tx>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${t.cl.shareGuide}: ${g.title}`} onPress={() => link.give(t.cr.shareText(g.title, g.by.name), url)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}><Icon d={PATHS.share} size={16} color={c.hot} /><Tx size={14} bold color={c.hot}>{t.cr.share}</Tx></Pressable>
       </View>
+      {link.done ? <Copied url={url} /> : null}
       {extra}
     </Pressable>
   );
@@ -113,8 +116,8 @@ export const Check = ({ label, on, onPress, error }: { label: string; on: boolea
 /** On the first screen there is nowhere to go back to: the name of the app takes the place of the arrow, and the way in without an account goes at the end. */
 export const FrontContext = createContext<{ skip: () => void; /** The icon to put it on the home screen. */ install: ReactNode } | null>(null);
 /** Top bar and scroll of every page in this section. */
-export function Page({ title, right, wide = 'cols', onBack, children }: { title: string; right?: ReactNode; /** Where the arrow goes when it isn't the page before. */ onBack?: () => void; /** On a computer's screen: in columns, one column to read or fill in, or as the page itself says. */ wide?: 'cols' | 'read' | 'own'; children: ReactNode }) {
-  const { t } = useStore(), { back } = useNav(), front = useContext(FrontContext), big = useWide();
+export function Page({ title, tabTitle, right, wide = 'cols', onBack, children }: { title: string; /** The name on the browser's tab, when the page's own title is not enough. */ tabTitle?: string; right?: ReactNode; /** Where the arrow goes when it isn't the page before. */ onBack?: () => void; /** On a computer's screen: in columns, one column to read or fill in, or as the page itself says. */ wide?: 'cols' | 'read' | 'own'; children: ReactNode }) {
+  const { t } = useStore(), { back } = useNav(), front = useContext(FrontContext), big = useWide(); useTitle(front ? '' : tabTitle ?? title);
   if (front && big) return <Front title={title} {...front}>{children}</Front>;
   if (front) return (
     <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
@@ -160,7 +163,12 @@ export function Status({ error, retry }: { error: string | null; retry: () => vo
   const { t } = useStore(), [slow, setSlow] = useState(false), waiting = CONNECTED && !error;
   useEffect(() => { setSlow(false); if (!waiting) return; const x = setTimeout(() => setSlow(true), 5000); return () => clearTimeout(x); }, [waiting]);
   if (!CONNECTED || error === 'off') return <NoData title={t.cr.offTitle} why={t.cr.offText} />;
-  if (!error) return <View style={{ padding: 24, alignItems: 'center', gap: 10 }}><ActivityIndicator color={c.hot} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{slow ? t.cr.waking : t.cr.loading}</Tx></View>;
+  if (!error) return (
+    <View testID="loading" style={{ gap: 12 }}>
+      <Tx size={14} color={c.dim}>{slow ? t.cr.waking : t.cr.loading}</Tx>
+      {[0.72, 0.5].map((w) => <View key={w} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${100 * w}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${60 * w}%`, height: 11, borderRadius: 6 }} /></View></View>)}
+    </View>
+  );
   return <Card><Tx bold>{error === 'net' ? t.cr.noNet : t.cr.err[error] ?? t.cr.err.server}</Tx>{error === 'none' ? null : <Button tone="plain" label={t.cr.retry} onPress={retry} />}</Card>;
 }
 /** Runs something on the server and keeps its error in words. `field` says which box it belongs to. */

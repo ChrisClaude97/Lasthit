@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_SWAPS, MAX_VS, MAX_WHY, SCENES, SWAPS, type Build, type Scene, type Swap } from '../creators';
 import { useWhen } from '../hero/Situational';
-import { find, HeroLine, SearchBox } from '../heroList';
+import { HeroLine, SearchBox, useHits } from '../heroList';
 import { cues, power, variantsOf } from '../pick';
 import { heroById, items, useStore } from '../store';
 import { ItemArt, Portrait, Role, Skill, Talent } from '../art';
@@ -30,13 +30,14 @@ function What({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap
   return <View style={{ flexDirection: 'row', gap: 10 }}>{['Q', 'W', 'E'].map((k) => <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${skillOf(hero, k)[lang]} (${k})`} onPress={() => set({ x: k })}><Skill a={skillOf(hero, k)} size={52} /></Pressable>)}</View>;
 }
 function Whom({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap>) => void; id: string }) {
-  const { t } = useStore(), [q, setQ] = useState(''), name = useWhen(), full = x.vs.length >= MAX_VS, add = (w: Swap['vs'][number]) => { set({ vs: [...x.vs, w] }); setQ(''); };
+  const { t } = useStore(), [q, setQ] = useState(''), name = useWhen(), full = x.vs.length >= MAX_VS, { hits, line } = useHits(q, 4, (h) => h.id !== hero.id && !x.vs.includes(h.id)), add = (w: Swap['vs'][number]) => { set({ vs: [...x.vs, w] }); setQ(''); };
   return (
     <View style={{ gap: 8 }}>
       <View style={{ gap: 2 }}><Tx bold>{t.va.whom}</Tx><Tx size={14} color={c.dim}>{t.va.whomNote}</Tx></View>
       {x.vs.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{x.vs.map((w) => <Pressable key={w} testID="swap-vs" accessibilityRole="button" accessibilityLabel={t.cr.remove(name(w))} onPress={() => set({ vs: x.vs.filter((y) => y !== w) })} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' }]}>{typeof w === 'number' ? <Portrait hero={heroById.get(w)!} w={44} /> : <Role of={icon(w)} size={18} color={c.ink} />}<Tx size={15} style={{ flexShrink: 1 }}>{`${name(w)}  \u00d7`}</Tx></Pressable>)}</View> : null}
       {full ? null : <><SearchBox id={`${id}-vs`} value={q} onChange={setQ} placeholder={t.va.search} />
-        {q ? <View>{find(q).filter((h) => h.id !== hero.id && !x.vs.includes(h.id)).slice(0, 4).map((h) => <HeroLine key={h.id} hero={h} onPress={() => add(h.id)} />)}</View> : null}
+        {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
+        {hits.length ? <View>{hits.map((h) => <HeroLine key={h.id} hero={h} onPress={() => add(h.id)} />)}</View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{SCENES.filter((w) => !x.vs.includes(w)).map((w) => <Chip key={w} label={name(w)} onPress={() => add(w)} />)}</View></>}
     </View>
   );
@@ -49,7 +50,7 @@ export function SwapsEditor({ hero, build, set, error }: { hero: Hero; build: Bu
       if (y.kind === 'item') return [{ k: 'item', x: y.id, vs, why: '' }]; if (y.kind === 'first') { const key = hero.ab.find((a) => a.id === y.id)?.key; return key && key !== 'R' ? [{ k: 'first', x: key, vs, why: '' }] : []; }
       if (y.kind !== 'order') return []; const top = Math.max(...[...y.at].map(Number)), one = [...y.at].filter((n) => Number(n) === top).length === 1; return one ? [{ k: 'max', x: 'QWE'[y.at.indexOf(String(top))], vs, why: '' }] : [];
     }).filter((y) => !list.some((z) => z.k === y.k && z.x === y.x)).slice(0, Math.min(4, MAX_SWAPS - list.length)) : [];
-    if (!v || !got.length) return say(t.va.noUse, true); put([...list.filter((y) => y.x || y.vs.length || y.why.trim()), ...got]); say(t.va.used(snap.patch.id, num(v.n, lang)));
+    if (!v || !got.length) return say(t.va.noUse, true); put([...list.filter((y) => y.x || y.vs.length || y.why.trim()), ...got]); say(t.va.used(snap.patch.latest, num(v.n, lang)));
   };
   // The numbers of each enemy arrive a moment after the page.
   useEffect(() => { if (wait && full) { setWait(false); bring(); } else if (wait && stuck) { setWait(false); say(t.say.loadFail, true); } });
