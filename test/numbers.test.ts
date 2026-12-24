@@ -23,6 +23,7 @@ test('the number of pro matches is always the one of the data in use', () => {
   for (const [f, x] of src) assert.doesNotMatch(x, /\b702\b/, f);
   const ctx = { lang: 'es' as const, snap, heroes: facts.heroes, items: facts.items, fav: [], pos: strings.es.posName } as any, n = String(snap.sources.pro.matches);
   const said = CARDS.flatMap((x) => (x.example ? [x.example(ctx)?.text ?? ''] : [])).filter((x) => x.startsWith('Comprobado en')); assert.ok(said.length); for (const x of said) assert.ok(x.replace('.', '').includes(n), x);
+  for (const l of ['es', 'en'] as const) assert.doesNotMatch(strings[l].pn.how('482'), /\d+ (partidas profesionales|pro matches)/, 'the buyback check says how many buybacks, not a second count of matches');
   if (snap.game?.rules) assert.ok(snap.game.rules.roshan > 0 && snap.game.rules.odd < 3);
 });
 test('the patch page lists all the heroes, also the ones Valve did not touch and the new ones', () => {

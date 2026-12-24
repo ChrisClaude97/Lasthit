@@ -9,7 +9,7 @@ export const es = {
   may: 'puede volver', returned: '¡Volvió!', ready: 'Lista', away: 'no la tiene', undo: (x: string) => `Deshacer: ${x}`, of: (x: string, h: string) => `${x} de ${h}`,
   a11y: (x: string, h: string, state: string) => `${x} de ${h}. ${state}`, idle: 'Toca cuando la use.',
   sayBack: (x: string, h: string) => `${x} de ${h}, lista`, sayMay: (x: string, h: string) => `${x} de ${h} puede volver`,
-  how: (g: string, n: string) => `La cuenta sale de los tiempos de recarga de Valve del parche de la guía. Sin nivel de ulti marcado avisamos en lo más pronto que puede volver. Octarine Core, Refresher Orb y algunos talentos la traen antes. La recompra vuelve a los 8 minutos: comprobado en ${g} partidas profesionales, con ${n} segundas recompras y ninguna antes.`,
+  how: (n: string) => `La cuenta sale de los tiempos de recarga de Valve del parche de la guía. Sin nivel de ulti marcado avisamos en lo más pronto que puede volver. Octarine Core, Refresher Orb y algunos talentos la traen antes. La recompra vuelve a los 8 minutos: el 24 dic 2026 miramos ${n} segundas recompras de partidas profesionales y ninguna salió antes.`,
   talent: (h: string, x: string, s: number) => `${h}: con su talento, ${x} vuelve ${s} s antes.`,
   roshan: 'Murió Roshan', tormentor: 'Cayó el Tormentor', alive: 'Está vivo', from: (x: string) => `Sale al ${x}`, backAt: (x: string) => `Desde el ${x}`, mayBe: 'Puede estar', fresh: 'Partida nueva', freshNote: 'Borra el reloj, lo marcado y los héroes elegidos.',
   // Draft
@@ -36,7 +36,7 @@ export const en: typeof es = {
   may: 'may be back', returned: 'Back!', ready: 'Ready', away: 'not ready', undo: (x) => `Undo: ${x}`, of: (x, h) => `${h}'s ${x}`,
   a11y: (x, h, state) => `${h}'s ${x}. ${state}`, idle: 'Tap when it is used.',
   sayBack: (x, h) => `${h}'s ${x} is ready`, sayMay: (x, h) => `${h}'s ${x} may be back`,
-  how: (g, n) => `The countdown uses Valve's recharge times for the patch of the guide. Until you mark the level of the ultimate, we warn at the soonest it can be back. Octarine Core, Refresher Orb and some talents bring it sooner. Buyback returns after 8 minutes: checked in ${g} pro matches, with ${n} second buybacks and none earlier.`,
+  how: (n) => `The countdown uses Valve's recharge times for the patch of the guide. Until you mark the level of the ultimate, we warn at the soonest it can be back. Octarine Core, Refresher Orb and some talents bring it sooner. Buyback returns after 8 minutes: on Dec 24, 2026 we looked at ${n} second buybacks in pro matches and none came earlier.`,
   talent: (h, x, s) => `${h}: with the talent, ${x} is back ${s} s sooner.`,
   roshan: 'Roshan died', tormentor: 'Tormentor fell', alive: 'Alive', from: (x) => `Comes at ${x}`, backAt: (x) => `From ${x}`, mayBe: 'May be there', fresh: 'New match', freshNote: 'Clears the clock, your marks and the heroes.',
   sides: { foes: 'Enemies', mates: 'Allies', me: 'My hero' }, tapNow: { foes: 'Tap the enemies', mates: 'Tap your allies', me: 'Tap your hero' },

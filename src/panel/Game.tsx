@@ -100,7 +100,7 @@ export function OldTimes() { const { t, status } = useStore(); return newer(stat
 /** Where the times come from, and the enemies whose talent brings theirs sooner. */
 export function How() {
   const { t, lang, foes } = useStore(), { match } = useMatch(), fast = foes.flatMap((id) => { const h = heroById.get(id), a = h && bigOf(h), n = a ? sooner(h, a) : 0; return n ? [t.pn.talent(h!.name, a![lang], n)] : []; });
-  return <View style={{ gap: 8 }}>{fast.map((x) => <Tx key={x} testID="talent-note" size={14}>{x}</Tx>)}<Tx testID="how" size={14} color={c.dim}>{t.pn.how(num(BOUGHT.games, lang), num(BOUGHT.pairs, lang))}</Tx>{match ? null : <Tx size={14} color={c.dim}>{t.pn.still}</Tx>}</View>;
+  return <View style={{ gap: 8 }}>{fast.map((x) => <Tx key={x} testID="talent-note" size={14}>{x}</Tx>)}<Tx testID="how" size={14} color={c.dim}>{t.pn.how(num(BOUGHT.pairs, lang))}</Tx>{match ? null : <Tx size={14} color={c.dim}>{t.pn.still}</Tx>}</View>;
 }
 export function Fresh() {
   const { t, setDraft } = useStore(), { match, end } = useMatch(), { foes, mates, me } = useStore(); if (!match && !foes.length && !mates.length && !me) return null;
