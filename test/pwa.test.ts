@@ -8,7 +8,17 @@ const png = (f: string) => { const b = readFileSync(`public/${f}`); assert.equal
 test('the website can be installed: manifest, icons of the right size, and nothing the security rules would block', () => {
   const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')), page = readFileSync('public/index.html', 'utf8'); assert.deepEqual([m.name, m.short_name, m.display, m.start_url, m.scope], ['LastHit', 'LastHit', 'standalone', '/', '/']);
   for (const i of m.icons) assert.deepEqual(png(i.src), i.sizes.split('x').map(Number)); assert.ok(['192x192', '512x512'].every((s) => m.icons.some((i: any) => i.sizes === s && i.purpose === 'any'))); assert.ok(m.icons.some((i: any) => i.purpose === 'maskable'));
-  assert.deepEqual(png('apple-touch-icon.png'), [180, 180]); assert.deepEqual(png('share.png'), [1200, 630]); assert.match(page, /rel="manifest" href="\/manifest.webmanifest"/); assert.match(page, /rel="apple-touch-icon"/); assert.match(page, /viewport-fit=cover/); assert.ok(!/<script/.test(page));
+  assert.deepEqual(png('apple-touch-icon.png'), [180, 180]); assert.deepEqual(png('share.png'), [1200, 630]); assert.match(page, /rel="manifest" href="\/manifest.webmanifest"/); assert.match(page, /rel="apple-touch-icon"/); assert.match(page, /viewport-fit=cover/); assert.ok(!/<script(?![^>]*\ssrc=)/.test(page));
+});
+test('a program that does not arrive is asked for again, five times at most, and then the page says what to do', () => {
+  const kept: Record<string, string> = {}, waits: number[] = []; let reloads = 0;
+  const visit = (store = true) => {
+    let hear: (e: unknown) => void = () => {}; const p: any = { textContent: 'Cargando', style: {}, setAttribute: () => {} }, w: any = { addEventListener: (_: string, f: any) => { hear = f; } }, box = store ? { getItem: (k: string) => kept[k] ?? null, setItem: (k: string, v: string) => { kept[k] = v; } } : { getItem: () => { throw new Error('off'); }, setItem: () => { throw new Error('off'); } };
+    new Function('window', 'document', 'location', 'sessionStorage', 'setTimeout', readFileSync('public/start.js', 'utf8'))(w, { getElementById: () => p }, { reload: () => { reloads++; } }, box, (f: () => void, ms: number) => { waits.push(ms); f(); }); return { p, w, lose: (tagName = 'SCRIPT') => hear({ target: { tagName } }) };
+  };
+  visit().lose('IMG'); assert.equal(reloads, 0); for (let i = 1; i <= 5; i++) { const v = visit(); v.lose(); v.lose(); assert.equal(reloads, i); assert.equal(v.p.textContent, 'Cargando'); } assert.deepEqual(waits, [2000, 4000, 6000, 8000, 10000]);
+  const last = visit(); last.lose(); assert.equal(reloads, 5); assert.match(last.p.textContent, /Toca aquí.*Tap here/); last.p.onclick(); assert.equal(reloads, 6);
+  visit().lose(); assert.equal(kept['lh-again'], '1'); visit().w.LASTHIT_HERE(); assert.equal(kept['lh-again'], '0'); const n = reloads, off = visit(false); off.lose(); assert.equal(reloads, n); assert.match(off.p.textContent, /Toca aquí/);
 });
 test('the service worker shows what arrives and opens only our own pages', async () => {
   const on: Record<string, (e: any) => void> = {}, shown: any[] = [], opened: string[] = [], said: any[] = []; let windows: any[] = [];
