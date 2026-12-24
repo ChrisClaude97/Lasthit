@@ -9,7 +9,8 @@ import { useStore } from '../store';
 import { mmss, useMatch, useNow } from '../timer';
 import { c, Card, Head, s, Tx } from '../ui';
 import { canShare, host, KEYBOARD, TOP } from './eye';
-import { FULL } from './match';
+/** With fewer heroes on the screen it may be a practice game with empty places: nothing to ask. */
+const SOME = 4;
 import { useScan } from './scan';
 
 const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: on ? c.good : c.all }} />;
@@ -18,7 +19,7 @@ export function Auto() {
   const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
   if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
-  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= FULL ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
+  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
   if (!found || (state === 'none' && !n)) return (
     <Card testID="auto" style={{ gap: 10 }}>
       <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.looking}</Tx></View>

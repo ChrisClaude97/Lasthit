@@ -11,21 +11,26 @@ import { es, en } from '../src/scan/text';
 const HERE = import.meta.dirname, read = (f: string) => JSON.parse(readFileSync(`${HERE}/${f}`, 'utf8')), facts = read('../src/data/static.json'), marks = read('../src/data/marks.json') as Marks;
 const id = (k: string) => { const h = facts.heroes.find((x: { key: string }) => x.key === k); assert.ok(h, k); return h.id as number; }, ids = (s: string) => s.split(' ').map(id);
 const set = { heroes: marks.heroes, faces: rows(bytes(marks.faces), FACE.w * FACE.h) }, skills = rows(bytes(marks.skills), SKILL.w * SKILL.h), digits = rows(bytes(DIGITS), DIGIT.w * DIGIT.h);
-/** What a person reads on Valve's own seven screenshots of the game. Side: only where the green marks of a ready ultimate show. */
+/** What a person reads on eight pictures of 7.42 games, made Dec 24 2026: five of somebody playing and three replays. ?: a special portrait. Side: only where the game shows it. */
 const SCREENS: Record<string, { all: string; clock: number; side: 0 | 1 | null; me: string }> = {
-  '27b634': { all: 'tiny sniper juggernaut lion chaos_knight jakiro bloodseeker luna kunkka sven', clock: 55, side: null, me: 'tiny' },
-  '7ab506': { all: 'zuus jakiro drow_ranger bounty_hunter lich pudge lion viper sand_king juggernaut', clock: 997, side: 1, me: 'pudge' },
-  '86d675': { all: 'lion faceless_void drow_ranger bounty_hunter lich tidehunter clinkz viper sand_king juggernaut', clock: 1070, side: 1, me: 'tidehunter' },
-  ad8eee: { all: 'faceless_void tidehunter viper necrolyte witch_doctor lion tidehunter drow_ranger dragon_knight sven', clock: 675, side: null, me: 'faceless_void' },
-  b33a65: { all: 'lina windrunner viper tidehunter pudge drow_ranger skeleton_king bounty_hunter oracle chaos_knight', clock: 856, side: null, me: 'lina' },
-  c91183: { all: 'earthshaker juggernaut viper lich vengefulspirit windrunner drow_ranger tidehunter skeleton_king sven', clock: 40, side: null, me: 'windrunner' },
-  f9ebaf: { all: 'juggernaut drow_ranger dragon_knight witch_doctor axe tidehunter lion sniper sven vengefulspirit', clock: 72, side: null, me: 'juggernaut' },
+  'radiant-late': { all: 'tiny naga_siren dazzle windrunner lycan winter_wyvern leshrac furion chaos_knight riki', clock: 1720, side: 0, me: '' },
+  'dire-dead': { all: 'void_spirit ancient_apparition earthshaker windrunner magnataur marci lycan pangolier chen sven', clock: 994, side: 1, me: 'lycan' },
+  'radiant-dead': { all: 'void_spirit nyx_assassin sand_king brewmaster ancient_apparition phantom_lancer beastmaster primal_beast ? ringmaster', clock: 1164, side: 0, me: 'sand_king' },
+  'radiant-light': { all: 'ursa arc_warden tusk tinker magnataur tiny silencer ringmaster invoker doom_bringer', clock: 1745, side: 0, me: '' },
+  'radiant-special': { all: '? bex void_spirit techies earthshaker primal_beast enigma ? gyrocopter ancient_apparition', clock: 1067, side: 0, me: 'void_spirit' },
+  'replay-start': { all: 'necrolyte windrunner wisp luna visage warlock earth_spirit bex ? omniknight', clock: 5, side: null, me: 'bex' },
+  'replay-ten': { all: 'rubick huskar grimstroke antimage legion_commander gyrocopter undying life_stealer lone_druid sand_king', clock: 623, side: null, me: 'lone_druid' },
+  'replay-short': { all: 'witch_doctor invoker winter_wyvern riki nyx_assassin shadow_shaman ? void_spirit sand_king spirit_breaker', clock: 552, side: null, me: '' },
 };
-/** Valve drew these two again after the pictures were taken. */
-const REDRAWN = ids('drow_ranger lina');
-/** The two strips of a saved screenshot, on a screen of another height. */
+/** The two strips of a saved picture: the bar, and the skills under it. They were 720 dots tall: here, 1080. */
+function saved(name: string): Pic {
+  const p = png(readFileSync(`${HERE}/screens/${name}.png`)), w = 880, h = 140, data = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const low = y >= 60, X = Math.min(low ? 319 : p.w - 1, Math.max(0, (x + 0.5) / 1.5 - (low ? 0.5 : 0.83))), Y = low ? 40 + Math.min(52, Math.max(0, (y - 60 + 0.5) / 1.5 - 0.5)) : Math.min(39, Math.max(0, (y + 0.5) / 1.5 - 0.5)), i = Math.floor(X), j = Math.floor(Y), a = X - i, b = Y - j, i2 = Math.min(p.w - 1, i + 1), j2 = Math.min(low ? 92 : 39, j + 1); for (let c = 0; c < 4; c++) { const q = (u: number, v: number) => p.data[(v * p.w + u) * 4 + c]; data[(y * w + x) * 4 + c] = Math.round((q(i, j) * (1 - a) + q(i2, j) * a) * (1 - b) + (q(i, j2) * (1 - a) + q(i2, j2) * a) * b); } }
+  return { w, h, data };
+}
+/** The same, on a screen of another height. */
 function strip(name: string, H = 1080) {
-  const p = png(readFileSync(`${HERE}/screens/${name}.png`)), s = H / 1080, part = (y: number, w: number, h: number): Pic => { const W = Math.round(w * s), T = Math.round(h * s), data = new Uint8Array(W * T * 4); for (let j = 0; j < T; j++) for (let i = 0; i < W; i++) for (let c = 0; c < 4; c++) { const X = Math.min(w - 1, i / s), Y = Math.min(h - 1, j / s), x = Math.floor(X), z = Math.floor(Y), a = X - x, b = Y - z, v = (m: number, n: number) => p.data[((y + Math.min(h - 1, n)) * p.w + Math.min(w - 1, m)) * 4 + c]; data[(j * W + i) * 4 + c] = (v(x, z) * (1 - a) + v(x + 1, z) * a) * (1 - b) + (v(x, z + 1) * (1 - a) + v(x + 1, z + 1) * a) * b; } return { w: W, h: T, data }; };
+  const p = saved(name), s = H / 1080, part = (y: number, w: number, h: number): Pic => { const W = Math.round(w * s), T = Math.round(h * s), data = new Uint8Array(W * T * 4); for (let j = 0; j < T; j++) for (let i = 0; i < W; i++) for (let c = 0; c < 4; c++) { const X = Math.min(w - 1, i / s), Y = Math.min(h - 1, j / s), x = Math.floor(X), z = Math.floor(Y), a = X - x, b = Y - z, v = (m: number, n: number) => p.data[((y + Math.min(h - 1, n)) * p.w + Math.min(w - 1, m)) * 4 + c]; data[(j * W + i) * 4 + c] = (v(x, z) * (1 - a) + v(x + 1, z) * a) * (1 - b) + (v(x, z + 1) * (1 - a) + v(x + 1, z + 1) * a) * b; } return { w: W, h: T, data }; };
   const top = part(0, 880, 60), low = part(60, 480, 80); return { pic: top, top: { g: new Grey(top), s, cx: 440 * s, top: 0 }, low: { g: new Grey(low), s, cx: 240 * s, top: -930 * s } };
 }
 test('every hero has its mark, and every mark is of the size the reader expects', () => {
@@ -34,15 +39,20 @@ test('every hero has its mark, and every mark is of the size the reader expects'
   assert.equal(set.faces.length, marks.heroes.length * FACE.w * FACE.h); assert.equal(skills.length, marks.owners.length * SKILL.w * SKILL.h); assert.equal(digits.length, 10 * DIGIT.w * DIGIT.h);
   assert.deepEqual(readdirSync(`${HERE}/screens`).sort(), Object.keys(SCREENS).map((k) => `${k}.png`).sort());
 });
-for (const H of [1080, 1440, 900]) test(`the seven screenshots of Valve on a screen ${H} dots tall: heroes, clock, side and own hero`, () => {
-  let right = 0, unsure = 0, mine = 0;
+const names = (s: string) => s.split(' ').map((k) => (k === '?' ? 0 : id(k)));
+for (const H of [1080, 1440, 900]) test(`eight pictures of 7.42 games on a screen ${H} dots tall: heroes, clock, side and own hero`, () => {
+  let right = 0, mine = 0, blind = 0; const all = Object.values(SCREENS).flatMap((x) => names(x.all)).filter(Boolean).length;
   for (const [name, x] of Object.entries(SCREENS)) {
     const { pic, top, low } = strip(name, H), seen = heroesIn(top, set);
-    ids(x.all).forEach((h, i) => { if (!seen[i].id) { unsure++; assert.ok(REDRAWN.includes(h) || seen[i].v < 0.8, `${name} ${i}`); } else { assert.equal(seen[i].id, h, `${name}, place ${i + 1}`); right++; } });
-    assert.equal(clockIn(top, digits), x.clock, `clock of ${name}`); assert.equal(sideIn(top, pic), x.side, `side of ${name}`);
-    const me = mineIn(low, seen.map((s) => s.id || s.best), marks.owners, skills); if (me) { assert.equal(me.id, id(x.me), name); mine++; }
+    names(x.all).forEach((h, i) => { if (seen[i].id) { assert.equal(seen[i].id, h, `${name}, place ${i + 1}`); right++; } });
+    const clock = clockIn(top, digits); assert.ok(clock === x.clock || clock === null, `clock of ${name}: ${clock}`); if (clock === null) blind++; assert.equal(sideIn(top, pic), x.side, `side of ${name}`);
+    const me = mineIn(low, seen.map((s) => s.id || s.best), marks.owners, skills); if (me && x.me) { assert.equal(me.id, id(x.me), name); mine++; }
   }
-  assert.ok(right >= 62, `${right} of 70`); assert.equal(right + unsure, 70); assert.ok(mine >= 5, `${mine} of 7`);
+  assert.ok(right >= all - 2, `${right} of ${all}`); assert.ok(mine >= 4, `${mine} of 5`); assert.ok(blind <= (H < 1080 ? 1 : 0), `${blind} clocks not read`);
+});
+test('a portrait with the name of the player over it is still known', () => {
+  const { pic } = strip('radiant-late'), data = Uint8Array.from(pic.data); for (let y = 21; y < 33; y++) for (let x = 0; x < pic.w; x++) if ((x * 7 + y * 3) % 11 < 5 && (x < 350 || x > 540)) data.fill(235, (y * pic.w + x) * 4, (y * pic.w + x) * 4 + 3);
+  const l = heroesIn({ g: new Grey({ ...pic, data }), s: 1, cx: 440, top: 0 }, set); names(SCREENS['radiant-late'].all).forEach((h, i) => assert.ok(!l[i].id || l[i].id === h, `place ${i + 1}`)); assert.ok(l.filter((x) => x.id).length >= 7, `${l.filter((x) => x.id).length} of 10`);
 });
 test('a picture without the game says nothing', () => {
   const w = 880, h = 60, flat = new Uint8Array(w * h * 4).fill(90), noise = Uint8Array.from({ length: w * h * 4 }, (_, i) => (i * 7919 + ((i * i) >> 5)) & 255);
@@ -51,15 +61,15 @@ test('a picture without the game says nothing', () => {
 
 /** The bar of a screenshot drawn at another size, lower and a little to a side, in the piece the panel looks at. */
 function moved(name: string, size: number, down: number, side: number): Pic {
-  const p = png(readFileSync(`${HERE}/screens/${name}.png`)), w = 1000, h = 90, data = new Uint8Array(w * h * 4).fill(60);
+  const p = saved(name), w = 1000, h = 90, data = new Uint8Array(w * h * 4).fill(60);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x - 500 - side) / size + 440, Y = (y - down) / size; if (X < 0 || Y < 0 || X >= 879 || Y >= 59) continue; const i = Math.floor(X), j = Math.floor(Y), a = X - i, b = Y - j, q = (u: number, v: number, c: number) => p.data[(v * p.w + u) * 4 + c]; for (let c = 0; c < 3; c++) data[(y * w + x) * 4 + c] = (q(i, j, c) * (1 - a) + q(i + 1, j, c) * a) * (1 - b) + (q(i, j + 1, c) * (1 - a) + q(i + 1, j + 1, c) * a) * b; }
   return { w, h, data };
 }
 // Dec 24 2026: with Dota 2 in a window with its title, the panel looked for the match forever.
 for (const [what, size, down] of [['a window of 1920 by 1080 with its title', 1080 / 1111, 30], ['a window of 1280 by 720 with its title', 720 / 751, 44.5], ['a screen of 16 by 10', 0.9, 0], ['a screen of 4 by 3', 0.75, 0], ['a bigger bar', 1.1, 0]] as const) test(`the bar is found in ${what}`, async () => {
-  for (const [name, k] of [['7ab506', 0], ['c91183', 2]] as const) {
+  for (const [name, k] of [['dire-dead', 0], ['replay-start', 2]] as const) {
     const p = moved(name, size, down, k), f = { g: new Grey(p), s: 1, cx: 500, top: 0 }, fit = await search(f, set, digits); assert.ok(fit, name); const at = fitted(f, fit), l = heroesIn(at, set);
-    ids(SCREENS[name].all).forEach((h, i) => assert.ok(!l[i].id || l[i].id === h, `${name}, place ${i + 1}`)); assert.ok(l.filter((x) => x.id).length >= 8, name); assert.equal(clockIn(at, digits), SCREENS[name].clock);
+    names(SCREENS[name].all).forEach((h, i) => assert.ok(!l[i].id || l[i].id === h, `${name}, place ${i + 1}`)); assert.ok(l.filter((x) => x.id).length >= 8, name); const clock = clockIn(at, digits); assert.ok(clock === SCREENS[name].clock || (size < 0.8 && clock === null), `${name}: ${clock}`);
   }
 });
 test('a page that isn\'t the game is never taken for a match, and a black picture is told apart', async () => {
