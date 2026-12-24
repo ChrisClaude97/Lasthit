@@ -5,14 +5,14 @@ import { blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES,
 import { ChooseHero } from '../ChooseHero';
 import { DidYouMean, SearchBox } from '../heroList';
 import { nearest } from '../near';
-import { opens } from '../pick';
+import { mainRole, opens, viewOf } from '../pick';
 import { itemPlan } from '../stats';
 import { useNav, useShown } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { Ladder } from '../Ladder';
 import { ladders } from '../ladderText';
-import { dataBuild } from './fromData';
+import { dataBuild, withKit } from './fromData';
 import { Rules, RulesLine } from './Rules';
 import { ItemArt, Point, Portrait, PosChip, StatsName, Wrap } from '../art';
 import { TalentTree, type Branch } from '../TalentTree';
@@ -42,14 +42,14 @@ function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build)
     </View>
   );
 }
-function Items({ hero, phase, build, set }: { hero: Hero; phase: Phase; build: Build; set: (b: Build) => void }) {
-  const { t, lang, snap } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
+function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phase: Phase; build: Build; set: (b: Build) => void }) {
+  const { t, lang, snap } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], role = pos || mainRole(snap, hero.id), put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
   // Before anybody types, what players of this hero buy at that moment. A box with nothing under it looked broken.
   const { found, usual, close } = useMemo(() => {
     const all = Object.entries(items), typed = fold(q); if (typed) { const l = all.filter(([, x]) => fold(x.es).includes(typed) || fold(x.en).includes(typed)); return { found: (l.length ? l : nearest(q, all, ([, x]) => [x.es, x.en])).slice(0, 12), usual: 0, close: !l.length }; }
-    const d = snap.heroes[hero.id], plan = itemPlan(opens(snap, hero.id) === 'ranked' ? (d?.rk as never) : d, items), l = plan ? { start: plan.start, early: [...plan.early, ...plan.flex], core: [...plan.core, ...plan.flex], late: [...plan.late, ...plan.flex] }[phase] : [];
+    const plan = itemPlan(viewOf(snap, hero.id, opens(snap, hero.id), role), items), l = plan ? { start: plan.start, early: [...withKit(plan), ...plan.flex], core: [...plan.core, ...plan.flex], late: [...plan.late, ...plan.flex] }[phase] : [];
     return { found: l.filter((x) => items[x.k] && !list.includes(x.k)).slice(0, 12).map((x) => [x.k, items[x.k]] as const), usual: plan?.n ?? 0, close: false };
-  }, [q, list, phase, snap, hero]);
+  }, [q, list, phase, snap, hero, role]);
   return (
     <View style={{ gap: 8 }}>
       <Tx bold>{t.cr.phase[phase]}</Tx>
@@ -57,7 +57,7 @@ function Items({ hero, phase, build, set }: { hero: Hero; phase: Phase; build: B
         {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
-      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
+      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(role ? `${hero.name} ${t.posName[role]}` : hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );
 }
@@ -122,7 +122,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     const x = setTimeout(() => { here.add(key); AsyncStorage.setItem(key, JSON.stringify({ ...d, at: Date.now() })).then(() => setKept(true), () => { setKept(false); say(t.say.draftFail, true); }); }, 500); return () => clearTimeout(x);
   }, [ready, other, gate, busy, d, key]);
   useEffect(() => { if (fail?.field) say(fail.text, true); }, [fail]);
-  const hero = heroById.get(heroId), data = useMemo(() => { const h = heroById.get(heroId); return h ? dataBuild(snap, h, items) : null; }, [snap, heroId]);
+  const hero = heroById.get(heroId), data = useMemo(() => { const h = heroById.get(heroId); return h ? dataBuild(snap, h, items, pos) : null; }, [snap, heroId, pos]);
   if (!ready) return <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
   const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
   const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
@@ -185,19 +185,19 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       </Section>
       {hero ? (
         <Section title={t.cr.buildOpt} note={build.base ? t.cl.base.note : t.cr.buildNote}>
-          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], hero.name) : t.cl.base.offer(num(data.n, lang), t.who[data.side], hero.name)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} />}</Card> : null}
+          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`) : t.cl.base.offer(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} />}</Card> : null}
           <Card style={{ gap: 22 }}>
             <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
               <Tx bold>{t.talTree}</Tx>
               <TalentTree hero={hero} levels={hero.tal.map((tier, i) => ({ level: 10 + 5 * i, pair: tier.map((x, side) => { const on = build.tal[i] === side; return { id: x.id, en: x.en, name: x[lang], icon: x.icon, on, press: () => put({ build: { ...build, tal: build.tal.map((y, j) => (j === i ? (on ? null : (side as 0 | 1)) : y)) } }) }; }) as [Branch, Branch] }))} />
             </View>
-            {PHASES.map((p) => <Items key={p} hero={hero} phase={p} build={build} set={(b) => put({ build: b })} />)}
+            {PHASES.map((p) => <Items key={p} hero={hero} pos={pos} phase={p} build={build} set={(b) => put({ build: b })} />)}
           </Card>
           <Fail text={errorOf('build')} />
         </Section>
       ) : null}
-      {hero ? <SwapsEditor hero={hero} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
+      {hero ? <SwapsEditor hero={hero} pos={pos} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.latest)} on={checked} onPress={() => setChecked(!checked)} /> : null}
       {me ? <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card> : null}

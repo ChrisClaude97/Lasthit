@@ -46,28 +46,48 @@ export interface Variants {
   /** The hero's games in this sample. */ n: number; /** Enemies with the minimum of games: in its lane, and on the other team. */ met: [number, number];
   first: { n: number; l: (Variant & { id: number })[] };
   /** `at`: points in Q, W and E at level 9. */ order: { n: number; l: (Variant & { at: string })[] };
-  /** `at`: median second. */ items: { n: number; l: (Variant & { id: string; at: number })[] };
+  /** `at`: median second. Only the ones that change. */ items: { n: number; l: (Variant & { id: string; at: number })[] };
   /** Levels 10, 15, 20 and 25. n 0: the talents were replaced since. */ tal: { n: number; l: (Variant & { id: number })[] }[];
 }
-export interface HeroData {
-  br: Record<string, Tally>; pos?: [number, number, number][]; ban?: [number, number];
+/**
+ * What a hero does in one position, from its games in that position and nothing else. Every number here is of `n` games or fewer: a support's page is
+ * never made of the games somebody else played as a core.
+ */
+export interface RoleBlocks {
+  n: number; w: number;
   /** [item, buyers, wins, median second, games where it was a starting item] */
   items?: { n: number; w: number; list: [string, number, number, number, number][] };
   /** order: [level, ability, games that took it here, games that got here] */
   skills?: { n: number; w: number; tot: number; order: [number, number, number, number][] }[];
-  tal?: Record<string, Tally>; vs?: Record<string, Tally>; al?: Record<string, Tally>;
-  lane?: Record<string, Lane>; farm?: Record<string, Farm>;
-  /** The first expensive item in each position: games with one, and [item, games that started with it, second it came: 25th of every hundred, middle, 75th], most common first. */ big?: Record<string, { n: number; l: [string, number, number, number, number][] }>;
+  /** The first nine points as people really take them, most used first: [letters, games, wins]. `vs`: the games against one enemy, and how many of them ended in each of the builds of `skills`. */
+  orders?: { n: number; l: [string, number, number][]; vs: Record<string, number[]> };
+  tal?: Record<string, Tally>;
   obj?: { n: number; tower: number; towers: number; rosh: number; fights: number };
   sight?: { n: number; obs: number; sen: number; first: number | null; spots: Spot[]; /** Wards per phase when only the busiest spots are kept. */ all?: number[] };
   /** Share of hero damage by ability or item code, and by plain attacks. */
   dmg?: { n: number; by: [string, number][] };
+  /** What changes with the enemy, from these same games. */ var?: Variants;
+}
+export interface HeroData {
+  br: Record<string, Tally>; pos?: [number, number, number][]; ban?: [number, number]; vs?: Record<string, Tally>; al?: Record<string, Tally>;
+  lane?: Record<string, Lane>; farm?: Record<string, Farm>;
+  /** The first expensive item in each position: games with one, and [item, games that started with it, second it came: 25th of every hundred, middle, 75th], most common first. */ big?: Record<string, { n: number; l: [string, number, number, number, number][] }>;
+  /** Each position it is really played in, on its own. */ by?: Record<string, RoleBlocks>;
   /** Ranked wins by match length: [from minute, games, wins] */ len?: [number, number, number][];
   /** The same blocks from ranked matches read whole. Never added to the pro ones above. */ rk?: RankedHero;
-  /** What changes with the enemy, from ranked matches read whole, and apart from the pro matches of this patch. */ var?: Variants; pvar?: Variants;
+  /** By enemy, from the matches of `parsed`. */ turn?: Record<string, Turn>;
 }
-/** What a page says of a hero, whoever played the games. */
-export type HeroBlocks = Pick<HeroData, 'pos' | 'items' | 'skills' | 'tal' | 'lane' | 'farm' | 'big' | 'obj' | 'sight' | 'dmg'>;
+/** What the data has of a hero, whoever played the games. */
+export type HeroBlocks = Pick<HeroData, 'pos' | 'lane' | 'farm' | 'big' | 'by'>;
+/** What a page reads: one position of a hero, with the list of all of them. */
+export type HeroView = Partial<RoleBlocks> & Omit<HeroBlocks, 'by'> & { /** Which position the page is about. 0: nobody knows yet. */ role?: number };
+/**
+ * What the players of one hero change against one enemy, in all its positions, each game compared with the same hero in the same position. `s`: [skill 0-2, hero level,
+ * points in it by then, the usual], `i`: [item, games with it, the usual share in games as long], `t`: [talent, games with it, games that chose, the usual share].
+ */
+export interface Turn { n: number; s?: [number, number, number, number][]; i?: [string, number, number][]; t?: [number, number, number, number][] }
+/** What the players of one position change against one enemy, with all heroes together and each hero compared with itself: games against it, and [item, games with it, the usual share in games like those]. */
+export interface Swap { n: number; l: [string, number, number][] }
 export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: number };
 /** What is normal in one position: 25th, middle and 75th of every hundred. `dead`: [games, deaths a game until 10:00, until 25:00, later]. `falls`: deaths a game in all, the only thing pro games say. `wards`: observers and sentries a game. */
 export interface Norm { n: number; lh10: [number, number, number]; gpm: [number, number, number]; dead?: [number, number, number, number]; falls?: number; wards: [number, number]; /** Deaths with Black King Bar already bought, and of every hundred of them the ones where it is certain that it was not used. */ bkb?: [number, number] }
@@ -131,10 +151,10 @@ export interface Status {
 export interface Data { snapshot: Snapshot; static: StaticData; notes: Notes; status: Status }
 export interface Snapshot {
   /** Versions of the other files these numbers were made with. */ set?: { static: string };
-  schema: 2; /** The least average MMR of its ranked matches. */ base?: number; patch: { id: string; latest: string; since: number }; generatedAt: number;
+  schema: 3; /** The least average MMR of its ranked matches. */ base?: number; patch: { id: string; latest: string; since: number }; generatedAt: number;
   /** `ranked`: matches of 7,000 MMR or more, for win rates, counters and allies. `parsed`: the ones of them read whole, with purchases, skill points and gold by
    * the minute. `normal`: of any medal, only for what is normal at each one in the personal summary. */
   sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Left out: somebody had more gold by minute 5 than a normal game gives. */ odd?: number }; normal?: Source };
   history: { day: string; patch: string; h: Record<string, Tally> }[];
-  heroes: Record<string, HeroData>; game?: GameData; norms?: Norms; /** Heroes whose damage in the ranked matches read is mostly physical, and mostly magical. */ kinds?: [number[], number[]];
+  heroes: Record<string, HeroData>; /** By position and enemy, from the matches of `parsed`. */ swaps?: Record<string, Record<string, Swap>>; game?: GameData; norms?: Norms; /** Heroes whose damage in the ranked matches read is mostly physical, and mostly magical. */ kinds?: [number[], number[]];
 }

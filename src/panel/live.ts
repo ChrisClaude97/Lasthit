@@ -6,7 +6,7 @@ import { MIN } from '../config';
 import { power } from '../pick';
 import { answers, itemPlan, skillsOf } from '../stats';
 import { FIXED, TORMENTOR, type Match, type Thing } from '../timings';
-import type { Ability, Farm, Hero, HeroData, Item, Purpose, Variants, When } from '../types';
+import type { Ability, Farm, Hero, HeroView, Item, Purpose, Variants, When } from '../types';
 
 export type Key = 'ult' | 'bkb' | 'back';
 export const KEYS: Key[] = ['ult', 'bkb', 'back'];
@@ -64,7 +64,7 @@ export function lastMark(m: Match): { k: 'roshan' | 'tormentor'; at: number } | 
 /** One stretch of the farm route: what is normal when it ends, how much of it comes in this stretch, the items that arrive in it and what the map gives. */
 export interface Leg { from: number; to: number; lh: number; more: number; gold: number | null; items: { k: string; at: number; n: number }[]; map: { k: Thing; at: number[] }[] }
 const MARK = [5, 10, 15, 20, 25, 30];
-export function route(f: Farm, h: HeroData | undefined, items: Record<string, Item>): Leg[] {
+export function route(f: Farm, h: HeroView | undefined, items: Record<string, Item>): Leg[] {
   const plan = itemPlan(h, items), goods = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k]?.c >= 1000).sort((a, b) => a.at - b.at) : [];
   return MARK.flatMap((to, i) => {
     const lh = f.lh[i], was = i ? f.lh[i - 1] : 0; if (lh == null || was == null) return [];
@@ -84,7 +84,7 @@ export function bought(v: Variants | null, foes: number[], items: Record<string,
   return own.filter((x) => !own.some((y) => y !== x && items[y.k].of.includes(x.k))).sort((a, b) => power(b.w) - power(a.w));
 }
 /** Items this hero really buys that do something about a skill of these enemies, by Valve's own words. Two for each purpose at most, the most bought first. */
-export function useful(foes: Hero[], h: HeroData | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
+export function useful(foes: Hero[], h: HeroView | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
   const plan = itemPlan(h, items); if (!plan) return [];
   return answers(foes).flatMap(({ purpose, why }) => {
     const rows = purposes[purpose].map((k) => plan.by.get(k)).flatMap((e) => (e && e[1] >= MIN.item ? [{ k: e[0], n: e[1], share: e[1] / plan.n, at: e[3] }] : [])).sort((a, b) => b.n - a.n).slice(0, 2);

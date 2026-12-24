@@ -7,8 +7,7 @@ export function rivals(snap: Snapshot, foes: number[], seat: Record<number, numb
   if (bar) return foes.map((id, i) => ({ n: i + 1, id }));
   // What they put right counts first. Two in the same place would leave no answer, so only the first of them does.
   const fixed: Record<number, number> = {}, used = new Set<number>(); for (const id of foes) { const p = seat[id]; if (p && !used.has(p)) { fixed[id] = p; used.add(p); } }
-  const l = seats(snap, foes, fixed), taken = new Set(l.map((x) => x.pos).filter(Boolean)), free = [1, 2, 3, 4, 5].filter((p) => !taken.has(p));
-  return l.map((x) => ({ n: x.pos || free.shift()!, id: x.id })).sort((a, b) => a.n - b.n);
+  return seats(snap, foes, fixed).map((x) => ({ n: x.spot, id: x.id })).sort((a, b) => a.n - b.n);
 }
 /** Puts a rival in another position. Whoever was there takes its old one. */
 export function move(list: Rival[], id: number, n: number): Record<number, number> { const old = list.find((x) => x.id === id)?.n; return Object.fromEntries(list.map((x) => [x.id, x.id === id ? n : x.n === n && old ? old : x.n])); }

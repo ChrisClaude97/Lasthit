@@ -48,7 +48,7 @@ test('a detected patch with no data yet only changes the labels', async () => {
   assert.equal(r.next!.snapshot, now.snapshot); assert.ok(newer(r.next!.status.live.id, r.next!.snapshot.patch.id));
 });
 test('data made for a newer app asks for an app update and leaves the numbers alone', async () => {
-  const d = later(), r = await download('x/', now, site({ ...d, snapshot: { ...d.snapshot, schema: 3 } }).get);
+  const d = later(), r = await download('x/', now, site({ ...d, snapshot: { ...d.snapshot, schema: now.snapshot.schema + 1 } }).get);
   assert.ok(r.app); assert.equal(r.next!.snapshot, now.snapshot);
 });
 test('a broken, missing or older status file is refused', async () => {

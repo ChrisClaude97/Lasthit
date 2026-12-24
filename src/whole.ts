@@ -14,7 +14,7 @@ export const whole = (d: Data) => !BIG.some((n) => isLight(d[n]));
 /** A copy with only the first part. Each cut piece keeps its version, so the rest can never be from another day. */
 export function lighten(d: Data): Data {
   const heroes = Object.fromEntries(Object.entries(d.snapshot.heroes).map(([id, h]) => [id, { ...Object.fromEntries(FIRST.filter((k) => h[k] !== undefined).map((k) => [k, h[k]])), ...(h.rk ? { rk: { n: h.rk.n, pos: h.rk.pos } } : {}) } as unknown as HeroData]));
-  const { game, ...snap } = d.snapshot;
+  const { game, swaps, ...snap } = d.snapshot;
   return { ...d, snapshot: { ...snap, heroes, light: true } as Snapshot, notes: { ...d.notes, heroes: {}, items: {}, about: {}, light: true } as Data['notes'] };
 }
 /** Uses what was already here for every piece that is still cut. */

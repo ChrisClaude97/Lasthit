@@ -12,7 +12,7 @@ const src = [...files('src'), 'App.tsx'].map((f) => [f, readFileSync(f, 'utf8')]
 
 test('every link has an address behind it, so Enter and screen readers open it too', () => {
   for (const [f, x] of src) if (!f.endsWith('src/link.ts')) assert.doesNotMatch(x, /accessibilityRole="link"|role="link"/, `${f}: use linkTo or linkOut`);
-  assert.match(read('src/link.ts'), /href: withLang\(addressOf\(page, heroes\)\)/); assert.match(read('src/link.ts'), /href: url/);
+  assert.match(read('src/link.ts'), /href: withLang\(linkOf\(page, heroes\)\)/); assert.match(read('src/link.ts'), /href: url/);
 });
 test('from the patch page to the guide of each of the 128 heroes', () => {
   assert.equal(facts.heroes.length, 128);

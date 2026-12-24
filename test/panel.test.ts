@@ -5,7 +5,9 @@ import { strings } from '../src/i18n';
 import { pageOf, sectionOf } from '../src/nav';
 import { bigOf, BOUGHT, bought, BUYBACK, lastMark, levels, returned, route, sooner, span, stateOf, tapOf, tapped, useful, type Tap } from '../src/panel/live';
 import type { Match } from '../src/timings';
-import type { Hero, HeroData, Snapshot, StaticData, Variants } from '../src/types';
+import { viewOf } from '../src/pick';
+import { roleBlocks } from './roles';
+import type { Hero, Snapshot, StaticData, Variants } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json'), snap: Snapshot = readJson('src/data/snapshot.json'), items = facts.items, h = (name: string) => facts.heroes.find((x) => x.name === name)!;
 
@@ -38,7 +40,7 @@ test('two taps of the same finger are one use, and the last mark can be taken ba
 });
 const main = (id: number) => { const f = snap.heroes[id]?.rk?.farm ?? {}; return Object.entries(f).sort((a, b) => b[1].n - a[1].n)[0]; };
 test('the farm route says the same numbers as the guide, five minutes at a time', () => {
-  const d = snap.heroes[h('Anti-Mage').id].rk as unknown as HeroData, [, f] = main(h('Anti-Mage').id), legs = route(f, d, items); assert.equal(legs.length, f.lh.filter((x) => x != null).length);
+  const am = h('Anti-Mage').id, [at, f] = main(am), d = viewOf(snap, am, 'ranked', Number(at))!, legs = route(f, d, items); assert.equal(legs.length, f.lh.filter((x) => x != null).length);
   assert.deepEqual(legs.map((x) => x.lh), f.lh); assert.equal(legs.reduce((a, x) => a + x.more, 0), legs[legs.length - 1].lh); assert.deepEqual(legs.map((x) => x.gold), f.gold);
   for (const x of legs) { for (const e of x.items) { assert.ok(e.at >= x.from * 60 && e.at < x.to * 60); assert.ok(items[e.k].c >= 1000); } for (const g of x.map) for (const s of g.at) assert.ok(s >= x.from * 60 && s < x.to * 60); }
   const gives = (i: number, k: string) => legs[i].map.find((x) => x.k === k)?.at.map((x) => x / 60); assert.deepEqual(gives(1, 'wisdom'), [7]); assert.deepEqual(gives(1, 'power'), [6, 8]); assert.deepEqual(gives(3, 'tormentor'), [15]); assert.equal(gives(2, 'tormentor'), undefined);
@@ -48,10 +50,10 @@ test('the farm route says the same numbers as the guide, five minutes at a time'
 test('situational items: only against the enemies of this match, only what is bought more, and with at least 30 games', () => {
   const v = { items: { n: 500, l: [{ id: 'bfury', k: 400, w: 200, at: 850 }, { id: 'manta', k: 200, w: 100, at: 1247, vs: [[7, 100, 70, 0.4], [8, 100, 20, 0.4]] }, { id: 'yasha', k: 210, w: 100, at: 1046, vs: [[7, 100, 72, 0.42]] }, { id: 'black_king_bar', k: 90, w: 40, at: 2000, vs: [[9, 60, 40, 0.2]] }] } } as unknown as Variants;
   assert.deepEqual(bought(v, [7], items).map((x) => [x.k, x.at, x.w[0]]), [['manta', 1247, 7]], 'a piece isn\'t told twice'); assert.deepEqual(bought(v, [8], items), [], 'bought less: no advice'); assert.deepEqual(bought(v, [7, 9], items).map((x) => x.k), ['black_king_bar', 'manta']); assert.deepEqual(bought(null, [7], items), []);
-  let seen = 0; for (const x of facts.heroes) for (const e of bought(snap.heroes[x.id]?.var ?? null, facts.heroes.map((y) => y.id), items)) { seen++; assert.ok(e.w[1] >= 30 && e.w[2] / e.w[1] > e.w[3] && e.at > -100, `${x.name} ${e.k}`); } assert.ok(seen > 50, String(seen));
+  let seen = 0; for (const x of facts.heroes) for (const r of roleBlocks(snap, x.id)) for (const e of bought(r.d.var?.n && r.d.var.n >= 100 ? r.d.var : null, facts.heroes.map((y) => y.id), items)) { seen++; assert.ok(e.w[1] >= 30 && e.w[2] / e.w[1] > e.w[3] && e.at > -100, `${x.name} ${e.k}`); } assert.ok(seen > 50, String(seen));
 });
 test('items against what enemies do: each one names the skill, and this hero really buys it', () => {
-  const foes = ['Faceless Void', 'Magnus', 'Enigma', 'Riki', 'Pudge'].map(h) as Hero[], l = useful(foes, snap.heroes[h('Anti-Mage').id].rk as unknown as HeroData, items, facts.purposes); assert.ok(l.length > 1);
+  const foes = ['Faceless Void', 'Magnus', 'Enigma', 'Riki', 'Pudge'].map(h) as Hero[], l = useful(foes, viewOf(snap, h('Anti-Mage').id, 'ranked', 1)!, items, facts.purposes); assert.ok(l.length > 1);
   for (const g of l) { assert.ok(g.why.length && g.why.every((w) => foes.includes(w.h))); assert.ok(g.rows.length <= 2 && g.rows.every((x) => facts.purposes[g.purpose].includes(x.k) && x.n >= 20 && x.at > 0)); } assert.deepEqual(useful(foes, undefined, items, facts.purposes), []);
 });
 test('the panel has its address, the old one of the clock still works, and both languages say the same things', () => {

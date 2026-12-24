@@ -8,6 +8,7 @@ import { buildProblem, emptyBuild, lettersOf } from '../src/creators';
 import { coherent } from '../src/download';
 import { ENOUGH_RANKED, FLOOR, WINDOW } from '../src/config';
 import { controls, itemPlan, positions, total } from '../src/stats';
+import { roleBlocks } from './roles';
 import type { Notes, Snapshot, StaticData, Status } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json');
@@ -21,7 +22,7 @@ test('the Dec 22 proof data is kept exactly: 300,000 matches, 3,000,000 picks, 1
   assert.deepEqual([proof.sources.ranked.matches, n, w], [300000, 3000000, 1500000]);
   assert.equal(proof.sources.pro.matches, 702);
   assert.deepEqual(proof.patch, { id: '7.42', latest: '7.42a', since: 1795037287 });
-  for (const id of PROOF) for (const k of ['items', 'skills', 'tal', 'vs', 'al'] as const) assert.ok(proof.heroes[id][k], `${id} ${k}`);
+  for (const id of PROOF) for (const k of ['items', 'skills', 'tal', 'vs', 'al'] as const) assert.ok((proof.heroes[id] as any)[k], `${id} ${k}`);
 });
 test('the bundled snapshot passes every check the daily refresh uses', () => assert.deepEqual([...check(live, facts), ...minimums(live, live)], []));
 test('the guide is made of matches of 7,000 MMR or more and pro ones, of this patch and at most a month old', () => {
@@ -84,26 +85,26 @@ test('only heroes that no patch notes name yet are new', (t) => {
 test('no build spends more points than a skill has', () => {
   // Winter Wyvern's innate item (Eldwurm's Edda) raises one basic skill to level 5; Valve lets Invoker's orbs reach 8.
   const most: Record<string, number> = { invoker: 8, winter_wyvern: 5 };
-  for (const h of facts.heroes) for (const b of live.heroes[h.id].skills ?? []) h.ab.forEach((a) => {
+  for (const h of facts.heroes) for (const b of roleBlocks(live, h.id).flatMap((x) => x.d.skills ?? [])) h.ab.forEach((a) => {
     const n = b.order.filter((o) => o[1] === a.id).length;
     assert.ok(n <= (most[h.key] ?? 4), `${h.name} ${a.en} ${n}`);
   });
 });
 test('every skill order played follows the rules of the game', () => {
   const bad: string[] = []; let n = 0;
-  for (const [id, x] of Object.entries(live.heroes)) {
+  for (const id of Object.keys(live.heroes)) {
     const h = facts.heroes.find((y) => y.id === Number(id))!;
-    for (const b of [...(x.skills ?? []), ...(x.rk?.skills ?? [])]) { const order = b.order.map((o: number[]) => lettersOf(h)(o[1])).join(''); n++; if (buildProblem(h, { ...emptyBuild(), order }, facts.items)) bad.push(`${h.name} ${order}`); }
+    for (const b of roleBlocks(live, Number(id)).flatMap((x) => x.d.skills ?? [])) { const order = b.order.map((o: number[]) => lettersOf(h)(o[1])).join(''); n++; if (buildProblem(h, { ...emptyBuild(), order }, facts.items)) bad.push(`${h.name} ${order}`); }
   }
   assert.ok(n > 100, String(n)); assert.deepEqual(bad, []);
 });
 test('proof heroes keep a legal build: no skipped levels, ultimate not before 6', (t) => {
   if (live.patch.id !== proof.patch.id) return t.skip('the proof is from another patch');
   for (const id of PROOF) {
-    const h = facts.heroes.find((x) => x.id === id)!, order = proof.heroes[id].skills![0].order;
+    const h = facts.heroes.find((x) => x.id === id)!, order = (proof.heroes[id] as any).skills[0].order as [number, number][];
     assert.ok(order.find((o) => o[1] === h.ab[3].id)![0] >= 6, h.name);
     assert.deepEqual(order.slice(0, 10).map((o) => o[0]), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], h.name);
-    assert.ok(itemPlan(proof.heroes[id], facts.items)!.start.length > 2);
+    assert.ok(itemPlan(proof.heroes[id] as any, facts.items)!.start.length > 2);
     assert.ok(positions(proof.heroes[id]));
   }
 });

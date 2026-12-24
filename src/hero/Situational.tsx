@@ -1,4 +1,4 @@
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { cues, power, split, variantsOf, type Cue } from '../pick';
@@ -6,7 +6,7 @@ import { heroById, items, purposes, useStore } from '../store';
 import { ItemArt, Portrait, Role, Skill, Talent, Wrap, ItemName } from '../art';
 import type { Hero, Purpose, Variant, When } from '../types';
 import { Bar, c, Card, Chip, clock, day, Head, NoData, num, pct, s, Section, Tx } from '../ui';
-import { SideOf, type TabProps } from './shared';
+import { useHero, type TabProps } from './shared';
 
 /** The place of this tab, for the buttons that lead to it. */
 export const SITUATIONAL = 3;
@@ -36,24 +36,24 @@ function Choice({ icon, name, tag, x, n, open }: { icon: ReactNode; name: ReactN
 const Points = ({ hero, at, size = 34 }: { hero: Hero; at: string; size?: number }) => <View accessible accessibilityLabel={hero.ab.slice(0, 3).map((a, i) => `${a.key} ${at[i]}`).join(', ')} style={{ flexDirection: 'row', gap: 10 }}>{hero.ab.slice(0, 3).map((a, i) => <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Skill a={a} size={size} /><Head size={22} color={at[i] === '0' ? c.dim : c.ink}>{at[i]}</Head></View>)}</View>;
 /** Which patch, whose games and how many: the line under every block. */
 export function useSampleLine(hero: Hero) {
-  const { t, lang, snap, late } = useStore(), side = useContext(SideOf);
+  const { t, lang, snap, late, side, role, who } = useHero(hero), name = role ? `${hero.name} ${t.posName[role]}` : hero.name;
   return (n: number, all: number) => {
-    const p = snap.sources.parsed; if (side === 'pro' || !p) return `${t.sampleOf(num(n, lang), snap.patch.latest, t.who[side], n < all ? num(all, lang) : undefined)}${late ? `, ${t.maybe}` : ''}.`;
-    return `${t.va.from(snap.patch.latest, num(n, lang), hero.name, num(p.matches, lang), t.stampDays(day(p.from, lang), day(p.to, lang)))}${late ? ` ${t.maybe}.` : ''}`;
+    const p = snap.sources.parsed; if (side === 'pro' || !p) return `${t.sampleOf(num(n, lang), snap.patch.latest, who, n < all ? num(all, lang) : undefined)}${late ? `, ${t.maybe}` : ''}.`;
+    return `${t.va.from(snap.patch.latest, num(n, lang), name, num(p.matches, lang), t.stampDays(day(p.from, lang), day(p.to, lang)))}${late ? ` ${t.maybe}.` : ''}`;
   };
 }
 /** Why there is nothing: how many games there are. */
 export function useFew(hero: Hero) {
-  const { t, snap } = useStore(), side = useContext(SideOf), d = snap.heroes[hero.id], n = side === 'ranked' ? d?.var?.n ?? 0 : d?.ban?.[1] ?? 0;
-  return side === 'ranked' ? t.fewRanked(n, MIN.variants, snap.patch.latest) : t.fewPro(n, MIN.variants, snap.patch.latest);
+  const { t, snap, lang, b, who } = useHero(hero);
+  const n = b.now?.var?.n ?? b.n; return n >= MIN.variants ? t.ro.split(num(n, lang), snap.patch.latest, who) : t.ro.few(num(n, lang), MIN.variants, snap.patch.latest, who);
 }
 /** What changes comes first, the items before the rest. What stays the same against everybody goes after it, and the explanations are one tap away, on top. */
 export default function Situational({ hero, open }: TabProps) {
-  const { t, lang, both, snap, notes, named } = useStore(), side = useContext(SideOf), v = variantsOf(snap, hero.id, side), few = useFew(hero);
+  const { notes, named } = useStore(), { t, lang, both, snap, side, role, who } = useHero(hero), v = variantsOf(snap, hero.id, side, role), few = useFew(hero);
   if (!v) return <NoData title={t.noData} why={few} />;
   const skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), moves = (l: Variant[]) => l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => moves(r.l));
   /** The games of a block, and where the rest went: `why` says what those lack. */
-  const Under = ({ n, l, why }: { n: number; l?: Variant[]; why?: (x: string) => string }) => { const rest = l ? n - l.reduce((a, y) => a + y.k, 0) : 0; return <View style={{ gap: 2 }}>{rest > 0 ? <Tx testID="rest" size={13} color={c.dim}>{t.va.rest(num(rest, lang), rest === 1)}</Tx> : null}<Tx testID="stamp" size={13} color={c.dim}>{`${t.sampleOf(num(n, lang), snap.patch.latest, t.who[side], n < v.n ? num(v.n, lang) : undefined)}.${why && n < v.n ? ` ${why(num(v.n - n, lang))}` : ''}`}</Tx></View>; };
+  const Under = ({ n, l, why }: { n: number; l?: Variant[]; why?: (x: string) => string }) => { const rest = l ? n - l.reduce((a, y) => a + y.k, 0) : 0; return <View style={{ gap: 2 }}>{rest > 0 ? <Tx testID="rest" size={13} color={c.dim}>{t.va.rest(num(rest, lang), rest === 1)}</Tx> : null}<Tx testID="stamp" size={13} color={c.dim}>{`${t.sampleOf(num(n, lang), snap.patch.latest, who, n < v.n ? num(v.n, lang) : undefined)}.${why && n < v.n ? ` ${why(num(v.n - n, lang))}` : ''}`}</Tx></View>; };
   const silent = (l: Variant[]) => (moves(l) ? null : <Tx size={14} color={c.dim}>{l.length > 1 ? t.va.none : t.va.one}</Tx>);
   const list = [
     { on: yes.length > 0, at: <Section key="items" title={t.va.items}>
@@ -97,7 +97,7 @@ function CueLine({ hero, x }: { hero: Hero; x: Cue }) {
 }
 /** On the first tab: the clearest changes, and the way to all of them. */
 export function SituationalCard({ hero, to }: { hero: Hero; to?: (tab: number) => void }) {
-  const { t, snap } = useStore(), v = variantsOf(snap, hero.id, useContext(SideOf)), line = useSampleLine(hero), few = useFew(hero), l = v ? cues(v, items) : [];
+  const { t, snap, side, role } = useHero(hero), v = variantsOf(snap, hero.id, side, role), line = useSampleLine(hero), few = useFew(hero), l = v ? cues(v, items) : [];
   return (
     <Section title={t.va.card}>
       {v ? <Card style={{ gap: 14 }}>

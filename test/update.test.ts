@@ -100,7 +100,7 @@ test('a whole patch change: seen, waiting, a failure, the switch, and the owner 
   assert.deepEqual([files.snapshot.patch.id, files.static.patch, files.snapshot.base, files.snapshot.sources.pro.matches], [NEW, NEW, 7000, 5]); assert.ok(files.snapshot.sources.ranked.from >= REL && files.snapshot.sources.ranked.matches >= ENOUGH);
   assert.equal(files.status.fail, undefined); assert.equal(files.status.wait, undefined);
   const a = files.static.heroes.find((h) => h.id === axe.id)!, n = files.static.heroes.find((h) => h.id === HERO)!;
-  assert.deepEqual([a.ab[0].en, a.ab[0].es, a.ab[1].es], ['Big Shout', 'Gran Grito', axe.ab[1].es]); assert.deepEqual([n.name, n.cx, files.snapshot.heroes[HERO].items], ['Tester', 2, undefined]);
+  assert.deepEqual([a.ab[0].en, a.ab[0].es, a.ab[1].es], ['Big Shout', 'Gran Grito', axe.ab[1].es]); assert.deepEqual([n.name, n.cx, files.snapshot.heroes[HERO].by], ['Tester', 2, undefined]);
   assert.ok(!files.static.items[GONE] && !JSON.stringify(files.snapshot).includes(GONE) && files.snapshot.history.every((d) => d.patch === NEW)); assert.deepEqual([files.static.items.test_blade.es, files.static.items.test_blade.of], ['Hoja de Prueba', ['blink']]);
   assert.deepEqual(files.status.log.map((e) => e.k), ['fixed', 'switch', 'fail', 'items', 'heroes', 'patch', 'data']); assert.deepEqual(list.map((x) => [x.label, x.open]), [['parche', false], ['por-revisar', true], ['fallo-de-datos', false]], told.join('\n'));
   assert.ok(list.flatMap((x) => x.body).every((b) => !/undefined|NaN|null/.test(b)));

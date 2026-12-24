@@ -27,7 +27,8 @@ export function useTitle(title: string) { const shown = useShown(); useEffect(()
 export function first(): Spot {
   if (!ON) return { stack: [], tab: 0 };
   const page = pageOf(location.href, heroes) ?? lostOf(location.href, heroes), was = kept();
-  const spot: Spot = was && !(page && 'token' in page) ? { stack: was.stack.map((x) => ((x.k as string) === 'timers' ? { k: 'panel' } : x)), tab: was.tab }
+  // After a reload the address says the position on screen: the one the page was opened with may be older.
+  const spot: Spot = was && !(page && 'token' in page) ? { stack: was.stack.map((x, i) => ((x.k as string) === 'timers' ? { k: 'panel' } : x.k === 'hero' && i === was.stack.length - 1 ? { k: 'hero', id: x.id } : x)), tab: was.tab }
   // The summary belongs to the profile, and Steam sends people back to it: the arrow goes to the profile.
     : { stack: !page ? [] : page.k === 'summary' ? [{ k: 'account' }, page] : [page], tab: page ? 0 : tabOf(location.pathname) };
   const base = baseOf(spot), more = rest(base); if (more) views.set(base, more); return spot;

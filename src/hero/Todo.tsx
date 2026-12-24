@@ -4,10 +4,10 @@ import { c, Card, Head, Section, Tx } from '../ui';
 
 export interface Do { what: string; why: string }
 /** Three to five steps in plain words, from the numbers of the same page. It says that the steps are LastHit's reading. */
-export function Todo({ list, sample }: { list: Do[]; sample: string }) {
+export function Todo({ list, sample, title, note }: { list: Do[]; sample: string; title?: string; note?: string }) {
   const { t } = useStore(); if (!list.length) return null;
   return (
-    <Section title={t.tc.todo}>
+    <Section title={title ?? t.tc.todo} note={note}>
       <Card testID="todo" style={{ gap: 14, backgroundColor: c.raised }}>
         {list.map((x, i) => (
           <View key={x.what} style={{ flexDirection: 'row', gap: 12 }}>

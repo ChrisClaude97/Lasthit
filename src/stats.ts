@@ -1,15 +1,18 @@
 import { MIN, THIN } from './config';
-import type { Ability, Hero, HeroData, Item, Purpose, Snapshot, Tally } from './types';
+import type { Ability, Hero, HeroView, Item, Purpose, Snapshot, Tally } from './types';
 
 export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
 export const total = (br?: Record<string, Tally>): Tally =>
   Object.values(br ?? {}).reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);
 
-export function positions(h?: HeroData) {
-  const rows = h?.pos ?? [], n = rows.reduce((a, r) => a + r[1], 0);
-  return n < MIN.position ? null : rows.filter((r) => r[1] / n >= 0.1).sort((a, b) => b[1] - a[1])
-    .map(([pos, g, w]) => ({ pos, share: g / n, n: g, wr: rate([g, w], MIN.position) }));
+/** The positions a hero is really played in: one of every ten of its games or more, or one of every twenty with enough games to say something. Most played first. */
+export function rolesOf(rows: [number, number, number][] | undefined): { pos: number; n: number; w: number; share: number }[] {
+  const all = (rows ?? []).reduce((a, r) => a + r[1], 0); if (all < MIN.position) return [];
+  return (rows ?? []).map(([pos, n, w]) => ({ pos, n, w, share: n / all })).filter((r) => r.share >= 0.1 || (r.share >= 0.05 && r.n >= MIN.proGames)).sort((a, b) => b.n - a.n);
 }
+
+/** The same list with the win rate of each one, or null while nobody can say. */
+export function positions(h?: Pick<HeroView, 'pos'>) { const l = rolesOf(h?.pos); return l.length ? l.map(({ pos, share, n, w }) => ({ pos, share, n, wr: rate([n, w], MIN.position) })) : null; }
 
 /** Lane plus gold rank: the three highest earners are the cores of their lanes, the other two the supports. 0 = unknown. */
 export function position(team: { gpm: number | null; role: number | null }[], p: { gpm: number | null; role: number | null }) {
@@ -80,26 +83,31 @@ export function pair(s: Snapshot, a: number, b: number, kind: 'vs' | 'al'): Edge
 }
 
 const starters = new Set(['boots', 'circlet', 'slippers', 'mantle', 'gauntlets', 'branches', 'quelling_blade']);
-export function itemPlan(h: HeroData | undefined, items: Record<string, Item>) {
+/** Wards, smoke, dust and the like: what a support carries for the team. They have a list of their own, so no page of a support is without them. */
+export const KIT = ['ward_observer', 'ward_sentry', 'smoke_of_deceit', 'dust', 'blood_grenade', 'gem', 'infused_raindrop'];
+/** From this share of the games on, an item bought after the lane is part of the build. Supports buy less and choose more, so theirs is lower, and the page says it. */
+export const coreShare = (role: number | undefined) => ((role ?? 0) >= 4 ? 0.2 : 0.3);
+export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const src = h?.items;
   if (!src || src.n < MIN.proGames) return null;
   type Row = (typeof src.list)[number];
-  const row = ([k, n, w, at]: Row) => ({ k, share: n / src.n, n, wr: rate([n, w], MIN.item), at });
+  const row = ([k, n, w, at]: Row) => ({ k, share: n / src.n, n, wr: rate([n, w], MIN.item), at }), CORE = coreShare(h?.role);
   const by = new Map(src.list.map((e) => [e[0], e]));
   /** A part bought late mostly because something bigger is built from it. */
   const isPart = (e: Row) => e[3] > 720 && src.list.some((t) => items[t[0]]?.of.includes(e[0]) && t[1] >= 0.5 * e[1]);
   const start = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n }));
   const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && !isPart(e));
   const early = pool.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2).sort((a, b) => a[3] - b[3]).map(row);
-  const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= 0.3).sort((a, b) => a[3] - b[3]).map(row);
-  const rest = pool.filter((e) => e[1] >= MIN.item && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < 0.3)).sort((a, b) => b[1] - a[1]).map(row);
+  const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).sort((a, b) => a[3] - b[3]).map(row);
+  const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < CORE)).sort((a, b) => b[1] - a[1]).map(row);
+  const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
   const spike = pool.filter((e) => items[e[0]].c >= 1700 && e[1] / src.n >= 0.4).sort((a, b) => a[3] - b[3])[0];
-  return { n: src.n, start, early, core, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), spike: spike ? row(spike) : null, by };
+  return { n: src.n, start, early: early.filter((e) => !KIT.includes(e.k)), core: core.filter((e) => !KIT.includes(e.k)), kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), spike: spike ? row(spike) : null, by };
 }
 export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
 
 /** Items pros really bought on this hero, grouped by what Valve's text says they do. */
-export function situational(h: HeroData | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
+export function situational(h: HeroView | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
   const plan = itemPlan(h, items);
   if (!plan) return null;
   return (Object.keys(purposes) as Purpose[]).map((purpose) => ({
@@ -114,7 +122,7 @@ export function skillInTalent(hero: Hero, en: string) {
   const text = ` ${en.toLowerCase().replace(/[^a-z0-9']+/g, ' ')} `;
   return hero.ab.filter((a) => text.includes(` ${a.en.toLowerCase().replace(/[^a-z0-9']+/g, ' ').trim()} `)).sort((a, b) => b.en.length - a.en.length)[0] ?? null;
 }
-export const talents = (hero: Hero, h?: HeroData) => hero.tal.map((side, i) => {
+export const talents = (hero: Hero, h?: HeroView) => hero.tal.map((side, i) => {
   const t = side.map((x) => h?.tal?.[x.id] ?? ([0, 0] as Tally)), n = t[0][0] + t[1][0];
   return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };
 });
@@ -227,13 +235,14 @@ export function shared(s: Snapshot, a: number, b: number) {
 }
 
 /** One line per thing that happens, ordered by the median minute pros did it. */
-export function timeline(hero: Hero, h: HeroData | undefined, items: Record<string, Item>) {
+export function timeline(h: HeroView | undefined, items: Record<string, Item>) {
   const plan = itemPlan(h, items);
   if (!plan) return null;
   const rows: { at: number; kind: 'item' | 'lh' | 'ward'; k?: string; n?: number }[] = [
     ...plan.early.filter((e) => e.share >= 0.4), ...plan.core,
   ].map((e) => ({ at: e.at, kind: 'item' as const, k: e.k }));
-  const top = positions(h)?.[0]?.pos, farm = top ? h?.farm?.[top] : undefined;
+  // A support is not measured by its last hits.
+  const farm = h?.role && h.role <= 3 ? h.farm?.[h.role] : undefined;
   if (farm && farm.n >= MIN.farm) [5, 10, 15, 20].forEach((m, i) => { if (farm.lh[i] != null) rows.push({ at: m * 60, kind: 'lh', n: farm.lh[i]! }); });
   if (h?.sight?.first != null && h.sight.n >= MIN.farm && h.sight.obs >= 3) rows.push({ at: Math.max(0, h.sight.first), kind: 'ward' });
   return rows.sort((a, b) => a.at - b.at);

@@ -8,7 +8,7 @@ import type { Snapshot, StaticData } from '../src/types';
 
 const now: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json');
 const made = (days: [string, string, [number, number]][], vs: [number, number]): Snapshot => ({
-  schema: 2, patch: { id: '9.1', latest: '9.1', since: 0 }, generatedAt: 0, sources: { ranked: { matches: 1, from: 0, to: 0 }, pro: { matches: 1, from: 0, to: 0 } },
+  schema: 3, patch: { id: '9.1', latest: '9.1', since: 0 }, generatedAt: 0, sources: { ranked: { matches: 1, from: 0, to: 0 }, pro: { matches: 1, from: 0, to: 0 } },
   history: days.map(([day, patch, t]) => ({ day, patch, h: { 2: t } })), heroes: { 1: { br: { 1: [20000, 10000] }, vs: { 2: vs } }, 2: { br: { 1: [20000, 10000] }, vs: { 1: [vs[0], vs[0] - vs[1]] } } },
 });
 test('the win rate against a team is exactly the games against each of them, added up', () => {

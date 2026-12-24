@@ -42,10 +42,10 @@ function Whom({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap
     </View>
   );
 }
-export function SwapsEditor({ hero, build, set, error }: { hero: Hero; build: Build; set: (b: Build) => void; error: string | null }) {
+export function SwapsEditor({ hero, pos, build, set, error }: { hero: Hero; /** The position of the guide: the variants are of that one. */ pos: number; build: Build; set: (b: Build) => void; error: string | null }) {
   const { t, lang, snap, full, stuck, needAll } = useStore(), [wait, setWait] = useState(false), list = build.swaps ?? [], put = (l: Swap[]) => { const { swaps, ...rest } = build; set(l.length ? { ...rest, swaps: l } : rest); };
   const bring = () => {
-    const v = variantsOf(snap, hero.id), got = v ? cues(v, items, MAX_SWAPS).flatMap((y): Swap[] => {
+    const v = variantsOf(snap, hero.id, undefined, pos || undefined), got = v ? cues(v, items, MAX_SWAPS).flatMap((y): Swap[] => {
       const from = y.kind === 'first' ? v.first.l.find((z) => z.id === y.id) : y.kind === 'order' ? v.order.l.find((z) => z.at === y.at) : v.items.l.find((z) => z.id === y.id), vs = (from?.vs ?? []).filter((w) => power(w) > 0).map((w) => w[0]).slice(0, 3);
       if (y.kind === 'item') return [{ k: 'item', x: y.id, vs, why: '' }]; if (y.kind === 'first') { const key = hero.ab.find((a) => a.id === y.id)?.key; return key && key !== 'R' ? [{ k: 'first', x: key, vs, why: '' }] : []; }
       if (y.kind !== 'order') return []; const top = Math.max(...[...y.at].map(Number)), one = [...y.at].filter((n) => Number(n) === top).length === 1; return one ? [{ k: 'max', x: 'QWE'[y.at.indexOf(String(top))], vs, why: '' }] : [];

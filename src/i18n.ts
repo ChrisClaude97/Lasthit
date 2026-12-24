@@ -10,6 +10,7 @@ import * as tenth from './tenText';
 import * as clear from './clearText';
 import { counts } from './countText';
 import { teach } from './teachText';
+import { roleTexts } from './roleText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -74,7 +75,7 @@ const es = {
     build: 'Orden de habilidades',
     main: 'Principal',
     alt: 'Alternativa',
-    otherOrders: (all: string, l: string[], rest: string) => `De ${all} partidas: ${l[0]} con la principal${l[1] ? `, ${l[1]} con la alternativa` : ''} y ${rest} con otros órdenes que se repiten menos.`,
+    otherOrders: (all: string, l: string[], rest: string) => `De ${all} partidas: ${l[0]} con la principal${l.length > 1 ? `, ${l.slice(1).join(' y ')} con ${l.length > 2 ? 'las alternativas' : 'la alternativa'}` : ''} y ${rest} con otros órdenes que se repiten menos.`,
     buildShare: (n: string, tot: string, p: string, w: string) => `Jugada en ${n} de ${tot} ${w} (${p})`, buildWon: (w: string, n: string, p: string) => `Ganó ${w} de ${n} (${p})`,
     and: 'y',
     laneFew: (min: number) => `Hacen falta al menos ${min} partidas de línea contra un mismo rival.`, posPro: 'Posición en partidas profesionales',
@@ -126,7 +127,7 @@ const es = {
     soFar: (p: string, n: string, r: string) => `Partidas del Parche ${p} hasta ahora: ${n} profesionales y ${r} de 7k+.`, usingNow: (p: string, n: string, r: string) => `La app usa ${n} partidas profesionales y ${r} de 7k+ del Parche ${p}.`,
     waitFacts: 'Falta que salgan los archivos del juego de este parche. Mientras tanto ves los últimos datos buenos.', waitMatches: (n: string) => `La guía pasa al parche nuevo cuando haya ${n} partidas de 7k+ leídas enteras. Mientras tanto ves los últimos datos buenos.`,
     newHeroes: (x: string) => `Héroe nuevo: ${x}. No hay datos suficientes todavía.`, soonTag: 'Nuevo',
-    partsTitle: (p: string) => `Cuántos héroes tienen datos del Parche ${p}`, partsNote: (n: number) => `De ${n} héroes, los que llegan al mínimo de partidas en cada bloque.`, partsHigh: 'Con partidas de 7k+', partsPro: 'Solo con partidas pro', partsWhy: 'Son dos cuentas aparte, nunca se suman. En cada héroe eliges ver 7k+ o Pro. Hay muchas menos partidas profesionales, por eso esa columna es menor. Donde no llega, la app dice que no hay datos suficientes.',
+    partsTitle: (p: string) => `Cuántos héroes tienen datos del Parche ${p}`, partsNote: (n: number) => `De ${n} héroes, los que llegan al mínimo de partidas en cada bloque con su rol más jugado.`, partsHigh: 'Con partidas de 7k+', partsPro: 'Solo con partidas pro', partsWhy: 'Son dos cuentas aparte, nunca se suman. En cada héroe eliges ver 7k+ o Pro. Hay muchas menos partidas profesionales, por eso esa columna es menor. Donde no llega, la app dice que no hay datos suficientes.',
     partNames: ['Habilidades', 'Objetos', 'Línea', 'Farmeo', 'Objetivos', 'Visión', 'Situacional'], ofHeroes: (n: number, all: number) => `${n} de ${all}`,
     yourChanges: 'Cambios en tus héroes', otherChanges: 'Cambios en los demás', allChanges: 'Cambios por héroe', valveText: 'Texto de Valve, sin resumir.', changesN: (n: number) => (n === 1 ? '1 cambio' : `${n} cambios`), noNotes: 'Las notas de Valve todavía no están disponibles.', baseStats: 'Valores base', otherChange: 'Otros cambios', seeChanges: 'Ver los cambios', whatChanged: (p: string) => `Qué cambió en el Parche ${p}`, heroChanges: (p: string) => `Cambios hasta el Parche ${p}`, showAll: 'Ver todos', noChanges: 'Valve no lo cambió en este parche.', freshHero: 'Héroe nuevo', freshText: 'Es tan nuevo que Valve todavía no le ha cambiado nada: así salió. Estas son sus habilidades.', changesOf: (n: number, all: number) => `${n} de ${all} héroes con cambios.`, hide: 'Ocultar',
     stale: (o: string | number) => `Los datos tienen ${o} días.`,
@@ -184,7 +185,7 @@ const es = {
     bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, ro: roleTexts.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -249,7 +250,7 @@ const en: Strings = {
     build: 'Skill order',
     main: 'Main',
     alt: 'Alternative',
-    otherOrders: (all, l, rest) => `Of ${all} games: ${l[0]} with the main one${l[1] ? `, ${l[1]} with the alternative` : ''} and ${rest} with other orders that repeat less.`,
+    otherOrders: (all, l, rest) => `Of ${all} games: ${l[0]} with the main one${l.length > 1 ? `, ${l.slice(1).join(' and ')} with the ${l.length > 2 ? 'alternatives' : 'alternative'}` : ''} and ${rest} with other orders that repeat less.`,
     buildShare: (n: string, tot: string, p: string, w: string) => `Played in ${n} of ${tot} ${w} (${p})`, buildWon: (w: string, n: string, p: string) => `Won ${w} of ${n} (${p})`,
     and: 'and',
     laneFew: (min: number) => `It takes at least ${min} lane games against one same rival.`, posPro: 'Position in pro games',
@@ -301,7 +302,7 @@ const en: Strings = {
     soFar: (p: string, n: string, r: string) => `Patch ${p} matches so far: ${n} pro and ${r} of 7k+.`, usingNow: (p: string, n: string, r: string) => `The app uses ${n} pro matches and ${r} 7k+ matches of Patch ${p}.`,
     waitFacts: 'The game files of this patch are not out yet. Until then you see the last good data.', waitMatches: (n: string) => `The guide moves to the new patch once there are ${n} 7k+ matches read whole. Until then you see the last good data.`,
     newHeroes: (x: string) => `New hero: ${x}. Not enough data yet.`, soonTag: 'New',
-    partsTitle: (p: string) => `How many heroes have data of Patch ${p}`, partsNote: (n: number) => `Out of ${n} heroes, the ones that reach the minimum number of games in each block.`, partsHigh: 'With 7k+ games', partsPro: 'With pro games only', partsWhy: 'They are two separate counts, never added together. On each hero you choose to see 7k+ or Pro. There are far fewer pro games, so that column is lower. Where it falls short, the app says there is not enough data.',
+    partsTitle: (p: string) => `How many heroes have data of Patch ${p}`, partsNote: (n: number) => `Out of ${n} heroes, the ones that reach the minimum number of games in each block in their most played role.`, partsHigh: 'With 7k+ games', partsPro: 'With pro games only', partsWhy: 'They are two separate counts, never added together. On each hero you choose to see 7k+ or Pro. There are far fewer pro games, so that column is lower. Where it falls short, the app says there is not enough data.',
     partNames: ['Skills', 'Items', 'Lane', 'Farming', 'Objectives', 'Vision', 'Situational'], ofHeroes: (n: number, all: number) => `${n} of ${all}`,
     yourChanges: 'Changes to your heroes', otherChanges: 'Changes to the rest', allChanges: 'Changes by hero', valveText: "Valve's text, not summed up.", changesN: (n: number) => (n === 1 ? '1 change' : `${n} changes`), noNotes: "Valve's notes are not available yet.", baseStats: 'Base stats', otherChange: 'Other changes', seeChanges: 'See the changes', whatChanged: (p: string) => `What changed in Patch ${p}`, heroChanges: (p: string) => `Changes up to Patch ${p}`, showAll: 'Show all', noChanges: 'Valve did not change it in this patch.', freshHero: 'New hero', freshText: 'So new that Valve has not changed anything yet: this is how they came out. These are their skills.', changesOf: (n, all) => `${n} of ${all} heroes with changes.`, hide: 'Hide',
     stale: (o: string | number) => `This data is ${o} days old.`,
@@ -359,6 +360,6 @@ const en: Strings = {
     bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, ro: roleTexts.en,
 };
 export const strings = { es, en };

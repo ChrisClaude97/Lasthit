@@ -62,7 +62,7 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
     </View>
   );
 }
-export function HeroLine({ hero, onPress }: { hero: Hero; onPress: () => void }) {
+export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The position of the list: its games there are said too. */ pos?: number; onPress: () => void }) {
   const { snap, t, lang } = useStore();
   const d = snap.heroes[hero.id], tally = total(d?.br), wr = rate(tally, MIN.bracket), pos = pickPos(snap, hero.id);
   const all = snap.sources.ranked.matches;
@@ -71,7 +71,7 @@ export function HeroLine({ hero, onPress }: { hero: Hero; onPress: () => void })
       <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={2} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
-        {pos ? <Positions list={pos.v.map((p) => p.pos)} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.rk?.n ?? 0)}</Tx>}
+        {pos ? <Positions list={pos.v.map((p) => p.pos)} on={at} /> : <Tx testID="no-role" size={14} color={c.dim} numberOfLines={2}>{t.roleFew(d?.rk?.n ?? 0)}</Tx>}
         {pos?.side === 'pro' ? <Tx testID="pos-pro" size={13} color={c.dim}>{t.posPro}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end' }}>

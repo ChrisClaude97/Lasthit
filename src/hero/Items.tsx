@@ -1,17 +1,17 @@
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { situational } from '../stats';
+import { coreShare, situational } from '../stats';
 import { items, purposes } from '../store';
 import { ItemArt } from '../art';
-import type { HeroData } from '../types';
 import { Bar, c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { Pending, useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
+import { Kit } from './Kit';
 
 export default function Items({ hero, to }: TabProps) {
-  const { b, who, t, lang, both, few, iname, sample } = useHero(hero), plan = b.plan;
+  const { b, role, who, t, lang, both, few, iname, sample } = useHero(hero), plan = b.plan;
   if (!plan) return <NoData title={t.noData} why={few(MIN.proGames)} />;
-  const groups = situational(b.now as HeroData, items, purposes) ?? [], all = num(plan.n, lang);
+  const groups = situational(b.now, items, purposes) ?? [], all = num(plan.n, lang);
   const List = ({ rows, time = true }: { rows: { k: string; share: number; n: number; wr: number | null; at: number }[]; time?: boolean }) => rows.length ? (
     <Card style={{ gap: 14 }}>
       {rows.map((e) => (
@@ -35,7 +35,8 @@ export default function Items({ hero, to }: TabProps) {
     <>
       <Section title={t.itemsStart} note={t.itemStartNote}><List rows={plan.start} time={false} /></Section>
       <Section title={t.itemsEarly} note={t.itemNote}><List rows={plan.early} /></Section>
-      <Section title={t.itemsCore}><List rows={plan.core} /></Section>
+      <Kit hero={hero} />
+      <Section title={t.itemsCore} note={role ? t.ro.coreNote(pct(coreShare(role), lang, 0)) : undefined}><List rows={plan.core} /></Section>
       <Section title={t.situ} note={t.situNote(who)}>
         {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
         {groups.length ? groups.map((g) => (

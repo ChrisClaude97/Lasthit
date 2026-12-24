@@ -1,23 +1,23 @@
+import { across, CAMPS, goods, learned, talentsVs, TOWERS, type Goods, type Learned, type Pick } from './build';
 import { MIN } from './config';
-import { bought, useful, type Answer } from './panel/live';
-import { blocks, opens, power, variantsOf, type Side } from './pick';
-import { pair, rate, total, type Edge } from './stats';
-import type { Hero, Item, Purpose, Snapshot, StaticData, When } from './types';
+import { blocks, opens, rolesIn, viewOf, type Side } from './pick';
+import { pair, type Edge } from './stats';
+import type { Hero, Item, Purpose, Snapshot, StaticData } from './types';
 
-export interface Seat { id: number; /** 0 while no position has enough games. */ pos: number; /** How much of its games it plays there. */ share: number }
+export interface Seat { id: number; /** 0 while no position has enough games. */ pos: number; /** How much of its games it plays there. */ share: number; /** Its number from 1 to 5 in this team, never the same as another hero's, even where it has no games. */ spot: number }
 /**
- * Who plays what: of every way to share out the five positions, the one these heroes are really played in most.
- * `fixed`: a position somebody already chose.
+ * Who plays what: of every way to share out the five positions, the one these heroes are really played in most. Nobody is put where they have no games:
+ * with two heroes of the same position, both keep it. `fixed`: a position somebody already chose, whatever it is.
  */
 export function seats(snap: Snapshot, ids: number[], fixed: Record<number, number> = {}): Seat[] {
-  const share = new Map(ids.map((id) => { const h = snap.heroes[id], rows = [h?.rk?.pos, h?.pos].find((r) => (r ?? []).reduce((a, x) => a + x[1], 0) >= MIN.position) ?? [], n = rows.reduce((a, x) => a + x[1], 0); return [id, new Map(rows.map((r) => [r[0], r[1] / n]))] as const; }));
+  const real = new Map(ids.map((id) => [id, rolesIn(snap, id)] as const)), share = new Map(ids.map((id) => [id, new Map(real.get(id)!.map((r) => [r.pos, r.share]))] as const));
   let best: number[] = [], top = -Infinity;
   const go = (i: number, used: number[], sum: number) => {
     if (sum <= top) return; if (i === ids.length) { best = used; top = sum; return; }
     for (const p of [1, 2, 3, 4, 5]) if (!used.includes(p) && (!fixed[ids[i]] || fixed[ids[i]] === p)) go(i + 1, [...used, p], sum + Math.log((share.get(ids[i])!.get(p) ?? 0) + 0.002));
   };
   go(0, [], 0);
-  return ids.map((id, i) => { const s = share.get(id)!.get(best[i]) ?? 0; return { id, pos: s || fixed[id] ? best[i] ?? 0 : 0, share: s }; });
+  return ids.map((id, i) => { const pos = fixed[id] || (share.get(id)!.has(best[i]) ? best[i] : real.get(id)![0]?.pos ?? 0); return { id, pos, share: share.get(id)!.get(pos) ?? 0, spot: best[i] ?? 0 }; });
 }
 
 /** Match lengths compared: below 25, 25, 35, 45, and 55 or more. */
@@ -35,8 +35,6 @@ const mean = (l: number[]) => l.reduce((a, x) => a + x, 0) / l.length;
 
 /** A hero that lives off the jungle: how much of its gold comes from camps, and when its first big item is ready. */
 export interface Farmer { id: number; pos: number; camps: number; n: number; big?: { k: string; at: number; n: number } }
-/** From here up a core takes clearly more from camps than most in its position. */
-const CAMPS = 0.17;
 const gamesIn = (snap: Snapshot, id: number, side: Side) => (side === 'ranked' ? snap.heroes[id]?.rk : snap.heroes[id]);
 export function farmers(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer[] {
   return team.filter((x) => x.pos && x.pos <= 3).flatMap((x) => {
@@ -56,8 +54,6 @@ const MORE = 0.03;
 const LIVES = 0.2;
 /** Gold between two heroes at minute 10 changes about this much from one game to the next. */
 const SWING = 1300;
-/** A hero that really takes towers, in damage a game. */
-const TOWERS = 4000;
 /** What to play for, from what these heroes really do in matches of 7,000 MMR or more. */
 export function gamePlan(snap: Snapshot, us: Seat[], them: Seat[], items: Record<string, Item>): GamePlan | null {
   if (!us.length || !them.length) return null;
@@ -66,35 +62,29 @@ export function gamePlan(snap: Snapshot, us: Seat[], them: Seat[], items: Record
   const todo: Todo[] = [], big = theirs.find((x) => x.big);
   if (theirs[0]) todo.push({ k: 'block', foe: theirs[0].id, v: theirs[0].camps, n: theirs[0].n });
   if (big && goal !== 'late' && goal !== 'time') todo.push({ k: 'item', foe: big.id, item: big.big!.k, at: big.big!.at, n: big.big!.n });
-  const lanes = us.flatMap((x) => { const d = gamesIn(snap, x.id, opens(snap, x.id)), l = x.pos ? d?.lane?.[x.pos] : undefined; return them.flatMap((y) => { const v = l && l.n >= MIN.lane && facing(x.pos, y.pos) ? l.vs[y.id] : undefined; return v && v[0] >= MIN.laneVs ? [{ id: x.id, foe: y.id, n: v[0], v: v[2] }] : []; }); }).sort((a, b) => b.v - a.v);
+  const lanes = us.flatMap((x) => { const d = gamesIn(snap, x.id, opens(snap, x.id)), l = x.pos ? d?.lane?.[x.pos] : undefined; return them.flatMap((y) => { const v = l && l.n >= MIN.lane && across(x.pos, y.pos) ? l.vs[y.id] : undefined; return v && v[0] >= MIN.laneVs ? [{ id: x.id, foe: y.id, n: v[0], v: v[2] }] : []; }); }).sort((a, b) => b.v - a.v);
   const sureLane = lanes.filter((x) => Math.abs(x.v) > (1.96 * SWING) / Math.sqrt(x.n)), good = sureLane.find((x) => x.v > 0), bad = sureLane.reverse().find((x) => x.v < 0); if (good) todo.push({ k: 'lane', ...good }); if (bad) todo.push({ k: 'worst', ...bad });
   if (goal === 'early') {
-    todo.push({ k: 'rotate' }); const t = us.flatMap((x) => { const o = gamesIn(snap, x.id, opens(snap, x.id))?.obj; return o && o.n >= MIN.farm && o.tower >= TOWERS ? [{ id: x.id, v: o.tower, n: o.n }] : []; }).sort((a, b) => b.v - a.v)[0]; if (t) todo.push({ k: 'towers', ...t }); todo.push({ k: 'attack' });
+    todo.push({ k: 'rotate' }); const t = us.flatMap((x) => { const o = viewOf(snap, x.id, opens(snap, x.id), x.pos)?.obj; return o && o.n >= MIN.farm && o.tower >= TOWERS ? [{ id: x.id, v: o.tower, n: o.n }] : []; }).sort((a, b) => b.v - a.v)[0]; if (t) todo.push({ k: 'towers', ...t }); todo.push({ k: 'attack' });
   } else {
     const core = ours.find((x) => x.big) ?? firstBig(snap, us, items); if (core?.big) todo.push({ k: 'spike', id: core.id, item: core.big.k, at: core.big.at, n: core.big.n }); todo.push({ k: goal === 'even' ? 'attack' : 'defend' });
   }
   return { goal, why, reach: r, theirs, ours, todo };
 }
-/** Who stands in front of whom in the lanes: safe against off, mid against mid. */
-const facing = (a: number, b: number) => (a === 2 ? b === 2 : a === 1 || a === 5 ? b === 3 || b === 4 : b === 1 || b === 5);
 function firstBig(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer | undefined {
   const c = team.find((x) => x.pos === 1) ?? team.find((x) => x.pos === 2), b = c && gamesIn(snap, c.id, opens(snap, c.id))?.big?.[c.pos], l = b && b.n >= MIN.proGames ? b.l[0] : undefined;
   return c && b && l && items[l[0]] ? { id: c.id, pos: c.pos, camps: 0, n: b.n, big: { k: l[0], at: l[3], n: l[1] } } : undefined;
 }
 
-/** What one hero does in this match. Everything comes from its own games: what is missing stays missing. */
+/** What one hero does in this match, in its position and against the ones in front. Everything comes from real games: what is missing stays missing. */
 export interface HeroPlan {
-  side: Side; b: ReturnType<typeof blocks>;
-  /** Skill choices players change against one of these enemies. */ skills: { id: number; at: string; w: When }[]; tal: { level: number; id: number; w: When }[];
-  /** Items they buy more against these enemies. */ more: Answer[]; /** Items it buys that answer a skill of theirs. */ use: ReturnType<typeof useful>;
-  big: [string, number, number, number, number][]; bigN: number; duels: { id: number; e: Edge }[]; wr: number | null;
+  side: Side; b: ReturnType<typeof blocks>; /** Whether the hero is really played there. If not there is no build, and none is borrowed. */ real: boolean;
+  goods: Goods | null; learned: Learned | null; /** Talents chosen more against one of them. */ tal: Pick[]; duels: { id: number; e: Edge }[];
 }
 export function heroPlan(snap: Snapshot, hero: Hero, pos: number, foes: Hero[], items: Record<string, Item>, purposes: StaticData['purposes'] | Record<Purpose, string[]>): HeroPlan {
-  const side = opens(snap, hero.id), b = blocks(hero, snap, items, side), v = variantsOf(snap, hero.id, side), ids = foes.map((x) => x.id), hits = (w?: When[]) => (w ?? []).filter((x) => typeof x[0] === 'number' && ids.includes(x[0]) && power(x) > 0).sort((a, z) => power(z) - power(a)).slice(0, 1);
-  const skills = v ? [...v.first.l.flatMap((x) => hits(x.vs).map((w) => ({ id: x.id, at: '', w }))), ...v.order.l.flatMap((x) => hits(x.vs).map((w) => ({ id: 0, at: x.at, w })))].sort((a, z) => power(z.w) - power(a.w)).slice(0, 3) : [];
-  const tal = v ? v.tal.flatMap((x, i) => x.l.flatMap((y) => hits(y.vs).map((w) => ({ level: 10 + 5 * i, id: y.id, w })))).sort((a, z) => power(z.w) - power(a.w)).slice(0, 3) : [], big = b.now?.big?.[String(pos)];
+  const side = opens(snap, hero.id), b = blocks(hero, snap, items, side, pos), ids = foes.map((x) => x.id), real = !!pos && rolesIn(snap, hero.id, side).some((r) => r.pos === pos && r.n >= MIN.role);
   return {
-    side, b, skills, tal, more: bought(v, ids, items).slice(0, 5), use: useful(foes, b.now as never, items, purposes), big: big && big.n >= MIN.proGames ? big.l.slice(0, 2).filter((x) => items[x[0]]) : [], bigN: big?.n ?? 0,
-    duels: ids.flatMap((id) => { const e = pair(snap, hero.id, id, 'vs'); return e ? [{ id, e }] : []; }).sort((a, z) => a.e.lift - z.e.lift), wr: rate(total(snap.heroes[hero.id]?.br), MIN.bracket),
+    side, b, real, goods: real ? goods(snap, hero.id, side, pos, foes, items, purposes) : null, learned: real ? learned(snap, hero, side, pos, ids) : null, tal: real ? talentsVs(snap, hero, side, pos, ids) : [],
+    duels: ids.flatMap((id) => { const e = pair(snap, hero.id, id, 'vs'); return e ? [{ id, e }] : []; }).sort((a, z) => a.e.lift - z.e.lift),
   };
 }

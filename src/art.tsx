@@ -132,18 +132,18 @@ const GLYPH: Record<string, string> = {
 /** `of`: a position from 1 to 5, or one of Valve's role names. */
 export const Role = ({ of, size = 16, color = c.dim }: { of: number | string; size?: number; color?: string }) => (GLYPH[of] ? <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><Path d={GLYPH[of]} fill={color} fillRule="evenodd" /></Svg> : null);
 /** Icon and name of each position: "Carry, Mid". */
-export const Positions = ({ list, size = 14, color = c.dim }: { list: number[]; size?: number; color?: string }) => {
+export const Positions = ({ list, on, size = 14, color = c.dim }: { list: number[]; /** The one this is about, brighter. */ on?: number; size?: number; color?: string }) => {
   const { t } = useStore();
-  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>{list.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Role of={p} size={size} color={color} /><Tx size={size} color={color}>{t.posName[p]}</Tx></View>)}</View>;
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>{list.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Role of={p} size={size} color={p === on ? c.ink : color} /><Tx size={size} bold={p === on} color={p === on ? c.ink : color}>{t.posName[p]}</Tx></View>)}</View>;
 };
 export const PosChip = ({ p, on, any, onPress }: { p: number; on?: boolean; /** How "all" is called here. */ any?: string; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : any ?? t.all} icon={p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : undefined} on={on} onPress={onPress} />; };
 /** The position somebody is going to play, all six choices on one line of any phone, so what comes below stays on the screen. */
-export const PosPick = ({ value, any, onPick }: { value: number; any: string; onPick: (p: number) => void }) => {
+export const PosPick = ({ value, any, onPick, real }: { value: number; any: string; onPick: (p: number) => void; /** The only positions there are games of. The others can't be chosen. */ real?: number[] }) => {
   const { t } = useStore();
   return (
-    <View style={{ flexDirection: 'row', gap: 5 }}>{[0, 1, 2, 3, 4, 5].map((p) => { const on = value === p, name = p ? t.posName[p] : any; return (
-      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={name} {...chosen(on)} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, opacity: pressed ? 0.7 : 1 })}>
-        {p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : null}<Tx size={12} bold color={on ? c.bg : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>
+    <View style={{ flexDirection: 'row', gap: 5 }}>{[0, 1, 2, 3, 4, 5].map((p) => { const on = value === p, name = p ? t.posName[p] : any, off = !!real && !!p && !real.includes(p); return (
+      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
+        {p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : null}<Tx size={12} bold color={on ? c.bg : off ? c.dim : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>{off ? <Tx size={11} color={c.dim} style={{ textAlign: 'center' }}>{t.ro.draft.off}</Tx> : null}
       </Pressable>); })}</View>
   );
 };

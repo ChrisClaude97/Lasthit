@@ -10,13 +10,13 @@ import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import Skills from '../hero/Skills';
 import { From } from '../hero/Source';
-import { SideOf, Sides, type TabProps } from '../hero/shared';
+import { NoRole, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site, useServer } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
 import { Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
-import { opens, pickPos, type Side } from '../pick';
+import { mainRole, opens, rolesIn, type Side } from '../pick';
 import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery, SLUGS } from '../nav';
 import { heroById, useStore } from '../store';
@@ -28,16 +28,19 @@ import { Cols, Full, useWide, useWidth } from '../wide';
 const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
 /** Counters come from every ranked match of 7,000 MMR or more, and guides from their authors: the switch changes nothing there. */
 const BOTH = TABS.length - 2;
-export default function HeroScreen({ id, back, open }: { id: number; back: () => void; open: (id: number) => void }) {
-  const hero = heroById.get(id)!, base = `/h/${hero.key}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; });
+/** Control, times and allies are the hero's in any position. */
+const COMBOS = 4;
+export default function HeroScreen({ id, pos: asked, back, open }: { id: number; /** The position it was opened with. */ pos?: number; back: () => void; open: (id: number) => void }) {
+  const hero = heroById.get(id)!, base = `/h/${hero.key}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; }), [picked, setPicked] = useState(() => { const x = asked || Number(fromQuery(start)('pos')); return [1, 2, 3, 4, 5].includes(x) ? x : 0; });
+  /** The position on screen: the one they chose, or the one the hero is played in most. */
+  const role = picked || mainRole(snap, id, side), real = rolesIn(snap, id, side), empty = !!role && !real.some((r) => r.pos === role);
   const { me } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
-  const on = fav.includes(id), Body = TABS[tab], link = useLink(), view = `${tab ? `/${SLUGS[tab]}` : ''}${asQuery({ side: side !== usual && (side === 'pro' ? 'pro' : '7k') })}`, url = `${site()}${base}${view}`;
-  useView(base, view); useTitle(tab ? `${hero.name}: ${t.tabs[tab]}` : hero.name);
-  const pos = pickPos(snap, id)?.v;
+  const on = fav.includes(id), Body = TABS[tab], link = useLink(), view = `${tab ? `/${SLUGS[tab]}` : ''}${asQuery({ pos: picked || '', side: side !== usual && (side === 'pro' ? 'pro' : '7k') })}`, url = `${site()}${base}${view}`;
+  useView(base, view); useTitle(`${hero.name}${picked ? ` ${t.posName[picked]}` : ''}${tab ? `: ${t.tabs[tab]}` : ''}`);
   // Each hero is a page of its own: what the address says of the tab is only read when it opens.
   useEffect(() => visit(id), [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
-  const wide = useWide(), sides = <Full style={{ gap: 12 }}>{tab < BOTH ? <Sides hero={hero} side={side} set={setSide} /> : null}<From hero={hero} tab={tab} /></Full>;
+  const wide = useWide(), sides = <Full style={{ gap: 12 }}>{tab < BOTH ? <><Roles hero={hero} side={side} role={role} set={setPicked} note={tab === COMBOS ? t.ro.combos : t.ro.note} /><Sides hero={hero} side={side} set={setSide} role={role} /></> : null}{empty && tab < BOTH && tab !== COMBOS ? null : <From hero={hero} tab={tab} />}</Full>;
   /** What the back arrow, the portrait, the star and the share button leave for the name: the whole name always fits. */
   const room = useWidth((w) => (wide ? 900 : w - (CONNECTED ? 226 : 178)));
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
@@ -75,7 +78,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
           </View>
         </ScrollView>
       </View>
-      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 40 }}><SideOf.Provider value={side}><Cols gap={26}>
+      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 40 }}><SideOf.Provider value={side}><RoleOf.Provider value={role}><Cols gap={26}>
         {wide ? sides : null}
         {tab ? null : (
           <Banner hero={hero}>
@@ -83,15 +86,15 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
               <Head size={34} numberOfLines={2}>{hero.name}</Head>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={hero.attr} /><Tx size={14} bold>{t.attr[hero.attr]}</Tx></View>
-                {pos ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}
+                {role && !empty ? <Positions list={[role]} color={c.ink} /> : null}
               </View>
             </View>
           </Banner>
         )}
         {wide ? null : sides}
-        <Body hero={hero} open={open} to={go} />
+        {empty && tab < BOTH && tab !== COMBOS ? <NoRole hero={hero} side={side} role={role} set={setPicked} setSide={setSide} /> : <Body key={`${side}${role}`} hero={hero} open={open} to={go} />}
         <GuideFeedback hero={id} tab={tab} />
-      </Cols></SideOf.Provider></ScrollView>
+      </Cols></RoleOf.Provider></SideOf.Provider></ScrollView>
     </View>
   );
 }

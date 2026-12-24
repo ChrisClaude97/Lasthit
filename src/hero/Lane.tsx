@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN, THIN } from '../config';
 import { SearchBox, useHits, useQuery } from '../heroList';
 import { heroById, useStore } from '../store';
 import type { Foe } from '../pick';
-import { Portrait, PosChip } from '../art';
+import { Portrait } from '../art';
 import { c, Card, Fact, gap, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { margin } from '../stats';
 import { useHero, type TabProps } from './shared';
@@ -33,11 +32,9 @@ const Rows = ({ rows, onOpen, line }: { rows: Foe[]; onOpen: (id: number) => voi
 /** Rivals with few games never go above the others. */
 const order = (l: Foe[]) => [...l].sort((a, b) => Number(a.n < THIN.lane) - Number(b.n < THIN.lane) || Math.abs(b.gold) - Math.abs(a.gold));
 export default function Lane({ hero, open }: TabProps) {
-  const { b, who, t, lang, few, snap, sample } = useHero(hero), [q, setQ] = useQuery(), [pick, setPick] = useState(0);
-  const all = b.lane ?? [];
-  if (!all.length) return <NoData title={t.noData} why={few(MIN.lane)} />;
-  const [pos, l] = all[pick] ?? all[0], foes = b.foes(pos);
+  const { b, who, t, lang, few, snap, sample } = useHero(hero), [q, setQ] = useQuery(), l = b.lane, foes = b.foes, pos = String(b.role);
   const { hits, line } = useHits(q, 4, (h) => h.id !== hero.id);
+  if (!l) return <NoData title={t.noData} why={few(MIN.lane)} />;
   const list = (test: (x: Foe) => boolean) => { const best = order(foes.filter(test)).slice(0, 5); return best.length ? <Rows rows={best} onOpen={open} line={sample(l.n)} /> : <NoData title={t.noData} why={t.laneFew(MIN.laneVs)} />; };
   // What to do, from the numbers right below.
   const w = t.tc.lane, wins = l.won / l.n, share = pct(wins, lang, 0), sure = order(foes.filter((x) => x.n >= THIN.lane)), good = sure.find((x) => x.gold >= EDGE), bad = sure.find((x) => x.gold <= -EDGE), name = (x: Foe) => heroById.get(x.id)!.name;
@@ -49,8 +46,7 @@ export default function Lane({ hero, open }: TabProps) {
   ];
   return (
     <>
-      {all.length > 1 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{all.map(([p], i) => <PosChip key={p} p={Number(p)} on={p === pos} onPress={() => setPick(i)} />)}</View> : null}
-      <Todo list={todo} sample={`${t.posName[Number(pos)]}. ${sample(l.n)}`} />
+      <Todo list={todo} sample={sample(l.n)} />
       <Section title={t.laneTitle} note={t.laneNote(who)}>
         <Card style={{ backgroundColor: c.raised }}>
           <View style={s.between}><Tx bold>{t.laneWon}</Tx><Head size={34}>{pct(l.won / l.n, lang, 0)}</Head></View>
@@ -67,7 +63,7 @@ export default function Lane({ hero, open }: TabProps) {
         {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
         {hits.map((h) => {
           const r = foes.find((x) => x.id === h.id);
-          return r ? <Rows key={h.id} rows={[r]} onOpen={open} line={sample(l.n)} /> : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.sample(num(b.now?.lane?.[pos]?.vs[h.id]?.[0] ?? 0, lang))} />;
+          return r ? <Rows key={h.id} rows={[r]} onOpen={open} line={sample(l.n)} /> : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.laneFew(MIN.laneVs)} />;
         })}
       </Section>
       <Section title={t.laneGood}>{list((r) => r.gold > 0)}</Section>

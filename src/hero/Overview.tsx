@@ -4,6 +4,9 @@ import { rate, total, trend } from '../stats';
 import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
 import { useNav } from '../nav';
+import { useAims } from './Aims';
+import { Kit } from './Kit';
+import { Todo } from './Todo';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
@@ -11,11 +14,12 @@ import { Pending, useHero, type TabProps } from './shared';
 import Talents from './Talents';
 
 export default function Overview({ hero, to }: TabProps) {
-  const { d, b, side, who, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav();
+  const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav();
   const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
-  const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.n - known;
+  const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.all - known, here = pos?.find((p) => p.pos === role), row = b.now?.pos?.find((r) => r[0] === role);
+  const goals = useAims(hero, side, role);
   return (
     <>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
@@ -44,6 +48,8 @@ export default function Overview({ hero, to }: TabProps) {
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
+      {role ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : null}
+      <Kit hero={hero} />
       <Talents hero={hero} />
       <SituationalCard hero={hero} to={to} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -52,9 +58,11 @@ export default function Overview({ hero, to }: TabProps) {
             <Tx size={14} color={c.dim}>{label}</Tx>
             {v === null ? <Tx bold color={c.dim}>{t.noData}</Tx> : <Head size={36} color={tone ? wrColor(v) : c.ink}>{pct(v, lang)}</Head>}
             <Tx testID="stamp" size={13} color={c.dim}>{`${from}${late ? `, ${t.maybe}` : ''}.`}</Tx>
+            <Tx size={13} color={c.dim}>{`(${t.ro.everywhere})`}</Tx>
           </Card>
         ))}
       </View>
+      {here && here.wr !== null && row ? <Tx testID="role-won">{t.ro.won(t.posName[role], num(row[2], lang), num(row[1], lang), pct(here.wr, lang))}</Tx> : null}
       {steps?.length ? (
         <Section title={t.plan} note={t.planNote}>
           <Card style={{ gap: 12 }}>
@@ -72,7 +80,7 @@ export default function Overview({ hero, to }: TabProps) {
           </Card>
         </Section>
       ) : null}
-      <Section title={t.byPos(who)} note={t.posNote}>
+      <Section title={t.byPos(whoAll)} note={t.posNote}>
         {pos ? (
           <View style={{ gap: 10 }}>
             {pos.map((p) => (
@@ -84,7 +92,7 @@ export default function Overview({ hero, to }: TabProps) {
                 <Bar v={p.share} back={c.card} />
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{`${sample(known)}${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
+            <Tx size={13} color={c.dim}>{`${t.sampleOf(num(known, lang), snap.patch.latest, whoAll)}.${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
           </View>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}

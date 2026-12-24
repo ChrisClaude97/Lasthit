@@ -11,6 +11,8 @@ import { askedIn, noLang, withLang } from '../src/language';
 import { KINDS, START, started, UNASKED } from '../src/notify';
 import { addUp, edges, margin, shrink, thin } from '../src/stats';
 import { pts } from '../src/ui-text';
+import { gamesAt, rolesIn } from '../src/pick';
+import { roleBlocks } from './roles';
 import type { Snapshot, StaticData, Status } from '../src/types';
 
 const snap: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), status: Status = readJson('src/data/status.json');
@@ -47,7 +49,7 @@ test('the points of a pick are a sum that adds up to what is on the screen', () 
 });
 
 test('the games with a skill order are never more than the games read whole', () => {
-  for (const h of facts.heroes) { const r = snap.heroes[h.id].rk; if (r?.skills?.length) assert.ok(r.skills[0].tot <= r.n, `${h.name}: ${r.skills[0].tot} of ${r.n}`); }
+  for (const h of facts.heroes) for (const { side, pos, d } of roleBlocks(snap, h.id)) if (d.skills?.length) assert.ok(d.skills[0].tot <= gamesAt(snap, h.id, side, pos), `${h.name} ${pos}: ${d.skills[0].tot}`);
 });
 test('a matchup is clear only outside its margin, and the minimum is still 300 games', () => {
   for (const h of facts.heroes) for (const k of ['vs', 'al'] as const) for (const e of edges(snap, h.id, k)) { assert.ok(e.n >= 300); assert.equal(e.solid, Math.abs(e.lift) > margin(e.n)); }
@@ -70,11 +72,13 @@ test('no notification is on until the person turns it on', () => {
 test('every hero with numbers can fill a guide that can be published, and it is marked as data', () => {
   let n = 0;
   for (const h of facts.heroes) {
-    const x = dataBuild(snap, h, facts.items); if (!x) continue; n++;
+    for (const r of [0, ...rolesIn(snap, h.id).map((y) => y.pos)]) { const x = dataBuild(snap, h, facts.items, r); if (!x) continue; n++;
     assert.equal(x.build.base, true, h.name); assert.ok(hasBuild(x.build), h.name); assert.ok(x.n >= 15, h.name);
-    assert.equal(buildProblem(h, x.build, facts.items), null, h.name);
+    assert.equal(buildProblem(h, x.build, facts.items), null, h.name); if (r) assert.equal(x.pos, r); }
+    // A position nobody plays brings nothing, and never the build of another one.
+    for (const r of [1, 2, 3, 4, 5]) if (!rolesIn(snap, h.id).some((y) => y.pos === r)) assert.equal(dataBuild(snap, h, facts.items, r), null, `${h.name} ${r}`);
   }
-  assert.ok(n > 100, String(n));
+  assert.ok(n > 300, String(n));
 });
 
 test('texts say the same things in both languages, without a word left in English', () => {

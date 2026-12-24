@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { answers, controls, edge, pair, readTeam, shrink, situational, suggest, timeline } from '../src/stats';
-import type { Snapshot, StaticData } from '../src/types';
+import type { HeroView, Snapshot, StaticData } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json');
 const s: Snapshot = readJson('data/2026-12-22-proof.json');
@@ -40,14 +40,14 @@ test('enemy reading: counts and answers follow Valve facts', () => {
   assert.ok(!answers([hero('sven')]).some((x) => x.purpose === 'sight'));
 });
 test('situational items are only ones pros bought on that hero', () => {
-  const bought = new Set(s.heroes[WR].items!.list.map((e) => e[0]));
+  const bought = new Set((s.heroes[WR] as HeroView).items!.list.map((e) => e[0]));
   const g = situational(s.heroes[WR], facts.items, facts.purposes)!;
   assert.ok(g.length && g.every((x) => x.rows.every((row) => bought.has(row.k) && row.n >= 20)));
   assert.equal(situational(s.heroes[1], facts.items, facts.purposes), null);
 });
 test('the minute plan is in order, and absent without data', () => {
-  const rows = timeline(hero('windrunner'), s.heroes[WR], facts.items)!;
+  const rows = timeline(s.heroes[WR] as HeroView, facts.items)!;
   assert.deepEqual(rows.map((r) => r.at), rows.map((r) => r.at).sort((a, b) => a - b));
-  assert.equal(timeline(hero('antimage'), s.heroes[1], facts.items), null);
+  assert.equal(timeline(s.heroes[1] as HeroView, facts.items), null);
 });
 test('passive procs are not offered as a combo opener', () => assert.ok(controls(hero('spirit_breaker')).every((x) => x.a.t !== 'passive')));

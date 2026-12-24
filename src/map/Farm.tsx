@@ -14,10 +14,10 @@ import { lap } from './routes';
 import { maps } from './text';
 
 /** Cores of 7k+ games that fit each way of farming: by the share of gold from camps, or by the damage to towers. */
-export function fits(snap: Snapshot, deep: boolean): { id: number; v: number; n: number }[] {
+export function fits(snap: Snapshot, deep: boolean): { id: number; pos: number; v: number; n: number }[] {
   return heroes.flatMap(({ id }) => {
     const r = snap.heroes[id]?.rk, best = Object.entries(r?.farm ?? {}).filter(([p]) => Number(p) <= 3).sort((a, b) => b[1].n - a[1].n)[0]; if (!r || !best || best[1].n < MIN.farm * 5) return [];
-    const v = deep ? r.obj?.tower : best[1].src.neutral; return v ? [{ id, v, n: deep ? r.obj!.n : best[1].n }] : [];
+    const o = r.by?.[best[0]]?.obj, v = deep ? o?.tower : best[1].src.neutral; return v && (!deep || o!.n >= MIN.farm * 5) ? [{ id, pos: Number(best[0]), v, n: deep ? o!.n : best[1].n }] : [];
   }).sort((a, b) => b.v - a.v).slice(0, 6);
 }
 const COVER = 17;
@@ -39,7 +39,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
         {top.length ? (
           <Section title={w.fit[deep]} note={w.fitNote[deep]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map((x) => { const h = heroes.find((y) => y.id === x.id)!; return (
-              <Pressable key={x.id} accessibilityLabel={h.name} {...linkTo({ k: 'hero', id: x.id }, go)} style={({ pressed }) => ({ width: 104, gap: 3, opacity: pressed ? 0.7 : 1 })}>
+              <Pressable key={x.id} accessibilityLabel={h.name} {...linkTo({ k: 'hero', id: x.id, pos: x.pos }, go)} style={({ pressed }) => ({ width: 104, gap: 3, opacity: pressed ? 0.7 : 1 })}>
                 <Portrait hero={h} w={104} /><Tx size={13} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{deep ? num(Math.round(x.v / 100) * 100, lang) : pct(x.v, lang, 0)}</Tx>
               </Pressable>); })}</View>
           </Section>

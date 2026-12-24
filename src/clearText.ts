@@ -2,7 +2,7 @@
 export const es = {
   /** `of`: the games of the hero, when the tab counts fewer. */ srcTitle: (n: string, w: string, p: string, of?: string) => `Muestra: ${n}${of ? ` de ${of}` : ''} ${w}, Parche ${p}`, howCounted: 'Cómo se cuenta',
   /** Why a tab counts fewer games than the hero has: every reason with its own number, and together they are the difference. */
-  left: (n: string, why: [string, string][]) => (why.length === 1 ? `${n === '1' ? 'La otra' : `Las otras ${n}`} ${why[0][1]}.` : `De las otras ${n}, ${why.map((x) => x.join(' ')).join(' y ')}.`), leftPos: (one: boolean, min: number) => `${one ? 'es de una posición' : 'son de posiciones'} con menos de ${min} partidas`, leftLane: (one: boolean) => `no ${one ? 'tiene' : 'tienen'} un rival claro en su línea al minuto 10`, leftFarm: (one: boolean) => `no ${one ? 'trae' : 'traen'} el oro de cada minuto`,
+  left: (n: string, why: string) => `${n === '1' ? 'La otra' : `Las otras ${n}`} ${why}.`, leftLane: (one: boolean) => `no ${one ? 'tiene' : 'tienen'} un rival claro en su línea al minuto 10`, leftFarm: (one: boolean) => `no ${one ? 'trae' : 'traen'} el oro de cada minuto`,
   /** The page of an address that leads nowhere. */
   lost: { hero: 'Héroe no encontrado', page: 'Página no encontrada', noHero: (q: string) => `No hay ningún héroe que se llame «${q}».`, noPage: 'En esta dirección no hay nada.', asked: (at: string) => `Abriste ${at}`, find: 'Busca tu héroe', all: 'Ver todos los héroes', home: 'Ir al inicio' },
   words: { title: 'Glosario', note: 'Lo que oirás en inglés en las partidas y cómo lo escribe LastHit.', ours: (w: string) => `En LastHit: ${w}` },
@@ -19,15 +19,15 @@ export const es = {
   rules: 'Manda en la build', no: 'No decide la build',
   /** One for each tab of the hero, in the same order. `n`: games of the tab, `r`: read whole, `a`: every 7k+ match of the hero. */
   tab: [
-    (_n: string, r: string, a: string, w: string) => `Las ${r} ${w} deciden habilidades, talentos, objetos y minutos.${a ? ` El porcentaje de victorias y el de elección salen de sus ${a} partidas de 7k+: de todas sabemos quién jugó y quién ganó, pero solo ${r} se leyeron enteras.` : ' El porcentaje de victorias y el de elección son de 7k+ y van aparte.'}`,
+    (_n: string, r: string, a: string, w: string) => `Las ${r} ${w} deciden habilidades, talentos, objetos y minutos.${a ? ` El porcentaje de victorias y el de elección salen de sus ${a} partidas de 7k+ en todas sus posiciones: de todas sabemos quién jugó y quién ganó, pero su posición solo se sabe en las leídas enteras.` : ' El porcentaje de victorias y el de elección son de 7k+ y van aparte.'}`,
     (n: string) => `Juntamos esas ${n} partidas según cuántos puntos tenía cada habilidad al nivel 9. El orden que recomendamos es el del grupo con más partidas.`,
     (n: string) => `Estas ${n} deciden qué objetos salen y en qué minuto. Cada objeto dice en cuántas se compró.`,
     (n: string) => `No cambia la build principal: dice en qué se apartan de ella según el rival. Cada línea cuenta solo las partidas contra ese rival, por eso son muchas menos que ${n}.`,
     (n: string, _r: string, a: string) => `Duraciones, alcances y tiempos son de los archivos de Valve, no de partidas. De dónde sale su daño: ${n} partidas. Con quién combina: ${a} partidas de 7k+.`,
-    (n: string) => `Cada partida cuenta en una sola posición: ${n}. Abajo eliges cuál ver. Aquí ves cómo le va en la línea; la build no sale de esta pestaña.`,
-    (n: string) => `Cada partida cuenta en una sola posición: ${n}. Abajo eliges cuál ver. Marca tu ritmo; la build no sale de esta pestaña.`,
+    (n: string) => `Cuenta ${n} partidas de este rol con un rival claro en la línea. Aquí ves cómo le va al minuto 10; la build no sale de esta pestaña.`,
+    (n: string) => `Cuenta ${n} partidas de este rol con el oro de cada minuto. Marca tu ritmo; la build no sale de esta pestaña.`,
     (n: string) => `Objetivos y visión de ${n} partidas. El mapa cuenta observadores, no partidas: debajo dice cuántos son en ese momento y cuántos en toda la partida.`,
-    (n: string) => `Todas sus partidas de 7k+: ${n}. Para saber quién gana un cruce basta con quién jugó y quién ganó, así que cuentan también las que no se leyeron enteras. Es la misma muestra en 7k+ y en Pro.`,
+    (n: string) => `Todas sus partidas de 7k+: ${n}, sea cual sea su posición. Para saber quién gana un cruce basta con quién jugó y quién ganó, así que cuentan también las que no se leyeron enteras. Es la misma muestra en 7k+ y en Pro.`,
     () => 'Guías firmadas por su autor. Son su opinión y no cambian los números de las otras pestañas.',
   ] as ((n: string, r: string, a: string, w: string) => string)[],
   small: (n: string) => `Muestra pequeña: ${n} ${n === '1' ? 'partida' : 'partidas'}`, smallWhy: 'Es una pista, no una regla.',
@@ -56,7 +56,7 @@ export const es = {
 export type ClearText = typeof es;
 export const en: ClearText = {
   srcTitle: (n, w, p, of) => `Sample: ${n}${of ? ` of ${of}` : ''} ${w}, Patch ${p}`, howCounted: 'How it is counted',
-  left: (n, why) => (why.length === 1 ? `The other ${n === '1' ? 'one' : n} ${why[0][1]}.` : `Of the other ${n}, ${why.map((x) => x.join(' ')).join(' and ')}.`), leftPos: (one, min) => `${one ? 'is from a position' : 'are from positions'} with fewer than ${min} games`, leftLane: (one) => `${one ? 'has' : 'have'} no clear rival in the lane at minute 10`, leftFarm: (one) => `${one ? 'comes' : 'come'} without the gold of every minute`,
+  left: (n, why) => `The other ${n === '1' ? 'one' : n} ${why}.`, leftLane: (one) => `${one ? 'has' : 'have'} no clear rival in the lane at minute 10`, leftFarm: (one) => `${one ? 'comes' : 'come'} without the gold of every minute`,
   lost: { hero: 'Hero not found', page: 'Page not found', noHero: (q) => `No hero is called “${q}”.`, noPage: 'There is nothing at this address.', asked: (at) => `You opened ${at}`, find: 'Find your hero', all: 'See all heroes', home: 'Go to the home page' },
   words: { title: 'Glossary', note: 'What you will hear in matches and what it means.', ours: (w) => `In LastHit: ${w}` },
   ofMatch: (ph, k, all, games, avg) => `${ph}: ${k} observers. In the whole match: ${all} in ${games} games, ${avg} per game.`, ofGames: (all, games) => `${all} observers in ${games} games.`,
@@ -68,15 +68,15 @@ export const en: ClearText = {
   srcValve: (p) => `Source: Valve's game files, Patch ${p}.`,
   rules: 'It decides the build', no: 'It does not decide the build',
   tab: [
-    (_n, r, a, w) => `The ${r} ${w} decide skills, talents, items and minutes.${a ? ` Win rate and pick rate come from its ${a} 7k+ games: of all of them we know who played and who won, but only ${r} were read whole.` : ' Win rate and pick rate are from 7k+ games and are kept apart.'}`,
+    (_n, r, a, w) => `The ${r} ${w} decide skills, talents, items and minutes.${a ? ` Win rate and pick rate come from its ${a} 7k+ games in all its positions: of all of them we know who played and who won, but its position is only known in the ones read whole.` : ' Win rate and pick rate are from 7k+ games and are kept apart.'}`,
     (n) => `We group those ${n} games by how many points each skill had at level 9. The order we recommend is that of the group with the most games.`,
     (n) => `These ${n} decide which items show and at what minute. Each item says in how many it was bought.`,
     (n) => `It does not change the main build: it says where they leave it because of the enemy. Each line counts only the games against that enemy, so they are far fewer than ${n}.`,
     (n, _r, a) => `Durations, ranges and times come from Valve's files, not from games. Where its damage comes from: ${n} games. Who it combines with: ${a} 7k+ games.`,
-    (n) => `Each game counts in one position only: ${n}. Below you choose which one to see. Here you see how its lane goes; the build does not come from this tab.`,
-    (n) => `Each game counts in one position only: ${n}. Below you choose which one to see. It sets your pace; the build does not come from this tab.`,
+    (n) => `It counts ${n} games of this role with a clear rival in the lane. Here you see how it goes at minute 10; the build does not come from this tab.`,
+    (n) => `It counts ${n} games of this role with the gold of every minute. It sets your pace; the build does not come from this tab.`,
     (n) => `Objectives and vision of ${n} games. The map counts observers, not games: under it you see how many are from that moment and how many from the whole match.`,
-    (n) => `Every 7k+ game it has: ${n}. To know who wins a matchup it is enough to know who played and who won, so the ones not read whole count too. It is the same sample under 7k+ and under Pro.`,
+    (n) => `Every 7k+ game it has: ${n}, whatever its position. To know who wins a matchup it is enough to know who played and who won, so the ones not read whole count too. It is the same sample under 7k+ and under Pro.`,
     () => 'Guides signed by their author. They are their opinion and do not change the numbers of the other tabs.',
   ],
   small: (n) => `Small sample: ${n} ${n === '1' ? 'game' : 'games'}`, smallWhy: 'It is a hint, not a rule.',

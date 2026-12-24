@@ -8,7 +8,7 @@ import { Crosses, Sum } from '../draft/Sum';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
-import { blocks, opens, pickPos } from '../pick';
+import { foesAt, opens, pickPos, rolesIn } from '../pick';
 import { against, answers, margin, readTeam, thin, type Suggestion } from '../stats';
 import { General } from '../General';
 import { HeroLine } from '../heroList';
@@ -27,11 +27,12 @@ const LIMIT = { foes: 5, mates: 4, me: 1 };
 const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore(); return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Portrait hero={h} w={40} r={5} /><Skill a={a} size={24} /><Tx size={14} color={c.dim} style={{ flex: 1 }}>{`${a[lang]} (${h.name})`}</Tx></View>; };
 /** What there is of the lane against these enemies: it is not part of the points, so it goes in its own words. */
 function LaneOf({ hero, pos, foes }: { hero: Hero; pos: number; foes: number[] }) {
-  const { t, lang, snap } = useStore(), w = t.tc.draft, rows = useMemo(() => blocks(hero, snap, items, opens(snap, hero.id)).foes(String(pos)).filter((x) => foes.includes(x.id)), [hero, pos, foes, snap]);
+  const { t, lang, snap } = useStore(), w = t.tc.draft, rows = useMemo(() => foesAt(snap, hero.id, opens(snap, hero.id), pos).filter((x) => foes.includes(x.id)), [hero, pos, foes, snap]);
   return <View testID="lane-of" style={{ gap: 2, paddingTop: 4 }}>{rows.length ? rows.map((x) => <Tx key={x.id} size={14}>{w.laneIs(heroById.get(x.id)!.name, gap(x.gold, lang), num(x.n, lang))}</Tx>) : <Tx size={13} color={c.dim}>{w.laneNone(MIN.laneVs)}</Tx>}</View>;
 }
 export default function Draft({ open }: { open: (id: number) => void }) {
   const { snap, t, lang, both: names, foes, mates, me, rival, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+  const my = me ? heroById.get(me) : undefined, real = useMemo(() => (my ? rolesIn(snap, my.id).map((r) => r.pos) : undefined), [snap, my]);
   const wide = useWide(), lists = useMemo(() => ({ foes, mates, me: me ? [me] : [] }), [foes, mates, me]), taken = useMemo(() => [...foes, ...mates, ...(me ? [me] : [])], [foes, mates, me]);
   const pool = only && fav.length > 0, best = useMemo(() => options(snap, foes, mates, pos, pool ? fav : undefined), [snap, foes, mates, pos, pool, fav]), usual = useMemo(() => strong(snap, pos, taken), [snap, pos, taken]);
   // The list of heroes is open to start with. After each pick it closes, so the suggestions are right there.
@@ -104,6 +105,8 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   };
   const reply = foes.length ? answers(team(foes)) : [];
   const page = useRef<any>(null), results = useRef<any>(null), toResults = () => { if (Platform.OS === 'web') results.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }); else results.current?.measureLayout?.(page.current?.getInnerViewRef?.() ?? page.current, (_: number, y: number) => page.current?.scrollTo?.({ y, animated: true })); };
+  /** The next empty place: when this side is full, the first one that isn't. */
+  const next = ([side, 'foes', 'mates', 'me'] as const).find((x) => (x === 'foes' ? foes.length < 5 : x === 'mates' ? mates.length < 4 : !me)) ?? side;
   const left = 10 - taken.length, ready = foes.length > 0 && taken.length > foes.length, picks = !me && taken.length > 0;
   return (
     <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
@@ -124,11 +127,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
             <View style={[{ flexDirection: 'row', gap: 6 }, wide && { flex: 1 }]}>{[0, 1, 2, 3].map((i) => <Fragment key={i}>{slot('mates', i)}</Fragment>)}{slot('me', 0)}</View>
           </View>
           <View testID="ask-pos" style={{ gap: 6 }}>
-            <Tx bold size={17}>{t.tc.draft.ask}</Tx><PosPick value={pos} any={t.tc.draft.any} onPick={(p) => setDraft({ pos: p })} />
-            <Tx size={14} color={c.dim}>{pos ? t.tc.draft.chosen(t.posName[pos]) : t.tc.draft.askWhy}</Tx>
-            {!pos && roles.length && roles.length < 3 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{roles.map((p) => <Chip key={p} label={t.tc.draft.role(t.posName[p])} onPress={() => setDraft({ pos: p })} />)}</View> : null}
+            <Tx bold size={17}>{t.tc.draft.ask}</Tx><PosPick value={pos} any={my ? t.ro.draft.auto : t.tc.draft.any} onPick={(p) => setDraft({ pos: p })} real={real} />
+            <Tx testID="ask-note" size={14} color={c.dim}>{my && real?.length ? t.ro.draft.real(my.name, real.map((p) => t.posName[p]).join(', ')) : pos ? t.tc.draft.chosen(t.posName[pos]) : t.tc.draft.askWhy}</Tx>
+            {!pos && !my && roles.length && roles.length < 3 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{roles.map((p) => <Chip key={p} label={t.tc.draft.role(t.posName[p])} onPress={() => setDraft({ pos: p })} />)}</View> : null}
           </View>
-          {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[side]}`} onPress={() => pickFor(side)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
+          {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[next]}`} onPress={() => pickFor(next)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
         </View>
         {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} /></View> : null}
       </Full>

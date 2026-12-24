@@ -21,7 +21,7 @@ test('a name with mistakes finds its hero, and another word finds nobody', () =>
 
 test('five heroes get five positions, the ones they are really played in', () => {
   const team = ['Crystal Maiden', 'Anti-Mage', 'Storm Spirit', 'Tidehunter', 'Rubick'].map(id), s = seats(snap, team);
-  assert.deepEqual(s.map((x) => x.id), team); assert.deepEqual([...s.map((x) => x.pos)].sort(), [1, 2, 3, 4, 5]); assert.equal(s[0].pos, 5); assert.equal(s[1].pos, 1); assert.equal(s[2].pos, 2); assert.equal(s[3].pos, 3);
+  assert.deepEqual(s.map((x) => x.id), team); assert.deepEqual([...s.map((x) => x.pos)].sort(), [1, 2, 3, 4, 5]); assert.deepEqual(s.map((x) => x.pos), s.map((x) => x.spot)); assert.equal(s[0].pos, 5); assert.equal(s[1].pos, 1); assert.equal(s[2].pos, 2); assert.equal(s[3].pos, 3);
   // What somebody chose for their own hero goes first.
   const own = seats(snap, team, { [id('Rubick')]: 5 }); assert.equal(own[4].pos, 5); assert.equal(new Set(own.map((x) => x.pos)).size, 5); assert.deepEqual(seats(snap, []), []);
 });
@@ -44,7 +44,8 @@ test('every hero has a plan that says only what its games say', () => {
   const foes = ['Anti-Mage', 'Storm Spirit', 'Tidehunter', 'Rubick', 'Witch Doctor'].map(hero);
   for (const h of facts.heroes) {
     const pos = seats(snap, [h.id])[0].pos, p = heroPlan(snap, h, pos, foes, facts.items, facts.purposes), ids = foes.map((x) => x.id);
-    assert.ok(p.more.every((x) => ids.includes(x.w[0] as number) && x.w[2] / x.w[1] > x.w[3] && facts.items[x.k]), h.name); assert.ok(p.duels.every((x) => ids.includes(x.id) && x.e.n > 0)); assert.ok(p.skills.every((x) => ids.includes(x.w[0] as number)));
+    assert.ok(p.real && p.goods && p.learned, h.name); assert.ok(p.duels.every((x) => ids.includes(x.id) && x.e.n > 0)); assert.ok(p.learned.shifts.every((x) => ids.includes(x.foe) && x.n >= 30)); assert.ok(p.tal.every((x) => x.n >= 30 && (typeof x.foe !== 'number' || ids.includes(x.foe))));
+    for (const x of [...p.goods.start, ...p.goods.early, ...p.goods.kit, ...p.goods.core, ...p.goods.vs, ...p.goods.out]) { assert.ok(facts.items[x.k], x.k); assert.ok(x.n <= p.goods.n && x.now > 0 && x.now < 1.001, `${h.name} ${x.k}`); for (const y of x.proofs) assert.ok(y.n >= 30 && y.took <= y.n && (typeof y.foe !== 'number' || ids.includes(y.foe)), `${h.name} ${x.k}`); }
   }
 });
 

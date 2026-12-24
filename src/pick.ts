@@ -1,43 +1,53 @@
 import { MIN } from './config';
-import { itemPlan, positions, talents, timeline } from './stats';
-import type { Hero, HeroData, Item, Lane, RankedHero, Snapshot, Variant, Variants, When } from './types';
+import { itemPlan, positions, rolesOf, talents, timeline } from './stats';
+import type { Hero, HeroBlocks, HeroView, Item, Lane, Snapshot, Variant, Variants, When } from './types';
 
 /** Whose games: ranked matches of 7,000 MMR or more read whole, or pro ones. A page shows one of the two, never both added. */
 export type Side = 'ranked' | 'pro';
-type Games = Pick<HeroData, keyof RankedHero & keyof HeroData>;
 const byGames = <T extends { n: number }>(r: Record<string, T> | undefined, min: number) => {
   const rows = Object.entries(r ?? {}).filter(([, x]) => x.n >= min).sort((a, b) => b[1].n - a[1].n);
   return rows.length ? rows : null;
 };
-const source = (snap: Snapshot, id: number, side: Side): Games | undefined => (side === 'ranked' ? snap.heroes[id]?.rk : snap.heroes[id]);
+const source = (snap: Snapshot, id: number, side: Side): HeroBlocks | undefined => (side === 'ranked' ? snap.heroes[id]?.rk : snap.heroes[id]);
 /** Games of a hero on one side. */
 export const gamesOf = (snap: Snapshot, id: number, side: Side) => (side === 'ranked' ? snap.heroes[id]?.rk?.n : snap.heroes[id]?.ban?.[1]) ?? 0;
 /** The side a hero's page opens with: the ranked one, unless it is too small to say anything and pros played the hero more. */
 export const opens = (snap: Snapshot, id: number): Side => { const n = gamesOf(snap, id, 'ranked'); return n < MIN.proGames && gamesOf(snap, id, 'pro') > n ? 'pro' : 'ranked'; };
 /** A hero's positions for the lists: from ranked games, else from pro ones, which the list says. */
 export function pickPos(snap: Snapshot, id: number): { v: NonNullable<ReturnType<typeof positions>>; side: Side } | null {
-  for (const side of ['ranked', 'pro'] as const) { const v = positions(source(snap, id, side) as HeroData | undefined); if (v) return { v, side }; }
+  for (const side of ['ranked', 'pro'] as const) { const v = positions(source(snap, id, side)); if (v) return { v, side }; }
   return null;
 }
+/** The positions a hero is really played in on one side, most played first. */
+export const rolesIn = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => rolesOf(source(snap, id, side)?.pos);
+/** The position a page opens with when nobody chose one: the one the hero is played in most. */
+export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => rolesIn(snap, id, side)[0]?.pos ?? 0;
+/** Games of a hero in one position, few or many. */
+export const gamesAt = (snap: Snapshot, id: number, side: Side, pos: number) => source(snap, id, side)?.pos?.find((r) => r[0] === pos)?.[1] ?? 0;
+/** What the data has of a hero in one position, and only there. Never what it does in another one. */
+export function viewOf(snap: Snapshot, id: number, side: Side, pos: number): HeroView | undefined { const d = source(snap, id, side); if (!d) return undefined; const { by, ...rest } = d; return { ...rest, ...by?.[pos], role: pos }; }
 
 export interface Foe { id: number; n: number; won: number; gold: number }
 const foes = (l: Lane | undefined): Foe[] => Object.entries(l?.vs ?? {}).filter(([, v]) => v[0] >= MIN.laneVs)
   .map(([id, v]) => ({ id: Number(id), n: v[0], won: v[1] / v[0], gold: v[2] })).sort((a, b) => b.gold - a.gold);
 
-/** Every block of a hero's page from one side. A block without enough games is null, and the page says how many there are. Nothing fills the gap. */
-export function blocks(hero: Hero, snap: Snapshot, items: Record<string, Item>, side: Side = 'ranked') {
-  const d = source(snap, hero.id, side), h = d as HeroData | undefined, plan = itemPlan(h, items), builds = (d?.skills ?? []).filter((x) => x.n >= MIN.build && x.order.length >= 9);
+/** Its lane rivals in one position. */
+export const foesAt = (snap: Snapshot, id: number, side: Side, pos: number) => foes(source(snap, id, side)?.lane?.[pos]);
+
+/** Every block of a hero's page from one side and one position. A block without enough games is null, and the page says how many there are. Nothing fills the gap: neither the other side nor another position. */
+export function blocks(hero: Hero, snap: Snapshot, items: Record<string, Item>, side: Side = 'ranked', role: number = mainRole(snap, hero.id, side)) {
+  const d = viewOf(snap, hero.id, side, role), plan = itemPlan(d, items), here = String(role), only = <T,>(l: [string, T][] | null) => l?.filter(([p]) => p === here), builds = (d?.skills ?? []).filter((x) => x.n >= MIN.build && x.order.length >= 9);
   const enough = <T extends { n: number }>(x: T | undefined, min: number) => (x && x.n >= min ? x : null);
   return {
-    plan, builds: builds.length ? builds : null, pos: positions(h), steps: plan && timeline(hero, h!, items)!, tal: talents(hero, h),
-    lane: byGames(d?.lane, MIN.lane), foes: (pos: string) => foes(d?.lane?.[pos]), farm: byGames(d?.farm, MIN.farm), obj: enough(d?.obj, MIN.farm), sight: enough(d?.sight, MIN.farm), dmg: enough(d?.dmg, MIN.damage),
+    plan, builds: builds.length ? builds : null, pos: positions(d), steps: plan && timeline(d, items)!, tal: talents(hero, d),
+    /** Of this position. */ lane: only(byGames(d?.lane, MIN.lane))?.[0]?.[1] ?? null, foes: foes(d?.lane?.[here]), farm: only(byGames(d?.farm, MIN.farm))?.[0]?.[1] ?? null, obj: enough(d?.obj, MIN.farm), sight: enough(d?.sight, MIN.farm), dmg: enough(d?.dmg, MIN.damage),
     wards: [0, 1, 2].map((ph) => { const spots = (d?.sight?.spots ?? []).filter((s) => s[0] === ph); return { n: d?.sight?.all?.[ph] ?? spots.reduce((a, s) => a + s[3], 0), spots }; }),
-    /** Games of the hero on this side. */ n: gamesOf(snap, hero.id, side), now: d,
+    /** Games of the hero in this position, on this side. */ n: gamesAt(snap, hero.id, side, role), /** In all its positions. */ all: gamesOf(snap, hero.id, side), role, now: d,
   };
 }
 export type Blocks = ReturnType<typeof blocks>;
-/** What changes with the enemy, from the games of one side, or null when there are too few. Ranked and pro games are never added. */
-export function variantsOf(snap: Snapshot, id: number, side: Side = 'ranked'): Variants | null { const d = snap.heroes[id], v = side === 'ranked' ? d?.var : d?.pvar; return v && v.n >= MIN.variants ? v : null; }
+/** What changes with the enemy, from the games of one side in one position, or null when there are too few. Ranked and pro games are never added, and neither are two positions. */
+export function variantsOf(snap: Snapshot, id: number, side: Side = 'ranked', role: number = mainRole(snap, id, side)): Variants | null { const v = source(snap, id, side)?.by?.[role]?.var; return v && v.n >= MIN.variants ? v : null; }
 /** How far from the usual, in units of chance. Only for putting the clearest first. */
 export const power = ([, n, k, u]: When) => (n && u > 0 && u < 1 ? (k - n * u) / Math.sqrt(n * u * (1 - u)) : 0);
 export type Cue = { kind: 'first'; id: number; w: When } | { kind: 'order'; at: string; w: When } | { kind: 'item'; id: string; w: When } | { kind: 'tal'; id: number; level: number; w: When };

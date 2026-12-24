@@ -1,6 +1,6 @@
 import { Linking, Platform, type GestureResponderEvent } from 'react-native';
 import { withLang } from './language';
-import { addressOf, type Page } from './nav';
+import { linkOf, type Page } from './nav';
 import { heroes } from './store';
 
 /**
@@ -11,7 +11,7 @@ interface Props { accessibilityRole: 'link'; onPress: (e: GestureResponderEvent)
 const WEB = Platform.OS === 'web';
 /** To another page of LastHit. */
 export function linkTo(page: Page, go: (p: Page) => void): Props {
-  return { accessibilityRole: 'link', ...(WEB ? { href: withLang(addressOf(page, heroes)) } : {}), onPress: (e) => {
+  return { accessibilityRole: 'link', ...(WEB ? { href: withLang(linkOf(page, heroes)) } : {}), onPress: (e) => {
     const x = e as unknown as Partial<MouseEvent> | undefined; if (WEB && (x?.metaKey || x?.ctrlKey || x?.shiftKey)) return; // The browser opens it apart.
     if (WEB) x?.preventDefault?.(); go(page);
   } };

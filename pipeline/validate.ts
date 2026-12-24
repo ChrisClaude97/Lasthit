@@ -2,23 +2,42 @@ import { CAMPS, LIFE, place } from '../src/map/places';
 import { lettersOf, levelsFor, STATS } from '../src/creators';
 import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
-import type { First, HeroData, Snapshot, StaticData, Tally, Post } from '../src/types';
+import { rolesOf } from '../src/stats';
+import type { First, HeroBlocks, Snapshot, StaticData, Tally, Post } from '../src/types';
 
 /** How many things were checked so far. */
 export let checks = 0;
 type Must = (ok: unknown, text: string) => void;
-/** What a page says of a hero, from ranked games or from pro ones. */
-function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must) {
-  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id)]);
-  for (const b of h.skills ?? []) {
-    must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
-    must(b.order.length >= SHORTEST, `${hero.name}: build with ${b.order.length} points`);
-    must(b.order.every((o, i) => legal.has(o[1]) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
-    must(levelsFor(hero, b.order.map((o) => letter(o[1])).join(''))?.every((l, i) => l === b.order[i][0]), `${hero.name}: nobody can level skills in this order`);
-    const ult = b.order.find((o) => o[1] === hero.ab[3].id);
-    must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
+/** What a page says of a hero, from ranked games or from pro ones: each of its positions on its own, and what goes by position already. */
+function proParts(hero: StaticData['heroes'][number], h: HeroBlocks, facts: StaticData, must: Must) {
+  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id)]), real = new Map(rolesOf(h.pos).map((r) => [String(r.pos), r]));
+  for (const [pos, d] of Object.entries(h.by ?? {})) {
+    const r = real.get(pos), name = `${hero.name} as ${pos}`;
+    must(r && r.n === d.n && r.w === d.w && d.n >= MIN.role, `${name}: ${d.n} games, but ${r?.n ?? 0} were played there`);
+    must([d.items?.n, d.obj?.n, d.sight?.n, d.dmg?.n, d.orders?.n].every((x) => (x ?? 0) <= d.n), `${name}: a block has more games than its position`);
+    if (d.orders) {
+      must(d.orders.l.reduce((a, x) => a + x[1], 0) <= d.orders.n && d.orders.l.every(([o, n, w]) => w <= n && o.length === 9 && levelsFor(hero, o)), `${name}: an order of nine points does not add up`);
+      must(Object.values(d.orders.vs).every((v) => v.length > (d.skills?.length ?? 0) && v[0] <= d.orders!.n && v.slice(1).reduce((a, x) => a + x, 0) <= v[0]), `${name}: orders against an enemy do not add up`);
+    }
+    for (const b of d.skills ?? []) {
+      must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
+      must(b.order.length >= SHORTEST, `${hero.name}: build with ${b.order.length} points`);
+      must(b.order.every((o, i) => legal.has(o[1]) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
+      must(levelsFor(hero, b.order.map((o) => letter(o[1])).join(''))?.every((l, i) => l === b.order[i][0]), `${hero.name}: nobody can level skills in this order`);
+      const ult = b.order.find((o) => o[1] === hero.ab[3].id);
+      must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
+    }
+    for (const e of d.items?.list ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${name}: item ${e[0]} does not add up`);
+    for (const pair of hero.tal) must(pair.reduce((a, t) => a + (d.tal?.[t.id]?.[0] ?? 0), 0) <= d.n, `${name}: more talents chosen than games`);
+    for (const sp of d.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${name}: ward off the map`);
+    const v = d.var; if (v) {
+      const skills = new Set([STATS, ...hero.ab.map((a) => a.id)]), fine = (n: number, x: { k: number; w: number; vs?: [unknown, number, number, number][] }) => x.k <= n && x.w <= x.k && (x.vs ?? []).every((w) => w[1] <= n && w[2] <= Math.min(w[1], x.k) && w[3] >= 0 && w[3] <= 1);
+      must([v.first, v.order, v.items, ...v.tal].every((b) => b.n <= v.n && b.l.every((x) => fine(b.n, x))), `${name}: a variant has more games than were played`);
+      for (const b of [v.first, v.order, ...v.tal]) must(b.l.reduce((a, x) => a + x.k, 0) <= b.n, `${name}: the choices add up to more than all games`);
+      must(v.first.l.every((x) => skills.has(x.id)) && v.items.l.every((x) => facts.items[x.id] && x.vs?.length) && v.tal.every((t, i) => t.l.every((x) => hero.tal[i].some((y) => y.id === x.id))), `${name}: a variant of something that does not exist`);
+      must([v.first, v.order, v.items, ...v.tal].every((b) => b.l.every((x) => (x.vs ?? []).every((w) => typeof w[0] !== 'number' || facts.heroes.some((y) => y.id === w[0])))), `${name}: a variant against an unknown hero`);
+    }
   }
-  for (const e of h.items?.list ?? []) must(e[1] <= h.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${hero.name}: item ${e[0]} does not add up`);
   for (const l of Object.values(h.lane ?? {})) {
     must(l.won <= l.n && l.lh[0] <= l.lh[1], `${hero.name}: lane does not add up`);
     for (const v of Object.values(l.vs)) must(v[1] <= v[0], `${hero.name}: lane matchup does not add up`);
@@ -29,15 +48,6 @@ function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, f
     must(lh.every((x, i) => !i || x >= lh[i - 1]), `${hero.name}: last hits go down over time`);
     must(Math.abs(share - 1) < 0.02, `${hero.name}: gold sources add up to ${share}`);
   }
-  for (const v of [h.var, h.pvar]) if (v) {
-    const skills = new Set([STATS, ...hero.ab.map((a) => a.id)]), fine = (n: number, x: { k: number; w: number; vs?: [unknown, number, number, number][] }) => x.k <= n && x.w <= x.k && (x.vs ?? []).every((w) => w[1] <= n && w[2] <= Math.min(w[1], x.k) && w[3] >= 0 && w[3] <= 1);
-    must([v.first, v.order, v.items, ...v.tal].every((b) => b.n <= v.n && b.l.every((x) => fine(b.n, x))), `${hero.name}: a variant has more games than were played`);
-    for (const b of [v.first, v.order, ...v.tal]) must(b.l.reduce((a, x) => a + x.k, 0) <= b.n, `${hero.name}: the choices add up to more than all games`);
-    must(v.first.l.every((x) => skills.has(x.id)) && v.items.l.every((x) => facts.items[x.id]) && v.tal.every((t, i) => t.l.every((x) => hero.tal[i].some((y) => y.id === x.id))), `${hero.name}: a variant of something that does not exist`);
-    must([v.first, v.order, v.items, ...v.tal].every((b) => b.l.every((x) => (x.vs ?? []).every((w) => typeof w[0] !== 'number' || facts.heroes.some((y) => y.id === w[0])))), `${hero.name}: a variant against an unknown hero`);
-  }
-  if (h.rk) for (const pair of hero.tal) must(pair.reduce((a, t) => a + (h.rk!.tal?.[t.id]?.[0] ?? 0), 0) <= h.rk.n, `${hero.name}: more talents chosen than games`);
-  for (const sp of h.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${hero.name}: ward off the map`);
 }
 
 /** Below this many ranked matches nothing is published, whatever else adds up. */
@@ -63,7 +73,7 @@ export function minimums(s: Snapshot, had: Snapshot | null, least = LEAST): stri
 export function check(s: Snapshot, facts: StaticData): string[] {
   const bad: string[] = [], ids = facts.heroes.map((h) => h.id), sum = (t: Tally[]) => t.reduce<Tally>(([a, b], [n, w]) => [a + n, b + w], [0, 0]);
   const must = (ok: unknown, text: string) => { checks++; if (!ok) bad.push(text); };
-  must(s.schema === 2, 'wrong schema');
+  must(s.schema === 3, 'wrong schema');
   must(ids.every((id) => s.heroes[id]), 'a hero is missing');
   const [n, w] = sum(Object.values(s.heroes).flatMap((h) => Object.values(h.br)));
   must(n === 10 * s.sources.ranked.matches, `picks ${n} are not ten per match`);
@@ -80,7 +90,9 @@ export function check(s: Snapshot, facts: StaticData): string[] {
     proParts(hero, h, facts, must);
     if (h.rk) {
       const { n, ...d } = h.rk; proParts(hero, d, facts, must);
-      must((d.pos ?? []).reduce((a, r) => a + r[1], 0) <= n && (d.items?.n ?? 0) <= n && (d.dmg?.n ?? 0) <= n && (d.obj?.n ?? 0) <= n && n <= (s.sources.parsed?.full ?? 0), `${hero.name}: more ranked games than were read`);
+      must((d.pos ?? []).reduce((a, r) => a + r[1], 0) <= n && n <= (s.sources.parsed?.full ?? 0), `${hero.name}: more ranked games than were read`);
+      // A position with enough games always has its page. Without it the screen would say that there is no data.
+      must(rolesOf(d.pos).every((r) => r.n < MIN.role || d.by?.[r.pos]), `${hero.name}: a position it is played in has no page`);
     }
     if (h.len) must(sum(h.len.map((x) => [x[1], x[2]] as Tally))[0] === sum(Object.values(h.br))[0], `${hero.name}: match lengths do not add up`);
   }
@@ -89,6 +101,14 @@ export function check(s: Snapshot, facts: StaticData): string[] {
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
     const n = Object.values(s.norms?.ranked ?? {}), sum = (k: string) => n.reduce((a, x) => a + (x[k]?.n ?? 0), 0); must(sum('8') <= 10 * (read.full ?? 0) && ['1', '2', '3', '4', '5', '6', '7'].reduce((a, k) => a + sum(k), 0) <= 10 * (s.sources.normal?.matches ?? 0), 'what is normal counts more ranked games than were read');
     for (const [f, most] of [[s.norms?.first ?? {}, 10 * read.matches], ...Object.values(s.norms?.own ?? {}).map((x) => [x, 10 * (s.sources.normal?.matches ?? 0)])].map(([x, n]) => [Object.values(x as Record<string, First>), n] as [First[], number])) must(f.reduce((a, x) => a + x.n, 0) <= most && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
+  }
+  for (const hero of facts.heroes) for (const [who, t] of Object.entries(s.heroes[hero.id]?.turn ?? {})) {
+    must((who === 'magic' || who === 'phys' || s.heroes[who]) && t.n >= MIN.against, `${hero.name} against ${who}: too few games`);
+    must((t.s ?? []).every(([i, l, now, usual]) => i >= 0 && i <= 2 && now >= 0 && now <= l && usual >= 0 && usual <= l) && (t.i ?? []).every(([k, n, u]) => facts.items[k] && n <= t.n && u >= 0 && u <= 1) && (t.t ?? []).every(([id, k, n, u]) => hero.tal.flat().some((x) => x.id === id) && k <= n && n <= t.n && u >= 0 && u <= 1), `${hero.name} against ${who}: a change does not add up`);
+  }
+  for (const [pos, by] of Object.entries(s.swaps ?? {})) for (const [who, x] of Object.entries(by)) {
+    must((who === 'magic' || who === 'phys' || s.heroes[who]) && x.n >= MIN.swap && x.n <= 2 * (read?.matches ?? 0), `position ${pos} against ${who}: the games do not add up`);
+    must(x.l.every(([k, took, usual]) => facts.items[k] && took <= x.n && usual >= 0 && usual <= 1), `position ${pos} against ${who}: an item does not add up`);
   }
   const map = s.game; if (map?.vision && map.blocks) {
     const off = (p: Post) => { const [x, y] = place(p[0], p[1]); return !(x >= -1 && x <= 101 && y >= -1 && y <= 101); };

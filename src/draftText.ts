@@ -27,11 +27,10 @@ const es = {
     attack: 'Observadores agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Observadores defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus héroes principales farmeen sin sustos.',
   },
   map: 'Ver en el mapa',
-  teams: { us: 'Tu equipo', them: 'Rivales' }, builds: 'Build de cada héroe', buildsNote: 'Toca un héroe. Todo sale de sus propias partidas y cambia con los rivales que pusiste.',
-  plays: (pos: string, p: string) => `${pos}. Así juega ${p} de sus partidas.`, playsMine: (pos: string) => `${pos}, la que elegiste.`, noPos: 'Aún no hay partidas suficientes para saber su posición.',
-  skills: 'Habilidades', order: (n: string, of: string, w: string) => `El orden más usado: ${n} de ${of} ${w}.`, talents: 'Talentos', items: 'Objetos', start: 'De salida', early: 'Primeros minutos', core: 'Núcleo', vs: 'Contra estos rivales compran más', use: 'Responden a sus habilidades', noVs: (min: number) => `Con los datos de hoy, ningún objeto cambia claramente contra ellos. A cada rival lo miramos desde ${min} partidas.`,
-  level: (l: number) => `Nivel ${l}`, page: (h: string) => `Todo sobre ${h}`, duels: 'Cara a cara', hard: 'Le cuesta', good: 'Le va bien', duel: (h: string, w: string, n: string) => `${h}: gana ${w} en ${n} partidas`,
-  swap: 'Contra ellos cambia', nine: 'Puntos en Q, W y E al nivel 9',
+  teams: { us: 'Tu equipo', them: 'Rivales' }, builds: 'Build de cada héroe', buildsNote: 'Toca un héroe. Objetivos, objetos y habilidades salen de su rol y cambian con los rivales que pusiste.',
+  noPos: 'Aún no hay partidas suficientes para saber su posición.',
+  talents: 'Talentos',
+  duels: 'Cara a cara', hard: 'Le cuesta', good: 'Le va bien', duel: (h: string, w: string, n: string) => `${h}: gana ${w} en ${n} partidas`,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -61,10 +60,9 @@ const en: Strings = {
     attack: 'Aggressive wards', attackWhy: 'In the enemy jungle and its entrances: you see who farms and who comes to fight.', defend: 'Defensive wards', defendWhy: 'In your jungle and its entrances, so your cores farm without surprises.',
   },
   map: 'See on the map',
-  teams: { us: 'Your team', them: 'Enemies' }, builds: 'Build of each hero', buildsNote: 'Tap a hero. Everything comes from its own games and changes with the enemies you put.',
-  plays: (pos, p) => `${pos}. Played there in ${p} of its games.`, playsMine: (pos) => `${pos}, the one you chose.`, noPos: 'Not enough games yet to know its position.',
-  skills: 'Skills', order: (n, of, w) => `The most used order: ${n} of ${of} ${w}.`, talents: 'Talents', items: 'Items', start: 'To start', early: 'First minutes', core: 'Core', vs: 'Bought more against these enemies', use: 'They answer their skills', noVs: (min) => `With today's data no item clearly changes against them. We look at each enemy from ${min} games on.`,
-  level: (l) => `Level ${l}`, page: (h) => `All about ${h}`, duels: 'Face to face', hard: 'Hard for it', good: 'Good for it', duel: (h, w, n) => `${h}: wins ${w} in ${n} games`,
-  swap: 'Changes against them', nine: 'Points in Q, W and E at level 9',
+  teams: { us: 'Your team', them: 'Enemies' }, builds: 'Build of each hero', buildsNote: 'Tap a hero. Goals, items and skills come from its role and change with the enemies you put.',
+  noPos: 'Not enough games yet to know its position.',
+  talents: 'Talents',
+  duels: 'Face to face', hard: 'Hard for it', good: 'Good for it', duel: (h, w, n) => `${h}: wins ${w} in ${n} games`,
 };
 export const drafts = { es, en };

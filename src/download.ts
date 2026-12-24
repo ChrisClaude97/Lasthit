@@ -3,7 +3,7 @@ import { BIG, isLight, markOf } from './whole';
 
 /** The daily data on the phone: when to ask for it, what to accept, and how to keep it. No React here, so tests can run it. */
 export interface Storage { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void>; removeItem(k: string): Promise<void> }
-const KEY = 'lh.data', PART = 500_000, HOUR = 3600, SCHEMA = 2;
+const KEY = 'lh.data', PART = 500_000, HOUR = 3600, SCHEMA = 3;
 const NAMES = ['static', 'notes', 'snapshot', 'status'] as const;
 type Name = keyof Data;
 

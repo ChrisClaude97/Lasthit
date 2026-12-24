@@ -28,14 +28,14 @@ function game(m: number, rival: number, first: number, bought: string[], won: bo
 const known = (l: Parsed[]) => l.map((m) => ({ t: m[1], rw: m[3] === 1, rank: m[4], d: m[2], r: facts.heroes.slice(0, 5).map((h) => h.id), e: facts.heroes.slice(5, 10).map((h) => h.id) }));
 /** 400 games: against Ogre Magi (80) they start with E in half of them and buy `x` in three of four; otherwise in one of ten. */
 const [x, y, z0] = names, list = Array.from({ length: 400 }, (_, i) => { const o = i % 5 === 0, j = Math.floor(i / 5); return game(i + 1, o ? ogre.id : others[i % others.length].id, (o ? j % 2 : i % 10) === 0 ? E : W, [...((o ? j % 4 > 0 : i % 10 === 1) ? [x] : []), ...(i % 3 ? [y] : []), z0], i % 2 === 0); });
-const seen = every(fromParsed(list, facts), facts, ids), v = seen[axe.id];
+const seen = every(fromParsed(list, facts), facts, ids), v = seen[axe.id][3];
 
 test('variants: every share is a count of games, and only a real change names an enemy', () => {
   assert.deepEqual([v.n, v.first.n, v.items.n], [400, 400, 400]); assert.deepEqual(v.first.l.map((f) => f.id), [W, E]);
   const e = v.first.l[1], [who, n, k, usual] = e.vs![0]; assert.deepEqual([who, n, k], [ogre.id, 80, 40]);
   assert.equal(e.k, list.filter((g) => g[5][2][3].startsWith(`${E},`)).length); assert.equal(usual, Math.round((e.k / 400) * 1000) / 1000); assert.equal(e.vs!.length, 1);
   const item = v.items.l.find((i) => i.id === x)!; assert.deepEqual(item.vs!.map((w) => w.slice(0, 3)), [[ogre.id, 80, 60]]);
-  assert.equal(v.items.l.find((i) => i.id === y)!.vs, undefined, 'bought just as often against everyone: no line');
+  assert.equal(v.items.l.find((i) => i.id === y), undefined, 'bought just as often against everyone: no line');
   assert.equal(v.order.l.reduce((a, o) => a + o.k, 0), 400); for (const o of v.order.l) assert.match(o.at, /^\d{3}$/);
 });
 test('what is normal: a hero read on purpose more often does not weigh more than it is picked', () => {
@@ -56,36 +56,36 @@ test('a match where somebody has more gold by minute 5 than a normal one gives i
   const a = assemble({ pro: { matches: [], players: [] }, matches: known(list), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...list, odd] }); assert.deepEqual([a.sources.parsed!.matches, a.sources.parsed!.odd], [list.length, 1]); assert.deepEqual(check(a, facts).filter((x) => /add up/.test(x)), []);
 });
 test('below the minimum there is no line, however large the difference looks', () => {
-  assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id];
+  assert.equal(BAR.games, MIN.against); let left = MIN.against - 1; const few = list.filter((g) => g[5][5][0] !== ogre.id || left-- > 0), w = every(fromParsed(few, facts), facts, ids)[axe.id][3];
   assert.ok(![...w.first.l, ...w.items.l, ...w.order.l].some((f) => f.vs?.some((z) => z[0] === ogre.id)));
-  const thin = every(fromParsed(list.slice(0, MIN.variants - 1), facts), facts, ids); assert.equal(thin[axe.id].n, MIN.variants - 1, 'too few games are still counted, so the page can say how many');
-  for (const z of Object.values(thin)) assert.equal([z.first, z.order, z.items, ...z.tal].reduce((a, b) => a + b.n + b.l.length, 0), 0);
+  const thin = every(fromParsed(list.slice(0, MIN.variants - 1), facts), facts, ids); assert.equal(thin[axe.id][3].n, MIN.variants - 1, 'too few games are still counted, so the page can say how many');
+  for (const z of Object.values(thin).flatMap((r) => Object.values(r))) assert.equal([z.first, z.order, z.items, ...z.tal].reduce((a, b) => a + b.n + b.l.length, 0), 0);
 });
 test('a longer game is not taken for an enemy: items are compared with games just as long', () => {
   // Against Ogre Magi games are long, and in long games everyone buys it.
   const l = list.map((g, i): Parsed => { const long = i % 5 === 0 || i % 4 === 0, b = [...g[5]]; b[2] = [...b[2]] as Played; b[2][4] = long ? `${x}:2400` : `${y}:600`; return [g[0], g[1], long ? 3000 : 1200, g[3], g[4], b]; });
-  assert.ok(!every(fromParsed(l, facts), facts, ids)[axe.id].items.l.some((i) => i.vs?.some((z) => z[0] === ogre.id)));
+  assert.ok(!every(fromParsed(l, facts), facts, ids)[axe.id][3].items.l.some((i) => i.vs?.some((z) => z[0] === ogre.id)));
 });
-test('the ranked sample goes into the snapshot by itself, passes every check, and nothing takes its place when there is none', () => {
+test('matches that were not read whole bring no page to any hero, and nothing takes its place when there is none', () => {
   const o = { pro: { matches: [], players: [] }, matches: [], facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5 }, a = assemble({ ...o, pile: list });
-  assert.deepEqual([a.base, a.heroes[axe.id].var!.n, a.sources.parsed!.matches, a.heroes[axe.id].pvar], [FLOOR, 400, 400, undefined]);
-  const b = assemble({ ...o, pile: [] }); assert.deepEqual([b.heroes[axe.id].var, b.heroes[axe.id].rk, b.sources.parsed], [undefined, undefined, { matches: 0, from: 0, to: 0, full: 0 }]);
+  assert.deepEqual([a.base, a.heroes[axe.id].rk, a.sources.parsed, a.heroes[axe.id].by], [FLOOR, undefined, { ...a.sources.parsed!, matches: 400, full: 0 }, undefined]);
+  const b = assemble({ ...o, pile: [] }); assert.deepEqual([b.heroes[axe.id].by, b.heroes[axe.id].rk, b.sources.parsed], [undefined, undefined, { matches: 0, from: 0, to: 0, full: 0 }]);
 });
 test('every block of a hero comes from the 7k matches read whole, with exact counts, and lower medals only say what is normal at each one', () => {
   const g = Array.from({ length: 34 }, (_, i) => i * 400), make = (n: number, from: number, lh: number, tier: number) => Array.from({ length: n }, (_, i) => slim(raw(from + i, { radiant_win: i % 2 === 0 }, { xp_per_min: 610, gold_t: g, lh_t: g.map((_, k) => k * lh), dn_t: g.map((_, k) => k), xp_t: g, gold_reasons: { 12: 900 }, camps_stacked: 2, killed: {}, tower_damage: 800, towers_killed: 1, roshans_killed: 0, teamfight_participation: 0.5, obs_placed: 3, sen_placed: 5, obs_log: [{ time: 60, x: 100, y: 90 }], deaths_log: [{ time: 95 }], rank_tier: tier }) as never, tier, damageTypes(facts))!), whole = make(130, 1, 6, 80), low = make(60, 5000, 3, 54);
-  const o = { pro: { matches: [], players: [] }, matches: known([...whole, ...list]), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }, s = assemble({ ...o, normal: low }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
-  assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full, s.sources.normal!.matches], [130, 130, 130, 530, 130, 60]); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
+  const o = { pro: { matches: [], players: [] }, matches: known([...whole, ...list]), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }, s = assemble({ ...o, normal: low }), h = facts.heroes[0], d = s.heroes[h.id].rk!, own = Object.values(d.by!);
+  const add = (f: (x: (typeof own)[number]) => number) => own.reduce((a, x) => a + f(x), 0); assert.deepEqual([d.n, add((x) => x.items!.n), add((x) => x.obj!.n), s.sources.parsed!.matches, s.sources.parsed!.full, s.sources.normal!.matches], [130, 130, 130, 530, 130, 60]); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].by, undefined, 'pro stays apart'); assert.ok(own.some((x) => x.n === 130 && x.var!.n === 130), 'what changes with the enemy goes with its position');
   const { normal: _, ...src } = s.sources, alone = assemble(o); assert.deepEqual([alone.heroes, alone.sources], [s.heroes, src], 'the matches of lower medals change no hero');
   const norm = s.norms!.ranked![d.pos![0][0]]; assert.deepEqual(Object.keys(norm), ['5', '8'], 'each medal has only its own players'); assert.deepEqual([norm['5'].lh10, norm['8'].lh10, norm['5'].dead!.slice(1)], [[30, 30, 30], [60, 60, 60], [1, 0, 0]], 'the eighth medal is the guide itself'); assert.deepEqual(s.norms!.pro, {});
   const issues = (z: Snapshot) => check(z, facts).filter((x) => /ranked games|read whole/.test(x)); assert.deepEqual(issues(s), []); const bad = structuredClone(s); bad.heroes[h.id].rk!.n = 500; assert.ok(issues(bad).length);
 });
 test('the published variants pass the checks, and a wrong one is caught', () => {
   const issues = (s: Snapshot) => check(s, facts); assert.deepEqual(issues(snap), []);
-  const bad = (f: (z: Variants) => void) => { const s: Snapshot = structuredClone(snap); s.heroes[axe.id].var = structuredClone(v); f(s.heroes[axe.id].var!); return issues(s).join(); };
+  const bad = (f: (z: Variants) => void) => { const s: Snapshot = structuredClone(snap); const d = s.heroes[axe.id].rk!.by![3]; d.var = structuredClone(v); f(d.var); return issues(s).join(); };
   assert.equal(bad(() => {}), ''); assert.match(bad((z) => { z.first.l[0].k = 999; }), /more games than were played/); assert.match(bad((z) => { z.items.l[0].id = 'nothing'; }), /does not exist/); assert.match(bad((z) => { z.first.l[1].vs![0][0] = 9999; }), /unknown hero/);
 });
 test('ranked and pro games are never added, and below 100 nothing takes their place', () => {
-  const as = (n: number): Variants => ({ ...v, n }), some = (ranked: number, pro: number, side: Side) => variantsOf({ ...snap, heroes: { ...snap.heroes, [axe.id]: { ...snap.heroes[axe.id], var: as(ranked), pvar: pro ? as(pro) : undefined } } }, axe.id, side)?.n;
+  const as = (n: number): Variants => ({ ...v, n }), some = (ranked: number, pro: number, side: Side) => { const h = snap.heroes[axe.id], d = h.rk!.by![3]; return variantsOf({ ...snap, heroes: { ...snap.heroes, [axe.id]: { ...h, by: pro ? { 3: { ...d, var: as(pro) } } : {}, rk: { ...h.rk!, by: { 3: { ...d, var: as(ranked) } } } } } }, axe.id, side, 3)?.n; };
   assert.deepEqual([some(MIN.variants, 120, 'ranked'), some(MIN.variants - 1, 120, 'ranked'), some(150, 120, 'pro'), some(150, 40, 'pro'), some(150, 0, 'pro')], [100, undefined, 120, undefined, undefined]);
 });
 test('the short list shows the clearest changes, always upwards and with their games', () => {

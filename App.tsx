@@ -60,7 +60,7 @@ import { c, day, Tx } from './src/ui';
 const Screen = ({ p }: { p: Page }) => {
   const { go, back } = useNav(), { me } = useServer();
   switch (p.k) {
-    case 'hero': return <HeroScreen id={p.id} back={back} open={(id) => go({ k: 'hero', id })} />;
+    case 'hero': return <HeroScreen id={p.id} pos={p.pos} back={back} open={(id) => go({ k: 'hero', id })} />;
     case 'guides': { const h = heroById.get(p.hero)!; return <CreatorPage title={h.name}><HeroGuides hero={h} /></CreatorPage>; }
     case 'guide': return <GuidePage id={p.id} />;
     case 'user': return <UserPage name={p.name} />;
@@ -110,7 +110,7 @@ function Shell() {
     section: (i: number) => { setStack([]); setTab(i); },
   }), []), held = useRef(stack); held.current = stack;
   const put = useCallback((x: Spot) => { setStack(x.stack); setTab(x.tab); }, []); useAddress({ stack, tab }, put);
-  const open = (id: number) => nav.go({ k: 'hero', id });
+  const open = (id: number, pos?: number) => nav.go({ k: 'hero', id, ...(pos ? { pos } : {}) });
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => (stack.length ? (nav.back(), true) : tab ? (setTab(0), true) : false));
     return () => sub.remove();

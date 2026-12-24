@@ -16,7 +16,7 @@ import { useCount } from '../wide';
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
-export default function Heroes({ open }: { open: (id: number) => void }) {
+export default function Heroes({ open }: { open: (id: number, pos?: number) => void }) {
   const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
   const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), cols = useCount();
   useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
@@ -30,7 +30,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
   }, [q, pos, attr, cx, sort, snap]);
   return (
     <FlatList key={cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 40 } : undefined} data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
-      renderItem={({ item }) => (cols > 1 ? <View style={{ flex: 1, maxWidth: `${100 / cols}%` }}><HeroLine hero={item} onPress={() => open(item.id)} /></View> : <HeroLine hero={item} onPress={() => open(item.id)} />)}
+      renderItem={({ item }) => (cols > 1 ? <View style={{ flex: 1, maxWidth: `${100 / cols}%` }}><HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} /></View> : <HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} />)}
       ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
       ListHeaderComponent={
         <View style={{ gap: 12, paddingBottom: 12 }}>

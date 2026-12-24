@@ -6,7 +6,7 @@ import { Button, Copied, Icon, Page, PATHS, useLink } from '../creators/parts';
 import { SideChips } from '../hero/shared';
 import { ChooseHero } from '../ChooseHero';
 import { useNav } from '../nav';
-import { blocks, opens, type Side } from '../pick';
+import { blocks, foesAt, opens, type Side } from '../pick';
 import { met, pair, rate, shared, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lane, Tally } from '../types';
@@ -50,9 +50,9 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
   const two = (p: Tally, q: Tally, min?: number) => ({ a: cell(p, min), b: cell(q, min), best: p[0] >= (min ?? MIN.bracket) && q[0] >= (min ?? MIN.bracket) ? real(p, q) : null });
   const each = <Stamp n={total(a?.br)[0]} of={t.stampTwo(A.name, num(total(b?.br)[0], lang), B.name)} />;
   /** The same two heroes in one lane. */
-  const seen = ['1', '2', '3', '4', '5'].flatMap((p) => { const f = x.a.foes(p).find((r) => r.id === B.id); return f ? [{ p, f }] : []; });
+  const seen = ['1', '2', '3', '4', '5'].flatMap((p) => { const f = foesAt(snap, A.id, side, Number(p)).find((r) => r.id === B.id); return f ? [{ p, f }] : []; });
   type Own = { p: number; l: Lane } | null;
-  const [ownA, ownB]: Own[] = [x.a.lane, x.b.lane].map((v) => (v ? { p: Number(v[0][0]), l: v[0][1] } : null));
+  const [ownA, ownB]: Own[] = [x.a, x.b].map((v) => (v.lane ? { p: v.role, l: v.lane } : null));
   const FACTS: [string, (l: NonNullable<Own>['l']) => string][] = [[m.laneWon, (l) => pct(l.won / l.n, lang, 0)], [m.lh10, (l) => num(l.lh[1], lang)], [m.gold10, (l) => num(l.gold10, lang)], [m.xp10, (l) => num(l.xp10, lang)], [m.samples, (l) => num(l.n, lang)]];
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
@@ -115,10 +115,10 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           {([[A, peak('a')], [B, peak('b')]] as const).map(([h, w]) => (w ? <Tx key={h.id} size={15} bold>{m.best(h.name, w)}</Tx> : null))}
         </Card>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          {([[A, x.a.plan], [B, x.b.plan]] as const).map(([h, p]) => { const k = p?.spike; return (
+          {([[A, x.a], [B, x.b]] as const).map(([h, y]) => { const p = y.plan, at = y.role ? t.posName[y.role] : ''; const k = p?.spike; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
-              <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang), who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}${at ? ` (${at})` : ''}`}</Tx>
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang), at ? t.ro.of(who, h.name, at) : who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>
