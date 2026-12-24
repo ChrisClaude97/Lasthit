@@ -13,7 +13,7 @@ export default function Talents({ hero }: { hero: Hero }) {
       {enough ? null : <NoData title={t.noData} why={few(MIN.talentTier)} />}
       <Card>
         <TalentTree hero={hero} levels={tal.map((l) => { const ok = l.n >= MIN.talentTier; return {
-          level: l.level, foot: ok || !enough ? undefined : `${t.noData}. ${few(MIN.talentTier)}`,
+          level: l.level, foot: ok || !enough ? undefined : t.talFew(l.n, num(b.n, lang), MIN.talentTier),
           pair: l.sides.map((x) => ({ id: x.t.id, en: x.t.en, name: x.t[lang], icon: x.t.icon, on: ok && x.share! > 0.5, ...(ok ? { big: pct(x.share!, lang, 0), sub: `${t.of(num(x.n, lang), num(l.n, lang))}. ${t.wr}: ${x.wr === null ? t.noData.toLowerCase() : pct(x.wr, lang, 0)}` } : {}) })) as any,
         }; })} />
       </Card>

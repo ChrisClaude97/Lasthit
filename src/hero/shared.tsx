@@ -14,7 +14,7 @@ export const SideOf = createContext<Side>('ranked');
 export function useHero(hero: Hero) {
   const st = useStore(), side = useContext(SideOf), d = st.snap.heroes[hero.id], b = useMemo(() => blocks(hero, st.snap, items, side), [hero, st.snap, side]), who = st.t.who[side], p = st.snap.patch.id;
   /** Why a number is missing: too few games, or enough games split too thin. */
-  const few = (min: number) => (b.n >= min ? st.t.fewSplit(b.n, p, who) : side === 'ranked' ? st.t.fewRanked(b.n, min, p) : st.t.fewPro(b.n, min, p));
+  const few = (min: number) => (b.n >= min ? st.t.fewSplit(num(b.n, st.lang), p, who) : side === 'ranked' ? st.t.fewRanked(b.n, min, p) : st.t.fewPro(b.n, min, p));
   /** The sample line under every block: which patch, and how many of the hero's games. */
   const sample = (n: number) => `${st.t.sampleOf(num(n, st.lang), p, who, n < b.n ? num(b.n, st.lang) : undefined)}${st.late ? `, ${st.t.maybe}` : ''}.`;
   return { ...st, d, b, side, who, few, sample, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };

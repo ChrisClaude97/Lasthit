@@ -13,7 +13,7 @@ export const SIDES = [1, 0] as const;
 
 const MID = 54, LINE = 3;
 function Leaf({ hero, x }: { hero: Hero; x: Branch | null }) {
-  const box = { flex: 1, borderRadius: 14, borderWidth: 1.5, padding: 10, gap: 5, minHeight: 62, justifyContent: 'center' } as const; if (!x) return <View style={[box, { borderColor: 'transparent' }]} />;
+  const box = { flex: 1, borderRadius: 14, borderWidth: 1.5, padding: 10, gap: 5, minHeight: 62 } as const; if (!x) return <View style={[box, { borderColor: 'transparent' }]} />;
   const look = { borderColor: x.on ? c.all : c.line, backgroundColor: x.on ? c.raised : 'transparent' }, inside = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Talent hero={hero} t={x} size={30} />{x.big ? <Head accessibilityRole="text" size={24} color={x.on ? c.ink : c.dim}>{x.big}</Head> : null}</View>
