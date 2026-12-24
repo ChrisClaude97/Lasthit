@@ -3,21 +3,21 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useServer, type Me } from './creators/api';
-import { KINDS, START, type Choice } from './notify';
+import { flat, KINDS, START, started, type Choice, type Kind } from './notify';
 import { phone } from './phone';
 import { useStore } from './store';
 
 const KEY = 'lh.push', WEEK = 7 * 86_400_000;
 /** `asked`: our question was shown, once per reason. `opens`: how many times the app was opened. `sent`: what the server has, and since when. */
 interface Saved { on: boolean; choice: Choice; asked: { fav?: true; follow?: true }; opens: number; token?: string; /** The key the server gave this device. */ secret?: string; sent?: string; sentAt?: number; /** The account this choice belongs to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
-const flat = (c: Choice) => JSON.stringify([c.patch, c.creators, c.mine, c.quiet]), chose = (c: Choice) => KINDS.some((k) => c[k]);
+const chose = (c: Choice) => KINDS.some((k) => c[k]);
 const FIRST: Saved = { on: false, choice: START, asked: {}, opens: 0 };
 
 function useAlertsState() {
-  const { lang, fav, loaded, mine } = useStore(), { call, token: session, state: server, me, setMe } = useServer();
+  const { ownLang: lang, fav, loaded, mine } = useStore(), { call, token: session, state: server, me, setMe } = useServer();
   const [saved, setSaved] = useState<Saved>(FIRST), [ready, setReady] = useState(false), [may, setMay] = useState<'ask' | 'yes' | 'no'>('ask'), [ask, setAsk] = useState<{ why: 'fav' | 'follow'; name?: string } | null>(null), [failed, setFailed] = useState(false);
   const change = useCallback((fn: (s: Saved) => Saved) => setSaved((s) => { const next = fn(s); AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {}); return next; }), []);
-  useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((x) => { let old: Partial<Saved> = {}; try { old = JSON.parse(x ?? '{}'); } catch { /* Starts again. */ } change((s) => ({ ...s, ...old, choice: { ...START, ...old.choice }, opens: (old.opens ?? 0) + 1 })); setReady(true); }); }, [change]);
+  useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((x) => { let old: Partial<Saved> = {}; try { old = JSON.parse(x ?? '{}'); } catch { /* Starts again. */ } change((s) => ({ ...s, ...old, ...started(old), opens: (old.opens ?? 0) + 1 })); setReady(true); }); }, [change]);
   const look = useCallback(() => { phone?.state().then(setMay).catch(() => {}); }, []);
   useEffect(() => { look(); const sub = AppState.addEventListener('change', (s) => { if (s === 'active') look(); }); return () => sub.remove(); }, [look]);
 
@@ -28,14 +28,15 @@ function useAlertsState() {
   useEffect(() => { if (!loaded) return; const was = had.current; had.current = fav.length; const came = from.current !== mine; from.current = mine; if (was === 0 && fav.length === 1 && !came && !picking.current) offer('fav'); }, [fav, mine, loaded, offer]);
 
   const on = saved.on && may === 'yes', wanted = on && chose(saved.choice);
-  const allow = useCallback(async () => {
+  /** `only`: they turned on one switch. Without it they said yes to all three. */
+  const allow = useCallback(async (only?: Kind) => {
     setAsk(null); if (!phone) return false; const ok = await phone.allow().catch(() => false); look();
-    change((s) => ({ ...s, on: ok, asked: { fav: true, follow: true }, choice: chose(s.choice) ? s.choice : { ...s.choice, patch: true, creators: true, mine: true } })); return ok;
+    change((s) => ({ ...s, on: ok, asked: { fav: true, follow: true }, choice: !ok ? s.choice : only ? { ...s.choice, [only]: true } : chose(s.choice) ? s.choice : { ...s.choice, patch: true, creators: true, mine: true } })); return ok;
   }, [change, look]);
   const set = useCallback((c: Partial<Choice>) => change((s) => ({ ...s, choice: { ...s.choice, ...c } })), [change]);
 
-  /** Only this device. What they chose stays, for the others and for when it is turned on again. */
-  const off = useCallback(() => change((s) => ({ ...s, on: false })), [change]);
+  /** Only this device. With an account, what they chose stays for the others. Without one, the switches go back to off. */
+  const off = useCallback(() => change((s) => ({ ...s, on: false, ...(me ? {} : { choice: { ...START, quiet: s.choice.quiet } }) })), [change, me]);
   // The choice follows the account, like the heroes: it can be made on any device, also on one where notifications can't arrive.
   const tried = useRef('');
   useEffect(() => {

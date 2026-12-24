@@ -13,7 +13,7 @@ import { c, Card, clock, day, dec, Head, NoData, num, pct, s, Section, Tx } from
 const code = (at: string) => [...at].join('-');
 /** Their number next to the normal one, and the pro one when there is one. */
 function Three({ mine, normal, pro, bad }: { mine: string; normal: string; pro?: string; bad?: boolean }) {
-  const { t } = useStore(), Box = ({ label, x, color, size = 26 }: { label: string; x: string; color?: string; size?: number }) => <View style={{ flex: 1, gap: 2 }}><Tx size={13} color={c.dim}>{label}</Tx><Head size={size} accessibilityRole="none" color={color}>{x}</Head></View>;
+  const { t } = useStore(), Box = ({ label, x, color, size = 26 }: { label: string; x: string; color?: string; size?: number }) => <View style={{ flex: 1, gap: 2 }}><Tx size={13} color={c.dim}>{label}</Tx><Head size={size} color={color}>{x}</Head></View>;
   return <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 12 }}><Box label={t.ten.you} x={mine} color={bad ? c.bad : undefined} size={38} /><Box label={t.ten.normal} x={normal} />{pro ? <Box label={t.ten.pro} x={pro} /> : null}</View>;
 }
 /** What to improve, or what goes well, in a few words. */
@@ -47,7 +47,7 @@ function KeyRow({ x, medal }: { x: Key; medal: string }) {
   const { t, lang } = useStore(), w = t.ten, hero = heroById.get(x.g.h)!, pos = t.posName[x.g.pos], u = x.usual, [at, low, high] = [x.at, u?.[0] ?? x.at, u?.[2] ?? x.at].map((v) => Math.round(v / 60));
   return (
     <Line hero={hero}>
-      <View style={s.between}><View style={{ flex: 1 }}><ItemName k={x.id} bold /></View><Head size={24} accessibilityRole="none" color={x.by === 'any' ? c.ink : at > high ? c.bad : at < low ? c.good : c.ink}>{w.at(clock(x.at))}</Head></View>
+      <View style={s.between}><View style={{ flex: 1 }}><ItemName k={x.id} bold /></View><Head size={24} color={x.by === 'any' ? c.ink : at > high ? c.bad : at < low ? c.good : c.ink}>{w.at(clock(x.at))}</Head></View>
       <Tx testID={`key-${x.by}`} size={13} bold color={x.by === 'any' ? c.all : c.dim}>{w.keyBy[x.by](hero.name, pos, medal)}</Tx>
       {u ? <Tx size={13} color={c.dim}>{w.usual(clock(u[1]), clock(u[0]), clock(u[2]), num(x.n, lang))}</Tx> : null}
       {x.guide || x.pro ? <Tx testID="key-guide" size={13} color={c.dim}>{w.keyGuide(hero.name, x.guide ? clock(x.guide[0]) : null, x.guide ? num(x.guide[1], lang) : '', x.pro ? clock(x.pro) : null)}</Tx> : null}
@@ -74,7 +74,7 @@ function Weakest({ x }: { x: Weak }) {
   const { t, lang } = useStore(), w = t.ten, name = (h: number) => heroById.get(h)!.name, one = (v: number) => dec(v, lang);
   return (
     <Card testID="weak" style={{ gap: 8 }}>
-      <Line hero={heroById.get(x.h)!}><Tx bold size={18}>{name(x.h)}</Tx><Head size={30} accessibilityRole="none" color={c.bad}>{w.weakWon(x.won, x.n)}</Head></Line>
+      <Line hero={heroById.get(x.h)!}><Tx bold size={18}>{name(x.h)}</Tx><Head size={30} color={c.bad}>{w.weakWon(x.won, x.n)}</Head></Line>
       <Tx>{w.weakGpm(num(x.gpm[0], lang), x.gpm[1] === null ? null : num(x.gpm[1], lang), x.pos ? t.posName[x.pos] : '')}</Tx><Tx>{w.weakDead(one(x.dead[0]), one(x.dead[1]))}</Tx>
       {x.same.length ? <Tx>{w.weakSame(x.same.map(name).join(', '))}</Tx> : null}{x.next ? <Tx>{w.weakNext(name(x.next.h), x.next.won, x.next.n)}</Tx> : null}
       <Tx size={13} color={c.dim}>{w.weakFew(x.n)}</Tx>

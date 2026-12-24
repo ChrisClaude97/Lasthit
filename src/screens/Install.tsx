@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { Pressable, View } from 'react-native';
 import { useAlerts } from '../alerts';
 import { site } from '../creators/api';
+import { withLang } from '../language';
 import { Button, CopyButton, Icon, Page, PATHS } from '../creators/parts';
 import type { Strings } from '../i18n';
 import { already, install, useInstall, type How } from '../install';
@@ -10,7 +11,6 @@ import { useNav } from '../nav';
 import { useStore } from '../store';
 import { say } from '../toast';
 import { c, Card, Head, Tx } from '../ui';
-import { WIDE } from '../wide';
 
 const LOOKS: Partial<Record<How, string[]>> = {
   iphone: [PATHS.share, 'M5 4.5h14v15H5ZM12 8.5v7M8.5 12h7', 'm5 12.5 4.5 4.5L19 7.5'], android: ['M12 5.2v.1M12 12v.1M12 18.8v.1', 'M7 3h10v18H7ZM12 7.5v6M9.5 11l2.5 2.5 2.5-2.5', 'm5 12.5 4.5 4.5L19 7.5'],
@@ -18,28 +18,34 @@ const LOOKS: Partial<Record<How, string[]>> = {
 const DOWN = 'M7 3h10v18H7ZM12 7.5v6.5M9.2 11.3 12 14l2.8-2.7';
 const stepsOf = (x: Strings['gr']['put'], how: How | null) => (how === 'iphone' ? x.iphone : how === 'android' ? x.android : how === 'computer' ? x.computer : how === 'inside' ? x.inside : []);
 /** Each step with the drawing of what they have to tap. */
-const Steps = ({ how }: { how: How }) => { const { t } = useStore(), look = LOOKS[how]; return <View style={{ gap: 16 }}>{stepsOf(t.gr.put, how).map((s, i) => <View key={s} testID="step" style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>{look ? <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon d={look[i]} size={26} color={c.hot} /></View> : <Head size={34} accessibilityRole="none" color={c.hot} style={{ width: 24 }}>{i + 1}</Head>}<Tx size={17} style={{ flex: 1 }}>{s}</Tx></View>)}</View>; };
+const Steps = ({ how }: { how: How }) => { const { t } = useStore(), look = LOOKS[how]; return <View style={{ gap: 16 }}>{stepsOf(t.gr.put, how).map((s, i) => <View key={s} testID="step" style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>{look ? <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon d={look[i]} size={26} color={c.hot} /></View> : <Head size={34} color={c.hot} style={{ width: 24 }}>{i + 1}</Head>}<Tx size={17} style={{ flex: 1 }}>{s}</Tx></View>)}</View>; };
 let shown = false; const ears = new Set<() => void>(), sheet = (on: boolean) => { shown = on; ears.forEach((f) => f()); };
-/** One tap: the browser's own question when it has one. iPhones don't let a page ask, so there the steps come up right on top of it. */
-const tap = (how: How | null, oops: string) => { if (how === 'ask') install().catch(() => say(oops, true)); else sheet(true); };
+/** The browser's own question. */
+const ask = (oops: string) => { sheet(false); install().catch(() => say(oops, true)); };
+/** What gets installed and how to take it off, in words: "Install" alone doesn't say it. */
+const What = ({ how }: { how: How }) => { const { t } = useStore(), w = t.ct.put, phone = how === 'iphone' || how === 'android' || (how === 'ask' && /Android/.test(navigator.userAgent)); return (
+  <View testID="install-what" style={{ gap: 8 }}>
+    <Tx bold>{w.whatTitle}</Tx>{w.what.map((x) => <View key={x} style={{ flexDirection: 'row', gap: 9 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={18} color={c.good} /><Tx size={15} style={{ flex: 1 }}>{x}</Tx></View>)}
+    <Tx size={14} color={c.dim}>{phone ? w.offPhone : w.offComputer}</Tx>
+  </View>); };
 /** The icon to put LastHit on the home screen. Gone once it is there. */
 export function InstallButton({ label }: { label?: boolean }) {
-  const { t } = useStore(), how = useInstall(), x = t.gr.put; if (!how) return null;
+  const { t } = useStore(), how = useInstall(), w = t.ct.put; if (!how) return null;
   return (
-    <Pressable testID="install-icon" accessibilityRole="button" accessibilityLabel={how === 'computer' ? x.now : x.add} onPress={() => tap(how, t.say.oops)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 46, minWidth: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: label ? 16 : 0, opacity: pressed ? 0.6 : 1 })}>
-      <Icon d={DOWN} size={24} color={c.hot} />{label ? <Tx bold numberOfLines={1}>{window.innerWidth >= WIDE ? x.now : x.add}</Tx> : null}
+    <Pressable testID="install-icon" accessibilityRole="button" accessibilityLabel={`${w.title}. ${w.hint}`} onPress={() => sheet(true)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, height: 46, minWidth: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: label ? 16 : 0, opacity: pressed ? 0.6 : 1 })}>
+      <Icon d={DOWN} size={24} color={c.hot} />{label ? <Tx bold numberOfLines={1}>{w.title}</Tx> : null}
     </Pressable>
   );
 }
 /** Over whatever they were seeing, so they don't lose their place. */
 export function InstallSheet() {
-  const { t } = useStore(), on = useSyncExternalStore((f) => { ears.add(f); return () => { ears.delete(f); }; }, () => shown, () => false), how = useInstall(), x = t.gr.put; if (!on || !how || how === 'ask') return null;
+  const { t } = useStore(), on = useSyncExternalStore((f) => { ears.add(f); return () => { ears.delete(f); }; }, () => shown, () => false), how = useInstall(), x = t.gr.put; if (!on || !how) return null;
   return (
     <View testID="install-sheet" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', alignItems: 'center' }}>
       <Pressable accessibilityLabel={x.close} onPress={() => sheet(false)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#04161ACC' }} />
       <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 560, backgroundColor: c.raised, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28, gap: 18 }}>
-        <Head size={30}>{how === 'computer' ? x.onComputer : x.title}</Head><Steps how={how} />
-        {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={site()} /> : how === 'computer' ? null : <Button label={x.ready} onPress={() => { already(); sheet(false); }} />}
+        <Head h={2} size={30}>{t.ct.put.title}</Head><What how={how} />{how === 'ask' ? <Button label={t.ct.put.go} onPress={() => ask(t.say.oops)} /> : <Steps how={how} />}
+        {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={withLang(site())} /> : how === 'computer' || how === 'ask' ? null : <Button label={x.ready} onPress={() => { already(); sheet(false); }} />}
         <Button tone="plain" label={x.close} onPress={() => sheet(false)} />{how === 'iphone' ? <Tx size={14} color={c.dim}>{x.again}</Tx> : null}
       </View>
     </View>
@@ -49,12 +55,12 @@ export function InstallSheet() {
 export default function Install() {
   const { t } = useStore(), { back } = useNav(), how = useInstall(), x = t.gr.put;
   return (
-    <Page wide="read" title={x.title}>
-      <Tx size={18}>{x.why}</Tx>
-      {how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={x.now} onPress={() => { install().catch(() => say(t.say.oops, true)); }} /> : (
+    <Page wide="read" title={t.ct.put.title}>
+      <Tx size={18}>{x.why}</Tx>{how ? <Card><What how={how} /></Card> : null}
+      {how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={t.ct.put.go} onPress={() => ask(t.say.oops)} /> : (
         <>
           <Card><Steps how={how} /></Card>
-          {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={site()} /> : how === 'computer' ? null : <Button tone="plain" label={x.ready} onPress={() => { already(); back(); }} />}
+          {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={withLang(site())} /> : how === 'computer' ? null : <Button tone="plain" label={x.ready} onPress={() => { already(); back(); }} />}
           {how === 'iphone' ? <Tx size={14} color={c.dim}>{x.again}</Tx> : null}
         </>
       )}
@@ -68,5 +74,5 @@ export function InstallCard() {
   useEffect(() => { AsyncStorage.getItem(KEY).catch(() => null).then((v) => setUntil(Number(v ?? 0))); }, []);
   if (!how || how === 'computer' || card || until === null || Date.now() < until) return null;
   const later = () => { const at = Date.now() + REST; setUntil(at); AsyncStorage.setItem(KEY, String(at)).catch(() => {}); };
-  return <View testID="install-card"><Card style={{ gap: 10 }}><Tx bold size={18}>{x.title}</Tx><Tx>{x.why}</Tx><View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><Button label={how === 'ask' ? x.now : x.add} onPress={() => tap(how, t.say.oops)} /><Button tone="plain" label={x.later} onPress={later} /></View></Card></View>;
+  return <View testID="install-card"><Card style={{ gap: 10 }}><Tx bold size={18}>{t.ct.put.title}</Tx><Tx>{`${t.ct.put.hint} ${x.why}`}</Tx><View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><Button label={t.ct.put.short} onPress={() => sheet(true)} /><Button tone="plain" label={x.later} onPress={later} /></View></Card></View>;
 }

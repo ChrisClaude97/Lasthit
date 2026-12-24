@@ -1,7 +1,8 @@
 import { General } from '../General';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { ItemArt, letterOf, Point, Portrait, Skill, Talent } from '../art';
+import { ItemArt, letterOf, Portrait, Skill, Talent } from '../art';
+import { Ladder } from '../Ladder';
 import { MIN } from '../config';
 import { Button } from '../creators/parts';
 import { drafts } from '../draftText';
@@ -26,7 +27,7 @@ export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
   return (
     <Section title={w.plan}>
       <Card testID="goal" style={two ? { flexDirection: 'row', gap: 40, padding: 22 } : { gap: 16 }}>
-        <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head size={36} color={c.hot}>{w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
+        <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head h={3} size={36} color={c.hot}>{w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
         <View style={[{ gap: 14 }, two && { flex: 1 }]}><View style={{ gap: 14 }}><Tx bold color={c.dim}>{w.steps}</Tx>{g.todo.map((x, i) => <Step key={x.k} n={i + 1} x={x} />)}</View>
         <Tx size={13} color={c.dim}>{`${w.reading} ${t.patch} ${snap.patch.latest}.`}</Tx>
         <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.map} onPress={() => go({ k: 'map', plan: g.goal === 'early' ? 2 : 0 })} /></View></View>
@@ -92,18 +93,18 @@ const One = memo(function One({ seat, foes }: { seat: Seat; foes: Seat[] }) {
   const tal = p.b.tal.flatMap((l) => { const x = l.sides.find((y) => y.share !== null && y.share >= 0.5); return x ? [{ level: l.level, x }] : []; });
   return (
     <Card testID="hero-plan" style={{ gap: 18 }}>
-      <View style={[s.line, { minHeight: 60 }]}><Portrait hero={hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Head size={28}>{hero.name}</Head><Tx size={14}>{where}</Tx><General id={hero.id} />{vs ? <Tx size={13} color={c.dim}>{t.pn.mine(pct(vs.wr, lang), num(vs.n, lang), vs.known, team.length)}</Tx> : null}</View></View>
+      <View style={[s.line, { minHeight: 60 }]}><Portrait hero={hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Head h={3} size={28}>{hero.name}</Head><Tx size={14}>{where}</Tx><General id={hero.id} />{vs ? <Tx size={13} color={c.dim}>{t.pn.mine(pct(vs.wr, lang), num(vs.n, lang), vs.known, team.length)}</Tx> : null}</View></View>
       <View style={two ? { flexDirection: 'row', gap: 36 } : { gap: 18 }}>
         <View style={two ? { flex: 1, gap: 18 } : { gap: 18 }}>
           <Block title={w.skills}>
-            {main ? <><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{main.order.map(([lvl, id], i) => <View key={i} testID="plan-level" style={{ width: 36, alignItems: 'center' }}><Tx size={12} color={c.dim}>{lvl}</Tx><Point hero={hero} k={letterOf(hero, id)} size={36} /></View>)}</View><Tx size={13} color={c.dim}>{w.order(num(main.n, lang), num(main.tot, lang), who)}</Tx></> : <Tx color={c.dim}>{t.noData}</Tx>}
+            {main ? <><Ladder hero={hero} by="data" size={36} order={main.order.map((o) => letterOf(hero, o[1])).join('')} /><Tx size={13} color={c.dim}>{w.order(num(main.n, lang), num(main.tot, lang), who)}</Tx></> : <Tx color={c.dim}>{t.noData}</Tx>}
             {p.skills.map((x, i) => { const a = hero.ab.find((y) => y.id === x.id); return (
               <Change key={i} foe={x.w[0] as number} title={x.at ? w.nine : t.va.start(a?.[lang] ?? t.stats)} now={x.w[2] / x.w[1]} was={x.w[3]} n={x.w[1]}>
                 {x.at ? <View style={{ flexDirection: 'row', gap: 6 }}>{hero.ab.slice(0, 3).map((y, j) => <View key={y.key} style={{ alignItems: 'center' }}><Skill a={y} size={28} /><Tx bold size={14}>{x.at[j]}</Tx></View>)}</View> : a ? <Skill a={a} size={44} /> : null}
               </Change>); })}
           </Block>
           {tal.length ? <Block title={w.talents}>
-            {tal.map(({ level, x }) => <View key={level} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Head size={24} accessibilityRole="none" style={{ width: 28 }}>{String(level)}</Head><Talent hero={hero} t={x.t} size={30} /><Tx size={15} style={{ flex: 1 }}>{x.t[lang]}</Tx><Tx size={14} bold>{pct(x.share!, lang, 0)}</Tx></View>)}
+            {tal.map(({ level, x }) => <View key={level} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Head size={24} style={{ width: 28 }}>{String(level)}</Head><Talent hero={hero} t={x.t} size={30} /><Tx size={15} style={{ flex: 1 }}>{x.t[lang]}</Tx><Tx size={14} bold>{pct(x.share!, lang, 0)}</Tx></View>)}
             {p.tal.map((x) => <Change key={x.id} foe={x.w[0] as number} title={`${w.level(x.level)}: ${hero.tal.flat().find((y) => y.id === x.id)?.[lang] ?? ''}`} now={x.w[2] / x.w[1]} was={x.w[3]} n={x.w[1]} />)}
           </Block> : null}
           {hard.length || good.length ? <Block title={w.duels}>{([[w.hard, hard, c.bad], [w.good, good, c.good]] as const).map(([label, l, color]) => (l.length ? <View key={label} style={{ gap: 6 }}><Tx size={14} bold color={color}>{label}</Tx>{l.map((x) => <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Portrait hero={heroById.get(x.id)!} w={48} r={6} /><Tx size={15} style={{ flex: 1 }}>{w.duel(nameOf(x.id), pct(x.e.wr, lang), num(x.e.n, lang))}</Tx></View>)}</View> : null))}</Block> : null}
@@ -125,5 +126,5 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => <
 /** Something players do more against one enemy: how often now, and how often it is normal. */
 function Change({ foe, title, now, was, n, children }: { foe: number; title: string; now: number; was: number; n: number; children?: ReactNode }) {
   const { t, lang } = useStore(), h = heroById.get(foe); if (!h) return null;
-  return <View testID="change" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{children}<View style={{ flex: 1, gap: 2 }}><Tx bold size={15}>{title}</Tx><Tx size={13} color={c.dim}>{`${t.pn.against(h.name)}, ${num(n, lang)} ${t.games}. ${t.va.usual(pct(was, lang, 0))}`}</Tx></View><Portrait hero={h} w={40} r={5} /><Head size={24} accessibilityRole="none">{pct(now, lang, 0)}</Head></View>;
+  return <View testID="change" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>{children}<View style={{ flex: 1, gap: 2 }}><Tx bold size={15}>{title}</Tx><Tx size={13} color={c.dim}>{`${t.pn.against(h.name)}, ${num(n, lang)} ${t.games}. ${t.va.usual(pct(was, lang, 0))}`}</Tx></View><Portrait hero={h} w={40} r={5} /><Head size={24}>{pct(now, lang, 0)}</Head></View>;
 }

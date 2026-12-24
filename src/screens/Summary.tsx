@@ -33,7 +33,7 @@ export function Connect({ short }: { short?: boolean }) {
   return (
     <View style={{ gap: 16 }}>
       <Tx size={17}>{w.why}</Tx>
-      {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} accessibilityRole="none" color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>}
+      {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>}
       {web ? null : <Tx color={c.dim}>{w.web}</Tx>}<Fail text={fail?.text} /><Button label={web ? w.connect : w.openWeb} busy={busy} onPress={start} />
       {short ? null : <Tx size={14} color={c.dim}>{w.where}</Tx>}
     </View>

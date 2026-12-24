@@ -4,6 +4,7 @@ import Svg, { Circle, Polyline } from 'react-native-svg';
 import { useStore } from '../store';
 import { c, chosen, Tx } from '../ui';
 import type { Dot } from './places';
+import { SignKey, Signs } from './Marks';
 import { maps } from './text';
 import { useWide } from '../wide';
 
@@ -45,6 +46,7 @@ export function RealMap({ pins, heat, line, rings, on, pick, label, tag }: { /**
             <View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: c.bg, opacity: 0.14 }} />
             {seen || lost ? <>
             <Svg pointerEvents="none" width={size} height={size} style={{ position: 'absolute', left: 0, top: 0 }}>
+              {mini ? <Signs x={x} y={y} size={size * zoom} /> : null}
               {heat?.map(([d, v, col], i) => <Circle key={`h${i}`} cx={x(d)} cy={y(d)} r={(1.4 + 1.5 * v) * (size / 100) * zoom} fill={col ?? c.hot} opacity={0.22 + 0.6 * v} />)}
               {rings?.map((d, i) => <Circle key={`r${i}`} cx={x(d)} cy={y(d)} r={3.6 * (size / 100) * zoom} fill={c.ink} fillOpacity={0.12} stroke={c.ink} strokeWidth={2} strokeDasharray="5 5" />)}
               {line ? <><Polyline points={line.map((d) => `${x(d)},${y(d)}`).join(' ')} fill="none" stroke={c.bg} strokeWidth={7} strokeLinejoin="round" opacity={0.75} /><Polyline points={line.map((d) => `${x(d)},${y(d)}`).join(' ')} fill="none" stroke={c.ink} strokeWidth={3} strokeLinejoin="round" strokeDasharray="7 6" /></> : null}
@@ -60,6 +62,7 @@ export function RealMap({ pins, heat, line, rings, on, pick, label, tag }: { /**
           </>
         ) : null}
       </View>
+      {mini ? <SignKey w={w} /> : null}
       {at ? <Pressable testID="zoom" accessibilityRole="button" onPress={() => setNear(!near)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{near ? w.out : w.near(pins[on!].label)}</Tx></Pressable> : null}
     </View>
   );

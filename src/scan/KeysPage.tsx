@@ -44,7 +44,7 @@ export function KeysPage() {
         </Card>
         <Card style={{ gap: 10 }}><Button tone="plain" label={k.usePad} onPress={() => { setKeys({ ...keys, b: PAD }); setNote(null); }} /><Tx size={14} color={c.dim}>{k.padNote}</Tx>{Object.keys(keys.b).length ? <Button tone="plain" label={k.clearAll} onPress={() => setKeys({ ...EMPTY, ...(keys.bar ? { bar: true } : {}) })} /> : null}</Card>
       </Section>
-      <Card style={{ gap: 10 }}><Head size={22}>{k.order}</Head><Row><Chip label={k.byRole} on={!keys.bar} onPress={() => setKeys({ b: keys.b })} /><Chip label={k.byBar} on={!!keys.bar} onPress={() => setKeys({ b: keys.b, bar: true })} /></Row><Tx size={14} color={c.dim}>{k.orderNote}</Tx></Card>
+      <Card style={{ gap: 10 }}><Head h={2} size={22}>{k.order}</Head><Row><Chip label={k.byRole} on={!keys.bar} onPress={() => setKeys({ b: keys.b })} /><Chip label={k.byBar} on={!!keys.bar} onPress={() => setKeys({ b: keys.b, bar: true })} /></Row><Tx size={14} color={c.dim}>{k.orderNote}</Tx></Card>
     </View>
   );
 }

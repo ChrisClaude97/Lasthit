@@ -8,7 +8,7 @@ import { useStore } from '../store';
 import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
 import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
-import { Deal, Example } from './Welcome';
+import { DataGuides, Deal, Example } from './Welcome';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
 type Ranking = { top: Person[]; week: GuideCard[]; fresh: Person[] };
@@ -24,14 +24,15 @@ function Corner() {
     </View>
   );
 }
-function Found({ q }: { q: string }) {
+/** `none`: nobody has published yet, so there is nobody to find. */
+function Found({ q, none }: { q: string; none: boolean }) {
   const { t } = useStore(), { go } = useNav(), [asked, setAsked] = useState(q), { hits: hero, line } = useHits(q, 5);
   useEffect(() => { const x = setTimeout(() => setAsked(q), 300); return () => clearTimeout(x); }, [q]);
-  const { data, error, load } = useLoad<{ list: Person[] }>(asked.trim().length > 1 ? `/api/search?q=${encodeURIComponent(asked.trim())}` : null);
+  const { data, error, load } = useLoad<{ list: Person[] }>(!none && asked.trim().length > 1 ? `/api/search?q=${encodeURIComponent(asked.trim())}` : null);
   return (
     <>
-      {hero.length ? <Section title={t.cr.heroesFound}>{line}<View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
-      {asked.trim().length > 1 ? <Section title={t.cr.peopleFound}>{data ? (data.list.length ? <View>{data.list.map((p) => <PersonRow key={p.name} p={p} />)}</View> : <Tx color={c.dim}>{t.cr.nobody}</Tx>) : <Status error={error} retry={load} />}</Section> : null}
+      {hero.length ? <Section title={t.cr.heroesFound} note={none ? t.cl.meanwhile.found : undefined}>{line}<View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
+      {none ? <Section title={t.cr.peopleFound}><Tx testID="nobody-yet" color={c.dim}>{t.cl.meanwhile.nobody}</Tx></Section> : asked.trim().length > 1 ? <Section title={t.cr.peopleFound}>{data ? (data.list.length ? <View>{data.list.map((p) => <PersonRow key={p.name} p={p} />)}</View> : <Tx color={c.dim}>{t.cr.nobody}</Tx>) : <Status error={error} retry={load} />}</Section> : null}
     </>
   );
 }
@@ -41,7 +42,7 @@ function First() {
   return (
     <Full><Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
       <Card testID="first-guide" style={{ gap: wide ? 22 : 16, padding: wide ? 24 : 16 }}>
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} accessibilityRole="none" style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
+        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
         <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>
       </Card>
     </Section></Full>
@@ -56,13 +57,13 @@ export default function CreatorsTab() {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
       <Full style={{ gap: 12 }}>
-        <View style={s.between}><Head size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}{wide ? null : <LangSwitch />}</View>
+        <View style={s.between}><Head h={1} size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}{wide ? null : <LangSwitch />}</View>
         <Tx size={15} color={c.dim}>{t.cr.intro}</Tx>
-        <SearchBox id="creator-search" value={q} onChange={setQ} placeholder={t.cr.search} />
+        <SearchBox id="creator-search" value={q} onChange={setQ} placeholder={empty ? t.search : t.cr.search} />
       </Full>
-      {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
+      {q ? <Found q={q} none={empty} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
-          {empty ? <><First /><Full><Example /></Full><Deal /></> : null}
+          {empty ? <><First /><DataGuides /><Full><Example /></Full><Deal /></> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
           {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
           {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>

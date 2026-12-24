@@ -26,7 +26,7 @@ export default function Menu({ lit, top, tab, open }: { /** The section lit. */ 
   );
   return (
     <ScrollView testID="menu" style={{ width: 236, flexGrow: 0, flexShrink: 0, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={{ padding: 14, paddingTop: 18, gap: 18, minHeight: '100%' }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}, ${t.home}`} onPress={() => tab(0)} style={{ paddingHorizontal: 14 }}><Head size={40} accessibilityRole="none">{APP_NAME}</Head></Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}, ${t.home}`} onPress={() => tab(0)} style={{ paddingHorizontal: 14 }}><Head size={40}>{APP_NAME}</Head></Pressable>
       <View accessibilityRole="tablist" style={{ gap: 3 }}>{([['home', t.home], ['heroes', t.heroes], ['guides', t.cr.tab], ['draft', t.draft], ['map', t.map], ['data', t.data]] as const).map(([k, label], i) => <Item key={k} role="tab" icon={k} label={label} on={!apart && lit === i} press={() => tab(i)} />)}</View>
       <View style={{ gap: 3, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 16 }}>{more.map(([k, label, p]) => <Item key={k} icon={k} label={label} on={top?.k === k} press={() => open(p)} />)}</View>
       <View style={{ flex: 1 }} />

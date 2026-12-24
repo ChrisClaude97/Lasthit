@@ -45,7 +45,7 @@ const letters = (name: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? name).slice(0, 2)).toUpperCase();
 };
 const Mark = ({ w, h, text, back }: { w: number; h: number; text: string; back: string }) => (
-  <View style={{ width: w, height: h, backgroundColor: back, alignItems: 'center', justifyContent: 'center' }}><Head accessibilityRole="none" size={0.56 * h} color="#0A1D20">{text}</Head></View>
+  <View style={{ width: w, height: h, backgroundColor: back, alignItems: 'center', justifyContent: 'center' }}><Head size={0.56 * h} color="#0A1D20">{text}</Head></View>
 );
 /** The hero's official portrait. `square` for tight places. Without the picture: initials on the attribute's color. */
 export const Portrait = ({ hero, w = 64, square, r, style, label }: { hero: Hero; w?: number; square?: boolean } & Omit<Partial<Box>, 'w' | 'h'>) => {
@@ -74,7 +74,7 @@ export function Banner({ hero, children }: { hero: Hero; children?: ReactNode })
   );
 }
 const Letter = ({ k, size }: { k: string; size: number }) => (
-  <View style={{ position: 'absolute', right: 0, bottom: 0, minWidth: size, height: size, borderTopLeftRadius: 5, backgroundColor: KEYS[k], alignItems: 'center', justifyContent: 'center' }}><Head accessibilityRole="none" size={0.86 * size} color="#0A1D20">{k}</Head></View>
+  <View style={{ position: 'absolute', right: 0, bottom: 0, minWidth: size, height: size, borderTopLeftRadius: 5, backgroundColor: KEYS[k], alignItems: 'center', justifyContent: 'center' }}><Head size={0.86 * size} color="#0A1D20">{k}</Head></View>
 );
 /** An ability's official icon with its key on the corner. Without the picture: the key alone, as big as the icon. */
 export const Skill = ({ a, size = 38, bare }: { a: Ability; size?: number; /** No key on the corner. */ bare?: boolean }) => (

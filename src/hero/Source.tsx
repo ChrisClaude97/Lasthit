@@ -31,6 +31,7 @@ export function From({ hero, tab }: { hero: Hero; tab: number }) {
   return (
     <View testID="from" style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: rules ? c.hot : c.line, paddingLeft: 12 }}>
       <Tx bold>{enough ? t.cl.srcTitle(num(n, lang), who, p, why ? num(b.n, lang) : undefined) : t.cl.srcNone(who, p)}</Tx>
+      {enough && !low && side === 'ranked' && tab !== 4 && all > b.n ? <Tx testID="bases" size={14}>{(tab === VERSUS ? t.ct.basesVs : t.ct.bases)(num(b.n, lang), num(all, lang))}</Tx> : null}
       <Tx size={14} color={c.dim}>{`${from}${tab === 4 ? ` ${t.cl.srcValve(p)}` : ''}`}</Tx>
       {why ? <Tx testID="why-fewer" size={14}>{why}</Tx> : null}
       {more.length ? (

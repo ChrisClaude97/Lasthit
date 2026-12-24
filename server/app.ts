@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { blankSwap, buildProblem, emptyBuild, hasBuild, MAX_WHY, PHASES, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
+import { blankSwap, buildProblem, emptyBuild, hasBuild, MAX_WHY, onlyPoints, PHASES, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
 import { clean } from '../src/scan/keys';
 import type { Hero, StaticData } from '../src/types';
 import { Busy, fits, hash, tidyEmail, token } from './auth';
@@ -112,7 +112,7 @@ export function createApp(o: Options) {
     const raw = b.build ?? emptyBuild(), swaps = readSwaps(raw.swaps).map((s) => ({ ...s, why: tidy(s.why, MAX_WHY).replace(/\s+/g, ' ') })).filter((s) => !blankSwap(s));
     const said = swaps.map((s) => s.why).filter(Boolean).join('\n'); if (/\S{40,}/.test(said)) no(422, 'spaces', { field: 'swaps' });
     const hold = words({ title, body, swaps: said });
-    const build: Build = { order: str(raw.order, 25), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'], ...(swaps.length ? { swaps } : {}) };
+    const build: Build = { order: onlyPoints(str(raw.order, 40)), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'], ...(swaps.length ? { swaps } : {}), ...(raw.base === true ? { base: true as const } : {}) };
     const odd = swapProblem(hero, swaps, o.facts().items, o.facts().heroes); if (odd) no(422, `swap_${odd}`, { field: 'swaps' });
     const problem = buildProblem(hero, build, o.facts().items); if (problem) no(422, 'build', { field: 'build', problem });
     const links = (Array.isArray(b.videos) ? b.videos : []).map((x: unknown) => str(x, 300).trim()).filter(Boolean);

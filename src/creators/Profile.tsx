@@ -34,7 +34,7 @@ function Dota({ me }: { me: Me }) {
         <Card testID="my-summary" style={{ gap: 12 }}>
           {!g.id ? <Tx color={c.dim}>{t.cr.sumWait}</Tx> : g.sum ? (
             <>
-              <Head size={30} accessibilityRole="none">{t.ten.record(g.sum.won, g.sum.games.length - g.sum.won)}</Head>
+              <Head size={30}>{t.ten.record(g.sum.won, g.sum.games.length - g.sum.won)}</Head>
               {g.sum.tips.length ? <View style={{ gap: 6 }}><Tx bold color={c.dim}>{t.ten.better}</Tx>{g.sum.tips.map((x, i) => <Tx key={i} testID="my-tip" size={17}>{`${i + 1}. ${titleOf(x, t)}`}</Tx>)}</View> : <Tx>{t.ten.noTips}</Tx>}
               {g.sum.weak ? <Tx testID="my-weak">{t.ten.weakLine(heroById.get(g.sum.weak.h)!.name, g.sum.weak.won, g.sum.weak.n)}</Tx> : null}
               <Tx size={14} color={c.dim}>{left > 0 ? w.next(left) : w.making}</Tx>

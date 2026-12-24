@@ -95,7 +95,7 @@ export function TimerBar() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.pn.title} onPress={() => go({ k: 'panel' })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 16 }}>
-        <Head size={26} accessibilityRole="none" color={ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
+        <Head size={26} color={ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
       </Pressable>
       <Pressable testID="timer-hide" accessibilityRole="button" accessibilityLabel={t.tc.panel.hide} onPress={hide} style={({ pressed }) => ({ width: 52, minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={24} color={ink} style={{ lineHeight: 26 }}>×</Tx></Pressable>
     </View>

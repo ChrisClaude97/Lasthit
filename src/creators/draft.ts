@@ -1,5 +1,5 @@
 /** Drafts of the guide editor, one per person and guide. No React here, so tests can run it. */
-import { buildProblem, emptyBuild, MAX_SWAPS, PHASES, readSwaps, type Build } from '../creators';
+import { buildProblem, emptyBuild, MAX_SWAPS, onlyPoints, PHASES, readSwaps, type Build } from '../creators';
 import type { Hero, Item, Lang } from '../types';
 
 export interface Draft { hero: number; pos: number; title: string; body: string; videos: string[]; build: Build; lang: Lang; /** When it was saved, in milliseconds. */ at: number }
@@ -18,8 +18,9 @@ export function goodBuild(v: unknown, hero: Hero | undefined, items: Record<stri
   const it = (b.items ?? {}) as Partial<Record<string, unknown>>;
   for (const p of PHASES) if (Array.isArray(it[p])) clean.items[p] = (it[p] as unknown[]).filter((k): k is string => typeof k === 'string' && Object.hasOwn(items, k)).slice(0, 9);
   if (Array.isArray(b.tal) && b.tal.length === 4) clean.tal = b.tal.map((x) => (x === 0 || x === 1 ? x : null));
-  const order = text(b.order, 40); if (!buildProblem(hero, { ...clean, order }, items)) clean.order = order;
-  const swaps = readSwaps(b.swaps).slice(0, MAX_SWAPS).map((s) => ({ ...s, x: s.k !== 'item' || Object.hasOwn(items, s.x) ? s.x : '' })); if (swaps.length) clean.swaps = swaps;
+  // Before, a talent took a point in the row.
+  const order = onlyPoints(text(b.order, 40)); if (!buildProblem(hero, { ...clean, order }, items)) clean.order = order;
+  const swaps = readSwaps(b.swaps).slice(0, MAX_SWAPS).map((s) => ({ ...s, x: s.k !== 'item' || Object.hasOwn(items, s.x) ? s.x : '' })); if (swaps.length) clean.swaps = swaps; if (b.base === true) clean.base = true;
   return clean;
 }
 /** What was saved, piece by piece. A damaged draft gives back what can be read, or nothing. It never breaks the editor. */

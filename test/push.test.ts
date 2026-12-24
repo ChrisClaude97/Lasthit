@@ -108,5 +108,5 @@ test('which notifications they want belongs to the account: chosen on any device
 });
 test('the three switches are on the page of every browser, whether or not notifications can arrive there', () => {
   const f = readFileSync('src/AlertsUI.tsx', 'utf8'), page = f.slice(f.indexOf('export function AlertsSettings')); assert.equal(page.split('return (').length, 2, 'one page, with no early way out');
-  assert.match(page, /\{KINDS\.map\(/); assert.match(page, /on=\{a\.choice\[k\]\} onChange=\{\(v\) => a\.set\(\{ \[k\]: v \}\)\}/); for (const x of ['src/screens/Settings.tsx', 'src/creators/People.tsx']) assert.match(readFileSync(x, 'utf8'), /<AlertsSettings/, x);
+  assert.match(page, /\{KINDS\.map\(/); assert.match(page, /on=\{a\.choice\[k\]\} onChange=\{\(v\) => turn\(k, v\)\}/); for (const x of ['src/screens/Settings.tsx', 'src/creators/People.tsx']) assert.match(readFileSync(x, 'utf8'), /<AlertsSettings/, x);
 });

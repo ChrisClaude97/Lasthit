@@ -18,7 +18,7 @@ export function PanelHero({ show, toDraft }: { show: 'lane' | 'farm'; toDraft: (
   if (!hero) return <Card style={{ gap: 12 }}><Tx>{t.pn.needMe}</Tx><Button label={t.pn.toMe} onPress={toDraft} /></Card>;
   return <SideOf.Provider value={opens(snap, hero.id)}><View style={{ gap: 22 }}>{show === 'lane' ? <Lane hero={hero} /> : <Farm hero={hero} />}</View></SideOf.Provider>;
 }
-const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style={[s.line, { minHeight: 48 }]}><Portrait hero={hero} w={78} /><View style={{ flex: 1 }}><Head size={24}>{hero.name}</Head><Tx size={13} color={c.dim}>{note}</Tx></View></View>;
+const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style={[s.line, { minHeight: 48 }]}><Portrait hero={hero} w={78} /><View style={{ flex: 1 }}><Head h={2} size={24}>{hero.name}</Head><Tx size={13} color={c.dim}>{note}</Tx></View></View>;
 /** The chosen position if the hero has games there, or the one it is played in most. */
 const at = <T,>(rows: [string, T][] | null, pos: number) => rows?.find(([p]) => Number(p) === pos) ?? rows?.[0];
 /** Which position the numbers are from and why that one, so nobody reads somebody else's lane by mistake. */

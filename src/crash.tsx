@@ -37,7 +37,7 @@ export class Safe extends Component<Props, { broke: boolean }> {
     const t = strings[language].say, { back, drafts } = this.props;
     return (
       <ScrollView testID="broke" style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-        <Tx bold color={c.dim}>{APP_NAME}</Tx><Head size={34}>{t.broke}</Head><Tx size={18}>{t.brokeText}</Tx>
+        <Tx bold color={c.dim}>{APP_NAME}</Tx><Head h={1} size={34}>{t.broke}</Head><Tx size={18}>{t.brokeText}</Tx>
         <View style={{ gap: 10 }}><Tap main label={t.reload} onPress={this.again} />{back ? <Tap label={t.goBack} onPress={back} /> : null}</View>
         {drafts ? <View style={{ gap: 10, marginTop: 14 }}><Tx size={15} color={c.dim}>{t.dropDraftNote}</Tx><Tap label={t.dropDraft} onPress={() => { dropDrafts().catch(() => {}).finally(this.again); }} /></View> : null}
       </ScrollView>

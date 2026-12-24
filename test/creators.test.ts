@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readJson } from '../pipeline/files';
 import { AGE, LIMITS } from '../server/app';
 import { channel, picture, video } from '../server/videos';
-import { buildFile, buildProblem, canTake, emptyBuild, lettersOf, levelsOf, MAX_SWAPS } from '../src/creators';
+import { buildFile, buildProblem, canTake, emptyBuild, lettersOf, ladder, levelsFor, nextPoint, onlyPoints, MAX_SWAPS } from '../src/creators';
 import { DAYS, facts, guide, HOUR, ids, mailOf, start, YT } from './server';
 
 const err = (r: { status: number; body: any }) => `${r.status} ${r.body.error ?? 'ok'}`;
@@ -210,10 +210,16 @@ test('only YouTube, Twitch and TikTok links, rebuilt from their id', () => {
 });
 test('skill orders follow the rules of the game for all heroes', () => {
   for (const h of facts.heroes) {
-    let order = ''; for (const _ of levelsOf(h)) { const k = ['R', 'T', 'Q', 'W', 'E'].find((x) => canTake(h, order, x)); if (!k) break; order += k; }
-    assert.ok(order.length >= 18, `${h.name}: ${order}`); assert.equal(buildProblem(h, { ...emptyBuild(), order }, facts.items), null);
+    let order = ''; for (;;) { const k = ['R', 'Q', 'W', 'E'].find((x) => canTake(h, order, x)); if (!k) break; order += k; }
+    assert.equal(order.length, h.key === 'invoker' ? 24 : h.key === 'winter_wyvern' ? 16 : 15, `${h.name}: ${order}`); assert.equal(buildProblem(h, { ...emptyBuild(), order }, facts.items), null);
+    // Every level up to 25 is said: a point, attributes the game gives by itself, or only a talent.
+    const l = ladder(h, order); assert.deepEqual(l.map((x) => x.level), Array.from({ length: 25 }, (_, i) => i + 1)); assert.deepEqual(l.filter((x) => x.talent).map((x) => x.level), [10, 15, 20, 25]);
+    assert.equal(l.reduce((a, x) => a + x.at.length, 0), order.length); if (!['invoker', 'winter_wyvern'].includes(h.key)) assert.equal(l.filter((x) => x.auto).length, 7, h.name);
+    assert.ok(l.slice(22).every((x) => !x.at.length && !x.auto)); assert.equal(nextPoint(h, order), null);
   }
-  const p = facts.heroes.find((h) => h.key === 'pudge')!; for (const bad of ['QQ', 'QWQR', 'QWEQEQR'.replace('R', 'T'), 'X', 'qw']) assert.equal(buildProblem(p, { ...emptyBuild(), order: bad }, facts.items), 'order', bad);
+  // Since 7.40 a talent costs no point: ten points before level 10, and the ultimate at 6, 12 and 18.
+  const axe = facts.heroes.find((h) => h.key === 'axe')!; assert.deepEqual(levelsFor(axe, 'WEEQEREQQQWRWWR'), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 18]); assert.equal(onlyPoints('WEEQEREQQTQ'), 'WEEQEREQQQ');
+  const p = facts.heroes.find((h) => h.key === 'pudge')!; for (const bad of ['QQ', 'QWQR', 'WQQEQRQWWT', 'X', 'qw']) assert.equal(buildProblem(p, { ...emptyBuild(), order: bad }, facts.items), 'order', bad);
   assert.equal(buildProblem(p, { ...emptyBuild(), items: { ...emptyBuild().items, core: ['toString'] } }, facts.items), 'items');
 });
 test('the game file has the structure Dota 2 saves, and no character it chokes on', () => {

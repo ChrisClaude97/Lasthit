@@ -44,7 +44,7 @@ export default function GuidePage({ id }: { id: number }) {
       <View style={{ gap: 12 }}>
         <Banner hero={hero} />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Mark label={t.cr.maker} />{g.old ? <Mark warn label={t.cr.maybeOld(g.patch)} /> : null}</View>
-        <Head size={34}>{g.title}</Head>
+        <Head h={2} size={34}>{g.title}</Head>
         <Pressable accessibilityRole="button" onPress={() => go({ k: 'hero', id: hero.id })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}><Role of={g.pos} size={22} color={c.ink} /><Tx bold>{`${hero.name}, ${t.posName[g.pos]}`}</Tx></Pressable>
         <Pressable accessibilityRole="button" onPress={() => go({ k: 'user', name: g.by.name })} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Avatar by={g.by} size={44} /><View style={{ flex: 1 }}><Name by={g.by} size={17} /><Tx size={14} color={c.dim}>{t.cr.followersN(num(g.followers, lang))}</Tx></View>{g.mine ? null : <Follow g={g} onChange={(on) => setData({ ...g, following: on, followers: g.followers + (on ? 1 : -1) })} />}</Pressable>
         <Tx size={14} color={c.dim}>{`${t.cr.forPatch(g.patch)}. ${g.upd > g.at + 60 ? t.cr.updated(day(g.upd, lang)) : t.cr.published(day(g.at, lang))}. ${t.cr.inLang[g.lang]}.`}</Tx>
@@ -80,7 +80,7 @@ export default function GuidePage({ id }: { id: number }) {
           {hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
           <Section title={t.cr.file} note={t.cr.fileNote}>
             <Card>
-              {t.cr.fileSteps.map((x, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot} accessibilityRole="none">{i + 1}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}
+              {t.cr.fileSteps.map((x, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot}>{i + 1}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}
               <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><CopyButton label={t.cr.fileLink} text={`${url}.build`} />{Platform.OS === 'web' ? <Button tone="plain" label={t.cr.fileGet} onPress={() => open(`${url}.build`)} /> : null}</View>
               <Tx size={14} color={c.dim}>{t.cr.fileWarn}</Tx>
             </Card>

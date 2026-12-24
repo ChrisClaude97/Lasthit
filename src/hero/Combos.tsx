@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { MIN } from '../config';
-import { controls, edges, skillsOf, total } from '../stats';
+import { controls, edges, leaning, skillsOf, total } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Ability, Hero, Lang } from '../types';
 import type { Strings } from '../i18n';
@@ -32,7 +32,7 @@ const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }
 };
 export default function Combos({ hero, open }: TabProps) {
   const { b, d, t, lang, both, snap, few, sample, who } = useHero(hero), own = controls(hero), name = useSource(hero);
-  const allies = edges(snap, hero.id, 'al'), known = allies.length, mates = allies.filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
+  const allies = edges(snap, hero.id, 'al'), known = allies.length, mates = leaning(allies, true).rows;
   const sum = own.reduce((a, x) => a + x.secs, 0), timed = own.filter((x) => x.secs).length;
   const top = b.dmg ? b.dmg.by.map(([k, v]) => ({ k, v, n: name(k) })).filter((x) => x.n).slice(0, hero.more ? 10 : 6) : [];
   /** Everything not named above, so the bars always add up to the whole. */

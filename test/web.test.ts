@@ -40,6 +40,14 @@ test('a shared guide shows its title and cannot inject code', async () => {
   for (const p of ['/g/999999', '/u/nobody_here', '/h/notahero', '/creators/notahero']) { const r = await fetch(url + p), x = await r.text(); assert.equal(r.status, 404, p); assert.match(x, /<title>No encontrado \/ Not found \| LastHit<\/title>/, p); assert.match(x, /<\/body>/, p); }
   for (const p of ['/', '/heroes', '/h/axe', '/h/axe/situational', '/creators', '/draft', '/map?ward=1', '/data', '/learn', '/learn/words', '/privacy', '/write']) assert.equal((await fetch(url + p)).status, 200, p);
 });
+test('a link that says its language gives the page, its title and its preview in that one', async () => {
+  const { url } = await site(), get = async (p: string) => (await fetch(url + p)).text();
+  const en = await get('/h/axe/counters?lang=en'), es = await get('/h/axe/counters?lang=es'), none = await get('/h/axe/counters');
+  assert.match(en, /<title>Axe: Counters \| LastHit<\/title>/); assert.match(en, /Dota 2 guide with real data/); assert.doesNotMatch(en, /Guía de Dota 2 con datos/); assert.ok(en.includes(`${ORIGIN}/h/axe/counters?lang=en`));
+  assert.match(es, /<title>Axe: Rivales \| LastHit<\/title>/); assert.match(es, /Guía de Dota 2 con datos reales/); assert.doesNotMatch(es, /Dota 2 guide with/);
+  assert.match(none, /Guía de Dota 2 con datos reales[^"]* \/ Dota 2 guide with real data/);
+  assert.match(await get('/map?lang=en'), /<title>Map \| LastHit<\/title>/); assert.match(await get('/nothing-here?lang=en'), /<title>Not found \| LastHit<\/title>/);
+});
 test('the .build file downloads only for guides that have a build', async () => {
   const { url, call, ana, later } = await site(), tal = [0, 1, null, null], items = { start: ['tango'], early: [], core: ['blink'], late: [] };
   const a = await call('POST', '/api/guides', ana.token, guide({ build: { order: 'QEWQEWQEQ', tal, items } })); assert.equal(a.status, 200, JSON.stringify(a.body));

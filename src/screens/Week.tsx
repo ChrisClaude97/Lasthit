@@ -19,7 +19,7 @@ export default function HeroOfTheWeek({ open }: { open: (id: number) => void }) 
     <Section title={t.gr.week} note={`${t.gr.weekNote(named(w.id))} ${day(w.at, lang)}.`}>
       <View testID="week"><Card style={{ gap: 12 }}>
         <Pressable accessibilityRole="button" onPress={() => open(w.hero)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, opacity: pressed ? 0.7 : 1 })}>
-          <Portrait hero={hero} w={112} /><View style={{ flex: 1 }}><Head size={28} numberOfLines={2}>{hero.name}</Head><Head size={34} accessibilityRole="none" color={c.good}>{pts(rate(w.b) - rate(w.a), lang)}<Tx bold color={c.good}>{` ${t.gr.points}`}</Tx></Head></View>
+          <Portrait hero={hero} w={112} /><View style={{ flex: 1 }}><Head h={3} size={28} numberOfLines={2}>{hero.name}</Head><Head size={34} color={c.good}>{pts(rate(w.b) - rate(w.a), lang)}<Tx bold color={c.good}>{` ${t.gr.points}`}</Tx></Head></View>
         </Pressable>
         <View style={{ gap: 4 }}><Tx>{line(t.gr.weekNow(at(w.cut)), w.b)}</Tx><Tx testID="week-old" color={c.dim}>{line(t.gr.weekWas(at(w.from)), w.a)}</Tx></View>
         <Button tone="plain" label={t.gr.weekGuide} onPress={() => open(w.hero)} />

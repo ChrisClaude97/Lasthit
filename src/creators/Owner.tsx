@@ -67,7 +67,7 @@ function Glance({ x, queue }: { x: Summary; queue?: number }) {
   return (
     <Section title={g.now2} note={g.onlyYou}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {tiles.map(([k, v, more, alert]) => <View key={k} testID={`tile-${k}`} style={{ flexGrow: 1, flexBasis: 150 }}><Card style={{ gap: 2, flex: 1, borderWidth: 1.5, borderColor: alert ? c.all : c.card }}><Head size={38} accessibilityRole="none" color={alert ? c.all : c.ink}>{v === undefined ? '...' : n(v)}</Head><Tx bold size={14}>{g.nums[k]}</Tx>{more ? <Tx size={14} color={c.dim}>{more}</Tx> : null}</Card></View>)}
+        {tiles.map(([k, v, more, alert]) => <View key={k} testID={`tile-${k}`} style={{ flexGrow: 1, flexBasis: 150 }}><Card style={{ gap: 2, flex: 1, borderWidth: 1.5, borderColor: alert ? c.all : c.card }}><Head size={38} color={alert ? c.all : c.ink}>{v === undefined ? '...' : n(v)}</Head><Tx bold size={14}>{g.nums[k]}</Tx>{more ? <Tx size={14} color={c.dim}>{more}</Tx> : null}</Card></View>)}
       </View>
       <Tx size={14} color={c.dim}>{`${g.more2(n(x.verified), n(x.invited), n(x.banned))} ${g.activity(n(x.comments_week), n(x.likes_week))}`}</Tx>
     </Section>

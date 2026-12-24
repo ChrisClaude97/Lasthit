@@ -25,7 +25,7 @@ export function Sequence({ hero }: { hero: Hero }) {
         {dag ? <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><Tx size={14} bold color={c.dim} style={{ width: 54 }}>{w.before}</Tx><ItemArt k={dag.k} w={48} /><Tx style={{ flex: 1 }}>{w.blink(items[dag.k][lang], pct(dag.n / plan!.n, lang, 0), num(plan!.n, lang), clock(dag.at))}</Tx></View> : null}
         {x.steps.map((y, i) => { const z = says(y); return (
           <View key={y.a.id} testID="step" style={{ flexDirection: 'row', gap: 12 }}>
-            <View style={{ width: 54 }}><Head size={24} accessibilityRole="none">{`${i + 1}`}</Head><Tx size={13} bold color={c.hot}>{w.second(sec(y.at))}</Tx></View>
+            <View style={{ width: 54 }}><Head size={24}>{`${i + 1}`}</Head><Tx size={13} bold color={c.hot}>{w.second(sec(y.at))}</Tx></View>
             <Skill a={y.a} size={48} />
             <View style={{ flex: 1, gap: 2 }}><Tx bold>{y.a[lang]}</Tx>{z.e ? <Tx size={15} bold color={c.good}>{z.e}</Tx> : null}{z.tip ? <Tx size={14}>{z.tip}</Tx> : null}<Tx size={14} color={c.dim}>{z.how}</Tx></View>
           </View>

@@ -16,7 +16,7 @@ const es = {
   n: (n: string, one: boolean, kind: number) => `${n} ${kind ? (one ? 'centinela' : 'centinelas') : one ? 'observador' : 'observadores'}`, at: (m: string) => (/^\d+:/.test(m) ? `sobre el ${m}` : m), whole: (m: string) => `Más de la mitad aguanta sus ${m}`, falls: (m: string) => `La mitad dura menos de ${m}`,
   sum: (games: string, patch: string, n: string, kind: number) => `${games} partidas profesionales del Parche ${patch}. ${n} ${kind ? 'centinelas' : 'observadores'} en esta zona y este momento.`,
   few: 'En este momento casi no se pone visión en esta zona.', noMap: 'El mapa de los profesionales llega con la próxima actualización.',
-  photo: 'Foto', mini: 'Minimapa', credit: 'Mapa de Dota 2, de Valve. Imagen: Liquipedia.', out: 'Ver todo el mapa', near: (k: string) => `Acercar el ${k}`,
+  photo: 'Foto', mini: 'Minimapa', signs: { camp: 'Campamento', roshan: 'Roshan', rune: 'Runa', lotus: 'Lotos', tormentor: 'Torturador', gate: 'Portal' }, miniWhat: 'Es el dibujo que Dota 2 7.42 usa en su minimapa, en grande. En la partida lo ves más pequeño y con torres y héroes encima.', credit: 'Mapa de Dota 2, de Valve. Imagen: Liquipedia.', out: 'Ver todo el mapa', near: (k: string) => `Acercar el ${k}`,
   blockTitle: 'Bloqueo de campamentos', blockNote: 'Un centinela dentro del campamento impide que salgan sus neutrales. Los primeros salen en el 1:00.',
   blockHow: ['Agresivo: bloquea el suyo', 'Defensivo: libera el tuyo'],
   blockWhy: ['Le quitas a su héroe de línea segura el oro y la experiencia de la jungla, y su soporte no puede atraer la oleada.', 'Tu centinela ve el suyo. Rómpelo antes del 1:00 y tu campamento sale a tiempo.'],
@@ -37,8 +37,8 @@ const es = {
   earlySay: (r: string, a: string, b: string) => `${r}: pasa el ${a} de su tiempo en su propia mitad y el ${b} en la rival.`, earlyMore: 'Los que ganan pisan un poco más la mitad rival, en las tres posiciones y en los dos lados. No prueba que sea la causa: es más fácil cuando la línea ya va bien.',
   campTime: 'Segundos por partida junto a cada campamento', secs: (n: string) => `${n} s`,
   earlySum: (n: string, patch: string) => `${n} partidas profesionales del Parche ${patch}, hasta el minuto 10.`,
-  camps: { small: 'Campamento pequeño', large: 'Campamento grande', ledge: 'Campamento sobre el río', stream: 'Campamento del arroyo', upper: 'Campamento junto a la base', mid: 'Campamento junto al medio', ancient: 'Campamento de ancestrales', triangle: 'Triángulo', rim: 'Campamento del borde', rim2: 'Campamento del borde, junto al santuario', far: 'Campamento del fondo', gate: 'Campamento junto a la puerta', high: 'Campamento junto al Tormentor' } as Record<Camp, string>,
-  marks: { roshan: 'Junto a Roshan', power: 'Runa de poder', lotus: 'Estanque de lotos', tormentor: 'Tormentor', wisdom: 'Santuario de sabiduría', bounty: 'Runa de recompensa', twin: 'Portal gemelo' } as Record<Mark, string>,
+  camps: { small: 'Campamento pequeño', large: 'Campamento grande', ledge: 'Campamento sobre el río', stream: 'Campamento del arroyo', upper: 'Campamento junto a la base', mid: 'Campamento junto al medio', ancient: 'Campamento de ancestrales', triangle: 'Triángulo', rim: 'Campamento del borde', rim2: 'Campamento del borde, junto al santuario', far: 'Campamento del fondo', gate: 'Campamento junto a la puerta', high: 'Campamento junto al Torturador' } as Record<Camp, string>,
+  marks: { roshan: 'Junto a Roshan', power: 'Runa de poder', lotus: 'Estanque de lotos', tormentor: 'Torturador', wisdom: 'Santuario de sabiduría', bounty: 'Runa de recompensa', twin: 'Portal gemelo' } as Record<Mark, string>,
   lanes: { top: 'Zona de arriba', mid: 'Zona del medio', bottom: 'Zona de abajo' }, sides: { r: 'Radiant', d: 'Dire' } as Record<Side, string>, river: 'río',
 };
 export type MapText = typeof es;
@@ -57,7 +57,7 @@ const en: MapText = {
   n: (n, one, kind) => `${n} ${kind ? (one ? 'sentry' : 'sentries') : one ? 'observer' : 'observers'}`, at: (m) => (/^\d+:/.test(m) ? `around ${m}` : m), whole: (m) => `More than half last their full ${m}`, falls: (m) => `Half last less than ${m}`,
   sum: (games, patch, n, kind) => `${games} pro matches of Patch ${patch}. ${n} ${kind ? 'sentries' : 'observers'} in this area at this moment.`,
   few: 'Almost no wards are placed in this area at this moment.', noMap: 'The pro map comes with the next update.',
-  photo: 'Photo', mini: 'Minimap', credit: 'Dota 2 map, by Valve. Picture: Liquipedia.', out: 'See the whole map', near: (k) => `Zoom in on ${k}`,
+  photo: 'Photo', mini: 'Minimap', signs: { camp: 'Camp', roshan: 'Roshan', rune: 'Rune', lotus: 'Lotus', tormentor: 'Tormentor', gate: 'Gate' }, miniWhat: 'It is the drawing Dota 2 7.42 uses for its minimap, made big. In a match you see it smaller, with towers and heroes on it.', credit: 'Dota 2 map, by Valve. Picture: Liquipedia.', out: 'See the whole map', near: (k) => `Zoom in on ${k}`,
   blockTitle: 'Camp blocks', blockNote: 'A sentry inside a camp keeps its creeps from coming out. The first ones come out at 1:00.',
   blockHow: ['Aggressive: block theirs', 'Defensive: free yours'],
   blockWhy: ['You take the gold and experience of the jungle from their carry, and their support can not pull the wave.', 'Your sentry sees theirs. Break it before 1:00 and your camp comes out in time.'],

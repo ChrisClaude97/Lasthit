@@ -9,11 +9,11 @@ import { useHero } from './shared';
 export default function Talents({ hero }: { hero: Hero }) {
   const { b, t, lang, few, sample } = useHero(hero), tal = b.tal, enough = tal.some((x) => x.n >= MIN.talentTier);
   return (
-    <Section title={t.talTree} note={enough ? `${t.talNote} ${sample(b.n)}` : undefined}>
+    <Section title={t.talTree} note={enough ? `${t.talNote} ${t.ct.talRest} ${sample(b.n)}` : undefined}>
       {enough ? null : <NoData title={t.noData} why={few(MIN.talentTier)} />}
       <Card>
         <TalentTree hero={hero} levels={tal.map((l) => { const ok = l.n >= MIN.talentTier; return {
-          level: l.level, foot: ok || !enough ? undefined : t.talFew(l.n, num(b.n, lang), MIN.talentTier),
+          level: l.level, foot: !enough ? undefined : ok ? t.ct.tal(l.level, num(l.n, lang), num(b.n, lang)) : t.ct.talFew(l.level, l.n, num(b.n, lang), MIN.talentTier),
           pair: l.sides.map((x) => ({ id: x.t.id, en: x.t.en, name: x.t[lang], icon: x.t.icon, on: ok && x.share! > 0.5, ...(ok ? { big: pct(x.share!, lang, 0), sub: `${t.of(num(x.n, lang), num(l.n, lang))}. ${t.wr}: ${x.wr === null ? t.noData.toLowerCase() : pct(x.wr, lang, 0)}` } : {}) })) as any,
         }; })} />
       </Card>

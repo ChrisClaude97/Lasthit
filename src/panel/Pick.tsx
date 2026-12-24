@@ -3,11 +3,11 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Portrait, PosPick } from '../art';
 import { ChooseHero } from '../ChooseHero';
 import { Button } from '../creators/parts';
-import { THIN } from '../config';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
+import { Crosses, Sum } from '../draft/Sum';
 import { against, thin, type Suggestion } from '../stats';
-import { options } from '../draft/options';
+import { fewFrom, options } from '../draft/options';
 import { heroById, useStore } from '../store';
 import { c, Card, chosen, Head, num, pct, pts, Tx } from '../ui';
 
@@ -33,7 +33,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
     const h = heroById.get(r.id)!, x = foes.length ? against(snap, r.id, foes) : null, on = open === r.id;
     return (
       <Pressable testID="option" accessibilityRole="button" aria-expanded={on} onPress={() => setOpen(on ? 0 : r.id)} style={({ pressed }) => ({ width: 132, borderRadius: 14, padding: 9, gap: 4, backgroundColor: c.card, borderWidth: 1.5, borderColor: on ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Portrait hero={h} w={56} r={6} /><Head accessibilityRole="none" size={22} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Portrait hero={h} w={56} r={6} /><Head size={22} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head></View>
         <Tx size={14} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{x ? p.wins(pct(x.wr, lang, 0), num(x.n, lang)) : t.points}</Tx>{thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{p.few}</Tx> : null}
       </Pressable>
     );
@@ -52,11 +52,11 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
         </Card>
       ) : rows.list.length ? (
         <View testID="options" style={{ gap: 8 }}>
-          <View style={{ gap: 2 }}><Head size={24}>{p.best}</Head><Tx size={13} color={c.dim}>{`${p.bestNote} ${t.tc.draft.howIs(THIN.draft)[0]}`}</Tx><Stamp /></View>
+          <View style={{ gap: 2 }}><Head h={2} size={24}>{p.best}</Head><Tx size={13} color={c.dim}>{`${p.bestNote} ${t.ct.sumShort}`}</Tx>{fewFrom(rows.list) > 0 ? <Tx testID="few-from" size={13} color={c.dim}>{t.ct.fewAfter(fewFrom(rows.list))}</Tx> : null}<Stamp /></View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{rows.list.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</ScrollView>
           {seen ? (
             <Card testID="numbers" style={{ gap: 6 }}>
-              {seen.parts.map((x) => { const h = heroById.get(x.id)!; return <View key={x.kind + x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 }}><Portrait hero={h} w={40} r={5} /><Tx size={14} style={{ flex: 1 }}>{`${x.kind === 'vs' ? t.me.foe : t.me.withAlly} ${h.name}`}</Tx>{x.e ? <><Tx size={14} bold color={!x.e.solid ? c.dim : x.e.lift > 0 ? c.good : c.bad}>{pct(x.e.wr, lang)}</Tx><Tx size={13} color={c.dim}>{`${num(x.e.n, lang)} ${t.games}`}</Tx></> : <Tx size={13} color={c.dim}>{t.noData}</Tx>}</View>; })}
+              <Sum r={seen} /><Crosses r={seen} />
               <Button label={p.choose(heroById.get(seen.id)!.name)} onPress={() => { setDraft({ me: seen.id }); setOpen(0); }} />
             </Card>
           ) : null}
@@ -64,7 +64,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
       ) : <Tx size={14} color={c.dim}>{foes.length + mates.length ? t.draftNone : p.bestWait}</Tx>}
       {taken.length >= 10 ? <Tx bold>{p.full}</Tx> : (
         <View style={{ gap: 10 }}>
-          <Head size={24}>{p.tapNow[side]}</Head>
+          <Head h={2} size={24}>{p.tapNow[side]}</Head>
           <ChooseHero id="panel-search" taken={taken} onPick={put} />
         </View>
       )}

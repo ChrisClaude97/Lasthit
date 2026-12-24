@@ -3,7 +3,7 @@ import type { Farm, GameData, HeroData, Lane, Norm, Norms, Spot, StaticData, Tal
 import { BIG, MIN } from '../src/config';
 import { phaseOf, position, fell } from '../src/stats';
 import { checked } from '../src/timings';
-import { fitsLevels, lettersOf, levelsOf, STATS } from '../src/creators';
+import { fitsLevels, lettersOf, levelsFor, pointsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 
 /** Skills the game logs under their second form. Same skill, same points. */
@@ -23,8 +23,6 @@ export function sameSkills(abilityIds: Record<string, string>) {
 const BEAR = /^special_bonus_(unique_lone_druid_spirit_bear_|(movement_speed_15|magic_resistance_10|hp_500|attack_damage_30)$)/;
 /** An order shorter than this says too little to be called a build. */
 export const SHORTEST = 9;
-/** Meepo learns his ultimate at 3, 10 and 17; everybody else at 6, 12 and 18. */
-export const ULTIMATE: Record<string, number[]> = { meepo: [3, 10, 17] };
 /** Position 1 meets 3 in the lane, 2 meets 2, 4 meets 5. */
 const RIVAL = [0, 3, 2, 1, 5, 4];
 /** OpenDota's gold log codes. What the log leaves out is the passive gold every hero gets. */
@@ -113,26 +111,25 @@ export function rows(pro: Pro): Row[] {
 }
 
 function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, extra: Set<number>) {
-  const LEVEL_OF = levelsOf(hero), main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS, ...hero.tal.flat().map((t) => t.id)]);
-  const own = (ab: number[]) => (hero.key === 'lone_druid' ? ab.filter((a) => legal.has(a) || !extra.has(a)) : ab);
+  const slots = pointsOf(hero).length, main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS]), tal = new Set([0, ...hero.tal.flat().map((t) => t.id)]);
+  const own = (ab: number[]) => (hero.key === 'lone_druid' ? ab.filter((a) => legal.has(a) || !extra.has(a)) : ab).filter((a) => !tal.has(a));
   const games = list.filter((p) => p.ab).map((p) => ({ won: p.won, ab: own(p.ab!).map((a) => same.get(a) ?? a) })).filter((g) => g.ab.length >= 9);
   const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
   const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
   /** A build is how many points each basic skill has at level 9. */
   const builds = [...group(games, (g) => main.slice(0, 3).map((id) => points(g.ab.slice(0, 9), id)).join('/')).values()].sort((a, b) => b.length - a.length);
   return builds.slice(0, 2).filter((g) => g.length >= KEEP.min).map((g) => {
-    const aligned = g.filter((x) => fitsLevels(hero, x.ab.slice(0, LEVEL_OF.length).map(letter).join('')));
-    const seen = LEVEL_OF.map((_, i) => {
+    const aligned = g.filter((x) => fitsLevels(hero, x.ab.slice(0, slots).map(letter).join('')));
+    const seen = Array.from({ length: slots }, (_, i) => {
       const c = new Map<number, number>();
       for (const x of aligned) if (x.ab[i] != null) c.set(x.ab[i], (c.get(x.ab[i]) ?? 0) + 1);
       return c;
     });
     const enough = (i: number) => { const got = [...seen[i].values()].reduce((a, b) => a + b, 0); return got >= 15 || (got >= 3 && got >= g.length * 0.2); };
-    const short = LEVEL_OF.findIndex((_, i) => !enough(i)), depth = short < 0 ? LEVEL_OF.length : short;
+    const short = seen.findIndex((_, i) => !enough(i)), depth = short < 0 ? slots : short;
     if (depth < SHORTEST) return null;
     const ok = (order: number[]) => fitsLevels(hero, order.map(letter).join('')) && order.every((id, i) => legal.has(id)
-      && points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1)
-      && (id !== main[3] || LEVEL_OF[i] >= ((ULTIMATE[hero.key] ?? [6, 12, 18])[points(order.slice(0, i + 1), id) - 1] ?? 0)));
+      && points(order.slice(0, i + 1), id) <= (most.get(id) ?? 1));
     const favorite = seen.slice(0, depth).map((c) => [...c].sort((a, b) => b[1] - a[1])[0][0]);
     /** Favorites level by level can add up to something nobody can do. Then show the real game closest to the rest. */
     const closest = () => {
@@ -141,9 +138,10 @@ function skills(list: Row[], hero: StaticData['heroes'][number], same: Map<numbe
     };
     const order = ok(favorite) ? favorite : closest();
     if (!order) return null;
+    const level = levelsFor(hero, order.map(letter).join(''))!;
     return {
       n: g.length, w: g.filter((x) => x.won).length, tot: games.length,
-      order: order.map((id, i) => [LEVEL_OF[i], id, seen[i].get(id) ?? 0, [...seen[i].values()].reduce((a, b) => a + b, 0)] as [number, number, number, number]),
+      order: order.map((id, i) => [level[i], id, seen[i].get(id) ?? 0, [...seen[i].values()].reduce((a, b) => a + b, 0)] as [number, number, number, number]),
     };
   }).filter((b) => b !== null);
 }

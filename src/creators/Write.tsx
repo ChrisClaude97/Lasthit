@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { blankSwap, canTake, emptyBuild, levelsOf, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
+import { blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { ChooseHero } from '../ChooseHero';
 import { DidYouMean, SearchBox } from '../heroList';
 import { nearest } from '../near';
@@ -10,7 +10,11 @@ import { itemPlan } from '../stats';
 import { useNav, useShown } from '../nav';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
-import { ItemArt, Point, Portrait, PosChip, StatsName, TreeName, Wrap } from '../art';
+import { Ladder } from '../Ladder';
+import { ladders } from '../ladderText';
+import { dataBuild } from './fromData';
+import { Rules, RulesLine } from './Rules';
+import { ItemArt, Point, Portrait, PosChip, StatsName, Wrap } from '../art';
 import { TalentTree, type Branch } from '../TalentTree';
 import { c, Card, Chip, day, fold, moment, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
@@ -21,20 +25,20 @@ import { SwapsEditor } from './Swaps';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
 
 function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build) => void }) {
-  const { t } = useStore(), at = levelsOf(hero), next = at[build.order.length];
+  const { t, lang } = useStore(), next = nextPoint(hero, build.order), whole = next === null, keys = [...'QWERS'].filter((k) => hero.ab.some((a) => a.key === k) || k === 'S');
   return (
     <View style={{ gap: 10 }}>
       <Tx bold>{t.cr.skillOrder}</Tx>
-      {build.order ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5 }}>{[...build.order].map((k, i) => <View key={i} style={{ alignItems: 'center', width: 34 }}><Tx size={12} color={c.dim}>{at[i]}</Tx><Point hero={hero} k={k} size={34} /></View>)}</View> : null}
-      <Tx size={14} color={c.dim}>{next === undefined ? t.cr.orderDone : t.cr.nextPoint(next)}</Tx>
+      <Ladder hero={hero} by="editor" order={build.order} size={34} />
+      <Tx size={14} bold>{whole ? ladders[lang].done : t.cr.nextPoint(next)}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[...'QWERTS'].map((k) => {
-          const ok = canTake(hero, build.order, k), label = k === 'T' ? t.talents : k === 'S' ? t.stats : k;
-          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={label} aria-disabled={!ok} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><Point hero={hero} k={k} size={48} /></Pressable>;
+        {whole ? null : keys.map((k) => {
+          const ok = canTake(hero, build.order, k);
+          return <Pressable key={k} accessibilityRole="button" accessibilityLabel={k === 'S' ? t.stats : `${k}: ${hero.ab.find((a) => a.key === k)![lang]}`} aria-disabled={!ok} disabled={!ok} onPress={() => set({ ...build, order: build.order + k })} style={{ opacity: ok ? 1 : 0.25 }}><Point hero={hero} k={k} size={48} /></Pressable>;
         })}
         {build.order ? <Button tone="plain" label={t.cr.undo} onPress={() => set({ ...build, order: build.order.slice(0, -1) })} /> : null}
       </View>
-      <Wrap><TreeName color={c.dim}>{t.talents}</TreeName><StatsName color={c.dim}>{t.stats}</StatsName></Wrap>
+      {whole ? null : <Wrap><StatsName color={c.dim}>{t.stats}</StatsName></Wrap>}
     </View>
   );
 }
@@ -58,8 +62,14 @@ function Items({ hero, phase, build, set }: { hero: Hero; phase: Phase; build: B
   );
 }
 const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
-const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()));
+const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()) || hasBuild(d.build));
 const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
+/** Drafts written or opened in this visit. One from another visit could be somebody else's on a shared device, so its content waits for a yes. A page that loads again in the same browser tab is still the same visit. */
+const visit = new Set<string>(), MARK = 'lh.here.';
+const here = {
+  add: (k: string) => { visit.add(k); try { sessionStorage.setItem(MARK + k, '1'); } catch { /* Only the web has it. */ } },
+  has: (k: string) => { if (visit.has(k)) return true; try { return sessionStorage.getItem(MARK + k) === '1'; } catch { return false; } },
+};
 /** Today's guides are already out, or today's changes used up: which ones, and when the next one can go. */
 function Full({ q }: { q: Quota }) {
   const { t, lang } = useStore(), { go } = useNav(), when = moment(q.again, lang), day = q.why === 'limitGuides', edits = q.why === 'limitEdits';
@@ -71,8 +81,8 @@ function Full({ q }: { q: Quota }) {
   );
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
-  const { t, lang, status: live } = useStore(), { call, me, state } = useServer(), { settle, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
-  const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [kept, setKept] = useState(false), [look, setLook] = useState(false);
+  const { t, lang, snap, status: live } = useStore(), { call, me, state } = useServer(), { settle, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
+  const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [gate, setGate] = useState<Draft | null>(null), [kept, setKept] = useState(false), [look, setLook] = useState(false);
   /** They wanted to publish without an account: as soon as they are in and back here, it goes out. Coming back without one forgets it. */
   const wants = useRef(false), out = useRef<() => void>(() => {}), shown = useShown();
   useEffect(() => { if (!shown || !wants.current) return; wants.current = false; if (me && ready) out.current(); }, [shown, me?.name, ready]);
@@ -92,7 +102,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       if (links.length) from.videos = links;
       base.current = from;
       if (saved && old && (saved.at <= old.upd * 1000 || sameDraft(saved, from))) { remove(key); saved = null; }
-      if (saved && !id && start && saved.hero && saved.hero !== start) { setD(from); setOther(saved); }
+      if (saved && !id && !user && !here.has(key)) { setD(from); setGate(saved); }
+      else if (saved && !id && start && saved.hero && saved.hero !== start) { setD(from); setOther(saved); }
       else if (saved) { const { at, ...x } = saved; setD({ ...x, hero: x.hero || from.hero }); setBack(at || Date.now()); }
       else setD(from);
       setReady(true);
@@ -103,15 +114,15 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   const owner = useRef(key);
   useEffect(() => {
     if (owner.current === key) return; const before = owner.current; owner.current = key; if (!ready) return;
-    if (written(d) && !sameDraft(d, base.current)) { if (before === draftKey(undefined, id)) remove(before); } else { setBack(null); setReady(false); }
+    if (written(d) && !sameDraft(d, base.current)) { if (before === draftKey(undefined, id)) remove(before); } else { setBack(null); setGate(null); setReady(false); }
   }, [key]);
   // What you were writing survives leaving the page or closing the app. Each account and each guide has its own draft.
   useEffect(() => {
-    if (!ready || other || busy) return; if (!written(d) || sameDraft(d, base.current)) { setKept(false); return; }
-    const x = setTimeout(() => { AsyncStorage.setItem(key, JSON.stringify({ ...d, at: Date.now() })).then(() => setKept(true), () => { setKept(false); say(t.say.draftFail, true); }); }, 500); return () => clearTimeout(x);
-  }, [ready, other, busy, d, key]);
+    if (!ready || other || gate || busy) return; if (!written(d) || sameDraft(d, base.current)) { setKept(false); return; }
+    const x = setTimeout(() => { here.add(key); AsyncStorage.setItem(key, JSON.stringify({ ...d, at: Date.now() })).then(() => setKept(true), () => { setKept(false); say(t.say.draftFail, true); }); }, 500); return () => clearTimeout(x);
+  }, [ready, other, gate, busy, d, key]);
   useEffect(() => { if (fail?.field) say(fail.text, true); }, [fail]);
-  const hero = heroById.get(heroId);
+  const hero = heroById.get(heroId), data = useMemo(() => { const h = heroById.get(heroId); return h ? dataBuild(snap, h, items) : null; }, [snap, heroId]);
   if (!ready) return <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
   const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
   const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
@@ -140,6 +151,12 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     stale(`/api/guides/${done.id}`); settle({ k: 'guide', id: done.id });
   };
   out.current = send;
+  if (gate) return (
+    <Page wide="read" title={t.cr.writeNew}>
+      <Card testID="draft-gate" style={{ gap: 14, borderLeftWidth: 4, borderLeftColor: c.hot }}><Tx bold size={18}>{t.cl.gate.title}</Tx><Tx>{t.cl.gate.text(when(gate.at))}</Tx><Tx size={14} color={c.dim}>{t.cl.gate.note}</Tx>
+        <Button label={t.cl.gate.mine} onPress={() => { const { at, ...x } = gate; here.add(key); setD({ ...x, hero: x.hero || base.current.hero }); setBack(at || Date.now()); setGate(null); }} /><Twice label={t.cl.gate.fresh} onPress={() => { remove(key); setGate(null); say(t.say.draftGone); }} /></Card>
+    </Page>
+  );
   if (other) return (
     <Page wide="read" title={t.cr.writeNew}>
       <Card style={{ gap: 14 }}><Tx bold size={18}>{t.say.draftOther}</Tx><Tx>{t.say.draftOtherText(heroById.get(other.hero)?.name ?? '', other.title, when(other.at))}</Tx><Tx size={14} color={c.dim}>{t.say.draftOtherNote}</Tx>
@@ -147,10 +164,11 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     </Page>
   );
   const label = busy ? t.cr.sending : id ? t.cr.saveChanges : quota?.why ? t.say.notYet : me ? t.cr.publishNow : t.cr.publishIn;
-  if (look && hero) return <Preview hero={hero} d={d} back={() => setLook(false)}><Button label={label} busy={busy} disabled={!!quota?.why} onPress={() => { setLook(false); send(); }} /></Preview>;
+  if (look && hero) return <Preview hero={hero} d={d} back={() => setLook(false)}><RulesLine /><Button label={label} busy={busy} disabled={!!quota?.why} onPress={() => { setLook(false); send(); }} /></Preview>;
   return (
     <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}>
       {!me && state !== 'wait' ? <Tx testID="try-note" color={c.dim}>{t.cr.tryNote}</Tx> : null}
+      {!me && state !== 'wait' ? <Rules /> : null}
       {quota?.why ? <Full q={quota} /> : null}
       {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>
@@ -166,7 +184,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
         {videos.length >= 4 ? null : <Button tone="plain" label={t.cr.addVideo} onPress={() => put({ videos: [...videos, ''] })} />}
       </Section>
       {hero ? (
-        <Section title={t.cr.buildOpt} note={t.cr.buildNote}>
+        <Section title={t.cr.buildOpt} note={build.base ? t.cl.base.note : t.cr.buildNote}>
+          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], hero.name) : t.cl.base.offer(num(data.n, lang), t.who[data.side], hero.name)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} />}</Card> : null}
           <Card style={{ gap: 22 }}>
             <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
@@ -181,10 +200,11 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       {hero ? <SwapsEditor hero={hero} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.latest)} on={checked} onPress={() => setChecked(!checked)} /> : null}
-      <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card>
+      {me ? <Card style={{ gap: 6 }}><Tx bold>{t.cr.rulesTitle}</Tx>{t.cr.rulesList.map((x) => <Tx key={x} size={14} color={c.dim}>{x}</Tx>)}</Card> : null}
       <Fail text={fail?.text} />
+      <RulesLine />
       <View style={{ gap: 10 }}><Button tone="plain" label={t.cr.look} onPress={() => (hero ? setLook(true) : setFail({ code: 'hero', text: t.cr.lookPick, field: 'hero', more: {} }))} /><Button label={label} busy={busy} disabled={!!quota?.why} onPress={send} /></View>
-      {kept ? <View style={{ gap: 10 }}><Tx testID="draft-kept" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.say.draftKept}</Tx>{back ? null : <Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} />}</View> : null}
+      {kept ? <View style={{ gap: 10 }}><Tx testID="draft-kept" size={14} color={c.dim} style={{ textAlign: 'center' }}>{me ? t.say.draftKept : t.cl.gate.kept}</Tx>{back ? null : <Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} />}</View> : null}
     </Page>
   );
 }

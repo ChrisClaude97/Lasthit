@@ -64,6 +64,11 @@ export function edges(s: Snapshot, id: number, kind: 'vs' | 'al'): Edge[] {
   }
   return out.sort((a, b) => a.lift - b.lift);
 }
+/** The ones that go one way, strongest first: the clear ones (`rows`) and, up to `most` in all, the next ones without being sure (`maybe`). Few matchups are clear in one month, and an empty page helps nobody. */
+export function leaning(list: Edge[], up: boolean, most = 6): { rows: Edge[]; maybe: Edge[] } {
+  const l = (up ? [...list].reverse() : list).filter((e) => (up ? e.lift > 0 : e.lift < 0)), rows = l.filter((e) => e.solid).slice(0, most);
+  return { rows, maybe: l.filter((e) => !e.solid).slice(0, most - rows.length) };
+}
 /** How often two heroes met, whatever the number. */
 export const met = (s: Snapshot, a: number, b: number, kind: 'vs' | 'al') => (s.heroes[a]?.[kind]?.[b] ?? s.heroes[b]?.[kind]?.[a])?.[0] ?? 0;
 /** A pair counted from either hero's side: B's games against A are A's games against B with the result flipped. */
@@ -159,6 +164,17 @@ export function answers(team: Hero[]): { purpose: Purpose; why: { h: Hero; a: Ab
 
 /** Small samples pull towards zero: a 300-game gap counts about a third, a 6,000-game gap almost whole. */
 export const shrink = (e: Edge) => e.lift * (e.n / (e.n + 600));
+/**
+ * A sum in tenths of a point, ready for the screen: the total and the first part are the ones shown elsewhere, and the rest
+ * takes the leftover tenths, so whoever adds up what they see gets the total they see.
+ */
+export function addUp(total: number, base: number, parts: number[]): { total: number; base: number; parts: number[] } {
+  const T = Math.round(1000 * total), B = Math.round(1000 * base), low = parts.map((p) => Math.floor(1000 * p)), left = T - B - low.reduce((a, x) => a + x, 0);
+  // A pairing without data never gets a tenth.
+  const by = parts.map((p, i) => [i, 1000 * p - low[i]] as const).filter(([i]) => parts[i] !== 0).sort((a, b) => b[1] - a[1]);
+  if (by.length) for (let k = 0; k < left; k++) low[by[k % by.length][0]]++;
+  return { total: T, base: B, parts: low };
+}
 /** So few games per pairing that the result can still change a lot. */
 export const thin = (r: Suggestion) => { const l = r.parts.flatMap((p) => (p.e ? [p.e.n] : [])); return l.reduce((a, n) => a + n, 0) < THIN.draft * l.length; };
 /** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */

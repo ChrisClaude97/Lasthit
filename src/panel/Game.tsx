@@ -27,7 +27,7 @@ function Big({ look, icon, time, label, sub, a11y, onPress, off, tall, testID }:
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} aria-disabled={!!off} disabled={off} onPress={onPress}
       style={({ pressed }) => ({ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1.5, borderColor: k.edge, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 1, opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
-      {time ? <Head accessibilityRole="none" testID={`${testID}-time`} size={Math.round(tall * 0.42)} color={k.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head> : icon}
+      {time ? <Head testID={`${testID}-time`} size={Math.round(tall * 0.42)} color={k.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head> : icon}
       <Tx size={13} bold numberOfLines={2} color={k.ink} style={{ textAlign: 'center', lineHeight: 16 }}>{label}</Tx>
       {sub ? <Tx size={13} numberOfLines={1} color={k.ink} style={{ textAlign: 'center' }}>{sub}</Tx> : null}
     </Pressable>
@@ -43,14 +43,14 @@ function Used({ hero, k, n, tall }: { hero: Hero; k: Key; n: number; tall: numbe
   return <Big testID={`used-${hero.key}-${k}`} tall={tall} look={look} icon={icon} time={left || null} label={under} sub={bind ? keyName(bind, lang) : undefined} a11y={p.a11y(name, hero.name, look === 'idle' ? p.idle : look === 'away' ? `${p.away}, ${left}` : look === 'may' ? p.may : p.ready)} onPress={() => (match ? tap(hero.id, k) : say(p.first))} />;
 }
 /** Our own drawing: Valve has no picture for the buyback. */
-const Coin = ({ size }: { size: number }) => <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E9C46A', borderWidth: Math.max(2, size / 12), borderColor: '#B98A22', alignItems: 'center', justifyContent: 'center' }}><Head accessibilityRole="none" size={size * 0.62} color="#4A3405">$</Head></View>;
+const Coin = ({ size }: { size: number }) => <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E9C46A', borderWidth: Math.max(2, size / 12), borderColor: '#B98A22', alignItems: 'center', justifyContent: 'center' }}><Head size={size * 0.62} color="#4A3405">$</Head></View>;
 const Enemy = memo(function Enemy({ id, n: seat, tall, onSeat }: { id: number; n: number; tall: number; onSeat: (id: number) => void }) {
   const { t } = useStore(), { match, level } = useMatch(), hero = heroById.get(id); if (!hero) return null;
   const n = levels(hero), lv = match?.lv?.[id] ?? 0, w = Math.round(tall * 0.8);
   const face = <><Portrait hero={hero} w={w} square r={12} />{n > 1 ? <Tx size={13} bold color={lv ? c.ink : c.dim}>{t.pn.level(lv)}</Tx> : null}</>, box = { width: w, minHeight: tall, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2 };
   return (
     <View testID="enemy" style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
-      <Pressable testID={`seat-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.ky.seat(hero.name, seat)} onPress={() => onSeat(id)} style={({ pressed }) => ({ width: 30, minHeight: tall, borderRadius: 10, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Head accessibilityRole="none" size={24} color={c.dim}>{seat}</Head></Pressable>
+      <Pressable testID={`seat-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.ky.seat(hero.name, seat)} onPress={() => onSeat(id)} style={({ pressed }) => ({ width: 30, minHeight: tall, borderRadius: 10, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Head size={24} color={c.dim}>{seat}</Head></Pressable>
       {n > 1 ? <Pressable testID={`level-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.pn.levelA11y(hero.name, lv)} onPress={() => (match ? level(id, (lv + 1) % 4) : say(t.pn.first))} style={box}>{face}</Pressable> : <View accessible accessibilityLabel={hero.name} style={box}>{face}</View>}
       {KEYS.map((k) => <Used key={k} hero={hero} k={k} n={seat} tall={tall} />)}
     </View>
@@ -81,7 +81,7 @@ export function Undo() {
 function Row({ i, m, big }: { i: number; m: Match; big?: boolean }) {
   const { t } = useStore(), { setup } = useMatch();
   const [k, name, at, left, hot] = useNow(m, (now) => { const x = coming(m, now, setup.on)[i]; return x ? [x.k, nameOf(t, x), mmss(x.at), x.at - now < 1 ? t.gr.now : mmss(Math.ceil(x.at - now)), x.at - now <= setup.lead ? 1 : ''].join('|') : ''; }).split('|');
-  return k ? <View testID="coming" style={[s.line, { minHeight: big ? 52 : 44 }, i ? { borderTopWidth: 1, borderTopColor: c.line } : null]}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TONE[k as Thing] }} /><Tx bold size={i ? 16 : 18} style={{ flex: 1 }}>{name}</Tx><Tx size={14} color={c.dim}>{t.gr.at(at)}</Tx><Head accessibilityRole="none" size={i ? 24 : 32} color={hot ? c.hot : c.ink} style={{ fontVariant: ['tabular-nums'], minWidth: 58, textAlign: 'right' }}>{left}</Head></View> : null;
+  return k ? <View testID="coming" style={[s.line, { minHeight: big ? 52 : 44 }, i ? { borderTopWidth: 1, borderTopColor: c.line } : null]}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TONE[k as Thing] }} /><Tx bold size={i ? 16 : 18} style={{ flex: 1 }}>{name}</Tx><Tx size={14} color={c.dim}>{t.gr.at(at)}</Tx><Head size={i ? 24 : 32} color={hot ? c.hot : c.ink} style={{ fontVariant: ['tabular-nums'], minWidth: 58, textAlign: 'right' }}>{left}</Head></View> : null;
 }
 /** What the map brings next. */
 export function Soon({ n }: { n: number }) { const { match } = useMatch(); return match ? <Card testID="soon" style={{ gap: 0, paddingVertical: 4 }}>{Array.from({ length: n }, (_, i) => <Row key={i} i={i} m={match} />)}</Card> : null; }

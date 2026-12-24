@@ -28,9 +28,7 @@ const es = {
   },
   draft: {
     ask: '¿En qué posición vas a jugar?', askWhy: 'Sin elegir, salen héroes de todas las posiciones.', any: 'Todas', chosen: (p: string) => `Solo salen héroes que se juegan de ${p}. Toca «Todas» para verlos todos.`, role: (p: string) => `Usar mi rol: ${p}`,
-    how: 'Cómo se calcula', howIs: (f: number) => [
-      'Los puntos son cuánto sube su victoria por encima del 50%. +3 quiere decir unas 53 de cada 100.', 'Sumamos lo que gana en general y lo que gana de más, o de menos, contra cada rival y con cada aliado que pusiste. Un cruce con pocas partidas pesa menos.',
-      `Muestra pequeña: menos de ${f} partidas por héroe elegido. Van en una lista aparte, debajo.`],
+    how: 'Cómo se calcula', howIs: (f: string) => `Muestra pequeña: menos de ${f} partidas por héroe elegido. Van debajo de los que tienen más.`,
     out: (n: number, of: number, min: number, pos: boolean) => `Por qué faltan héroes: de ${of}, ${n} tienen datos aquí. ${pos ? 'Los demás no se juegan en esa posición o no llegan' : 'Los demás no llegan'} a ${min} partidas de 7k+ en algún cruce con los que elegiste.`,
     lane: 'La línea va aparte: no entra en los puntos. Toca «Ver partidas por héroe» y sale lo que hay.', laneIs: (r: string, g: string, n: string) => `En su línea contra ${r}: ${g} de oro al minuto 10 (${n} partidas)`, laneNone: (min: number) => `En su línea: ninguno de estos rivales llega a ${min} partidas.`,
   },
@@ -69,9 +67,7 @@ const en: Strings = {
   },
   draft: {
     ask: 'Which position will you play?', askWhy: 'Without one, heroes of every position show up.', any: 'All', chosen: (p) => `Only heroes played as ${p} show up. Tap "All" to see every one.`, role: (p) => `Use my role: ${p}`,
-    how: 'How it is worked out', howIs: (f) => [
-      'Points are how far its win rate goes above 50%. +3 means about 53 out of 100.', 'We add what it wins in general and what it wins above, or below, that against each enemy and with each ally you put in. A pairing with few games counts less.',
-      `Small sample: fewer than ${f} games for each hero you chose. They go in a list of their own, below.`],
+    how: 'How it is worked out', howIs: (f) => `Small sample: fewer than ${f} games for each hero you chose. They go below the ones with more.`,
     out: (n, of, min, pos) => `Why heroes are missing: of ${of}, ${n} have data here. The rest ${pos ? "are not played in that position or don't have" : "don't have"} ${min} 7k+ games in some pairing with the ones you chose.`,
     lane: 'The lane goes apart: it is not part of the points. Tap "See games per hero" for what there is.', laneIs: (r, g, n) => `In its lane against ${r}: ${g} gold at minute 10 (${n} games)`, laneNone: (min) => `In its lane: none of these enemies has ${min} games.`,
   },

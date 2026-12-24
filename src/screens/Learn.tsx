@@ -26,7 +26,7 @@ export default function Learn({ card }: { card?: string }) {
       {x.timed ? <OldTimes /> : null}
       <View testID={`card-${x.id}`} style={{ minHeight: 400, borderRadius: 24, backgroundColor: c.raised, padding: 22, gap: 14, borderTopWidth: 6, borderTopColor: TONE[x.topic] }}>
         <Tx size={14} bold color={TONE[x.topic]}>{`${g.topics[x.topic]}. ${g.cardN(i + 1, list.length)}`}</Tx>
-        <Head size={40}>{x[lang][0]}</Head><Tx size={20}>{x[lang][1]}</Tx>
+        <Head h={2} size={40}>{x[lang][0]}</Head><Tx size={20}>{x[lang][1]}</Tx>
         {real ? (
           <View style={{ marginTop: 'auto', flexDirection: 'row', gap: 12, alignItems: 'center', borderTopWidth: 1, borderTopColor: c.line, paddingTop: 14 }}>
             {hero ? <Portrait hero={hero} w={64} /> : null}<View style={{ flex: 1, gap: 2 }}><Tx size={14} bold color={c.dim}>{g.real}</Tx><Tx testID="real">{real.text}</Tx></View>
@@ -54,7 +54,7 @@ export function LearnCard() {
   const { t, lang } = useStore(), { go } = useNav(), x = cardOfDay(Date.now());
   return (
     <Pressable testID="learn-card" accessibilityRole="button" onPress={() => go({ k: 'learn', card: x.id })} style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}>
-      <Card style={{ gap: 6, backgroundColor: c.raised, borderTopWidth: 5, borderTopColor: TONE[x.topic] }}><Tx size={14} bold color={TONE[x.topic]}>{t.gr.learn}</Tx><Head size={28}>{x[lang][0]}</Head><Tx>{x[lang][1]}</Tx></Card>
+      <Card style={{ gap: 6, backgroundColor: c.raised, borderTopWidth: 5, borderTopColor: TONE[x.topic] }}><Tx size={14} bold color={TONE[x.topic]}>{t.gr.learn}</Tx><Head h={2} size={28}>{x[lang][0]}</Head><Tx>{x[lang][1]}</Tx></Card>
     </Pressable>
   );
 }

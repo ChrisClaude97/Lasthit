@@ -16,7 +16,7 @@ export function Whole({ title, children }: { title?: string; children: ReactNode
   const top = title ? (
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingHorizontal: 8, minHeight: 62, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
-      <Head size={26} numberOfLines={1} style={{ flex: 1 }}>{title}</Head>
+      <Head h={1} size={26} numberOfLines={1} style={{ flex: 1 }}>{title}</Head>
     </View>
   ) : null;
   if (stuck) return <View testID="loading-all" style={{ flex: 1 }}>{top}<View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}><Tx bold size={18} style={{ textAlign: 'center' }}>{t.say.loadFail}</Tx><Button label={t.say.reload} onPress={needAll} /></View></View>;

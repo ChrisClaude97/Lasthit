@@ -8,6 +8,7 @@ import * as panel from './panelText';
 import * as scan from './scan/text';
 import * as tenth from './tenText';
 import * as clear from './clearText';
+import { counts } from './countText';
 import { teach } from './teachText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
@@ -80,7 +81,7 @@ const es = {
     buildNote: 'Lo que eligieron en cada nivel las partidas con esta build. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
     level: 'Nivel',
     levels: 'Niveles', notSkilled: 'No se sube en esta build.', innate: 'La tiene desde el principio. No lleva puntos.', pointsAt: (l: number, n: number) => `${l} (${n} puntos)`,
-    orbPoints: 'En los niveles 6, 12 y 18 Invoker recibe un punto extra para sus orbes. Por eso ahí ves dos habilidades juntas.', invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, enfriamiento y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `enfriamiento ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
+    invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, enfriamiento y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `enfriamiento ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
     talents: 'Talentos', talTree: 'Árbol de talentos', talNote: 'Como en el juego: a cada lado, un talento. En dorado, el que eligió más de la mitad.', whenUp: 'Cuándo sube cada habilidad',
     itemsStart: 'Inicio',
     itemsEarly: 'Primeros 12 minutos',
@@ -172,7 +173,7 @@ const es = {
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
     wardNote: 'Cuanto más fuerte el color, más observadores se pusieron ahí. Los números son los puntos más usados.', phases: ['0 a 10 min', '10 a 25 min', '25 min o más'], radiant: 'Radiant', dire: 'Dire', wards: 'observadores',
-    clockTitle: 'Reloj de objetivos', clockNote: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales.`, first: { tower: 'Primera torre', roshan: 'Primer Roshan', roshan2: 'Segundo Roshan', tormentor: 'Primer Tormentor', barracks: 'Primer cuartel' },
+    clockTitle: 'Reloj de objetivos', clockNote: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales.`, first: { tower: 'Primera torre', roshan: 'Primer Roshan', roshan2: 'Segundo Roshan', tormentor: 'Primer Torturador', barracks: 'Primer cuartel' },
     clockRow: (a: string, b: string) => `La mitad de las veces, entre el ${a} y el ${b}`, winsAfter: (p: string) => `Quien lo consigue gana el ${p}`, minute: (m: string) => `Minuto ${m}`, cause: 'Ganar más después de un objetivo no prueba que sea por el objetivo: quien va ganando lo consigue más fácil.',
 
     situ: 'Según el rival', situNote: (w: string) => `Solo objetos comprados con este héroe en ${w}. El efecto sale del texto de Valve.`,
@@ -183,7 +184,7 @@ const es = {
     bestPicks: 'Mejores opciones', worstPicks: 'Mejor evitar',
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, tc: teach.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -255,7 +256,7 @@ const en: Strings = {
     buildNote: 'What games with this build chose at each level. The percentage says how many did exactly that at that level.',
     level: 'Level',
     levels: 'Levels', notSkilled: 'Not skilled in this build.', innate: 'He has it from the start. It takes no points.', pointsAt: (l: number, n: number) => `${l} (${n} points)`,
-    orbPoints: 'At levels 6, 12 and 18 Invoker gets a bonus point for his orbs. That is why you see two skills together there.', invoked: 'Spells he invokes', invokedNote: (p: string) => `The last three active orbs decide the spell, in any order. Range, cooldown and mana from Valve's files for patch ${p}.`, cooldown: (s: string) => `cooldown ${s} s`, mana: (n: string) => `${n} mana`, stats: 'Attributes', statsNote: 'The + sign is a point in attributes instead of a skill.',
+    invoked: 'Spells he invokes', invokedNote: (p: string) => `The last three active orbs decide the spell, in any order. Range, cooldown and mana from Valve's files for patch ${p}.`, cooldown: (s: string) => `cooldown ${s} s`, mana: (n: string) => `${n} mana`, stats: 'Attributes', statsNote: 'The + sign is a point in attributes instead of a skill.',
     talents: 'Talents', talTree: 'Talent tree', talNote: 'As in the game: one talent on each side. In gold, the one more than half took.', whenUp: 'When each skill goes up',
     itemsStart: 'Start',
     itemsEarly: 'First 12 minutes',
@@ -358,6 +359,6 @@ const en: Strings = {
     bestPicks: 'Best options', worstPicks: 'Better avoided',
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, tc: teach.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en,
 };
 export const strings = { es, en };

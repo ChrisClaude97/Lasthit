@@ -1,22 +1,21 @@
 import { View } from 'react-native';
-import { levelsOf, PHASES, type Build } from '../creators';
+import { onlyPoints, PHASES, type Build } from '../creators';
+import { Ladder } from '../Ladder';
 import { useStore } from '../store';
 import type { Hero } from '../types';
-import { ItemName, Point } from '../art';
+import { ItemName } from '../art';
 import { TalentTree, type Branch } from '../TalentTree';
 import { c, Card, Section, Tx } from '../ui';
 
 export default function BuildView({ hero, build }: { hero: Hero; build: Build }) {
-  const { t, lang } = useStore(), at = levelsOf(hero), phases = PHASES.filter((p) => build.items[p].length);
+  const { t, lang } = useStore(), order = onlyPoints(build.order), phases = PHASES.filter((p) => build.items[p].length);
   return (
-    <Section title={t.cr.build} note={t.cr.buildNote}>
+    <Section title={t.cr.build} note={build.base ? t.cl.base.note : t.cr.buildNote}>
       <Card style={{ gap: 18, borderLeftWidth: 3, borderLeftColor: c.all }}>
-        {build.order ? (
+        {order ? (
           <View style={{ gap: 8 }}>
             <Tx bold color={c.dim}>{t.cr.skillOrder}</Tx>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {[...build.order].map((k, i) => <View key={i} accessibilityLabel={`${t.level} ${at[i]}: ${k === 'T' ? t.talents : k === 'S' ? t.stats : k}`} style={{ alignItems: 'center', width: 38 }}><Tx size={13} color={c.dim}>{at[i]}</Tx><Point hero={hero} k={k} size={38} /></View>)}
-            </View>
+            <Ladder hero={hero} by="author" order={order} size={38} />
           </View>
         ) : null}
         {build.tal.some((x) => x !== null) ? (

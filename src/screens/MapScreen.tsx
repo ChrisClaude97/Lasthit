@@ -26,7 +26,7 @@ export default function MapScreen({ inside, tab: first = 0, plan = 0, kind: ward
   const rows = (Object.keys(t.first) as (keyof typeof t.first)[]).filter((k) => (g?.first[k]?.[0] ?? 0) >= MIN.proGames);
   return (
     <ScrollView contentContainerStyle={wide ? { padding: 28, paddingBottom: 48, gap: 20 } : { padding: 16, paddingBottom: 32, gap: 18 }}>
-      <View style={[s.between, { minHeight: 44 }]}>{inside ? <View style={{ flex: 1 }} /> : <Head size={36} style={{ flex: 1 }}>{t.map}</Head>}{CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareMap, `${site()}/map${view}`)} /> : null}</View>
+      <View style={[s.between, { minHeight: 44 }]}>{inside ? <View style={{ flex: 1 }} /> : <Head h={1} size={36} style={{ flex: 1 }}>{t.map}</Head>}{CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareMap, `${site()}/map${view}`)} /> : null}</View>
       {link.done ? <Copied url={`${site()}/map${view}`} /> : null}
       <View role="tablist" style={{ flexDirection: 'row', gap: 4, borderRadius: 14, padding: 4, backgroundColor: c.card, maxWidth: 560 }}>{w.tabs.map((x, i) => <Pressable key={x} role="tab" aria-selected={tab === i} onPress={() => setTab(i)} style={{ flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === i ? c.raised : 'transparent' }}><Tx size={15} bold color={tab === i ? c.ink : c.dim}>{x}</Tx></Pressable>)}</View>
       {tab === 0 ? <Vision side={side} setSide={setSide} see={see} setSee={setSee} /> : null}

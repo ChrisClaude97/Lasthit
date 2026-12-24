@@ -45,7 +45,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 }
 
 function useApi() {
-  const { lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, keys, keysNew, setKeys, keysSaved, t } = useStore();
+  const { ownLang: lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, keys, keysNew, setKeys, keysSaved, t } = useStore();
   const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [steam, setSteam] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
   const now = useRef<string | null>(null);
   const put = useCallback((t: string | null, m: Me | null) => {

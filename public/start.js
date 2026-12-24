@@ -20,14 +20,17 @@
   }, true);
   /* The menu works while the app is still on its way: what they tap is what opens first, without starting the download again. */
   var nav = document.getElementById('wait-nav'); if (!nav || !nav.querySelectorAll) return;
-  try { en = JSON.parse(localStorage.getItem('lh.prefs') || '{}').lang === 'en'; } catch (e) { /* In Spanish. */ }
+  /* A link says its language, and that one wins over the one this browser had. */
+  var link = /[?&]lang=(es|en)(?=[&#]|$)/.exec(location.search), tail = link ? '?lang=' + link[1] : '';
+  if (link) en = link[1] === 'en'; else try { en = JSON.parse(localStorage.getItem('lh.prefs') || '{}').lang === 'en'; } catch (e) { /* In Spanish. */ }
+  if (en) document.documentElement.lang = 'en';
   if (en) [].forEach.call(document.querySelectorAll('#wait [data-en]'), function (x) { x.textContent = x.getAttribute('data-en'); });
   var links = [].slice.call(nav.querySelectorAll('a'));
   var light = function () { links.forEach(function (a) { if (a.getAttribute('href') === location.pathname) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
   light();
   nav.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a'); if (!a || lost || e.metaKey || e.ctrlKey || e.shiftKey) return;
-    e.preventDefault(); try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { return; }
+    e.preventDefault(); try { history.replaceState(null, '', a.getAttribute('href') + tail); } catch (x) { return; }
     light(); document.getElementById('wait-say').textContent = (en ? 'Opening ' : 'Abriendo ') + a.textContent + '…';
   });
 })();

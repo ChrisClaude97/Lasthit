@@ -7,7 +7,8 @@ import { useTitle } from '../address';
 import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
-import { c, Card, Chip, day, Head, num, Section, Tx } from '../ui';
+import { c, Card, Chip, day, Head, moment, num, Section, Tx } from '../ui';
+import { useCut } from '../Stamp';
 import { Cols, Full, useWide } from '../wide';
 
 /** Official pictures kept on the phone, so the guide looks the same without a connection. */
@@ -25,7 +26,8 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400); useTitle(t.data);
+  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp, status } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400); useTitle(t.data);
+  const cutText = useCut(), cuts = status.log.flatMap((e) => (e.k === 'data' && e.high ? [e] : []));
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
       <Tx bold>{title}</Tx><Head size={30}>{`${num(s.matches, lang)} ${t.matches}`}</Head>
@@ -34,7 +36,7 @@ export default function Data() {
   );
   return (
     <ScrollView contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
-      <Full><Head size={36}>{t.data}</Head></Full>
+      <Full><Head h={1} size={36}>{t.data}</Head></Full>
       <Section title={t.lang}>
         <View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={lang === 'es'} onPress={() => setLang('es')} /><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /></View>
       </Section>
@@ -42,7 +44,7 @@ export default function Data() {
         <Card style={{ gap: 18 }}>
           <View>
             <Tx bold>{`${t.patch} ${snap.patch.latest}`}</Tx>
-            <Tx size={14} color={c.dim}>{`${t.updated}: ${day(snap.generatedAt, lang)}. ${t.state[origin]}.`}</Tx>
+            <Tx size={14} color={c.dim}>{`${cutText} (${t.ct.clock}). ${t.state[origin]}.`}</Tx>
             {snap.patch.latest !== snap.patch.id ? <Tx testID="letter" size={14} color={c.dim}>{t.cl.letter(snap.patch.latest, snap.patch.id)}</Tx> : null}
             {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
             {offline ? <Tx size={14} color={c.bad}>{t.offline}</Tx> : null}
@@ -51,6 +53,10 @@ export default function Data() {
           <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={snap.sources.ranked} />
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
           <Tx size={14} color={c.dim}>{t.srcMine}</Tx>
+          <View testID="cuts" style={{ gap: 6 }}>
+            <Tx bold>{t.ct.cuts}</Tx><Tx size={14} color={c.dim}>{t.ct.cutsWhy(WINDOW)}</Tx>
+            {cuts.length ? <><Tx size={14} bold>{t.ct.cutsList}</Tx>{cuts.slice(0, 8).map((e) => <Tx key={e.at} size={14} color={e.at === snap.generatedAt ? c.ink : c.dim}>{`${moment(e.at, lang)}: ${t.ct.cutsRow(num(e.ranked, lang), num(e.pro, lang))}${e.at === snap.generatedAt ? `, ${t.ct.now}` : ''}.`}</Tx>)}</> : null}
+          </View>
           <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{more ? t.me.less : t.howCount}</Tx></Pressable>
           {more ? (
             <View testID="how-count" style={{ gap: 16 }}>

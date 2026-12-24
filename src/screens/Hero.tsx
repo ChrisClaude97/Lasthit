@@ -50,7 +50,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
           </Pressable>
           <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
-            <Head size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
+            <Head h={1} size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
             <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
@@ -80,7 +80,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
         {tab ? null : (
           <Banner hero={hero}>
             <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 4 }}>
-              <Head size={34} accessibilityRole="none" numberOfLines={2}>{hero.name}</Head>
+              <Head size={34} numberOfLines={2}>{hero.name}</Head>
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={hero.attr} /><Tx size={14} bold>{t.attr[hero.attr]}</Tx></View>
                 {pos ? <Positions list={pos.map((p) => p.pos)} color={c.ink} /> : null}

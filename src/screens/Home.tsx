@@ -19,8 +19,8 @@ import Kept from './Kept';
 import Mine from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
-import { c, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, wrColor } from '../ui';
-import { Stamp } from '../Stamp';
+import { c, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
+import { Stamp, useCut } from '../Stamp';
 
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
 function Featured() {
@@ -74,13 +74,14 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide();
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), cut = useCut();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
+        <Unseen>{t.ct.homeTitle}</Unseen>
         {wide ? null : <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><InstallButton /><Who /></View>}
         <View style={{ gap: 4 }}>
-          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}. ${t.madeOf}`}</Tx>
+          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${cut} (${t.ct.clock}). ${t.madeOf}`}</Tx>
           <View style={[s.between, { gap: 14 }]}>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
             {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><LangSwitch /></>}
@@ -95,7 +96,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
-          <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
+          <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
           <AskCard /><InstallCard /><SummaryCard />
           <Kept />
           <Mine open={open} />

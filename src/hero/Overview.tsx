@@ -20,7 +20,7 @@ export default function Overview({ hero, to }: TabProps) {
     <>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
       <Card style={{ backgroundColor: c.raised, gap: 14 }}>
-        <Head size={25}>{t.glance}</Head>
+        <Head h={2} size={25}>{t.glance}</Head>
         {build ? (
           <>
             <View style={{ gap: 6 }}>
@@ -47,7 +47,7 @@ export default function Overview({ hero, to }: TabProps) {
       <Talents hero={hero} />
       <SituationalCard hero={hero} to={to} />
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        {([[t.wr, wr, true, t.stamp(snap.patch.latest, num(all[0], lang), '')], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.latest, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
+        {([[t.wr, wr, true, t.stamp(snap.patch.latest, num(all[0], lang), ` ${t.ct.withResult}`)], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.latest, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
           <Card key={label} style={{ flex: 1, gap: 2 }}>
             <Tx size={14} color={c.dim}>{label}</Tx>
             {v === null ? <Tx bold color={c.dim}>{t.noData}</Tx> : <Head size={36} color={tone ? wrColor(v) : c.ink}>{pct(v, lang)}</Head>}

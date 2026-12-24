@@ -20,7 +20,7 @@ function Both({ label, a, b, best, head }: { label: ReactNode; a: Cell; b: Cell;
   const { t } = useStore();
   const Cell = ({ x, on, right }: { x: Cell; on: boolean; right?: boolean }) => (
     <View style={{ flex: 1, alignItems: right ? 'flex-end' : 'flex-start' }}>
-      {x ? <Head size={head ? 34 : 22} accessibilityRole="none" color={on ? c.good : c.ink}>{x.text}</Head> : <Tx size={14} color={c.dim} style={{ textAlign: right ? 'right' : 'left' }}>{t.noData}</Tx>}
+      {x ? <Head size={head ? 34 : 22} color={on ? c.good : c.ink}>{x.text}</Head> : <Tx size={14} color={c.dim} style={{ textAlign: right ? 'right' : 'left' }}>{t.noData}</Tx>}
       {x?.n ? <Tx size={13} color={c.dim} style={{ textAlign: right ? 'right' : 'left' }}>{x.n}</Tx> : null}
     </View>
   );
@@ -118,7 +118,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           {([[A, x.a.plan], [B, x.b.plan]] as const).map(([h, p]) => { const k = p?.spike; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
               <Tx size={14} color={c.dim}>{`${m.firstBig}: ${h.name}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang))}, ${who}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(p!.n, lang), who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>

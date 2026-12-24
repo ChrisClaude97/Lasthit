@@ -13,6 +13,8 @@ export function options(snap: Snapshot, foes: number[], mates: number[], pos: nu
   // With fewer than three ahead, the ones that lose the least come after them: an empty list helps nobody.
   const list = (first.length < 3 ? [...first, ...rest].slice(0, 3) : first).slice(0, MOST); return { list, small: list.length > 0 && list.every(thin), all };
 }
+/** Where the small samples start in the list, when there are others above them. */
+export const fewFrom = (list: Suggestion[]) => { const i = list.findIndex(thin); return i > 0 && list.slice(i).every(thin) ? i : -1; };
 /** Whoever wins most in that position against anybody. It doesn't look at the draft, and that is why it has many games. */
 export function strong(snap: Snapshot, pos: number, taken: number[], most = 5): { id: number; n: number; wr: number }[] {
   return Object.keys(snap.heroes).map(Number).filter((id) => !taken.includes(id) && (!pos || (pickPos(snap, id)?.v.some((p) => p.pos === pos) ?? false)))

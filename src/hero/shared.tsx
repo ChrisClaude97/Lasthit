@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { blocks, gamesOf, type Side } from '../pick';
-import type { Edge } from '../stats';
+import { margin, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Hero } from '../types';
 import { Portrait } from '../art';
@@ -48,17 +48,18 @@ export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) =>
         <Tx size={13} color={c.dim}>{(e.kind === 'vs' ? t.inDuel : t.inPair)(pct(e.wr, lang), num(e.n, lang))}</Tx>
         {extra}
       </View>
-      <Head size={26} color={e.solid ? (e.lift > 0 ? c.good : c.bad) : c.dim}>{pts(e.lift, lang)}</Head>
+      <View style={{ alignItems: 'flex-end' }}><Head size={26} color={e.solid ? (e.lift > 0 ? c.good : c.bad) : c.dim}>{pts(e.lift, lang)}</Head><Tx testID="edge-margin" size={13} color={c.dim}>{t.ct.edge.margin(pts(margin(e.n), lang).slice(1))}</Tx></View>
     </Pressable>
   );
 }
-/** `known`: how many heroes have enough games to say something. An empty list says which of the two things is missing. */
-export function EdgeList({ title, rows, onOpen, stamp, known }: { title: string; rows: Edge[]; onOpen: (id: number) => void; stamp: ReactNode; known: number }) {
-  const { t } = useStore();
+/** `known`: how many heroes have enough games to say something. An empty list says which of the two things is missing. `maybe`: the next ones, whose difference fits inside the margin: they go apart and in grey. */
+export function EdgeList({ title, rows, maybe = [], onOpen, stamp, known }: { title: string; rows: Edge[]; maybe?: Edge[]; onOpen: (id: number) => void; stamp: ReactNode; known: number }) {
+  const { t } = useStore(), w = t.ct.edge;
   return (
     <Section title={title} stamp={stamp}>
-      {rows.length ? <Card style={{ gap: 2, paddingVertical: 8 }}>{rows.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card>
-        : <NoData title={t.noData} why={known ? t.pairEven(known) : t.pairNone(MIN.matchup)} />}
+      {rows.length ? <Card testID="edges-clear" style={{ gap: 2, paddingVertical: 8 }}>{maybe.length ? <Tx bold>{w.clear}</Tx> : null}{rows.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card>
+        : <NoData title={maybe.length ? w.noClear : t.noData} why={known ? t.pairEven(known) : t.pairNone(MIN.matchup)} />}
+      {maybe.length ? <Card testID="edges-maybe" style={{ gap: 2, paddingVertical: 8 }}><Tx bold>{w.maybe}</Tx><Tx size={14} color={c.dim}>{w.maybeNote}</Tx>{maybe.map((e) => <EdgeRow key={e.id} e={e} onOpen={onOpen} />)}</Card> : null}
     </Section>
   );
 }

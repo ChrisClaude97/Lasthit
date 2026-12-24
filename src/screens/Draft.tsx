@@ -3,7 +3,8 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ChooseHero } from '../ChooseHero';
 import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, PATHS, useLink } from '../creators/parts';
-import { options, strong } from '../draft/options';
+import { fewFrom, options, strong } from '../draft/options';
+import { Crosses, Sum } from '../draft/Sum';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
@@ -64,16 +65,6 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       </Pressable>
     );
   };
-  /** One pairing: whose game it is, how often the suggestion wins it, and out of how many. */
-  const cross = (p: Suggestion['parts'][number]) => {
-    const x = heroById.get(p.id)!, tone = !p.e || !p.e.solid ? c.dim : p.e.lift > 0 ? c.good : c.bad;
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 30 }}>
-        <Portrait hero={x} w={40} r={5} /><Tx size={14} style={{ flex: 1 }}>{`${p.kind === 'vs' ? t.me.foe : t.me.withAlly} ${x.name}`}</Tx>
-        {p.e ? <><Tx size={14} bold color={tone}>{pct(p.e.wr, lang)}</Tx><Tx size={13} color={c.dim}>{`${num(p.e.n, lang)} ${t.games}`}</Tx></> : <Tx size={13} color={c.dim}>{t.noData}</Tx>}
-      </View>
-    );
-  };
   const option = (r: Suggestion) => {
     const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id);
     return (
@@ -87,10 +78,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
           </View>
           <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{t.points}</Tx></View>
         </Pressable>
+        <Sum r={r} />
         {vs ? <View><Tx size={15} bold>{t.me.wins(pct(vs.wr, lang))}</Tx><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length)}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
         {thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{t.me.thin}</Tx> : null}
         <General id={r.id} />
-        {on ? <View style={{ gap: 3 }}>{r.parts.map((p) => <Fragment key={p.kind + p.id}>{cross(p)}</Fragment>)}{foes.length && (pos || role) ? <LaneOf hero={h} pos={pos || role!.v[0].pos} foes={foes} /> : null}</View> : null}
+        {on ? <View style={{ gap: 8 }}><Crosses r={r} />{foes.length && (pos || role) ? <LaneOf hero={h} pos={pos || role!.v[0].pos} foes={foes} /> : null}</View> : null}
         <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setMore(on ? 0 : r.id)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{on ? t.me.less : t.me.detail}</Tx></Pressable>
       </View>
     );
@@ -117,7 +109,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
       <Full style={{ gap: 14 }}>
         <View style={{ gap: 2 }}>
-          <Head size={wide ? 36 : 33}>{w.title}</Head>
+          <Head h={1} size={wide ? 36 : 33}>{w.title}</Head>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Tx size={14} color={c.dim} style={{ flex: 1 }}>{taken.length ? t.cl.draftHere : w.note}</Tx>
             {taken.length && CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareDraft, `${site()}/draft${view}`)} /> : null}
@@ -138,11 +130,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
           </View>
           {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[side]}`} onPress={() => pickFor(side)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
         </View>
-        {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} /></View> : null}
+        {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} /></View> : null}
       </Full>
       {!picks ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
-        {best.list.length ? <Section title={t.bestPicks} note={best.small ? w.small : t.draftHow} stamp={<Stamp />}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{best.list.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
+        {best.list.length ? <Section title={t.bestPicks} note={best.small ? w.small : t.draftHow} stamp={<Stamp />}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{best.list.map((r, i) => <Fragment key={r.id}>{i === fewFrom(best.list) ? <View testID="few-from" style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12, marginTop: 4 }}><Tx size={14} bold color={c.all}>{t.ct.below}</Tx></View> : null}{option(r)}</Fragment>)}</Card></Section> : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
       </Full>}
       {picks && usual.length ? <Section title={w.strong(pos ? t.posName[pos] : '')} note={w.strongNote} stamp={<Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} onPress={() => open(x.id)} />)}</Card></Section> : null}
       <Full><View ref={results} style={{ gap: 24 }}>
@@ -152,7 +144,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       {!picks || !best.all.length ? null : (
         <>
           <Full><Section title={t.tc.draft.how}><Card testID="how-points" style={{ gap: 8, maxWidth: 900 }}>
-            {[...t.tc.draft.howIs(THIN.draft), ...(foes.length ? [t.me.teamNote] : []), t.tc.draft.lane].map((x) => <Tx key={x} size={14}>{x}</Tx>)}
+            {[...t.ct.sumHow, t.tc.draft.howIs(num(THIN.draft, lang)), ...(foes.length ? [t.me.teamNote] : []), t.tc.draft.lane].map((x) => <Tx key={x} size={14}>{x}</Tx>)}
             <Tx testID="who-is-out" size={14}>{t.tc.draft.out(best.all.length, heroes.length - taken.length, MIN.matchup, !!pos)}</Tx>
           </Card></Section></Full>
           {full.length > 16 ? <Section title={t.worstPicks} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}

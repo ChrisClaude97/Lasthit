@@ -13,7 +13,7 @@ export function StatsOf({ s }: { s: Stats }) {
   const { t, lang } = useStore();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      {(['views', 'likes', 'clicks', 'follows'] as const).map((k) => <View key={k} testID={`stat-${k}`} style={{ width: '46%' }}><Tx size={13} color={c.dim}>{(s[k] === 1 ? t.cr.stat1 : t.cr.stats)[k]}</Tx><Head size={26} accessibilityRole="none">{num(s[k], lang)}</Head><Tx size={13} color={c.dim}>{t.cr.last7(num(s[`${k}7`], lang))}</Tx></View>)}
+      {(['views', 'likes', 'clicks', 'follows'] as const).map((k) => <View key={k} testID={`stat-${k}`} style={{ width: '46%' }}><Tx size={13} color={c.dim}>{(s[k] === 1 ? t.cr.stat1 : t.cr.stats)[k]}</Tx><Head size={26}>{num(s[k], lang)}</Head><Tx size={13} color={c.dim}>{t.cr.last7(num(s[`${k}7`], lang))}</Tx></View>)}
     </View>
   );
 }

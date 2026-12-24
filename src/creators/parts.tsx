@@ -6,6 +6,7 @@ import { useTitle } from '../address';
 import { useNav } from '../nav';
 import { APP_NAME } from '../config';
 import LangSwitch from '../LangSwitch';
+import { withLang } from '../language';
 import { heroById, useStore } from '../store';
 import { Bones, Portrait, Role } from '../art';
 import { say } from '../toast';
@@ -20,7 +21,7 @@ export const Icon = ({ d, size = 22, color = c.ink, fill }: { d: string; size?: 
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={d} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={fill ? color : 'none'} /></Svg>
 );
 export const PATHS = {
-  heart: 'M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2Z', say: 'M4 5h16v11H10l-5 4v-4H4Z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 21h4', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5', play: 'M8 5.5v13l11-6.5Z', share: 'M12 15V4M8 7.5 12 3.5l4 4M5 13v7h14v-7',
+  heart: 'M12 20.5S3.5 15.4 3.5 9.3A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 8.5 2.9c0 6.1-8.5 11.2-8.5 11.2Z', flag: 'M6 21V4h12l-2.6 4.2L18 12.5H6', say: 'M4 5h16v11H10l-5 4v-4H4Z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15ZM10 21h4', person: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4.5 20.5c1-4 4-5.5 7.5-5.5s6.5 1.5 7.5 5.5', play: 'M8 5.5v13l11-6.5Z', share: 'M12 15V4M8 7.5 12 3.5l4 4M5 13v7h14v-7',
 };
 export const Verified = ({ size = 16 }: { size?: number }) => {
   const { t } = useStore();
@@ -31,7 +32,7 @@ export const Verified = ({ size = 16 }: { size?: number }) => {
 export function Avatar({ by, size = 40 }: { by: By; size?: number }) {
   const [bad, setBad] = useState(false), box = { width: size, height: size, borderRadius: size / 2 };
   return by.photo && !bad ? <Image source={{ uri: by.photo }} onError={() => setBad(true)} style={[box, { backgroundColor: c.raised }]} accessibilityLabel={by.name} />
-    : <View style={[box, { backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }]}><Head size={0.5 * size} accessibilityRole="none">{by.name.slice(0, 2).toUpperCase()}</Head></View>;
+    : <View style={[box, { backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }]}><Head size={0.5 * size}>{by.name.slice(0, 2).toUpperCase()}</Head></View>;
 }
 export const Name = ({ by, size = 15, color, prefix = '' }: { by: By; size?: number; color?: string; prefix?: string }) => (
   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 1 }}><Tx size={size} bold color={color} numberOfLines={1} style={{ flexShrink: 1 }}>{prefix + by.name}</Tx>{by.verified ? <Verified size={size} /> : null}</View>
@@ -121,9 +122,9 @@ export function Page({ title, tabTitle, right, wide = 'cols', onBack, children }
   if (front && big) return <Front title={title} {...front}>{children}</Front>;
   if (front) return (
     <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
-      <View style={s.between}><Head size={42} accessibilityRole="none">{APP_NAME}</Head><LangSwitch /></View>
+      <View style={s.between}><Head size={42}>{APP_NAME}</Head><LangSwitch /></View>
       {front.install}
-      <Head size={32}>{title}</Head>
+      <Head h={1} size={32}>{title}</Head>
       {children}
       <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 18, gap: 10 }}><Tx color={c.dim}>{t.cr.gateFree}</Tx><Button tone="plain" label={t.cr.gateSkip} onPress={front.skip} /></View>
       <Tx size={14} color={c.dim}>{t.legal}</Tx>
@@ -133,7 +134,7 @@ export function Page({ title, tabTitle, right, wide = 'cols', onBack, children }
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingHorizontal: 8, minHeight: 62, borderBottomWidth: 1, borderBottomColor: c.line, ...(big ? { paddingHorizontal: 14 } : {}) }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={onBack ?? back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
-        <Head size={26} numberOfLines={1} style={{ flex: 1 }}>{title}</Head>{right}
+        <Head h={1} size={26} numberOfLines={1} style={{ flex: 1 }}>{title}</Head>{right}
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={big ? { padding: 28, paddingBottom: 56 } : { padding: 16, paddingBottom: 48 }}>{wide === 'cols' ? <Cols>{children}</Cols> : <View style={[{ gap: 24 }, wide === 'read' && { width: '100%', maxWidth: 760 }]}>{children}</View>}</ScrollView>
     </View>
@@ -146,13 +147,13 @@ function Front({ title, skip, install, children }: { title: string; skip: () => 
     <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ minHeight: '100%', padding: 48, gap: 40, justifyContent: 'center', alignItems: 'center' }}>
       <View style={{ width: '100%', maxWidth: 1240, flexDirection: 'row', gap: 72, alignItems: 'flex-start' }}>
         <View style={{ flex: 1.15, gap: 26 }}>
-          <View style={s.between}><Head size={76} accessibilityRole="none">{APP_NAME}</Head><LangSwitch /></View>
+          <View style={s.between}><Head size={76}>{APP_NAME}</Head><LangSwitch /></View>
           <Tx size={24} style={{ maxWidth: 560 }}>{t.cr.frontWhat(snap.patch.latest)}</Tx>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, maxWidth: 650 }}>{some.map((h) => <Portrait key={h.id} hero={h} w={98} />)}</View>
           <View style={{ gap: 9 }}>{t.cr.frontList.map((x) => <View key={x} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.hot }} /><Tx size={18}>{x}</Tx></View>)}</View>
           <View style={{ gap: 10, alignItems: 'flex-start' }}><Tx color={c.dim}>{t.cr.gateFree}</Tx><Button tone="plain" label={t.cr.gateSkip} onPress={skip} />{install}</View>
         </View>
-        <View style={{ flex: 1, maxWidth: 520, backgroundColor: c.card, borderRadius: 22, padding: 30, gap: 20 }}><Head size={36}>{title}</Head>{children}</View>
+        <View style={{ flex: 1, maxWidth: 520, backgroundColor: c.card, borderRadius: 22, padding: 30, gap: 20 }}><Head h={1} size={36}>{title}</Head>{children}</View>
       </View>
       <Tx size={14} color={c.dim}>{t.legal}</Tx>
     </ScrollView>
@@ -202,7 +203,7 @@ export const canShare = () => typeof navigator === 'undefined' || typeof documen
 export function useShare() {
   const { t } = useStore();
   return async (message: string, url: string) => {
-    try { const r = await Share.share({ message: `${message}\n${url}` }); if (r?.action !== Share.dismissedAction) say(t.say.shared); }
+    url = withLang(url); try { const r = await Share.share({ message: `${message}\n${url}` }); if (r?.action !== Share.dismissedAction) say(t.say.shared); }
     catch (e) { if ((e as Error)?.name === 'AbortError' || /cancel|abort/i.test(String((e as Error)?.message))) return; await copy(url).then(() => say(t.say.shareFail), () => say(t.say.copyFail, true)); }
   };
 }
@@ -211,13 +212,13 @@ export function useLink() {
   const put = useCopy(), [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const give = async (message: string, url: string) => {
-    const kept = put(url), phone = Platform.OS !== 'web' || (canShare() && matchMedia('(pointer: coarse)').matches), sheet = phone ? Share.share({ message: `${message}\n${url}` }).catch(() => {}) : null;
+    url = withLang(url); const kept = put(url), phone = Platform.OS !== 'web' || (canShare() && matchMedia('(pointer: coarse)').matches), sheet = phone ? Share.share({ message: `${message}\n${url}` }).catch(() => {}) : null;
     clearTimeout(timer.current); if (await kept) setDone(true); await sheet; timer.current = setTimeout(() => setDone(false), 6000);
   };
   return { done, give };
 }
 /** Under the icon: the link that was just copied. */
-export const Copied = ({ url }: { url: string }) => { const { t } = useStore(); return <View testID="copied" accessibilityLiveRegion="polite" style={{ backgroundColor: c.raised, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={20} color={c.good} /><Tx style={{ flex: 1 }}><Tx bold>{t.say.copied}</Tx>{` ${url.replace(/^https?:\/\//, '')}`}</Tx></View>; };
+export const Copied = ({ url }: { url: string }) => { const { t } = useStore(); return <View testID="copied" accessibilityLiveRegion="polite" style={{ backgroundColor: c.raised, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={20} color={c.good} /><Tx style={{ flex: 1 }}><Tx bold>{t.say.copied}</Tx>{` ${withLang(url).replace(/^https?:\/\//, '')}`}</Tx></View>; };
 /** Opens another site, or says that it couldn't. */
 export function useOpenFail() { const { t } = useStore(); return () => say(t.say.openFail, true); }
 export function useOpen() { const fail = useOpenFail(); return (url: string) => { Linking.openURL(url).catch(fail); }; }

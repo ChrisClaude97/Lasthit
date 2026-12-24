@@ -1,5 +1,5 @@
 import { CAMPS, LIFE, place } from '../src/map/places';
-import { fitsLevels, lettersOf, STATS } from '../src/creators';
+import { lettersOf, levelsFor, STATS } from '../src/creators';
 import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
 import type { First, HeroData, Snapshot, StaticData, Tally, Post } from '../src/types';
@@ -9,12 +9,12 @@ export let checks = 0;
 type Must = (ok: unknown, text: string) => void;
 /** What a page says of a hero, from ranked games or from pro ones. */
 function proParts(hero: StaticData['heroes'][number], h: Omit<HeroData, 'br'>, facts: StaticData, must: Must) {
-  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id), ...hero.tal.flat().map((t) => t.id)]);
+  const letter = lettersOf(hero), legal = new Set([STATS, ...hero.ab.map((a) => a.id)]);
   for (const b of h.skills ?? []) {
     must(b.n <= b.tot && b.w <= b.n, `${hero.name}: build counts are wrong`);
     must(b.order.length >= SHORTEST, `${hero.name}: build with ${b.order.length} points`);
-    must(b.order.every((o, i) => legal.has(o[1]) && (!i || o[0] > b.order[i - 1][0] || (hero.key === 'invoker' && o[0] === b.order[i - 1][0])) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
-    must(fitsLevels(hero, b.order.map((o) => letter(o[1])).join('')), `${hero.name}: nobody can level skills in this order`);
+    must(b.order.every((o, i) => legal.has(o[1]) && o[2] <= o[3]), `${hero.name}: build has an illegal step`);
+    must(levelsFor(hero, b.order.map((o) => letter(o[1])).join(''))?.every((l, i) => l === b.order[i][0]), `${hero.name}: nobody can level skills in this order`);
     const ult = b.order.find((o) => o[1] === hero.ab[3].id);
     must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
   }

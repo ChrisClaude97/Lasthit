@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait, Role } from '../art';
+import { linkTo } from '../link';
 import { useNav } from '../nav';
-import { heroById, useStore } from '../store';
+import { heroById, heroes, useStore } from '../store';
+import { gamesOf, opens } from '../pick';
 import type { Hero } from '../types';
-import { c, Card, Section, Tx } from '../ui';
+import { c, Card, num, s, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
 import { site } from './api';
 import { Button, Copied, Icon, INK, Mark, PATHS, useLink } from './parts';
@@ -41,9 +43,24 @@ export function Example({ hero }: { hero?: Hero }) {
           <View style={{ flex: 1, gap: 2 }}><Tx bold size={17} color={c.dim}>{w.name}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={pos} size={14} /><Tx size={14} color={c.dim}>{`${h.name}, ${t.posName[pos]}`}</Tx></View><Tx size={14} color={c.dim}>{w.by}</Tx></View>
         </View>
         <Try />
-        <Line icon={PATHS.heart} title={t.cr.like} text={w.like} /><Line icon={PATHS.bell} title={t.cr.follow} text={w.follow} /><Line icon={PATHS.share} title={t.cr.share} text={w.share} /><Line icon={PATHS.say} title={t.cr.comments} text={w.talk} />
+        <Line icon={PATHS.heart} title={t.cr.like} text={w.like} /><Line icon={PATHS.bell} title={t.cr.follow} text={w.follow} /><Line icon={PATHS.share} title={t.cr.share} text={w.share} /><Line icon={PATHS.say} title={t.cr.comments} text={w.talk} /><Line icon={PATHS.flag} title={t.cr.report.guide} text={w.report} />
       </Card>
     </Section>
+  );
+}
+/** While nobody has published there is still something to read: the guides made from matches, said to be that and not somebody's. */
+export function DataGuides() {
+  const { t, lang, snap } = useStore(), w = t.cl.meanwhile, { go, section } = useNav(), wide = useWide();
+  const top = heroes.map((h) => { const side = opens(snap, h.id); return { h, side, n: gamesOf(snap, h.id, side) }; }).sort((a, b) => b.n - a.n).slice(0, 6);
+  return (
+    <Full><Section title={w.title} note={w.note(num(heroes.length, lang))}>
+      <View testID="data-guides" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map(({ h, n, side }) => (
+        <Pressable key={h.id} {...linkTo({ k: 'hero', id: h.id }, go)} style={({ pressed }) => [s.card, { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, width: wide ? '31.8%' : '100%' }, pressed && { opacity: 0.75 }]}>
+          <Portrait hero={h} w={84} /><View style={{ flex: 1 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} color={c.dim}>{w.games(num(n, lang), t.who[side])}</Tx></View>
+        </Pressable>))}
+      </View>
+      <Button tone="plain" label={w.all} onPress={() => section(1)} />
+    </Section></Full>
   );
 }
 /** Before anybody is asked for an account: what a creator gets, and how what is published is looked after. `short`: folded, once there are guides to read. */

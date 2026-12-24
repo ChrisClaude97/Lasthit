@@ -6,6 +6,9 @@ import { gzipSync } from 'node:zlib';
 import { hash } from './auth';
 import { STAY, type App, type Request } from './app';
 import { visitor } from './ip';
+import { only } from './share';
+import { askedIn } from '../src/language';
+import type { Lang } from '../src/types';
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.svg': 'image/svg+xml', '.css': 'text/css', '.webmanifest': 'application/manifest+json' };
 const MAX = 64 * 1024;
@@ -22,7 +25,7 @@ export interface Share { title: string; about: string; image: string | null; /**
 const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
 const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
-export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
+export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string, lang?: Lang | null) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
@@ -81,8 +84,9 @@ export function web(o: WebOptions) {
       if (extname(path) && !/^\/[ui]\/[^/]+$/.test(path)) return send(r, 404, 'text/plain', '');
       // An old address keeps the person's place. Only whole pages move: the files and the API still answer there, so nothing already open breaks. Not a permanent redirect, so browsers never remember it.
       if (o.moved && q.headers.host !== home && (q.headers['sec-fetch-mode'] ?? 'navigate') === 'navigate') { r.writeHead(302, { location: o.origin + path.replace(/^\/+/, '/') + url.search, 'cache-control': 'no-store' }); return void r.end(); }
-      const s = await o.share(path);
-      send(r, s?.gone ? 404 : 200, TYPES['.html'], head(index, s ?? HOME, o.origin + path));
+      // A shared link says its language: the preview, the page and its title come in that one from the first moment.
+      const lang = askedIn(url.search), s = (await o.share(path, lang)) ?? { ...HOME, about: only(HOME.about, lang) };
+      send(r, s.gone ? 404 : 200, TYPES['.html'], head(lang === 'en' ? index.replace('<html lang="es"', '<html lang="en"') : index, s, o.origin + path + (lang ? `?lang=${lang}` : '')));
     } catch (e) { console.error('web:', e); if (!r.headersSent) send(r, 500, 'application/json', '{"error":"server"}'); else r.end(); }
   });
 }

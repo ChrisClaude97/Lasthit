@@ -66,5 +66,5 @@ export const ODD = 3;
 export function broken(matches: Seen): string[] {
   const { bad } = look(matches);
   const say = (n: number, what: string) => (n >= ODD ? [`${what} en ${n} partidas profesionales. Los tiempos de src/timings.ts pueden haber cambiado.`] : []);
-  return [...say(bad.back, 'Roshan volvió antes de lo que dice la app'), ...say(bad.early, 'El Tormentor volvió antes de los 10 minutos'), ...say(bad.first, 'El Tormentor cayó antes del minuto 15')];
+  return [...say(bad.back, 'Roshan volvió antes de lo que dice la app'), ...say(bad.early, 'El Torturador volvió antes de los 10 minutos'), ...say(bad.first, 'El Torturador cayó antes del minuto 15')];
 }

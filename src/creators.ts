@@ -1,9 +1,17 @@
 /** What a creator guide is made of, shared by the app and the server. */
 import type { Hero, Item, StaticData } from './types';
 
-/** Levels that give a skill or talent point. Invoker gets two at 6, 12 and 18. */
-export const LEVELS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 25];
-export const levelsOf = (h: Hero) => (h.key === 'invoker' ? LEVELS.flatMap((l) => ([6, 12, 18].includes(l) ? [l, l] : [l])) : LEVELS);
+/**
+ * Every level up to 22 gives a point: fifteen go to skills and seven to attributes. Since 7.40 a talent doesn't cost one (Valve's notes:
+ * "Talents no longer require a skill point to level", "all +2 All Attributes bonuses skilled by level 22"), and the order of points of
+ * 178,210 players of 7.42 fits these levels: 10 points before the first talent, the second ultimate as the point of level 12.
+ */
+export const LAST_POINT = 22;
+/** Levels where a talent is chosen, apart from the point of that level. */
+export const TALENTS_AT = [10, 15, 20, 25];
+/** Two at one level. Winter Wyvern's isn't a point: her item, Eldwurm's Edda, raises a skill once more from minute 10 on. */
+const TWICE: Record<string, number[]> = { invoker: [6, 12, 18], winter_wyvern: [8] };
+export const pointsOf = (h: Pick<Hero, 'key'>) => Array.from({ length: LAST_POINT }, (_, i) => i + 1).flatMap((l) => (TWICE[h.key]?.includes(l) ? [l, l] : [l]));
 export const PHASES = ['start', 'early', 'core', 'late'] as const;
 export type Phase = (typeof PHASES)[number];
 /** The point that gives attributes instead of a skill. */
@@ -15,10 +23,11 @@ export const SWAPS = ['first', 'max', 'item', 'tal'] as const;
 /** One situational choice: what changes, against whom and why. `x`: a skill letter, an item, or the talent as level place and side ("01"). */
 export interface Swap { k: (typeof SWAPS)[number]; x: string; vs: (number | Scene)[]; why: string }
 export const MAX_SWAPS = 8, MAX_VS = 5, MAX_WHY = 160;
-/** `order`: one letter per point (Q W E R, T for a talent, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
+/** `order`: one letter per point (Q W E R, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
 export interface Build {
   order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]>;
   /** What changes with the enemy. */ swaps?: Swap[];
+  /** The author started from what LastHit's data shows, not from a blank page. The guide says so. */ base?: true;
   /** What the picks were called when the author chose them. A later patch must not change what a guide says. */
   names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }>; swaps?: ({ en: string; es: string } | null)[] };
 }
@@ -31,28 +40,54 @@ export const withNames = (h: Hero, b: Build, items: Record<string, Item>): Build
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
 export const MAX_ITEMS = 9;
 
+type Had = Record<string, number>;
+/** The hero level the next point of this skill needs, or null if it can't have more. */
+function needs(h: Pick<Hero, 'key'>, key: string, had: Had): number | null {
+  const n = had[key] ?? 0;
+  if (key === 'S') return n < 7 ? 1 : null;
+  if (key.length !== 1 || !'QWER'.includes(key)) return null;
+  if (h.key === 'invoker') return key !== 'R' && n < 8 ? 2 * n + 1 : null;
+  if (key === 'R') return n < 3 ? (h.key === 'meepo' ? [3, 10, 17] : [6, 12, 18])[n] : null;
+  // Winter Wyvern takes one basic skill to five.
+  if (h.key === 'winter_wyvern' && n === 4) return ['Q', 'W', 'E'].some((k) => (had[k] ?? 0) > 4) ? null : 8;
+  return n < 4 ? 2 * n + 1 : null;
+}
+/**
+ * The level of each point of an order, or null if nobody can play it. When every skill that can go up is up, the game gives attributes
+ * by itself: that is why the third point of most ultimates is the fifteenth point and level 18.
+ */
+export function levelsFor(h: Pick<Hero, 'key'>, order: string): number[] | null {
+  const lv = pointsOf(h), had: Had = {}, out: number[] = []; let at = 0;
+  for (const k of order) {
+    const need = k === '?' ? 1 : needs(h, k, had); if (need === null) return null;
+    while (at < lv.length && lv[at] < need) { if ([...'QWER'].some((x) => { const n = needs(h, x, had); return n !== null && n <= lv[at]; })) return null; at++; }
+    if (at >= lv.length) return null;
+    out.push(lv[at++]); had[k] = (had[k] ?? 0) + 1;
+  }
+  return out;
+}
 /** Whether this point can go there, by the rules of the game. */
-export function canTake(h: Hero, order: string, key: string): boolean {
-  const lv = levelsOf(h), at = lv[order.length]; if (at === undefined) return false;
-  const have = [...order].filter((k) => k === key).length;
-  if (key === 'T') return have < 4 && at >= [10, 15, 20, 25][have];
-  if (key === 'S') return have < 7;
-  if (!'QWER'.includes(key) || key.length !== 1) return false;
-  if (h.key === 'invoker') return key !== 'R' && have < 8 && at >= 2 * have + 1;
-  if (key === 'R') return have < 3 && at >= (h.key === 'meepo' ? [3, 10, 17] : [6, 12, 18])[have];
-  // Winter Wyvern takes one basic skill to five, from level 8.
-  if (h.key === 'winter_wyvern' && have === 4) return at >= 8 && !['Q', 'W', 'E'].some((k) => k !== key && [...order].filter((x) => x === k).length > 4);
-  return have < 4 && at >= 2 * have + 1;
+export const canTake = (h: Pick<Hero, 'key'>, order: string, key: string) => key !== '?' && levelsFor(h, order + key) !== null;
+/** The level of the next skill point, or null when every skill is up. */
+export const nextPoint = (h: Pick<Hero, 'key'>, order: string) => { const l = [...'QWER'].flatMap((k) => levelsFor(h, order + k)?.at(-1) ?? []); return l.length ? Math.min(...l) : null; };
+/** Orders written before talents stopped taking a point had a T in the row. */
+export const onlyPoints = (order: string) => order.replace(/T/g, '');
+/** One level of a hero, whole: the points an order puts there, the attributes the game gives by itself and the talent. */
+export interface Step { level: number; /** Places in the order. */ at: number[]; auto: boolean; talent: boolean }
+/** Every level up to 25, as far as the order says. Without the fifteen skill points the rest isn't known. */
+export function ladder(h: Pick<Hero, 'key'>, order: string): Step[] {
+  const lv = levelsFor(h, order); if (!lv) return []; const slots = pointsOf(h), last = lv.at(-1) ?? 0, end = nextPoint(h, order) === null ? 25 : last;
+  return Array.from({ length: end }, (_, i) => { const level = i + 1, at = lv.flatMap((l, j) => (l === level ? [j] : [])); return { level, at, auto: slots.filter((l) => l === level).length > at.length, talent: TALENTS_AT.includes(level) }; });
 }
 /** Games where somebody kept a point for later don't line up with the levels. */
-export const fitsLevels = (h: Hero, order: string) => [...order].every((k, i) => k === '?' || canTake(h, order.slice(0, i), k));
+export const fitsLevels = (h: Hero, order: string) => levelsFor(h, order) !== null;
 /** Skill ids as letters. `0` is a talent that no longer exists. */
 export function lettersOf(h: Hero) {
   const m = new Map<number, string>([[0, 'T'], [STATS, 'S'], ...h.tal.flat().map((t) => [t.id, 'T'] as [number, string]), ...h.ab.map((a) => [a.id, a.key as string] as [number, string])]);
   return (id: number) => m.get(id) ?? '?';
 }
 export function buildProblem(h: Hero, b: Build, items: Record<string, Item>): string | null {
-  for (let i = 0; i < b.order.length; i++) if (!canTake(h, b.order.slice(0, i), b.order[i])) return 'order';
+  if (b.order.includes('?') || !levelsFor(h, b.order)) return 'order';
   if (b.tal.length !== 4 || b.tal.some((x) => x !== null && x !== 0 && x !== 1)) return 'talents';
   for (const p of PHASES) if (!Array.isArray(b.items[p]) || b.items[p].length > MAX_ITEMS || b.items[p].some((k) => !Object.hasOwn(items, k))) return 'items';
   return null;
@@ -93,9 +128,9 @@ const text = (s: string) => s.replace(/"/g, "'").replace(/\\/g, '/').replace(/\s
  * The file is named after the day the guide was made, never the last edit: a new copy replaces the old one.
  */
 export function buildFile(o: { hero: Hero; title: string; pos: number; patch: string; by: string; url: string; made: number; at: number; build: Build }): { name: string; body: string } {
-  const at = levelsOf(o.hero), kv = (k: string, v: string, n: number) => `${'\t'.repeat(n)}"${k}"\t\t"${v}"`, box = (k: string, rows: string[], n: number) => [`${'\t'.repeat(n)}"${k}"`, `${'\t'.repeat(n)}{`, ...rows, `${'\t'.repeat(n)}}`];
-  const code = (k: string) => o.hero.ab.find((a) => a.key === k)!.code;
-  const order = [...o.build.order].flatMap((k, i) => (k === 'T' ? [] : [kv(String(at[i]), code(k), 3)]));
+  const at = levelsFor(o.hero, onlyPoints(o.build.order)) ?? [], kv = (k: string, v: string, n: number) => `${'\t'.repeat(n)}"${k}"\t\t"${v}"`, box = (k: string, rows: string[], n: number) => [`${'\t'.repeat(n)}"${k}"`, `${'\t'.repeat(n)}{`, ...rows, `${'\t'.repeat(n)}}`];
+  const code = (k: string) => (k === 'S' ? 'special_bonus_attributes' : o.hero.ab.find((a) => a.key === k)!.code);
+  const order = at.map((l, i) => kv(String(l), code(onlyPoints(o.build.order)[i]), 3));
   const tal = o.build.tal.flatMap((side, i) => (side === null ? [] : [kv(String(27 + i), o.build.names?.tal[i]?.code ?? o.hero.tal[i][side].code, 3)]));
   const body = [
     '"guidedata"', '{', kv('Hero', o.hero.key, 1), kv('Title', text(o.title), 1), kv('Role', `#DOTA_HeroGuide_Role_${ROLE[o.pos]}`, 1), kv('GameplayVersion', o.patch, 1),

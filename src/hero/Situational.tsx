@@ -33,7 +33,7 @@ function Choice({ icon, name, tag, x, n, open }: { icon: ReactNode; name: ReactN
     </View>
   );
 }
-const Points = ({ hero, at, size = 34 }: { hero: Hero; at: string; size?: number }) => <View accessible accessibilityLabel={hero.ab.slice(0, 3).map((a, i) => `${a.key} ${at[i]}`).join(', ')} style={{ flexDirection: 'row', gap: 10 }}>{hero.ab.slice(0, 3).map((a, i) => <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Skill a={a} size={size} /><Head size={22} accessibilityRole="none" color={at[i] === '0' ? c.dim : c.ink}>{at[i]}</Head></View>)}</View>;
+const Points = ({ hero, at, size = 34 }: { hero: Hero; at: string; size?: number }) => <View accessible accessibilityLabel={hero.ab.slice(0, 3).map((a, i) => `${a.key} ${at[i]}`).join(', ')} style={{ flexDirection: 'row', gap: 10 }}>{hero.ab.slice(0, 3).map((a, i) => <View key={a.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Skill a={a} size={size} /><Head size={22} color={at[i] === '0' ? c.dim : c.ink}>{at[i]}</Head></View>)}</View>;
 /** Which patch, whose games and how many: the line under every block. */
 export function useSampleLine(hero: Hero) {
   const { t, lang, snap, late } = useStore(), side = useContext(SideOf);
@@ -66,7 +66,7 @@ export default function Situational({ hero, open }: TabProps) {
         </Card>); })}<Under n={v.items.n} />{notes.about?.[yes[0].id] ? <Tx size={13} color={c.dim}>{t.va.words(named(notes.patch))}</Tx> : null}</> : <NoData title={t.va.none} />}
     </Section> },
     { on: tiers.length > 0, at: <Section key="tal" title={t.va.tal} note={tiers.length ? t.va.talNote : undefined}>
-      {tiers.length ? <>{tiers.map((r) => <Card key={r.i} style={{ gap: 14 }}><Head size={24}>{`${t.level} ${10 + 5 * r.i}`}</Head>{r.l.map((y) => { const a = hero.tal[r.i].find((z) => z.id === y.id)!; return <Choice key={y.id} x={y} n={r.n} open={open} icon={<Talent hero={hero} t={a} size={36} />} name={<Tx bold>{a[lang]}</Tx>} />; })}<Under n={r.n} l={r.l} why={t.va.noTal} /></Card>)}</> : <NoData title={t.va.none} />}
+      {tiers.length ? <>{tiers.map((r) => <Card key={r.i} style={{ gap: 14 }}><Head h={3} size={24}>{`${t.level} ${10 + 5 * r.i}`}</Head>{r.l.map((y) => { const a = hero.tal[r.i].find((z) => z.id === y.id)!; return <Choice key={y.id} x={y} n={r.n} open={open} icon={<Talent hero={hero} t={a} size={36} />} name={<Tx bold>{a[lang]}</Tx>} />; })}<Under n={r.n} l={r.l} why={t.va.noTal} /></Card>)}</> : <NoData title={t.va.none} />}
     </Section> },
     { on: moves(v.order.l), at: <Section key="order" title={t.va.order} note={t.va.orderNote}>
       {v.order.l.length ? <Card style={{ gap: 18 }}>{v.order.l.map((y, i) => <Choice key={y.at} x={y} n={v.order.n} open={open} icon={null} name={<Points hero={hero} at={y.at} />} tag={i ? t.va.other : t.va.main} />)}{silent(v.order.l)}<Under n={v.order.n} l={v.order.l} why={t.va.noNine} /></Card> : <NoData title={t.noData} />}

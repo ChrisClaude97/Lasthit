@@ -3,13 +3,14 @@ import { View } from 'react-native';
 import { APP_NAME } from '../config';
 import { site, useLoad, useServer, type By } from '../creators/api';
 import { Avatar, Button, canShare, CopyButton, Page, Status, useShare } from '../creators/parts';
+import { withLang } from '../language';
 import LangSwitch from '../LangSwitch';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { c, Card, Head, s, Tx } from '../ui';
 
-function Link({ url }: { url: string }) {
-  const { t } = useStore(), share = useShare();
+function Link({ url: bare }: { url: string }) {
+  const { t, lang } = useStore(), share = useShare(), url = withLang(bare, lang);
   return <><View style={{ borderRadius: 14, backgroundColor: c.raised, padding: 14 }}><Tx testID="link" bold selectable>{url.replace(/^https?:\/\//, '')}</Tx></View>{canShare() ? <Button label={t.gr.inviteShare} onPress={() => share(t.gr.inviteText, url)} /> : null}<CopyButton label={t.gr.inviteCopy} text={url} /></>;
 }
 export default function Invite() {
@@ -32,7 +33,7 @@ export function Invited({ name }: { name: string }) {
   return (
     <View style={{ flex: 1, padding: 20, gap: 18, justifyContent: 'center' }}>
       <View style={s.between}><Head size={42}>{APP_NAME}</Head><LangSwitch /></View>
-      {by ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={by} size={64} /><Head testID="invited" size={30} style={{ flex: 1 }}>{t.gr.invited(by.name)}</Head></View> : <Tx bold>{t.gr.invitedGone}</Tx>}
+      {by ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={by} size={64} /><Head h={1} testID="invited" size={30} style={{ flex: 1 }}>{t.gr.invited(by.name)}</Head></View> : <Tx bold>{t.gr.invitedGone}</Tx>}
       {error && error !== 'none' ? <View style={{ gap: 8 }}><Tx size={14} color={c.dim}>{t.cr.noNet}</Tx><Button tone="plain" label={t.cr.retry} onPress={load} /></View> : null}
       <Tx size={18}>{t.gr.invitedText}</Tx><Button label={t.gr.enter} onPress={back} /><Tx size={14} color={c.dim}>{t.legal}</Tx>
     </View>

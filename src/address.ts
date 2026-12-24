@@ -2,7 +2,8 @@
 import { useEffect, useRef } from 'react';
 import { API_URL, APP_NAME } from './config';
 import { addressOf, lostOf, pageOf, TABS, tabOf, useShown, type Page } from './nav';
-import { heroes } from './store';
+import { noLang, withLang } from './language';
+import { heroes, useStore } from './store';
 
 export interface Spot { stack: Page[]; tab: number }
 interface Kept extends Spot { lh: 1; depth: number }
@@ -12,12 +13,12 @@ const kept = () => { const x = history.state as Kept | null; return x?.lh ? x : 
 /** What a page shows inside, after its own address: the tab of a hero (/h/axe/items), the picks of a draft (/draft?foes=axe). Whoever draws the page keeps it here, so the link always opens what is on screen. */
 const views = new Map<string, string>(); let at = '/';
 const baseOf = ({ stack, tab }: Spot) => (stack.length ? addressOf(stack[stack.length - 1], heroes) : TABS[tab] ?? '/');
-const rest = (base: string) => (base === '/' || (location.pathname !== base && !location.pathname.startsWith(`${base}/`)) ? '' : (location.pathname + location.search).slice(base.length));
+const rest = (base: string) => (base === '/' || (location.pathname !== base && !location.pathname.startsWith(`${base}/`)) ? '' : noLang(location.pathname + location.search).slice(base.length));
 /** What the address says a page has to open with. Empty when the page opens from inside LastHit. */
 export const viewAt = (base: string) => (ON ? rest(base) : '');
 export function useView(base: string, now: string) {
-  const shown = useShown();
-  useEffect(() => { if (!ON || !shown) return; views.set(base, now); if (at === base && location.pathname + location.search !== base + now) try { history.replaceState(history.state, '', base + now); } catch { /* The page works the same without it. */ } }, [base, now, shown]);
+  const shown = useShown(), { lang } = useStore();
+  useEffect(() => { if (!ON || !shown) return; views.set(base, now); const url = withLang(base + now, lang); if (at === base && location.pathname + location.search !== url) try { history.replaceState(history.state, '', url); } catch { /* The page works the same without it. */ } }, [base, now, shown, lang]);
   useEffect(() => () => { views.delete(base); }, [base]);
 }
 /** The name on the browser's tab, of the page on screen. */
@@ -34,14 +35,15 @@ export function first(): Spot {
 /** The secret of an email link never stays in the browser's history. */
 const bare = (p: Page): Page => (p.k === 'verify' || p.k === 'reset' ? { k: p.k } : p), text = (x: Spot) => JSON.stringify([x.stack.map(bare), x.tab]);
 export function useAddress({ stack, tab }: Spot, put: (x: Spot) => void) {
-  const begun = useRef(false);
+  const begun = useRef(false), { lang, loaded } = useStore();
   useEffect(() => {
-    if (!ON) return;
-    const now = kept(); at = baseOf({ stack, tab }); const url = at + (views.get(at) ?? '');
-    if (now && begun.current && text(now) === text({ stack, tab })) return;
+    // Not before knowing the language they chose: the address says it, always, so a link copied from here opens in it.
+    if (!ON || !loaded) return;
+    const now = kept(); at = baseOf({ stack, tab }); const url = withLang(at + (views.get(at) ?? ''), lang);
+    if (now && begun.current && text(now) === text({ stack, tab })) { if (location.pathname + location.search !== url) try { history.replaceState(history.state, '', url); } catch { /* The app works the same without it. */ } return; }
     const next = { lh: 1, stack: stack.map(bare), tab }, more = begun.current && now && (stack.length > now.stack.length || tab !== now.tab); begun.current = true;
     try { if (more) history.pushState({ ...next, depth: now.depth + 1 }, '', url); else history.replaceState({ ...next, depth: now?.depth ?? 0 }, '', url); } catch { /* The app works the same without it. */ }
-  }, [stack, tab]);
+  }, [stack, tab, lang, loaded]);
   useEffect(() => {
     if (!ON) return;
     const back = () => { const x = kept(); if (x) put({ stack: x.stack, tab: x.tab }); else { const p = pageOf(location.href, heroes) ?? lostOf(location.href, heroes); put({ stack: p ? [p] : [], tab: p ? 0 : tabOf(location.pathname) }); } };

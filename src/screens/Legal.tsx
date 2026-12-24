@@ -13,8 +13,8 @@ export default function Legal({ doc }: { doc: Doc }) {
     <Page wide="read" title={x.title}>
       <Row>{DOCS.map((k) => <Chip key={k} label={LEGAL[lang][k].title} on={k === doc} onPress={() => replace({ k: 'legal', doc: k })} />)}</Row>
       <Tx size={14} color={c.dim}>{t.gr.since(day(Date.parse(`${SINCE}T12:00:00Z`) / 1000, lang))}</Tx>
-      {x.parts.map((s) => <View key={s.h} style={{ gap: 8 }}><Head size={24}>{s.h}</Head>{s.p.map((p) => <Tx key={p}>{p}</Tx>)}</View>)}
-      {contact ? <View style={{ gap: 6 }}><Head size={24}>{t.gr.contact}</Head><Tx>{t.gr.contactNote}</Tx><Tx testID="contact" bold selectable {...linkOut(`mailto:${contact}`, fails)}>{contact}</Tx></View> : null}
+      {x.parts.map((s) => <View key={s.h} style={{ gap: 8 }}><Head h={2} size={24}>{s.h}</Head>{s.p.map((p) => <Tx key={p}>{p}</Tx>)}</View>)}
+      {contact ? <View style={{ gap: 6 }}><Head h={2} size={24}>{t.gr.contact}</Head><Tx>{t.gr.contactNote}</Tx><Tx testID="contact" bold selectable {...linkOut(`mailto:${contact}`, fails)}>{contact}</Tx></View> : null}
       <Button tone="plain" label={t.gr.write} onPress={() => go({ k: 'feedback', kind: 'idea' })} />
     </Page>
   );

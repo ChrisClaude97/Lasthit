@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 
+import { useShown } from './nav';
 import { useWide } from './wide';
 
 export * from './ui-text';
@@ -16,14 +17,21 @@ type Tone = { size?: number; color?: string; bold?: boolean };
 export const Tx = ({ size = 16, color = c.ink, bold, style, ...p }: TextProps & Tone) => (
   <Text {...p} style={[{ fontFamily: bold ? f.bold : f.body, fontSize: size, lineHeight: Math.round(1.35 * size), color }, style]} />
 );
-export const Head = ({ size = 26, color = c.ink, style, ...p }: TextProps & Tone) => (
-  <Text accessibilityRole="header" {...p} style={[{ fontFamily: f.head, fontSize: size, lineHeight: Math.round(1.08 * size), color }, style]} />
-);
+/**
+ * Big letters. Only the names of a page and of its parts are headings, and those say their level: `h={1}` for the page on screen, one and
+ * no more, 2 for its parts and 3 for what is inside of one. Without it, it is a number or a word that only looks big.
+ */
+export function Head({ size = 26, color = c.ink, h, style, ...p }: TextProps & Tone & { h?: 1 | 2 | 3 }) {
+  const shown = useShown();
+  return <Text {...(h && (shown || h > 1) ? ({ accessibilityRole: 'header', 'aria-level': h } as object) : null)} {...p} style={[{ fontFamily: f.head, fontSize: size, lineHeight: Math.round(1.08 * size), color }, style]} />;
+}
+/** The page's title for who listens to the page or jumps by titles, where the screen already says it with something that is not a title. */
+export const Unseen = ({ children }: { children: string }) => <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}><Head h={1} size={1}>{children}</Head></View>;
 export const Card = ({ style, ...p }: ViewProps) => <View {...p} style={[s.card, style]} />;
 export const Section = ({ title, note, stamp, children }: { title: string; note?: string; /** Which patch and how many games the numbers below come from. */ stamp?: ReactNode; children?: ReactNode }) => (
   <View style={{ gap: 10 }}>
     <View style={{ gap: 2 }}>
-      <Head size={25}>{title}</Head>
+      <Head h={2} size={25}>{title}</Head>
       {note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
       {stamp}
     </View>

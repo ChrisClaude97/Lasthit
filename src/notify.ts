@@ -9,7 +9,13 @@ export const KINDS = ['patch', 'creators', 'mine'] as const;
 export type Kind = (typeof KINDS)[number];
 /** What the person chose. `quiet`: hours of the night without notifications, in their own time. */
 export type Choice = Record<Kind, boolean> & { quiet: [number, number] | null };
-export const START: Choice = { patch: true, creators: true, mine: true, quiet: [22, 8] };
+/** Everything starts off: nothing is on until they turn it on. */
+export const START: Choice = { patch: false, creators: false, mine: false, quiet: [22, 8] };
+/** What the switches showed before they started off, though nobody had chosen it. */
+export const UNASKED: Choice = { ...START, patch: true, creators: true, mine: true };
+export const flat = (c: Choice) => JSON.stringify([c.patch, c.creators, c.mine, c.quiet]);
+/** Where notifications were never turned on, the switches that showed as on by themselves go back to off, and an account's own choice comes down again. */
+export const started = <M,>(old: { on?: boolean; choice?: Partial<Choice>; mine?: M }): { choice: Choice; mine?: M } => (!old.on && (!old.choice || flat({ ...START, ...old.choice }) === flat(UNASKED)) ? { choice: START, mine: undefined } : { choice: { ...START, ...old.choice }, mine: old.mine });
 export interface Text { title: string; body: string }
 
 export const isQuiet = (hour: number, q: Choice['quiet']) => !!q && q[0] !== q[1] && (q[0] < q[1] ? hour >= q[0] && hour < q[1] : hour >= q[0] || hour < q[1]);

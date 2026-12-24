@@ -14,7 +14,7 @@ import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
 import { coming, ODD, THINGS } from '../timings';
-import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx } from '../ui';
+import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
 
@@ -31,11 +31,12 @@ function Clock({ wide }: { wide: boolean }) {
         <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 56, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
         {match ? (
           <>
-            <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head accessibilityRole="none" size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
+            <Unseen>{t.pn.title}</Unseen>
+            <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
             <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : next)}</Tx>
             <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: 54, height: 54, borderRadius: 27, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
           </>
-        ) : <><Head size={26} numberOfLines={1} style={{ flex: 1 }}>{t.pn.title}</Head><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.hot, opacity: pressed ? 0.7 : 1 })}><Tx bold color="#2A0B04">{g.start}</Tx></Pressable></>}
+        ) : <><Head h={1} size={26} numberOfLines={1} style={{ flex: 1 }}>{t.pn.title}</Head><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.hot, opacity: pressed ? 0.7 : 1 })}><Tx bold color="#2A0B04">{g.start}</Tx></Pressable></>}
       </View>
       {match && steps ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 640 }}>{[-10, -1, 1, 10].map((d) => <Pressable key={d} testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: sound ? '#2A0B04' : c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={sound ? '#2A0B04' : c.ink}>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)} s`}</Tx></Pressable>)}</View> : null}
     </View>

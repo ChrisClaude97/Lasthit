@@ -87,9 +87,9 @@ export const CARDS: Card[] = [
   },
   {
     id: 'tormentor', topic: 'map', open: 'panel', timed: true,
-    es: ['Tormentor', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
+    es: ['Torturador', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
     en: ['Tormentor', "It appears at minute 15 and comes back 10 minutes after it falls. It reflects part of the damage it takes. From the second time on it drops an Aghanim's Shard."],
-    example: objective('tormentor', 'El primer Tormentor', 'The first Tormentor'),
+    example: objective('tormentor', 'El primer Torturador', 'The first Tormentor'),
   },
   {
     id: 'wards', topic: 'map', open: 'map',

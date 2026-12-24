@@ -16,7 +16,7 @@ const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, h
 export function Auto() {
   const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
-  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx><Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
+  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx><Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
   const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
   if (!found || (state === 'none' && !n)) return <Card testID="auto" style={{ gap: 8 }}><View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.looking}</Tx></View><Tx size={14} color={c.dim}>{fail ? k.fail : k.lookingNote}</Tx>{end}</Card>;
   return (
@@ -34,5 +34,5 @@ export function ForWindows() {
   const { t } = useStore(), k = t.ky, { me } = useServer(), [pinned, setPinned] = useState(true);
   if (host) return <Card style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{k.pin}</Tx><Tx size={14} color={c.dim}>{k.pinNote}</Tx></View><Toggle label={k.pin} on={pinned} onChange={(v) => { setPinned(v); host!.pin(v); }} /></Card>;
   if (!KEYBOARD || !WINDOWS || !me?.owner) return KEYBOARD ? <Tx size={14} color={c.dim}>{k.onlyFront}</Tx> : null;
-  return <Card testID="for-windows" style={{ gap: 10 }}><Head size={24}>{k.win}</Head><Tx size={15}>{k.winNote}</Tx><Button label={k.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{k.winSafe}</Tx><Tx size={14} bold color={c.hot}>{k.winTest}</Tx></Card>;
+  return <Card testID="for-windows" style={{ gap: 10 }}><Head h={2} size={24}>{k.win}</Head><Tx size={15}>{k.winNote}</Tx><Button label={k.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{k.winSafe}</Tx><Tx size={14} bold color={c.hot}>{k.winTest}</Tx></Card>;
 }

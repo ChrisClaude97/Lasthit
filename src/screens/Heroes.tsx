@@ -35,7 +35,7 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
       ListHeaderComponent={
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <View style={s.between}>
-            <Head size={36}>{t.heroes}</Head>
+            <Head h={1} size={36}>{t.heroes}</Head>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'compare', a: fav.find((x) => heroById.has(x)) ?? list[0]?.id ?? heroes[0].id })} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
             <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
               <Tx bold color={c.hot}>{active ? `${t.filters} (${active})` : t.filters}</Tx>

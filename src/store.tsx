@@ -7,7 +7,7 @@ import { download, due, keep, kept, newer } from './download';
 import { strings } from './i18n';
 import type { Keys } from './scan/keys';
 import { say } from './toast';
-import { setLanguage } from './language';
+import { askedIn, setLanguage } from './language';
 import type { Data, Hero, Lang, StaticData } from './types';
 import { blend, fill, whole, type Big } from './whole';
 
@@ -37,6 +37,8 @@ function useApp() {
   const [prefs, setPrefs] = useState<Prefs>({ lang: 'es', roles: [], fav: [], recent: [], foes: [], mates: [], pos: 0 });
   /** A shared link can change something before the saved choices were read. Those changes wait, or they would erase what was saved. */
   const early = useRef<((p: Prefs) => Prefs)[] | null>([]);
+  /** The language of the link they opened. It counts for this visit, over what this device had saved, until they choose one themselves. */
+  const [linked, setLinked] = useState<Lang | null>(() => (typeof location === 'undefined' ? null : askedIn(location.search ?? ''))), lang = linked ?? prefs.lang;
   const change = useCallback((fn: (p: Prefs) => Prefs) => { early.current?.push(fn); setPrefs((p) => { const next = fn(p); if (!early.current) save(PREFS, next); return next; }); }, []);
 
   /** What is on screen now. */ const held = useRef(bundled), [stuck, setStuck] = useState(false);
@@ -70,7 +72,12 @@ function useApp() {
     (async () => {
       const p = await load(PREFS);
       const did = early.current ?? []; early.current = null;
-      setPrefs((old) => { if (!p) { if (did.length) save(PREFS, old); return old; } const next = did.reduce((x, fn) => fn(x), { ...old, ...p, recent: p.recent ?? [], door: p.door ?? (p.mine ? 'in' : undefined) } as Prefs); if (did.length) save(PREFS, next); return next; });
+      setPrefs((old) => {
+        // Who has never chosen a language keeps the one of the link that brought them.
+        const adopts = !!linked && !p?.chose && !p?.mine && (p?.lang ?? old.lang) !== linked;
+        if (!p) { const x = adopts ? { ...old, lang: linked } : old; if (did.length || adopts) save(PREFS, x); return x; }
+        const next = did.reduce((x, fn) => fn(x), { ...old, ...p, ...(adopts ? { lang: linked } : {}), recent: p.recent ?? [], door: p.door ?? (p.mine ? 'in' : undefined) } as Prefs); if (did.length || adopts) save(PREFS, next); return next;
+      });
       setLoaded(true);
       const stored = await kept(AsyncStorage, bundled).catch(() => null);
       if (stored) put(stored, 'saved', stored.snapshot.generatedAt !== bundled.snapshot.generatedAt);
@@ -82,19 +89,20 @@ function useApp() {
     return () => sub.remove();
   }, [refresh, needAll]);
 
-  useEffect(() => { if (loaded) setLanguage(prefs.lang); }, [loaded, prefs.lang]);
+  // Before anything is drawn in it: links and texts outside of the store read it too.
+  if (loaded || linked) setLanguage(lang);
   const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine' | 'keys' | 'keysNew'>>) => change((p) => ({ ...p, ...x })), [change]);
   const setKeys = useCallback((keys: Keys, mine = true) => change((p) => ({ ...p, keys, keysNew: mine || undefined })), [change]), keysSaved = useCallback((keys: Keys) => change((p) => (p.keys === keys ? { ...p, keysNew: undefined } : p)), [change]);
   const { snapshot: snap, status, notes } = data;
   return useMemo(() => ({
-    ...prefs, loaded, snap, status, notes, origin, offline, oldApp, t: strings[prefs.lang],
+    ...prefs, lang, /** The one they chose, also while a link shows another. */ ownLang: prefs.lang, loaded, snap, status, notes, origin, offline, oldApp, t: strings[lang],
     /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
     /** One name for the patch everywhere: the current one always carries its letter (7.42 is written 7.42a). */
     named: (id: string) => (id === snap.patch.id ? snap.patch.latest : id),
-    setLang: (lang: Lang) => change((p) => ({ ...p, lang, chose: true })),
-    both: prefs.lang === 'es' && !!prefs.both, setBoth: (both: boolean) => change((p) => ({ ...p, both })),
+    setLang: (lang: Lang) => { setLinked(null); change((p) => ({ ...p, lang, chose: true })); },
+    both: lang === 'es' && !!prefs.both, setBoth: (both: boolean) => change((p) => ({ ...p, both })),
     /** What the person's account brought from another device. */
     adopt,
     toggleFav: (id: number) => change((p) => ({ ...p, fav: p.fav.includes(id) ? p.fav.filter((x) => x !== id) : [...p.fav, id] })),
@@ -105,7 +113,7 @@ function useApp() {
     /** `mine`: they changed them here, so the account has to hear it. */
     setKeys, /** The account has these. */ keysSaved,
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival' | 'seat'>>) => change((p) => ({ ...p, ...d })),
-  }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt, setKeys, keysSaved]);
+  }), [prefs, lang, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt, setKeys, keysSaved]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
 export const StoreProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApp()}>{children}</Context.Provider>;

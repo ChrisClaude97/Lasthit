@@ -49,7 +49,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
       <Section title={t.partsTitle(snap.patch.latest)} note={t.partsNote(heroes.length)}>
         <Card testID="parts" style={{ gap: 0, paddingVertical: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', paddingVertical: 8 }}><View style={{ flex: 1 }} />{[t.partsHigh, t.partsPro].map((x, i) => <Tx key={x} size={14} bold color={i ? c.dim : c.good} style={{ width: 96, textAlign: 'right' }}>{x}</Tx>)}</View>
-          {table.map((r) => <View key={r.name} testID="part" accessible accessibilityLabel={`${r.name}. ${t.partsHigh}: ${t.ofHeroes(r.rk, heroes.length)}. ${t.partsPro}: ${t.ofHeroes(r.pro, heroes.length)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}><Tx bold style={{ flex: 1 }}>{r.name}</Tx><Head size={24} accessibilityRole="none" style={{ width: 96, textAlign: 'right' }}>{r.rk}</Head><Head size={24} accessibilityRole="none" color={c.dim} style={{ width: 96, textAlign: 'right' }}>{r.pro}</Head></View>)}
+          {table.map((r) => <View key={r.name} testID="part" accessible accessibilityLabel={`${r.name}. ${t.partsHigh}: ${t.ofHeroes(r.rk, heroes.length)}. ${t.partsPro}: ${t.ofHeroes(r.pro, heroes.length)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}><Tx bold style={{ flex: 1 }}>{r.name}</Tx><Head size={24} style={{ width: 96, textAlign: 'right' }}>{r.rk}</Head><Head size={24} color={c.dim} style={{ width: 96, textAlign: 'right' }}>{r.pro}</Head></View>)}
         </Card>
         <Tx size={14} color={c.dim}>{t.partsWhy}</Tx>
       </Section>
