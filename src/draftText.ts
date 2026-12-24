@@ -12,7 +12,7 @@ const es = {
     even: 'Ni el largo de la partida ni la jungla favorecen claramente a un lado. Se decide en las líneas y en las peleas.',
   },
   chart: 'Puntos de victoria a favor de tu equipo según cuánto dura la partida', cuts: ['Menos de 25 min', '25 a 35', '35 a 45', '45 a 55', '55 o más'],
-  chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7,000 MMR o más. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
+  chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7.000 MMR o más. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
   steps: 'Qué hacer', reading: 'Los números son reales. Los pasos son la lectura que LastHit hace de ellos, no una estadística.',
   todo: {
     block: (h: string) => `Bloquea la jungla de ${h}`, blockWhy: (p: string) => `Saca ${p} de su oro de campamentos. Pon centinelas en ellos antes del minuto 1:00 y repón cuando caduquen, a los 7 minutos.`,
