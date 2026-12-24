@@ -31,7 +31,7 @@ test('Spanish screens write one word for each thing: no loose wards, carry, cree
 });
 test('the games a tab leaves out are said with their number, and they add up', () => {
   const x = snap.heroes[id('axe')] as any; assert.ok(x); const s = read('src/hero/Source.tsx'); assert.match(s, /testID="how-counted"/); assert.match(s, /testID="why-fewer"/);
-  const nine = strings.es.va.noNine('7'); assert.match(nine, /7 no llegó a 9 puntos/); assert.equal(strings.es.cl.srcTitle('1.100', 'partidas de 7k+', '7.42a', '1.107'), 'Muestra: 1.100 de 1.107 partidas de 7k+, Parche 7.42a'); assert.equal(strings.es.cl.srcTitle('1.107', 'partidas de 7k+', '7.42a'), 'Muestra: 1.107 partidas de 7k+, Parche 7.42a');
+  const nine = strings.es.va.noNine('7'); assert.match(nine, /7 no llegó a 9 puntos/); const { left, leftPos, leftLane } = strings.es.cl; assert.equal(left('58', [['29', leftPos(false, 20)], ['29', leftLane(false)]]), 'De las otras 58, 29 son de posiciones con menos de 20 partidas y 29 no tienen un rival claro en su línea al minuto 10.'); assert.equal(left('29', [['29', leftPos(false, 20)]]), 'Las otras 29 son de posiciones con menos de 20 partidas.'); assert.equal(left('1', [['1', leftLane(true)]]), 'La otra no tiene un rival claro en su línea al minuto 10.'); assert.equal(strings.es.cl.srcTitle('1.100', 'partidas de 7k+', '7.42a', '1.107'), 'Muestra: 1.100 de 1.107 partidas de 7k+, Parche 7.42a'); assert.equal(strings.es.cl.srcTitle('1.107', 'partidas de 7k+', '7.42a'), 'Muestra: 1.107 partidas de 7k+, Parche 7.42a');
   assert.doesNotMatch(read('src/hero/Situational.tsx'), /t\.va\.intro/);
 });
 test('the example of a guide has its three buttons, and none of them asks the server for anything', () => {

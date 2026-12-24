@@ -1,6 +1,6 @@
 /** What changes with the enemy: the tab of the hero page, the card on the first tab, and the same part of a creator's guide. */
 export const es = {
-  rest: (n: string, one: boolean) => (one ? 'Otra opción: 1 partida.' : `Otras opciones, con pocas partidas cada una: ${n}.`), noNine: (n: string) => `En las otras ${n} no llegó a 9 puntos de habilidad.`, noTal: (n: string) => `En las otras ${n} no eligió ningún talento de este nivel.`,
+  rest: (n: string, one: boolean) => (one ? 'Otra opción: 1 partida.' : `Otras opciones, con pocas partidas cada una: ${n}.`), noNine: (n: string) => `En ${n === '1' ? 'la otra' : `las otras ${n}`} no llegó a 9 puntos de habilidad.`, noTal: (n: string) => `En ${n === '1' ? 'la otra' : `las otras ${n}`} no eligió ningún talento de este nivel.`,
   ranked: (p: string, n: string) => `7k+ en ${p}: ${n}`, pro: (p: string, n: string) => `Pro en ${p}: ${n}`,
   whose: 'De qué partidas salen los números', earlier: (n: string) => `Lo que cambia según el rival cuenta ${n} más, leídas antes sin el oro ni la línea.`, soon: (min: number) => `Con menos de ${min} partidas algún bloque queda sin dato. Cada día leemos más, empezando por los héroes con menos.`,
   lowRanked: (n: string, h: string, p: string) => (n === '0' ? `Todavía no hay partidas de 7k+ con ${h} en el Parche ${p}` : `Muestra insuficiente: solo ${n === '1' ? '1 partida' : `${n} partidas`} de 7k+ con ${h} en el Parche ${p}`), lowPro: (n: string, h: string, p: string) => (n === '0' ? `Ningún profesional ha jugado ${h} en el Parche ${p}` : `Muestra insuficiente: los profesionales jugaron ${h} ${n === '1' ? '1 vez' : `${n} veces`} en el Parche ${p}`),
@@ -22,7 +22,7 @@ export const es = {
 };
 export type VaryText = typeof es;
 export const en: VaryText = {
-  rest: (n, one) => (one ? 'Another choice: 1 game.' : `Other choices, with few games each: ${n}.`), noNine: (n) => `In the other ${n} it did not reach 9 skill points.`, noTal: (n) => `In the other ${n} it took no talent of this level.`,
+  rest: (n, one) => (one ? 'Another choice: 1 game.' : `Other choices, with few games each: ${n}.`), noNine: (n) => `In the other ${n === '1' ? 'one' : n} it did not reach 9 skill points.`, noTal: (n) => `In the other ${n === '1' ? 'one' : n} it took no talent of this level.`,
   ranked: (p, n) => `7k+ on ${p}: ${n}`, whose: 'Whose games the numbers come from', earlier: (n) => `What changes with the enemy counts ${n} more, read earlier without the gold or the lane.`, soon: (min) => `Below ${min} games some blocks have no data. We read more every day, starting with the heroes that have the fewest.`,
   lowRanked: (n, h, p) => (n === '0' ? `There are no 7k+ games with ${h} on Patch ${p} yet` : `Sample too small: only ${n === '1' ? '1 7k+ game' : `${n} 7k+ games`} with ${h} on Patch ${p}`), lowPro: (n, h, p) => (n === '0' ? `No pro has played ${h} on Patch ${p}` : `Sample too small: pros played ${h} ${n === '1' ? 'once' : `${n} times`} on Patch ${p}`),
   lowWhy: (min) => `Almost everything takes at least ${min}. We do not fill the gap with lower ranks or older patches.`,

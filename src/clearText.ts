@@ -2,7 +2,7 @@
 export const es = {
   /** `of`: the games of the hero, when the tab counts fewer. */ srcTitle: (n: string, w: string, p: string, of?: string) => `Muestra: ${n}${of ? ` de ${of}` : ''} ${w}, Parche ${p}`, howCounted: 'Cómo se cuenta',
   /** Why a tab counts fewer games than the hero has: every reason with its own number, and together they are the difference. */
-  left: (n: string, of: string, why: string[]) => `De sus ${of} faltan ${n}: ${why.join(' y ')}.`, leftPos: (n: string, min: number) => `${n} en posiciones con menos de ${min}`, leftLane: (n: string) => `${n} sin un rival claro en su línea al minuto 10`, leftFarm: (n: string) => `${n} sin el oro de cada minuto`,
+  left: (n: string, why: [string, string][]) => (why.length === 1 ? `${n === '1' ? 'La otra' : `Las otras ${n}`} ${why[0][1]}.` : `De las otras ${n}, ${why.map((x) => x.join(' ')).join(' y ')}.`), leftPos: (one: boolean, min: number) => `${one ? 'es de una posición' : 'son de posiciones'} con menos de ${min} partidas`, leftLane: (one: boolean) => `no ${one ? 'tiene' : 'tienen'} un rival claro en su línea al minuto 10`, leftFarm: (one: boolean) => `no ${one ? 'trae' : 'traen'} el oro de cada minuto`,
   /** The page of an address that leads nowhere. */
   lost: { hero: 'Héroe no encontrado', page: 'Página no encontrada', noHero: (q: string) => `No hay ningún héroe que se llame «${q}».`, noPage: 'En esta dirección no hay nada.', asked: (at: string) => `Abriste ${at}`, find: 'Busca tu héroe', all: 'Ver todos los héroes', home: 'Ir al inicio' },
   words: { title: 'Glosario', note: 'Lo que oirás en inglés en las partidas y cómo lo escribe LastHit.', ours: (w: string) => `En LastHit: ${w}` },
@@ -52,7 +52,7 @@ export const es = {
 export type ClearText = typeof es;
 export const en: ClearText = {
   srcTitle: (n, w, p, of) => `Sample: ${n}${of ? ` of ${of}` : ''} ${w}, Patch ${p}`, howCounted: 'How it is counted',
-  left: (n, of, why) => `${n} of its ${of} games are missing: ${why.join(' and ')}.`, leftPos: (n, min) => `${n} in positions with fewer than ${min}`, leftLane: (n) => `${n} without one clear rival in the lane at minute 10`, leftFarm: (n) => `${n} without the gold of every minute`,
+  left: (n, why) => (why.length === 1 ? `The other ${n === '1' ? 'one' : n} ${why[0][1]}.` : `Of the other ${n}, ${why.map((x) => x.join(' ')).join(' and ')}.`), leftPos: (one, min) => `${one ? 'is from a position' : 'are from positions'} with fewer than ${min} games`, leftLane: (one) => `${one ? 'has' : 'have'} no clear rival in the lane at minute 10`, leftFarm: (one) => `${one ? 'comes' : 'come'} without the gold of every minute`,
   lost: { hero: 'Hero not found', page: 'Page not found', noHero: (q) => `No hero is called “${q}”.`, noPage: 'There is nothing at this address.', asked: (at) => `You opened ${at}`, find: 'Find your hero', all: 'See all heroes', home: 'Go to the home page' },
   words: { title: 'Glossary', note: 'What you will hear in matches and what it means.', ours: (w) => `In LastHit: ${w}` },
   ofMatch: (ph, k, all, games, avg) => `${ph}: ${k} observers. In the whole match: ${all} in ${games} games, ${avg} per game.`, ofGames: (all, games) => `${all} observers in ${games} games.`,

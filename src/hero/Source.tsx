@@ -23,7 +23,7 @@ export function From({ hero, tab }: { hero: Hero; tab: number }) {
   /** Games of the hero this tab leaves out: the positions with too few, and the ones that lack what the tab counts. Together they are the whole difference. */
   const left = pos ? b.n - pos.n : 0, few = pos ? Math.min(left, (b.now?.pos ?? []).filter((r) => !pos.has.includes(r[0])).reduce((a, r) => a + r[1], 0)) : 0;
   // Said without a tap: two different numbers of games on the same page need their reason in sight.
-  const why = !enough ? '' : left > 0 ? t.cl.left(num(left, lang), num(b.n, lang), [...(few ? [t.cl.leftPos(num(few, lang), MIN.lane)] : []), ...(left > few ? [(tab === 5 ? t.cl.leftLane : t.cl.leftFarm)(num(left - few, lang))] : [])]) : tab === 1 && n < b.n ? t.va.noNine(num(b.n - n, lang)) : '';
+  const why = !enough ? '' : left > 0 ? t.cl.left(num(left, lang), ([[few, t.cl.leftPos(few === 1, MIN.lane)], [left - few, (tab === 5 ? t.cl.leftLane : t.cl.leftFarm)(left - few === 1)]] as const).filter(([k]) => k > 0).map(([k, x]) => [num(k, lang), x])) : tab === 1 && n < b.n ? t.va.noNine(num(b.n - n, lang)) : '';
   const more = !enough || low ? [] : [
     `${t.cl.tab[tab](pos?.say ?? num(n, lang), num(b.n, lang), side === 'ranked' || tab === 4 ? num(all, lang) : '', who)}${tab === 3 && n > b.n ? ` ${t.va.earlier(num(n - b.n, lang))}` : ''}`,
     ...(v ? [t.va.itemsNote, `${t.va.method(MIN.against, num(v.met[1], lang), num(heroes.length - 1, lang))} ${t.va.meaning}`, side === 'ranked' && v.n < DEEP ? t.va.growing(num(v.n, lang), num(DEEP, lang)) : ''] : []),
