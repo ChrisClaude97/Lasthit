@@ -17,6 +17,11 @@ test('the test account goes with its comments and likes, and nobody else loses a
   assert.equal(await dropTester(db, 'tester'), null);
 });
 test('it stays if it holds something the owner did not name, and the owner can never be deleted', async () => {
-  const { db, tester } = await people(); assert.match((await dropTester(db, 'other'))!, /NOT deleted.*guides 1/); assert.match((await dropTester(db, 'boss'))!, /NOT deleted/);
+  const { db, tester, guide } = await people(); assert.match((await dropTester(db, 'other'))!, /NOT deleted.*guides 1/); assert.match((await dropTester(db, 'boss'))!, /NOT deleted/);
+  const report = (kind: string, ref: number) => db.q("insert into reports (kind, ref, by_id, reason, at) values ($1, $2, $3, 'other', $4)", [kind, ref, tester, NOW]); await report('guide', guide); assert.match((await dropTester(db, 'tester'))!, /NOT deleted.*open 1/); await db.q('delete from reports');
   await db.q('update users set dota = 5 where id = $1', [tester]); assert.match((await dropTester(db, 'tester'))!, /NOT deleted.*steam 1/); assert.equal((await db.q('select 1 from users')).length, 3);
+});
+test('a report about something already gone goes with it, and its message stays in the panel without a name', async () => {
+  const { db, tester } = await people(); await db.q("insert into reports (kind, ref, by_id, reason, at) values ('guide', 999, $1, 'other', $2)", [tester, NOW]); await db.q("insert into feedback (kind, body, lang, email, user_id, at) values ('idea', 'hola', 'es', 'a@people.example', $1, $2)", [tester, NOW]);
+  assert.match((await dropTester(db, 'tester'))!, / deleted\..*reports 1, open 0, messages 1/); assert.equal((await db.q('select 1 from reports')).length, 0); assert.deepEqual(await db.q('select body, email, user_id from feedback'), [{ body: 'hola', email: null, user_id: null }]);
 });
