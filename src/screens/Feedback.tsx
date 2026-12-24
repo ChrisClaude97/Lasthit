@@ -14,7 +14,7 @@ export default function Feedback({ kind: first, about = {} }: { kind: Kind; abou
   const { t, lang, snap } = useStore(), { call } = useServer(), { run, busy, fail, errorOf } = useSend(), g = t.gr, [kind, setKind] = useState<Kind>(first), [text, setText] = useState(''), [email, setEmail] = useState(''), [done, setDone] = useState(false), hero = heroById.get(about.hero ?? 0);
   const send = async () => { if (await run(() => call('POST', '/api/feedback', { kind, text, lang, email: email.trim(), about: { ...about, patch: snap.patch.latest, data: snap.generatedAt } }), false)) { setDone(true); setText(''); } };
   return (
-    <Page title={g.fbTitle}>
+    <Page wide="read" title={g.fbTitle}>
       {hero ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Portrait hero={hero} w={72} /><Tx bold style={{ flex: 1 }}>{g.fbAbout(`${hero.name}${about.tab === undefined ? '' : `, ${t.tabs[about.tab]}`}`)}</Tx></View> : null}
       {!CONNECTED ? <Card><Tx>{g.fbOff}</Tx></Card> : done ? <Card style={{ gap: 12 }}><Tx testID="thanks" bold size={18}>{g.fbThanks}</Tx><Button tone="plain" label={g.fbAgain} onPress={() => setDone(false)} /></Card> : (
         <>

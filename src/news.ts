@@ -7,7 +7,7 @@ import { day, num } from './ui-text';
 export type Kind = 'patch' | 'data' | 'app';
 export interface Line { at: number; kind: Kind; text: string; /** Only the day is known. */ whole?: boolean }
 /** The job's log in words. Of several data updates on one day, only the last one. */
-export function lines(log: Entry[], t: Strings, lang: Lang, connected: boolean, hero: (id: number) => string): Line[] {
+export function lines(log: Entry[], t: Strings, lang: Lang, connected: boolean, hero: (id: number) => string, now = Date.now() / 1000): Line[] {
   const g = t.gr, n = (x: number) => num(x, lang), days = new Set<string>(), out: Line[] = [], put = (e: Entry, kind: Kind, text: string) => out.push({ at: e.at, kind, text });
   for (const e of log) {
     if (e.k === 'patch') put(e, 'patch', g.nPatch(e.id)); else if (e.k === 'letter') put(e, 'patch', g.nLetter(e.id)); else if (e.k === 'switch') put(e, 'data', g.nSwitch(e.id, n(e.ranked), n(e.pro), e.high));
@@ -15,6 +15,6 @@ export function lines(log: Entry[], t: Strings, lang: Lang, connected: boolean, 
     else if (e.k === 'fail') put(e, 'data', g.nFail); else if (e.k === 'fixed') put(e, 'data', g.nFixed); else if (e.k === 'week') { if (e.cut && hero(e.hero)) put(e, 'data', g.nWeek(hero(e.hero))); }
     else if (e.k === 'data') { const d = day(e.at, lang); if (!days.has(d)) { days.add(d); put(e, 'data', g.nData(e.id, n(e.ranked), n(e.pro), e.high)); } }
   }
-  for (const f of FEATURES) if (connected || !f.server) out.push({ at: Date.parse(`${f.day}T12:00:00Z`) / 1000, kind: 'app', text: f[lang], whole: true });
+  for (const f of FEATURES) if (connected || !f.server) out.push({ /** Where it is still the day before, it isn't from tomorrow. */ at: Math.min(now, Date.parse(`${f.day}T12:00:00Z`) / 1000), kind: 'app', text: f[lang], whole: true });
   return out.sort((a, b) => b.at - a.at);
 }

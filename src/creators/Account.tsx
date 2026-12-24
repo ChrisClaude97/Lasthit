@@ -16,7 +16,7 @@ type Form = typeof EMPTY;
 export default function Account({ join, act }: { join?: boolean; act?: boolean }) {
   const { t } = useStore(), { me, state, refresh } = useServer(), front = !!useContext(FrontContext), [how, setHow] = useState<'in' | 'up' | 'lost'>(join ? 'up' : 'in'), [form, setForm] = useState<Form>(EMPTY), [wait, setWait] = useState<Waiting | null>(null);
   // The first screen doesn't wait for the server: they can start writing while it wakes up.
-  if (state !== 'ok' && !front && !(state === 'fail' && me)) return <Page title={t.cr.joinTitle}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
+  if (state !== 'ok' && !front && !(state === 'fail' && me)) return <Page wide="read" title={t.cr.joinTitle}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
   const put = (x: Partial<Form>) => setForm((f) => ({ ...f, ...x }));
   return me ? <Profile me={me} /> : wait ? <Code act={act} wait={wait} password={form.password} other={() => setWait(null)} /> : how === 'lost' ? <Lost form={form} put={put} close={() => setHow('in')} /> : <Join act={act} how={how} turn={setHow} form={form} put={put} onWait={setWait} />;
 }
@@ -39,7 +39,7 @@ function Join({ act, how, turn, form, put, onWait }: { act?: boolean; how: 'in' 
   // The owner's own email always gets in, so the form stays there, folded.
   const [anyway, setAnyway] = useState(false), closed = up && !signups && state === 'ok', shut = closed && !anyway;
   return (
-    <Page title={front ? (up ? t.cr.gateUp : t.cr.gateIn) : t.cr.joinTitle}>
+    <Page wide="read" title={front ? (up ? t.cr.gateUp : t.cr.gateIn) : t.cr.joinTitle}>
       <Tx>{front ? (steam ? t.cr.gateSteam : t.cr.gateWhy) : t.cr.joinWhy}</Tx>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Chip label={t.cr.signIn} on={!up} onPress={() => turnTo('in')} /><Chip label={t.cr.signUp} on={up} onPress={() => turnTo('up')} /></View>
       {closed ? <Card><Tx bold>{t.cr.closed}</Tx></Card> : null}
@@ -72,7 +72,7 @@ function Code({ act, wait, password, other }: { act?: boolean; wait: Waiting; pa
   const type = (v: string) => { const x = v.replace(/\D/g, '').slice(0, 6); setCode(x); if (x.length === 6 && x !== code) send(x); };
   const again = async () => { const x = await more.run(() => call<{ wait?: number }>('POST', '/api/resend', { email }), false); if (x) { setSent(true); setCode(''); setNow(Date.now()); setUntil(Date.now() + 60_000); } };
   return (
-    <Page title={t.cr.codeTitle}>
+    <Page wide="read" title={t.cr.codeTitle}>
       <Tx testID="code-sent" size={18}>{t.cr.codeWhy(email)}</Tx>
       <Field label={t.cr.code} value={code} onChangeText={type} keyboardType="number-pad" autoComplete="one-time-code" autoFocus maxLength={9} style={{ fontSize: 30, lineHeight: 36, letterSpacing: 8, textAlign: 'center' }} error={fail?.text} />
       <Button label={busy ? t.cr.sending : t.cr.confirm} busy={busy} disabled={code.length !== 6} onPress={() => send(code)} />
@@ -85,7 +85,7 @@ function Code({ act, wait, password, other }: { act?: boolean; wait: Waiting; pa
 function Lost({ form, put, close }: { form: Form; put: (x: Partial<Form>) => void; close: () => void }) {
   const { t } = useStore(), { call } = useServer(), { run, busy, fail, errorOf } = useSend(), [sent, setSent] = useState<string | null>(null), send = async () => { if (!busy && form.email && (await run(() => call('POST', '/api/forgot', { email: form.email }), false))) setSent(form.email.trim()); };
   return (
-    <Page title={t.cr.resetTitle}>
+    <Page wide="read" title={t.cr.resetTitle}>
       {sent ? <Card><Tx testID="reset-sent" bold>{t.cr.lostSent(sent)}</Tx></Card> : (
         <><Tx>{t.cr.lostWhy}</Tx><Field label={t.cr.email} value={form.email} onChangeText={(x) => put({ email: x })} {...EMAIL} onSubmitEditing={send} error={errorOf('email')} /><Fail text={fail && !fail.field ? fail.text : null} /><Button label={busy ? t.cr.sending : t.cr.lostSend} busy={busy} disabled={!form.email} onPress={send} /></>
       )}
@@ -98,13 +98,14 @@ function FromMail({ token, title, why, label, field, path, hint }: { token?: str
   const { t } = useStore(), { call, enter, refresh } = useServer(), { replace } = useNav(), { run, busy, fail } = useSend(), [password, setPassword] = useState(''), dead = !token || ['linkOld', 'resetOld'].includes(fail?.code ?? '');
   const send = async () => { if (busy || !password) return; const x = await run(() => call<In>('POST', path, { token, password }), false); if (x) { enter(x); refresh(); replace({ k: 'account' }); } };
   return (
-    <Page title={title}>
+    <Page wide="read" title={title}>
       {dead ? <Card style={{ gap: 12 }}><Tx bold>{fail?.text ?? t.cr.linkGone}</Tx><Button label={t.cr.toSignIn} onPress={() => replace({ k: 'account' })} /></Card> : (
         <><Tx>{why}</Tx><Field label={field} value={password} onChangeText={setPassword} {...SECRET} autoComplete={hint ? 'new-password' : 'current-password'} onSubmitEditing={send} note={hint ? t.cr.passwordHint : undefined} error={fail?.text} /><Button label={busy ? t.cr.sending : label} busy={busy} disabled={!password} onPress={send} /></>
       )}
     </Page>
   );
 }
+/** Forms are for one column. */
 export const Verify = ({ token }: { token?: string }) => { const { t } = useStore(); return <FromMail token={token} title={t.cr.verifyTitle} why={t.cr.verifyWhy} label={t.cr.confirm} field={t.cr.password} path="/api/verify" />; };
 export const Reset = ({ token }: { token?: string }) => { const { t } = useStore(); return <FromMail token={token} title={t.cr.resetTitle} why={t.cr.resetWhy} label={t.cr.changePassword} field={t.cr.newPassword} path="/api/reset" hint />; };
 export function MyGuides() {

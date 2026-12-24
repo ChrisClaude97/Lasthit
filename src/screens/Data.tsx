@@ -7,6 +7,7 @@ import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
 import { c, Card, Chip, day, Head, num, Section, Tx } from '../ui';
+import { Cols, Full, useWide } from '../wide';
 
 /** Official pictures kept on the phone, so the guide looks the same without a connection. */
 function Pictures() {
@@ -23,7 +24,7 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
+  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp } = useStore(), old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400);
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
       <Tx bold>{title}</Tx><Head size={30}>{`${num(s.matches, lang)} ${t.matches}`}</Head>
@@ -31,8 +32,8 @@ export default function Data() {
     </View>
   );
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
-      <Head size={36}>{t.data}</Head>
+    <ScrollView contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
+      <Full><Head size={36}>{t.data}</Head></Full>
       <Section title={t.lang}>
         <View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={lang === 'es'} onPress={() => setLang('es')} /><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /></View>
       </Section>
@@ -57,6 +58,6 @@ export default function Data() {
       <Pictures />
       <Section title={t.thresholds}><Tx color={c.dim}>{t.thresholdsText}</Tx></Section>
       <View style={{ gap: 6 }}><Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Footer /></View>
-    </ScrollView>
+    </Cols></ScrollView>
   );
 }

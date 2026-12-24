@@ -17,7 +17,7 @@ export default function Learn({ card }: { card?: string }) {
   const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName }) ?? null, [x, snap, fav, lang, t]), hero = real?.hero ? heroById.get(real.hero) : null;
   const step = (d: number) => setAt((i + d + list.length) % list.length);
   return (
-    <Page title={g.learn}>
+    <Page wide="read" title={g.learn}>
       <Row><Chip label={t.all} on={!topic} onPress={() => { setTopic(null); setAt(0); }} />{TOPICS.map((k) => <Chip key={k} label={g.topics[k]} on={topic === k} onPress={() => { setTopic(k); setAt(0); }} />)}</Row>
       {x.timed ? <OldTimes /> : null}
       <View testID={`card-${x.id}`} style={{ minHeight: 400, borderRadius: 24, backgroundColor: c.raised, padding: 22, gap: 14, borderTopWidth: 6, borderTopColor: TONE[x.topic] }}>
@@ -44,4 +44,4 @@ export function LearnCard() {
     </Pressable>
   );
 }
-export const MapPage = () => { const { t } = useStore(); return <Page title={t.map}><View style={{ margin: -16 }}><MapScreen inside /></View></Page>; };
+export const MapPage = () => { const { t } = useStore(); return <Page wide="own" title={t.map}><View style={{ margin: -16 }}><MapScreen inside /></View></Page>; };

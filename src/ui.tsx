@@ -1,6 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 
+import { useWide } from './wide';
+
 export * from './ui-text';
 
 export const c = {
@@ -42,7 +44,8 @@ export const Chip = ({ label, on, icon, onPress }: { label: string; on?: boolean
     {icon ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginLeft: -3 }}>{icon}<Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx></View> : <Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx>}
   </Pressable>
 );
-export const Row = ({ children }: { children: ReactNode }) => (
+/** One line to slide on a phone. With a mouse nobody slides: there it goes on below. */
+export const Row = ({ children }: { children: ReactNode }) => (useWide() ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> :
   <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
     style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{children}</ScrollView>
 );

@@ -8,6 +8,7 @@ import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosChip, Positions, Skill, Wrap } from '../art';
 import { c, Card, Chip, Fact, Head, NoData, num, pct, pts, Row, s, Section, Tx } from '../ui';
 import { Stamp } from '../Stamp';
+import { Cols, useWide } from '../wide';
 
 type Side = 'foes' | 'mates';
 const LIMIT = { foes: 5, mates: 4 };
@@ -15,7 +16,7 @@ const LIMIT = { foes: 5, mates: 4 };
 const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore(); return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Portrait hero={h} w={40} r={5} /><Skill a={a} size={24} /><Tx size={14} color={c.dim} style={{ flex: 1 }}>{`${a[lang]} (${h.name})`}</Tx></View>; };
 export default function Draft({ open }: { open: (id: number) => void }) {
   const { snap, t, lang, foes, mates, pos, fav, setDraft } = useStore(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>('foes'), [q, setQ] = useQuery();
-  const lists = { foes, mates }, taken = [...foes, ...mates];
+  const wide = useWide(), lists = { foes, mates }, taken = [...foes, ...mates];
   const rows = useMemo(() => suggest(snap, foes, mates, pos, (id) => pickPos(snap, id)?.v ?? null), [snap, foes, mates, pos]);
   const name = (x: Side) => (x === 'foes' ? t.enemies : t.mates);
   const add = (id: number) => { setDraft({ [side]: [...lists[side], id] }); setQ(''); };
@@ -93,7 +94,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   };
   const reply = foes.length ? answers(team(foes)) : [];
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <View style={{ gap: 14 }}>
         <View style={{ gap: 2 }}>
           <View style={s.between}>
@@ -137,6 +138,6 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         </Section>
       ) : null}
       {mates.length ? <Read title={t.readMates} ids={mates} /> : null}
-    </ScrollView>
+    </Cols></ScrollView>
   );
 }

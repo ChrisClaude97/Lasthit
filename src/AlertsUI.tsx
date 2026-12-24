@@ -37,7 +37,7 @@ export function AlertsSettings() {
     const Key = ({ d, label }: { d: number; label: string }) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => move(d)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={22} bold style={{ lineHeight: 28 }}>{d < 0 ? '−' : '+'}</Tx></Pressable>;
     return <View style={s.between}><Tx>{w}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Key d={-1} label={p.earlier(w)} /><Head size={24} accessibilityRole="none" style={{ width: 62, textAlign: 'center' }}>{hour(q![i])}</Head><Key d={1} label={p.later(w)} /></View></View>;
   };
-  const device = FIRST_INSTALL ? <><Tx testID="push-install">{p.firstInstall}</Tx><Button label={t.gr.put.see} onPress={() => go({ k: 'install' })} /></>
+  const device = FIRST_INSTALL ? <><Tx testID="push-install">{p.firstInstall}</Tx><Button label={t.gr.put.add} onPress={() => go({ k: 'install' })} /></>
     : !a.available ? <Tx>{Platform.OS === 'web' ? p.browser : p.notYet}</Tx>
       : a.may === 'no' ? <><Tx>{phone?.settings ? p.blocked : p.blockedWeb}</Tx>{phone?.settings ? <Button tone="plain" label={p.openPhone} onPress={() => phone?.settings?.()} /> : null}</>
         : a.on ? <><Tx testID="push-on" bold>{KINDS.some((k) => a.choice[k]) ? p.isOn : p.isNone}</Tx><Button tone="plain" label={p.turnOff} onPress={a.off} /></>

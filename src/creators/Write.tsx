@@ -99,7 +99,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   }, [ready, other, busy, d, key]);
   useEffect(() => { if (fail?.field) say(fail.text, true); }, [fail]);
   const hero = heroById.get(heroId);
-  if (!ready) return <Page title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
+  if (!ready) return <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
   const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
   const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
   const send = async () => {
@@ -122,13 +122,13 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     stale(`/api/guides/${done.id}`); settle({ k: 'guide', id: done.id });
   };
   if (other) return (
-    <Page title={t.cr.writeNew}>
+    <Page wide="read" title={t.cr.writeNew}>
       <Card style={{ gap: 14 }}><Tx bold size={18}>{t.say.draftOther}</Tx><Tx>{t.say.draftOtherText(heroById.get(other.hero)?.name ?? '', other.title, when(other.at))}</Tx><Tx size={14} color={c.dim}>{t.say.draftOtherNote}</Tx>
         <Button label={t.say.draftGo} onPress={() => { const { at, ...x } = other; setD(x); setBack(at); setOther(null); }} /><Twice label={t.say.draftNew} onPress={() => { remove(key); setOther(null); say(t.say.draftGone); }} /></Card>
     </Page>
   );
   return (
-    <Page title={id ? t.cr.writeEdit : t.cr.writeNew}>
+    <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}>
       {quota?.why ? <Full q={quota} /> : null}
       {back ? <Card style={{ gap: 10 }}><Tx testID="draft-back" bold>{id ? t.say.draftEdit(when(back)) : t.say.draftBack(when(back))}</Tx><Twice label={id ? t.say.draftDiscard : t.say.draftDelete} onPress={drop} /></Card> : null}
       <Section title={t.cr.hero}>

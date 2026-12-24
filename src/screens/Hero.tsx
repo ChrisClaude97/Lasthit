@@ -18,6 +18,7 @@ import { GuideFeedback } from './Feedback';
 import { opens, pickPos, type Side } from '../pick';
 import { heroById, useStore } from '../store';
 import { c, chosen, day, Head, Tx } from '../ui';
+import { Cols, Full, useWide } from '../wide';
 
 /** Same order as `tabs` in i18n. */
 const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
@@ -30,6 +31,7 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
   const pos = pickPos(snap, id)?.v;
   useEffect(() => { visit(id); setTab(0); setSide(opens(snap, id)); bar.current?.scrollTo({ x: 0, animated: false }); }, [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
+  const wide = useWide(), sides = tab < BOTH ? <Full><Sides hero={hero} side={side} set={setSide} /></Full> : null;
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
   return (
     <View style={{ flex: 1 }}>
@@ -65,7 +67,8 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
           </View>
         </ScrollView>
       </View>
-      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 26, paddingBottom: 40 }}>
+      <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 40 }}><SideOf.Provider value={side}><Cols gap={26}>
+        {wide ? sides : null}
         {tab ? null : (
           <Banner hero={hero}>
             <View style={{ paddingHorizontal: 16, paddingBottom: 14, gap: 4 }}>
@@ -77,12 +80,10 @@ export default function HeroScreen({ id, back, open }: { id: number; back: () =>
             </View>
           </Banner>
         )}
-        <SideOf.Provider value={side}>
-          {tab < BOTH ? <Sides hero={hero} side={side} set={setSide} /> : null}
-          <Body hero={hero} open={open} to={go} />
-        </SideOf.Provider>
+        {wide ? null : sides}
+        <Body hero={hero} open={open} to={go} />
         <GuideFeedback hero={id} tab={tab} />
-      </ScrollView>
+      </Cols></SideOf.Provider></ScrollView>
     </View>
   );
 }

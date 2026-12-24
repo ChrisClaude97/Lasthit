@@ -7,6 +7,7 @@ import { heroById, items, useStore } from '../store';
 import type { Strings } from '../i18n';
 import { SURE, type Key, type Ten, type Tip, type Weak, type Why } from '../ten';
 import type { Hero, Source } from '../types';
+import { Cols } from '../wide';
 import { c, Card, clock, day, dec, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 
 const code = (at: string) => [...at].join('-');
@@ -84,7 +85,7 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
   const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, ranked = d.rows.filter((r) => r.norm), name = w.medals[medal] ?? '', read: Source | undefined = medal === 8 ? snap.sources.parsed : snap.sources.normal, none = medal ? w.noMedal(name) : w.unranked, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
   const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !x.buy.some(([k]) => items[k]?.c >= BIG && items[k].k !== 'c')).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
   return (
-    <View style={{ gap: 28 }}>
+    <Cols gap={28}>
       <View style={{ gap: 8 }}>
         <Tx color={c.dim}>{w.sub}</Tx>
         <Head size={34}>{w.record(d.won, g.length - d.won)}</Head>
@@ -140,6 +141,6 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 4 }}>{x.buy.filter(([k]) => items[k]?.c >= 2000).slice(-6).map(([k]) => <ItemArt key={k} k={k} w={34} />)}</View>
         </Line>
       ))}</Card></Section>
-    </View>
+    </Cols>
   );
 }

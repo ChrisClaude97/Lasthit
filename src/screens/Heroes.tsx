@@ -10,13 +10,14 @@ import { useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
 import { c, Chip, Head, Row, s, Tx } from '../ui';
 import { Stamp } from '../Stamp';
+import { useCount } from '../wide';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number) => void }) {
   const { snap, t, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [pos, setPos] = useState(0), [attr, setAttr] = useState(''), [cx, setCx] = useState(0);
-  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>('wr'), [more, setMore] = useState(false);
+  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>('wr'), [more, setMore] = useState(false), cols = useCount();
   const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
   const { list, hidden } = useMemo(() => {
     let rows = heroes.filter((h) => match(h, q) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
@@ -25,8 +26,8 @@ export default function Heroes({ open }: { open: (id: number) => void }) {
     return { hidden, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
   return (
-    <FlatList data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
-      renderItem={({ item }) => <HeroLine hero={item} onPress={() => open(item.id)} />}
+    <FlatList key={cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 40 } : undefined} data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
+      renderItem={({ item }) => (cols > 1 ? <View style={{ flex: 1, maxWidth: `${100 / cols}%` }}><HeroLine hero={item} onPress={() => open(item.id)} /></View> : <HeroLine hero={item} onPress={() => open(item.id)} />)}
       ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
       ListHeaderComponent={
         <View style={{ gap: 12, paddingBottom: 12 }}>

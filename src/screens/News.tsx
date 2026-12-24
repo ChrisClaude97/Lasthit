@@ -11,7 +11,7 @@ export default function News() {
   const { t, lang, status } = useStore(), [all, setAll] = useState(false), list = useMemo(() => lines(status.log, t, lang, CONNECTED, (id) => heroById.get(id)?.name ?? ''), [status, t, lang]);
   const days = useMemo(() => { const by = new Map<string, Line[]>(); for (const x of all ? list : list.slice(0, 20)) by.set(day(x.at, lang), [...(by.get(day(x.at, lang)) ?? []), x]); return [...by]; }, [list, all, lang]);
   return (
-    <Page title={t.gr.news}>
+    <Page wide="read" title={t.gr.news}>
       <Tx color={c.dim}>{t.gr.newsNote}</Tx>
       {days.map(([d, rows]) => (
         <Section key={d} title={d}>

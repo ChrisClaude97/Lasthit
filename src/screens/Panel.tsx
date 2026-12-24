@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import { useNav } from '../nav';
@@ -11,10 +11,9 @@ import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
 import { CHECKED, coming, PATCH, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx } from '../ui';
 import { Whole } from '../Whole';
+import { useWide } from '../wide';
 
 type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'alerts';
-/** From this width on, the match and what to prepare fit side by side: a second screen. */
-export const WIDE = 1000;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
   const { t } = useStore(), { back } = useNav(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
@@ -59,7 +58,7 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  const { match } = useMatch(), wide = useWindowDimensions().width >= WIDE, [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const { match } = useMatch(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (match ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Game = <><OldTimes />{match ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
   const Rest = side === 'alerts' ? <Alerts /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   return (

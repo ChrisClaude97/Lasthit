@@ -6,7 +6,8 @@ import LangSwitch from '../LangSwitch';
 import { Results, SearchBox, useQuery } from '../heroList';
 import { meta } from '../stats';
 import { useNav } from '../nav';
-import { InstallCard } from './Install';
+import { InstallButton, InstallCard } from './Install';
+import { Cols, Full, useWide } from '../wide';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
@@ -33,7 +34,7 @@ function Who() {
   );
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap);
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide();
   const Shelf = ({ title, ids }: { title: string; ids: number[] }) => ids.length ? (
     <Section title={title}>
       <Row>
@@ -70,26 +71,25 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
     );
   };
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
-      <View style={{ gap: 14 }}>
-        <View style={s.between}><Head size={42}>{APP_NAME}</Head><Who /></View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
+      <Full style={{ gap: 14 }}>
+        {wide ? null : <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><InstallButton /><Who /></View>}
         <View style={{ gap: 4 }}>
           <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.updated}: ${day(snap.generatedAt, lang)}. ${t.madeOf}`}</Tx>
           <View style={[s.between, { gap: 14 }]}>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable>
-            <LangSwitch />
+            {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><LangSwitch /></>}
           </View>
         </View>
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.search} />
-      </View>
+      </Full>
       {q ? <Results q={q} onOpen={open} /> : (
         <>
-          <Row>
+          {wide ? null : <Row>
             <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}
-          </Row>
+          </Row>}
           <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
           <AskCard /><InstallCard /><SummaryCard />
           <Mine open={open} />
@@ -108,9 +108,9 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
               <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
             </Pressable>
           </Section>
-          <Footer />
+          <Full><Footer /></Full>
         </>
       )}
-    </ScrollView>
+    </Cols></ScrollView>
   );
 }

@@ -5,6 +5,7 @@ import LangSwitch from '../LangSwitch';
 import { useNav, useShown } from '../nav';
 import { useStore } from '../store';
 import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
+import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
@@ -33,18 +34,18 @@ function Found({ q }: { q: string }) {
   );
 }
 export default function CreatorsTab() {
-  const shown = useShown();
+  const shown = useShown(), wide = useWide();
   const { t } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useState(''), [by, setBy] = useState<keyof Ranking>('top'), [seen, setSeen] = useState(shown);
   useEffect(() => { if (shown) setSeen(true); }, [shown]);
   const { data: rank, error, load } = useLoad<Ranking>(seen ? '/api/ranking' : null), home = useLoad<{ featured: GuideCard | null }>(seen ? '/api/home' : null);
   const list = rank?.[by] ?? [];
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
-      <View style={{ gap: 12 }}>
-        <View style={s.between}><Head size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}<LangSwitch /></View>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
+      <Full style={{ gap: 12 }}>
+        <View style={s.between}><Head size={36} style={{ flex: 1 }}>{t.cr.title}</Head>{CONNECTED ? <Corner /> : null}{wide ? null : <LangSwitch />}</View>
         <Tx size={15} color={c.dim}>{t.cr.intro}</Tx>
         <SearchBox id="creator-search" value={q} onChange={setQ} placeholder={t.cr.search} />
-      </View>
+      </Full>
       {q ? <Found q={q} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
@@ -57,6 +58,6 @@ export default function CreatorsTab() {
         </>
       )}
       <Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} /><Tx size={14} color={c.dim}>{t.legal}</Tx>
-    </ScrollView>
+    </Cols></ScrollView>
   );
 }

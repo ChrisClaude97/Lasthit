@@ -43,16 +43,12 @@ export default function PatchPage({ hero }: { hero?: number }) {
         {status.wait ? <Tx color={c.dim}>{status.wait === 'facts' ? t.waitFacts : t.waitMatches(num(ENOUGH_RANKED, lang))}</Tx> : null}
         {status.soon?.length ? <Tx>{t.newHeroes(status.soon.map((x) => x.name).join(', '))}</Tx> : null}
       </Card>
-      <Section title={t.partsTitle(snap.patch.id)} note={t.partsNote}>
-        <Card style={{ gap: 12 }}>
-          {table.map((r) => (
-            <View key={r.name} style={{ gap: 5 }}>
-              <View style={s.between}><Tx bold>{r.name}</Tx><Head size={20}>{t.ofHeroes(r.rk, heroes.length)}</Head></View>
-              <View style={{ flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.raised }}><View style={{ flex: r.rk, backgroundColor: c.good }} /><View style={{ flex: heroes.length - r.rk }} /></View>
-              <Tx size={13} color={c.dim}>{t.partRow(r.pro, heroes.length)}</Tx>
-            </View>
-          ))}
+      <Section title={t.partsTitle(snap.patch.id)} note={t.partsNote(heroes.length)}>
+        <Card testID="parts" style={{ gap: 0, paddingVertical: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end', paddingVertical: 8 }}><View style={{ flex: 1 }} />{[t.partsHigh, t.partsPro].map((x, i) => <Tx key={x} size={14} bold color={i ? c.dim : c.good} style={{ width: 96, textAlign: 'right' }}>{x}</Tx>)}</View>
+          {table.map((r) => <View key={r.name} testID="part" accessible accessibilityLabel={`${r.name}. ${t.partsHigh}: ${t.ofHeroes(r.rk, heroes.length)}. ${t.partsPro}: ${t.ofHeroes(r.pro, heroes.length)}`} style={{ flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 44, borderTopWidth: 1, borderTopColor: c.line }}><Tx bold style={{ flex: 1 }}>{r.name}</Tx><Head size={24} accessibilityRole="none" style={{ width: 96, textAlign: 'right' }}>{r.rk}</Head><Head size={24} accessibilityRole="none" color={c.dim} style={{ width: 96, textAlign: 'right' }}>{r.pro}</Head></View>)}
         </Card>
+        <Tx size={14} color={c.dim}>{t.partsWhy}</Tx>
       </Section>
       <Section title={mine.length ? t.otherChanges : t.allChanges} note={mine.length ? undefined : t.valveText}>
         {known ? <><SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} />

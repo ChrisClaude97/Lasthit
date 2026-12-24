@@ -15,7 +15,7 @@ function Link({ url }: { url: string }) {
 export default function Invite() {
   const { t } = useStore(), { me, state, refresh } = useServer(), { go } = useNav(), { data } = useLoad<{ friends: number }>(me ? '/api/invite' : null);
   return (
-    <Page title={t.gr.invite}>
+    <Page wide="read" title={t.gr.invite}>
       <Tx>{t.gr.inviteNote}</Tx>
       {state !== 'ok' ? <Status error={state === 'fail' ? 'net' : null} retry={refresh} /> : me ? <><Link url={`${site()}/i/${encodeURIComponent(me.name)}`} />{data ? <Card><Tx testID="friends" bold>{t.gr.friends(data.friends)}</Tx></Card> : null}</> : (
         <><Card style={{ gap: 12 }}><Tx bold>{t.gr.inviteLogin}</Tx><Button label={t.cr.signUp} onPress={() => go({ k: 'account', join: true, act: true })} /></Card><Tx color={c.dim}>{t.gr.inviteOpen}</Tx><Link url={site()} /></>

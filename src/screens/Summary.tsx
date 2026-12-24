@@ -56,10 +56,10 @@ export function Yours({ me, id, brief }: { me: Me; id: number; /** The account i
 export default function Summary() {
   const { t, snap } = useStore(), w = t.ten.acc, { me, state, refresh } = useServer(), { go } = useNav(), g = useGames(), [told, setTold] = useState(() => landed);
   useEffect(() => { landed = undefined; if (told === 'ok') { say(w.ok); setTold(undefined); } }, [told, w]);
-  if (!CONNECTED || state !== 'ok') return <Page title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
+  if (!CONNECTED || state !== 'ok') return <Page wide="own" title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
   const st = g.state, left = st ? Math.max(0, TEN - st.fresh) : 0, why = whyNot(st, g.busy), other = !g.sum && (why === 'few' || why === 'none');
   return (
-    <Page title={t.ten.title}>
+    <Page wide="own" title={t.ten.title}>
       {told ? <Card><Tx testID="steam-told" bold color={c.bad} accessibilityRole="alert">{w[told]}</Tx></Card> : null}
       {!me ? <View style={{ gap: 16 }}><Tx size={17}>{w.why}</Tx><Tx>{w.account}</Tx><Button label={w.signIn} onPress={() => go({ k: 'account', act: true })} /></View> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
         <>

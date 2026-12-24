@@ -5,7 +5,7 @@ import './src/press';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Linking, Pressable, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { first, goBack, READS, useAddress, type Spot } from './src/address';
 import Account, { Following, MyGuides, Reset, Verify } from './src/creators/Account';
@@ -37,11 +37,14 @@ import Invite, { Invited } from './src/screens/Invite';
 import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
 import News from './src/screens/News';
-import Panel, { WIDE } from './src/screens/Panel';
+import Panel from './src/screens/Panel';
 import Settings from './src/screens/Settings';
 import Summary from './src/screens/Summary';
 import Picks from './src/screens/Picks';
+import Menu from './src/Menu';
+import { InstallButton, InstallSheet } from './src/screens/Install';
 import { Whole } from './src/Whole';
+import { useWide } from './src/wide';
 import { followNew, keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
@@ -108,17 +111,20 @@ function Shell() {
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []); useEffect(followNew, []);
-  const { width } = useWindowDimensions(), panel = stack[stack.length - 1]?.k === 'panel';
+  const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
+  const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
   const gate = CONNECTED && loaded && atTheDoor({ inside: !!me, door, server: state }), front = gate && !deep;
   // Each tab is drawn the first time somebody opens it, and stays as they left it.
   const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep && !gate && loaded) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, gate, loaded, tab]);
   return (
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: panel && width >= WIDE ? 1500 : 640, alignSelf: 'center' }}>
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+        {wide && !front && !panel ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
+        <View style={{ flex: 1, minWidth: 0, ...(wide ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
           {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
           {panel ? null : <TimerBar />}
           {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
@@ -127,11 +133,11 @@ function Shell() {
             </Pressable>
           ) : null}
           {/* It stays as it was while they read the terms, so nothing they wrote is lost. */}
-          {gate ? <View style={{ flex: 1, display: deep ? 'none' : 'flex' }}><Safe page="front"><FrontContext.Provider value={() => setDoor('guest')}><Account /></FrontContext.Provider></Safe></View> : null}
+          {gate ? <View style={{ flex: 1, display: deep ? 'none' : 'flex' }}><Safe page="front"><FrontContext.Provider value={way}><Account /></FrontContext.Provider></Safe></View> : null}
           {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
-          {front || panel ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {front || panel || wide ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
@@ -139,8 +145,9 @@ function Shell() {
               </Pressable>
             ))}
           </View>}
-          <AskSheet /><Toasts />
         </View>
+        </View>
+        <InstallSheet /><AskSheet /><Toasts />
       </SafeAreaView>
     </NavContext.Provider>
   );

@@ -4,14 +4,15 @@ import { MIN } from '../config';
 import { useStore } from '../store';
 import { c, Card, Chip, clock, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { phasesOf, WardMap } from '../WardMap';
+import { Cols, Full, useWide } from '../wide';
 
 /** `inside`: opened from another page, which already has its title. */
 export default function MapScreen({ inside }: { inside?: boolean }) {
-  const { snap, t, lang } = useStore(), [side, setSide] = useState<'r' | 'd'>('r'), g = snap.game;
+  const wide = useWide(), { snap, t, lang } = useStore(), [side, setSide] = useState<'r' | 'd'>('r'), g = snap.game;
   const rows = (Object.keys(t.first) as (keyof typeof t.first)[]).filter((k) => (g?.first[k]?.[0] ?? 0) >= MIN.proGames);
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, gap: 24, paddingBottom: 32 }}>
-      {inside ? null : <Head size={36}>{t.map}</Head>}
+    <ScrollView contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
+      {inside ? null : <Full><Head size={36}>{t.map}</Head></Full>}
       <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang), snap.patch.id) : undefined}>
         {g && rows.length ? (
           <>
@@ -38,6 +39,6 @@ export default function MapScreen({ inside }: { inside?: boolean }) {
           </>
         ) : <NoData title={t.noData} why={t.notYet} />}
       </Section>
-    </ScrollView>
+    </Cols></ScrollView>
   );
 }
