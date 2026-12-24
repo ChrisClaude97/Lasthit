@@ -50,7 +50,8 @@ export function look(old: Mind, l: Look): Mind {
       else if (real >= 0.8 && Math.abs(went + real) <= 1.3 && went < 0) clock = { sec: -l.clock, at: l.at, still: false };
       else if (real >= 2.5 && went === 0) clock = { sec: clock && clock.sec < 0 ? -l.clock : l.clock, at: l.at, still: true };
     }
-    m.last = { clock: l.clock, at: l.at };
+    // While it doesn't move, the first look that saw it stays: a panel opened in the middle of a pause has to notice the pause.
+    if (m.last?.clock !== l.clock) m.last = { clock: l.clock, at: l.at };
   }
   m.found = { ids, side, me: own, clock, match: m.found?.match ?? 1 }; return m;
 }

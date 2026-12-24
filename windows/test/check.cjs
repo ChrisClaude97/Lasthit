@@ -12,7 +12,7 @@ const press = (...vk) => ps(`${KEYS} ${vk.map((k) => `[W.K]::keybd_event(${k},0,
 const usage = () => Number(ps("$s=(Get-Process LastHit,msedgewebview2 -ErrorAction SilentlyContinue | Measure-Object -Property CPU -Sum).Sum; [string]::Format([cultureinfo]::InvariantCulture,'{0}',$s)"));
 (async () => {
   const site = createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]), f = join(dist, p); const file = extname(p) && existsSync(f) ? f : extname(p) ? null : join(dist, 'index.html'); if (!file) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': KIND[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file)); }).listen(8123);
-  writeFileSync('game.log', ''); const game = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(__dirname, 'game.ps1'), '-picture', picture, '-log', 'game.log'], { stdio: 'inherit' }); await wait(6000);
+  writeFileSync('game.log', ''); const game = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(__dirname, 'game.ps1'), '-picture', picture, '-log', join(process.cwd(), 'game.log'), '-digits', join(__dirname, 'digits.png')], { stdio: 'inherit' }); await wait(6000);
   const app = spawn(exe, ['--test-page', 'http://localhost:8123/panel', '--test-log', 'app.log'], { stdio: 'inherit' });
   let b, last; for (let i = 0; i < 40 && !b; i++) { await wait(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch((e) => { last = e.message.split('\n')[0]; return null; }); if (app.exitCode !== null) break; }
   const say = (x) => console.log('LOOK', x); let ok = true; const must = (x, what) => { say(`${x ? 'OK ' : 'NO '} ${what}`); if (!x) ok = false; };

@@ -56,6 +56,9 @@ test('a match: heroes at the first look, the clock at the second, your side when
   m = look(m, at(6, 36, A, { mine: 7 })); assert.equal(m.found!.me, 7); assert.equal(m.found!.side, 1); assert.deepEqual(teams(m.found!), { foes: [1, 2, 3, 4, 5], mates: [6, 8, 9, 10], me: 7 }); assert.equal(next(m), 20);
 });
 test('before the horn the clock goes down: it is negative', () => { let m = look(mind(), at(0, 80)); m = look(m, at(3, 77)); assert.equal(m.found!.clock!.sec, -77); assert.equal(m.found!.clock!.still, false); });
+test('a panel opened in the middle of a pause still gets the clock, so the keys work', () => {
+  let m = mind(); for (const s of [0, 1.5, 3]) m = look(m, at(s, 997)); assert.deepEqual(m.found!.clock, { sec: 997, at: 3000, still: true }); for (const s of [4.5, 6]) m = look(m, at(s, 998 + (s - 4.5) / 1.5)); assert.equal(m.found!.clock!.still, false);
+});
 test('a paused game stands still, and goes on from there', () => {
   let m = look(look(mind(), at(0, 600)), at(3, 603)); m = look(m, at(23, 605)); m = look(m, at(27, 605)); assert.deepEqual(m.found!.clock, { sec: 605, at: 27000, still: true });
   m = look(m, at(30, 606)); assert.equal(m.found!.clock!.still, true, 'it moved less than the time that passed: not sure yet'); m = look(m, at(32, 608)); assert.equal(m.found!.clock!.still, false);
