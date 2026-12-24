@@ -1,0 +1,103 @@
+import { memo, useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { ItemArt, Portrait, Skill } from '../art';
+import { Button, Field, INK, Twice } from '../creators/parts';
+import { heroById, useStore } from '../store';
+import { mmss, nameOf, spanOf, useMatch, useNow, what } from '../timer';
+import { alive, coming, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
+import { newer } from '../download';
+import { say } from '../toast';
+import type { Hero } from '../types';
+import { c, Card, Head, num, s, Tx } from '../ui';
+import { bigOf, BOUGHT, KEYS, lastMark, levels, sooner, stateOf, tapOf, type Key } from './live';
+
+export const TONE: Record<Thing, string> = { roshan: c.str, tormentor: c.int, power: c.hot, bounty: c.all, wisdom: '#B79CF2', water: '#8FD0DA', stack: c.agi };
+/** How long a button shines after something came back. */
+const SHINE = 20;
+type Look = 'idle' | 'away' | 'may' | 'new' | 'back';
+const LOOK: Record<Look, { bg: string; ink: string; edge: string }> = {
+  idle: { bg: c.raised, ink: c.ink, edge: c.line }, away: { bg: '#0B2A1E', ink: c.good, edge: '#2E5B3C' }, may: { bg: c.all, ink: '#241A02', edge: c.all }, new: { bg: c.hot, ink: INK, edge: c.hot }, back: { bg: c.raised, ink: c.ink, edge: c.hot },
+};
+/** One big button: a picture, and over it the countdown. */
+function Big({ look, icon, time, label, sub, a11y, onPress, off, tall, testID }: { look: Look; icon?: ReactNode; time?: string | null; label: string; sub?: string; a11y: string; onPress: () => void; off?: boolean; tall: number; testID: string }) {
+  const k = LOOK[look];
+  return (
+    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} aria-disabled={!!off} disabled={off} onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1.5, borderColor: k.edge, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      {time ? <Head accessibilityRole="none" testID={`${testID}-time`} size={Math.round(tall * 0.42)} color={k.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head> : icon}
+      <Tx size={13} bold numberOfLines={1} color={k.ink} style={{ textAlign: 'center' }}>{label}</Tx>
+      {sub ? <Tx size={13} numberOfLines={1} color={k.ink} style={{ textAlign: 'center' }}>{sub}</Tx> : null}
+    </Pressable>
+  );
+}
+/** What one enemy has used. Only this button is drawn again when its second changes. */
+function Used({ hero, k, tall }: { hero: Hero; k: Key; tall: number }) {
+  const { t, lang } = useStore(), { match, tap } = useMatch(), a = k === 'ult' ? bigOf(hero) : null, mark = tapOf(match?.taps ?? [], hero.id, k), wait = match ? spanOf(match, { id: hero.id, k }) : null, p = t.pn;
+  const [look, left] = useNow(match, (now) => { const x = stateOf(mark, wait, now); return !x ? 'idle|' : x.is === 'back' ? `${now - mark!.at - wait![1] < SHINE ? 'new' : 'back'}|` : `${x.is}|${mmss(Math.ceil(x.left))}`; }).split('|') as [Look, string];
+  const name = k === 'ult' ? a?.[lang] ?? '' : k === 'bkb' ? p.bkb : p.back, under = look === 'may' ? p.may : look === 'new' ? p.returned : look === 'back' ? p.ready : k === 'ult' ? a?.en ?? '' : name;
+  if (k === 'ult' && !a) return <View style={{ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, alignItems: 'center', justifyContent: 'center', padding: 4 }}><Tx size={13} color={c.dim} style={{ textAlign: 'center' }}>{p.noBig}</Tx></View>;
+  const size = Math.round(tall * 0.48), icon = k === 'ult' ? <Skill a={a!} size={size} bare /> : k === 'bkb' ? <ItemArt k="black_king_bar" w={Math.round(size * 1.3)} /> : <Coin size={size} />;
+  return <Big testID={`used-${hero.key}-${k}`} tall={tall} look={look} icon={icon} time={left || null} label={under} a11y={p.a11y(name, hero.name, look === 'idle' ? p.idle : look === 'away' ? `${p.away}, ${left}` : look === 'may' ? p.may : p.ready)} onPress={() => (match ? tap(hero.id, k) : say(p.first))} />;
+}
+/** Our own drawing: Valve has no picture for the buyback. */
+const Coin = ({ size }: { size: number }) => <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#E9C46A', borderWidth: Math.max(2, size / 12), borderColor: '#B98A22', alignItems: 'center', justifyContent: 'center' }}><Head accessibilityRole="none" size={size * 0.62} color="#4A3405">$</Head></View>;
+const Enemy = memo(function Enemy({ id, tall }: { id: number; tall: number }) {
+  const { t } = useStore(), { match, level } = useMatch(), hero = heroById.get(id); if (!hero) return null;
+  const n = levels(hero), lv = match?.lv?.[id] ?? 0, w = Math.round(tall * 0.8);
+  const face = <><Portrait hero={hero} w={w} square r={12} />{n > 1 ? <Tx size={13} bold color={lv ? c.ink : c.dim}>{t.pn.level(lv)}</Tx> : null}</>, box = { width: w, minHeight: tall, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2 };
+  return (
+    <View testID="enemy" style={{ flexDirection: 'row', gap: 8, alignItems: 'stretch' }}>
+      {n > 1 ? <Pressable testID={`level-${hero.key}`} accessibilityRole="button" accessibilityLabel={t.pn.levelA11y(hero.name, lv)} onPress={() => (match ? level(id, (lv + 1) % 4) : say(t.pn.first))} style={box}>{face}</Pressable> : <View accessible accessibilityLabel={hero.name} style={box}>{face}</View>}
+      {KEYS.map((k) => <Used key={k} hero={hero} k={k} tall={tall} />)}
+    </View>
+  );
+});
+export function Enemies({ tall, toDraft }: { tall: number; toDraft: () => void }) {
+  const { t, foes } = useStore(), { match } = useMatch();
+  if (!foes.length) return <Card style={{ gap: 12 }}><Tx>{t.pn.noFoes}</Tx><Button label={t.pn.toDraft} onPress={toDraft} /></Card>;
+  return <View style={{ gap: 8 }}>{match && !match.taps?.length ? <Tx size={14} color={c.dim}>{t.pn.foesNote}</Tx> : null}{foes.map((id) => <Enemy key={id} id={id} tall={tall} />)}</View>;
+}
+function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
+  const { t } = useStore(), { match, fell } = useMatch(), p = t.pn;
+  const [look, left, note] = useNow(match, (now) => {
+    const m = match; if (!m) return 'idle||'; const up = alive(m, k, now), n = m[k].length, last = m[k][n - 1];
+    if (up) return `idle||${p.alive}`; if (up === null) return `may|${mmss(Math.ceil(last + roshanBack(n)[1] - now))}|${p.mayBe}`;
+    const at = n ? last + (k === 'roshan' ? roshanBack(n)[0] : TORMENTOR.again) : TORMENTOR.first; return `away|${mmss(Math.ceil(at - now))}|${n ? p.backAt(mmss(at)) : p.from(mmss(at))}`;
+  }).split('|') as [Look, string, string];
+  const name = p[k];
+  return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: TONE[k] }} />} label={look === 'away' ? t.gr.things[k] : name} sub={note} a11y={`${name}. ${note || left}`} off={look === 'away'} onPress={() => (match ? fell(k) : say(p.first))} />;
+}
+export const Bosses = ({ tall }: { tall: number }) => <View style={{ flexDirection: 'row', gap: 8 }}><Boss k="roshan" tall={tall} /><Boss k="tormentor" tall={tall} /></View>;
+/** Takes back the last thing marked, whatever it was. */
+export function Undo() {
+  const { t } = useStore(), { match, takeBack } = useMatch(), x = match ? lastMark(match) : null; if (!x) return null;
+  return <Pressable testID="undo" accessibilityRole="button" onPress={takeBack} style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, opacity: pressed ? 0.6 : 1 })}><Tx bold numberOfLines={1}>{t.pn.undo(x.k === 'tap' ? t.pn.of(what(t, x.tap.k), heroById.get(x.tap.id)?.name ?? '') : t.pn[x.k])}</Tx></Pressable>;
+}
+function Row({ i, m, big }: { i: number; m: Match; big?: boolean }) {
+  const { t } = useStore(), { setup } = useMatch();
+  const [k, name, at, left, hot] = useNow(m, (now) => { const x = coming(m, now, setup.on)[i]; return x ? [x.k, nameOf(t, x), mmss(x.at), x.at - now < 1 ? t.gr.now : mmss(Math.ceil(x.at - now)), x.at - now <= setup.lead ? 1 : ''].join('|') : ''; }).split('|');
+  return k ? <View testID="coming" style={[s.line, { minHeight: big ? 52 : 44 }, i ? { borderTopWidth: 1, borderTopColor: c.line } : null]}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TONE[k as Thing] }} /><Tx bold size={i ? 16 : 18} style={{ flex: 1 }}>{name}</Tx><Tx size={14} color={c.dim}>{t.gr.at(at)}</Tx><Head accessibilityRole="none" size={i ? 24 : 32} color={hot ? c.hot : c.ink} style={{ fontVariant: ['tabular-nums'], minWidth: 58, textAlign: 'right' }}>{left}</Head></View> : null;
+}
+/** What the map brings next. */
+export function Soon({ n }: { n: number }) { const { match } = useMatch(); return match ? <Card testID="soon" style={{ gap: 0, paddingVertical: 4 }}>{Array.from({ length: n }, (_, i) => <Row key={i} i={i} m={match} />)}</Card> : null; }
+/** Before the match: the person starts the clock. */
+export function Start() {
+  const { t } = useStore(), g = t.gr, { begin } = useMatch(), [text, setText] = useState(''), [bad, setBad] = useState(false), put = () => { const v = readClock(text); setBad(v === null); if (v !== null) { begin(v); setText(''); } };
+  return (
+    <Card testID="start" style={{ gap: 12 }}>
+      <Button label={g.start} onPress={() => begin(0)} /><Tx size={14} color={c.dim}>{g.startNote}</Tx>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}><View style={{ flex: 1 }}><Field label={g.already} value={text} onChangeText={(v) => { setText(v); setBad(false); }} placeholder="12:30" keyboardType="numbers-and-punctuation" maxLength={7} returnKeyType="done" onSubmitEditing={put} error={bad ? g.badTime : null} /></View><Button tone="plain" label={g.set} onPress={put} /></View>
+    </Card>
+  );
+}
+/** Times of the map belong to one patch. When a newer one is out, say so. */
+export function OldTimes() { const { t, status } = useStore(); return newer(status.live.id, PATCH) ? <View style={{ backgroundColor: c.old, borderRadius: 14, padding: 14 }}><Tx bold color="#1B1238">{t.gr.oldTimes(PATCH, status.live.id)}</Tx></View> : null; }
+/** Where the times come from, and the enemies whose talent brings theirs sooner. */
+export function How() {
+  const { t, lang, foes } = useStore(), { match } = useMatch(), fast = foes.flatMap((id) => { const h = heroById.get(id), a = h && bigOf(h), n = a ? sooner(h, a) : 0; return n ? [t.pn.talent(h!.name, a![lang], n)] : []; });
+  return <View style={{ gap: 8 }}>{fast.map((x) => <Tx key={x} testID="talent-note" size={14}>{x}</Tx>)}<Tx testID="how" size={14} color={c.dim}>{t.pn.how(num(BOUGHT.games, lang), num(BOUGHT.pairs, lang))}</Tx>{match ? null : <Tx size={14} color={c.dim}>{t.pn.still}</Tx>}</View>;
+}
+export function Fresh() {
+  const { t, setDraft } = useStore(), { match, end } = useMatch(), { foes, mates, me } = useStore(); if (!match && !foes.length && !mates.length && !me) return null;
+  return <View style={{ gap: 6 }}><Twice label={t.pn.fresh} onPress={() => { end(); setDraft({ foes: [], mates: [], me: undefined, rival: [] }); }} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.pn.freshNote}</Tx></View>;
+}

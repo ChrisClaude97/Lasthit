@@ -87,9 +87,10 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       {q ? <Results q={q} onOpen={open} /> : (
         <>
           <Row>
-            <Chip label={t.gr.timers} onPress={() => go({ k: 'timers' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
+            <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}
           </Row>
+          <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
           <AskCard /><InstallCard /><SummaryCard />
           <Mine open={open} />
           <HeroOfTheWeek open={open} />

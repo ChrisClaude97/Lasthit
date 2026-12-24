@@ -7,6 +7,8 @@ import type { StaticData } from '../src/types';
 import { removedItems, type Base, type Dc } from './base';
 import { CONTROL, EVASION, INVISIBLE, PURPOSE } from './control';
 import { readJson, writeJson } from './files';
+/** Where the game's files say nothing, this source writes the word "undefined". */
+const known = (v: string | string[] | undefined) => (v === undefined || v === 'undefined' ? null : v);
 
 const list = (v: unknown): string[] => (v == null ? [] : ([] as unknown[]).concat(v).map(String));
 /** Valve repeats a value per level when it never changes: keep one. */
@@ -43,7 +45,7 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
     seen.add(code);
     const field = (key: string) => x.attrib?.find((t: any) => t.key === key)?.value;
     const kind = list(x.behavior);
-    const out: any = { ...a, code, cd: x.cd ?? null, mc: x.mc ?? null };
+    const out: any = { ...a, code, cd: known(x.cd), mc: known(x.mc) };
     out.t = kind.includes('Passive') ? 'passive' : kind.includes('Unit Target') ? 'unit' : kind.includes('Point Target') ? 'point' : 'none';
     if (list(x.target_team).includes('Enemy')) out.foe = true;
     if (kind.includes('Channeled')) out.ch = true;

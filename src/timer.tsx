@@ -3,21 +3,25 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable } from 'react-native';
 import { useNav } from './nav';
-import { useStore } from './store';
+import { lastMark, returned, span, tapped, type Key, type Tap } from './panel/live';
+import { heroById, items, useStore } from './store';
 import { clockOf, coming, THINGS, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { buzz, speak } from './voice';
 
 export const LEADS = [10, 15, 30, 60];
-interface Setup { lead: number; voice: boolean; buzz: boolean; on: Thing[] }
-const KEY = 'lh.timer', START: Setup = { lead: 15, voice: true, buzz: true, on: THINGS }, LONGEST = 4 * 3600_000;
+interface Setup { lead: number; voice: boolean; buzz: boolean; on: Thing[]; /** Enemy ultimates, Black King Bars and buybacks that come back. */ foes: boolean }
+const KEY = 'lh.timer', START: Setup = { lead: 15, voice: true, buzz: true, on: THINGS, foes: true }, LONGEST = 4 * 3600_000;
 /** 754 -> 12:34. Before 0:00 it shows a minus. */
 export const mmss = (v: number) => { const s = Math.floor(Math.abs(v)); return `${v < 0 && s ? '\u2212' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const nameOf = (t: Strings, x: Next) => (x.kind === 'may' ? t.gr.roshMay : x.kind === 'sure' ? t.gr.roshSure : t.gr.things[x.k]);
 /** One sentence for everything that comes at the same moment: "Power rune and Bounty runes in 15 seconds". */
 export const sentence = (t: Strings, list: Next[], lead: number) => t.gr.sayIn(list.map((x, i) => { const w = x.kind === 'may' ? t.gr.sayMay : x.kind === 'sure' ? t.gr.saySure : t.gr.say[x.k]; return i && x.k !== 'roshan' && x.k !== 'tormentor' ? w[0].toLowerCase() + w.slice(1) : w; }).join(t.gr.sayAnd), lead);
 
+/** How long until what an enemy used is back, with the level the person marked. */
+export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroById.get(x.id); return h ? span(h, x.k, items, m.lv?.[x.id]) : null; };
+export const what = (t: Strings, k: Key) => (k === 'ult' ? t.pn.big : k === 'bkb' ? t.pn.bkb : t.pn.back);
 function useTimer() {
   const { t, lang } = useStore(), [match, setMatch] = useState<Match | null>(null), [setup, setSetup] = useState<Setup>(START), [last, setLast] = useState<{ text: string; at: number } | null>(null), ready = useRef(false);
   useEffect(() => {
@@ -34,8 +38,9 @@ function useTimer() {
     activateKeepAwakeAsync(KEY).catch(() => {});
     let from = clockOf(match, Date.now());
     const id = setInterval(() => {
-      const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on); from = to;
-      if (list.length) warn(sentence(t, list, setup.lead));
+      const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on), back = setup.foes ? returned(match.taps ?? [], (x) => spanOf(match, x), from, to) : []; from = to;
+      const said = [...(list.length ? [sentence(t, list, setup.lead)] : []), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))];
+      if (said.length) warn(said.join('. '));
     }, 400);
     return () => { clearInterval(id); try { deactivateKeepAwake(KEY)?.catch?.(() => {}); } catch { /* It was not on. */ } };
   }, [running, match, setup, t, warn]);
@@ -47,6 +52,8 @@ function useTimer() {
       shift: (sec: number) => edit((m) => (m.held !== null ? { ...m, held: Math.max(0, m.held + sec) } : { ...m, zero: Math.min(Date.now(), m.zero - sec * 1000) })),
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),
       fell: (k: 'roshan' | 'tormentor') => edit((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => edit((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
+      tap: (id: number, k: Key) => edit((m, now) => ({ ...m, taps: tapped(m.taps ?? [], { id, k, at: now }) })), level: (id: number, n: number) => edit((m) => ({ ...m, lv: { ...m.lv, [id]: n } })),
+      takeBack: () => edit((m) => { const x = lastMark(m); return !x ? m : x.k === 'tap' ? { ...m, taps: m.taps!.slice(0, -1) } : { ...m, [x.k]: m[x.k].slice(0, -1) }; }),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };
   }, [match, setup, last, warn]);
@@ -60,15 +67,21 @@ export function useClock(m: Match | null) {
   useEffect(() => { if (!m || m.held !== null) return; const id = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(id); }, [m]);
   return m ? clockOf(m, Date.now()) : 0;
 }
+/** Something worked out from the clock. The part that shows it is drawn again only when the answer changes, so a panel left open all match costs the computer next to nothing. */
+export function useNow<T extends string | number | boolean | null>(m: Match | null, of: (now: number) => T): T {
+  const last = useRef(of); last.current = of; const get = () => last.current(m ? clockOf(m, Date.now()) : 0), [, set] = useState<T>(get);
+  useEffect(() => { if (!m) return; const id = setInterval(() => set(get()), 250); return () => clearInterval(id); }, [m]);
+  return get();
+}
 /** What just sounded, for a few seconds. */
 const fresh = (last: { text: string; at: number } | null) => (last && Date.now() - last.at < 12_000 ? last.text : null);
 export { fresh, nameOf };
 /** The clock stays on top of every other page while a match runs. */
 export function TimerBar() {
   const { t } = useStore(), { go } = useNav(), { match, setup, last } = useMatch(), now = useClock(match); if (!match) return null;
-  const next = coming(match, now, setup.on)[0], text = fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.gr.timers);
+  const next = coming(match, now, setup.on)[0], text = fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.pn.title);
   return (
-    <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.gr.timers} onPress={() => go({ k: 'timers' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16, backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
+    <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.pn.title} onPress={() => go({ k: 'panel' })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 16, backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Head size={26} accessibilityRole="none" color={fresh(last) ? '#2A0B04' : c.ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={fresh(last) ? '#2A0B04' : c.ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
     </Pressable>
   );

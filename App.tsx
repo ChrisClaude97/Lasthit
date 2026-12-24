@@ -5,7 +5,7 @@ import './src/press';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Linking, Pressable, View } from 'react-native';
+import { BackHandler, Linking, Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { first, goBack, READS, useAddress, type Spot } from './src/address';
 import Account, { Following, MyGuides, Reset, Verify } from './src/creators/Account';
@@ -37,10 +37,11 @@ import Invite, { Invited } from './src/screens/Invite';
 import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
 import News from './src/screens/News';
-import Timers from './src/screens/Timers';
+import Panel, { WIDE } from './src/screens/Panel';
 import Settings from './src/screens/Settings';
 import Summary from './src/screens/Summary';
 import Picks from './src/screens/Picks';
+import { Whole } from './src/Whole';
 import { followNew, keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
@@ -72,7 +73,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'summary': return <Summary />;
     case 'compare': return <Compare a={p.a} b={p.b} />;
     case 'learn': return <Learn card={p.card} />;
-    case 'timers': return <Timers />;
+    case 'panel': return <Panel />;
     case 'news': return <News />;
     case 'map': return <MapPage />;
     case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
@@ -83,12 +84,6 @@ const Screen = ({ p }: { p: Page }) => {
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
 const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'map', 'summary'];
-function Whole({ children }: { children: ReactNode }) {
-  const { t, full, stuck, needAll } = useStore(), shown = useShown();
-  useEffect(() => { if (!full && shown) needAll(); }, [full, shown, needAll]);
-  if (full) return children;
-  return <View testID="loading-all" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>{stuck ? <><Tx bold size={18} style={{ textAlign: 'center' }}>{t.say.loadFail}</Tx><Button label={t.say.reload} onPress={needAll} /></> : <Tx size={18} color={c.dim}>{t.say.loadingAll}</Tx>}</View>;
-}
 function Shell() {
   const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav: Nav = useMemo(() => ({
@@ -103,7 +98,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'timers', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.
@@ -113,6 +108,7 @@ function Shell() {
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
   useEffect(keepOffline, []); useEffect(followNew, []);
+  const { width } = useWindowDimensions(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
@@ -122,9 +118,9 @@ function Shell() {
   return (
     <NavContext.Provider value={nav}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-        <View style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+        <View style={{ flex: 1, width: '100%', maxWidth: panel && width >= WIDE ? 1500 : 640, alignSelf: 'center' }}>
           {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
-          {stack[stack.length - 1]?.k === 'timers' ? null : <TimerBar />}
+          {panel ? null : <TimerBar />}
           {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
               <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.id, snap.patch.id)} ${t.seeChanges}.`}</Tx>
@@ -135,7 +131,7 @@ function Shell() {
           {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
-          {front ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4 }}>
+          {front || panel ? null : <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />

@@ -12,7 +12,7 @@ const kept = () => { const x = history.state as Kept | null; return x?.lh ? x : 
 /** What was open before a reload, or the page of the link they opened. A link in an email always wins. */
 export function first(): Spot {
   if (!ON) return { stack: [], tab: 0 };
-  const page = pageOf(location.href, heroes), was = kept(); if (was && !(page && 'token' in page)) return { stack: was.stack, tab: was.tab };
+  const page = pageOf(location.href, heroes), was = kept(); if (was && !(page && 'token' in page)) return { stack: was.stack.map((x) => ((x.k as string) === 'timers' ? { k: 'panel' } : x)), tab: was.tab };
   // The summary belongs to the profile, and Steam sends people back to it: the arrow goes to the profile.
   return { stack: !page ? [] : page.k === 'summary' ? [{ k: 'account' }, page] : [page], tab: 0 };
 }

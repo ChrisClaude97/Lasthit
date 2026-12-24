@@ -12,7 +12,7 @@ export const TOPICS = ['lane', 'map', 'fight', 'data'] as const;
 export type Topic = (typeof TOPICS)[number];
 export interface Example { hero?: number; text: string }
 export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[] }
-export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'timers' | 'map'; example?: (x: Ctx) => Example | null }
+export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map'; example?: (x: Ctx) => Example | null }
 
 /** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
 function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
@@ -70,24 +70,24 @@ export const CARDS: Card[] = [
     en: ['Drawing creeps', 'If you order an attack on an enemy hero with their creeps nearby, the creeps come for you. Use it to bring the lane closer to your side and last hit with less risk.'],
   },
   {
-    id: 'stack', topic: 'map', open: 'timers', timed: true,
+    id: 'stack', topic: 'map', open: 'panel', timed: true,
     es: ['Apilar campamentos', 'Un campamento de neutrales se llena cada minuto si está vacío. Si los sacas de su sitio justo antes, aparece otro grupo y luego hay el doble para farmear.'],
     en: ['Stacking camps', 'A neutral camp fills every minute if it is empty. Pull the creeps out just before that and a second group appears, so there is twice as much to farm later.'],
     example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) suele apilar ${dec(r.v[1].stacks, 'es')} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) usually stacks ${dec(r.v[1].stacks, 'en')} per game. ${from(x, r.v[1].n, r.side)}`) }; },
   },
   {
-    id: 'runes', topic: 'map', open: 'timers', timed: true,
+    id: 'runes', topic: 'map', open: 'panel', timed: true,
     es: ['Runas', 'De recompensa: al 0:00 y cada 4 minutos. De agua: al 2:00 y al 4:00. De poder: desde el 6:00, cada 2 minutos. Los santuarios de sabiduría se activan cada 7 minutos.'],
     en: ['Runes', 'Bounty: at 0:00 and every 4 minutes. Water: at 2:00 and 4:00. Power: from 6:00, every 2 minutes. Shrines of Wisdom activate every 7 minutes.'], example: checked,
   },
   {
-    id: 'roshan', topic: 'map', open: 'timers', timed: true,
+    id: 'roshan', topic: 'map', open: 'panel', timed: true,
     es: ['Roshan', 'Al morir deja el Aegis, que te revive una vez. Vuelve entre 8 y 11 minutos después de su primera muerte. Cada muerte le quita 1 minuto a esa espera, hasta quedar entre 5 y 8.'],
     en: ['Roshan', 'He drops the Aegis, which revives you once. He comes back 8 to 11 minutes after his first death. Every death takes 1 minute off that wait, down to 5 to 8.'],
     example: objective('roshan', 'El primer Roshan', 'The first Roshan'),
   },
   {
-    id: 'tormentor', topic: 'map', open: 'timers', timed: true,
+    id: 'tormentor', topic: 'map', open: 'panel', timed: true,
     es: ['Tormentor', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
     en: ['Tormentor', "It appears at minute 15 and comes back 10 minutes after it falls. It reflects part of the damage it takes. From the second time on it drops an Aghanim's Shard."],
     example: objective('tormentor', 'El primer Tormentor', 'The first Tormentor'),

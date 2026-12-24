@@ -7,7 +7,7 @@ import { useNav } from '../nav';
 import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, Chip, Head, Row, Tx } from '../ui';
 import MapScreen from './MapScreen';
-import { OldTimes } from './Timers';
+import { OldTimes } from '../panel/Game';
 
 const TONE: Record<Topic, string> = { lane: c.agi, map: c.int, fight: c.str, data: c.all };
 /** One idea, big enough to read at arm's length. */
@@ -28,7 +28,7 @@ export default function Learn({ card }: { card?: string }) {
             {hero ? <Portrait hero={hero} w={64} /> : null}<View style={{ flex: 1, gap: 2 }}><Tx size={14} bold color={c.dim}>{g.real}</Tx><Tx testID="real">{real.text}</Tx></View>
           </View>
         ) : null}
-        {x.open ? <Button tone="plain" label={x.open === 'timers' ? g.openTimers : g.openMap} onPress={() => go({ k: x.open! })} /> : null}
+        {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : g.openMap} onPress={() => go({ k: x.open! })} /> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} onPress={() => step(-1)} /></View><View style={{ flex: 1 }}><Button label={g.next} onPress={() => step(1)} /></View></View>
       <Tx size={14} color={c.dim}>{g.learnFrom}</Tx>

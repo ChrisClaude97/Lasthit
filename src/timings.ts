@@ -16,7 +16,7 @@ export const TORMENTOR = { first: 15 * MIN, again: 10 * MIN };
 /** Seconds until Roshan may be back after his nth death: 8 minutes, one less each time, never under 5. At most 3 minutes more. */
 export const roshanBack = (deaths: number): [number, number] => { const a = Math.max(5, 9 - deaths) * MIN; return [a, a + 3 * MIN]; };
 
-export interface Match { /** Moment (ms) when the game clock was at 0:00. */ zero: number; /** The clock when it was paused, in seconds. */ held: number | null; roshan: number[]; tormentor: number[] }
+export interface Match { /** Moment (ms) when the game clock was at 0:00. */ zero: number; /** The clock when it was paused, in seconds. */ held: number | null; roshan: number[]; tormentor: number[]; /** What enemies used, by the person's own taps (src/panel/live.ts), and the level of each one's ultimate when they said it. */ taps?: { id: number; k: 'ult' | 'bkb' | 'back'; at: number }[]; lv?: Record<number, number> }
 export const clockOf = (m: Match, now: number) => m.held ?? (now - m.zero) / 1000;
 export interface Next { k: Thing; at: number; /** Roshan: from here on he may be back, or he surely is. */ kind?: 'may' | 'sure' }
 

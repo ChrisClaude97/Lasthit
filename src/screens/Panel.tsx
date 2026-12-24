@@ -1,0 +1,75 @@
+import { useState } from 'react';
+import { Platform, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Toggle } from '../AlertsUI';
+import { Button } from '../creators/parts';
+import { useNav } from '../nav';
+import { Bosses, Enemies, Fresh, How, OldTimes, Soon, Start, Undo } from '../panel/Game';
+import { PanelHero } from '../panel/Lane';
+import { PanelDraft } from '../panel/Pick';
+import { useStore } from '../store';
+import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
+import { CHECKED, coming, PATCH, THINGS } from '../timings';
+import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx } from '../ui';
+import { Whole } from '../Whole';
+
+type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'alerts';
+/** From this width on, the match and what to prepare fit side by side: a second screen. */
+export const WIDE = 1000;
+/** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
+function Clock({ wide }: { wide: boolean }) {
+  const { t } = useStore(), { back } = useNav(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
+  const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
+  return (
+    <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 12, minHeight: wide ? 92 : 68 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 56, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
+        {match ? (
+          <>
+            <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head accessibilityRole="none" size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
+            <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : next)}</Tx>
+            <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: 54, height: 54, borderRadius: 27, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
+          </>
+        ) : <><Head size={26} numberOfLines={1} style={{ flex: 1 }}>{t.pn.title}</Head><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.hot, opacity: pressed ? 0.7 : 1 })}><Tx bold color="#2A0B04">{g.start}</Tx></Pressable></>}
+      </View>
+      {match && steps ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 640 }}>{[-10, -1, 1, 10].map((d) => <Pressable key={d} testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: sound ? '#2A0B04' : c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={sound ? '#2A0B04' : c.ink}>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)} s`}</Tx></Pressable>)}</View> : null}
+    </View>
+  );
+}
+function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void }) {
+  const { t } = useStore();
+  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+}
+const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
+function Alerts() {
+  const { t, lang } = useStore(), g = t.gr, { setup, change, warn } = useMatch();
+  return (
+    <View style={{ gap: 22 }}>
+      <Section title={g.alerts} note={g.keepOpen}>
+        <Card style={{ gap: 16 }}>
+          <View style={{ gap: 8 }}><Tx bold>{g.lead}</Tx><Row>{LEADS.map((n) => <Chip key={n} label={g.secs(n)} on={setup.lead === n} onPress={() => change({ lead: n })} />)}</Row></View>
+          <Line label={g.voice} on={setup.voice} set={(voice) => change({ voice })} />{Platform.OS === 'web' ? null : <Line label={g.buzz} on={setup.buzz} set={(v) => change({ buzz: v })} />}
+          <Button tone="plain" label={g.test} onPress={() => warn(g.testSay)} />
+        </Card>
+      </Section>
+      <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>
+      <Tx size={14} color={c.dim}>{g.proof(num(CHECKED.games, lang), num(CHECKED.roshan, lang), num(CHECKED.tormentor, lang), PATCH)}</Tx>
+    </View>
+  );
+}
+/** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
+export default function Panel() {
+  const { t, foes } = useStore(), { match } = useMatch(), wide = useWindowDimensions().width >= WIDE, [tab, setTab] = useState<Tab>(match || foes.length === 5 ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const Game = <><OldTimes />{match ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const Rest = side === 'alerts' ? <Alerts /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
+  return (
+    <View testID="panel" style={{ flex: 1 }}>
+      <Clock wide={wide} />
+      {wide ? (
+        <View style={{ flex: 1, flexDirection: 'row' }}>
+          <ScrollView style={{ flex: 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{Game}</ScrollView>
+          <View style={{ flex: 1 }}><Tabs list={['draft', 'lane', 'farm', 'alerts']} tab={side} set={setTab} /><ScrollView key={side} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{Rest}</ScrollView></View>
+        </View>
+      ) : <><Tabs list={['game', 'draft', 'lane', 'farm', 'alerts']} tab={tab} set={setTab} /><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
+    </View>
+  );
+}

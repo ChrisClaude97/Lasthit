@@ -19,7 +19,7 @@ function use(d: Data) {
 use(bundled);
 
 /** `roles`: positions they play, 1 to 5. `door`: how they came in the last time on this device, with their account or on purpose without one. Nothing: the app opens on the sign-in. */
-interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
+interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -97,7 +97,7 @@ function useApp() {
     setFrom: (from: string) => change((p) => ({ ...p, from })),
     setDoor: (door?: 'in' | 'guest') => change((p) => (p.door === door ? p : { ...p, door })),
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
-    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos'>>) => change((p) => ({ ...p, ...d })),
+    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival'>>) => change((p) => ({ ...p, ...d })),
   }), [prefs, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);
