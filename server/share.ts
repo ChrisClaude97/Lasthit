@@ -1,10 +1,13 @@
 import { buildFile, hasBuild } from '../src/creators';
 import { CDN, picture } from '../src/images';
+import { lostOf } from '../src/routes';
 import type { StaticData } from '../src/types';
 import type { App } from './app';
 import type { Share } from './web';
 
-const POS = { es: ['', 'Carry', 'Medio', 'Línea difícil', 'Soporte 4', 'Soporte 5'], en: ['', 'Carry', 'Mid', 'Offlane', 'Support 4', 'Support 5'] };
+const POS = { es: ['', 'Línea segura', 'Medio', 'Línea difícil', 'Soporte 4', 'Soporte 5'], en: ['', 'Carry', 'Mid', 'Offlane', 'Support 4', 'Support 5'] };
+/** An address with nothing behind it. */
+const GONE: Share = { title: 'No encontrado / Not found | LastHit', about: 'Aquí no hay nada. / There is nothing here.', image: '/share.png', gone: true };
 const FREE = 'Gratis y no oficial, con datos reales de OpenDota. / Free and unofficial, with real OpenDota data.';
 /** The sections of the site: what a shared link of each one says. */
 const SECTIONS: Record<string, [string, string]> = {
@@ -15,9 +18,10 @@ const SECTIONS: Record<string, [string, string]> = {
 const TAB: Record<string, string> = { skills: 'Habilidades', items: 'Objetos', situational: 'Situacional', combos: 'Combos', lane: 'Línea', farm: 'Farmeo', map: 'Mapa', counters: 'Rivales', guides: 'Creadores' };
 /** Title and picture of a shared guide, hero or creator. Only what anybody can see. */
 export const shares = (app: App, facts: () => StaticData) => async (path: string): Promise<Share | null> => {
+  if (lostOf(path, facts().heroes)) return GONE;
   const g = /^\/g\/(\d{1,9})$/.exec(path), u = /^\/u\/([^/]{3,60})$/.exec(path), i = /^\/i\/([^/]{3,60})$/.exec(path), h = /^\/h\/([a-z_]{2,40})(?:\/([a-z]{3,12}))?$/.exec(path), sec = SECTIONS[path.replace(/^\/|\/$/g, '')], w = /^\/(?:write|creators)\/([a-z_]{2,40})$/.exec(path), v = /^\/compare\/([a-z_]{2,40})(?:\/([a-z_]{2,40}))?$/.exec(path);
   if (g) {
-    const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return null;
+    const a = await app.handle({ method: 'GET', path: `/api/guides/${g[1]}` }), x: any = a.body; if (a.status !== 200) return a.status === 404 ? GONE : null;
     const lang: 'es' | 'en' = x.lang, who = facts().heroes.find((h) => h.id === x.hero), hero = who?.name ?? '';
     return { title: `${x.title} | LastHit`, about: lang === 'es' ? `Guía de ${hero} (${POS.es[x.pos]}) de ${x.by.name}, Parche ${x.patch}.` : `${hero} guide (${POS.en[x.pos]}) by ${x.by.name}, Patch ${x.patch}.`, image: x.videos.find((v: any) => v.thumb)?.thumb ?? (who ? CDN + picture.hero(who) : null) };
   }
@@ -35,7 +39,7 @@ export const shares = (app: App, facts: () => StaticData) => async (path: string
     return { title: `${b ? `${a.name} / ${b.name}` : a.name} | LastHit`, about: 'Compara dos héroes de Dota 2 con datos reales: victorias, rivales y líneas. / Compare two Dota 2 heroes with real data: win rate, counters and lanes.', image: CDN + picture.hero(a) };
   }
   if (u) {
-    const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return null;
+    const a = await app.handle({ method: 'GET', path: `/api/users/${u[1]}` }), x: any = a.body; if (a.status !== 200) return a.status === 404 ? GONE : null;
     return { title: `${x.name} | LastHit`, about: `Dota 2. Guías / guides: ${x.guides}. Likes: ${x.likes}.`, image: x.photo ?? '/share.png' };
   }
   if (i) {

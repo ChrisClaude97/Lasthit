@@ -1,7 +1,7 @@
 /** On the web, the browser's address and its back button follow the pages of LastHit. Every page and every section has its own address and its own title. */
 import { useEffect, useRef } from 'react';
 import { API_URL, APP_NAME } from './config';
-import { addressOf, pageOf, TABS, tabOf, useShown, type Page } from './nav';
+import { addressOf, lostOf, pageOf, TABS, tabOf, useShown, type Page } from './nav';
 import { heroes } from './store';
 
 export interface Spot { stack: Page[]; tab: number }
@@ -25,7 +25,7 @@ export function useTitle(title: string) { const shown = useShown(); useEffect(()
 /** What was open before a reload, or the page of the link they opened. A link in an email always wins. */
 export function first(): Spot {
   if (!ON) return { stack: [], tab: 0 };
-  const page = pageOf(location.href, heroes), was = kept();
+  const page = pageOf(location.href, heroes) ?? lostOf(location.href, heroes), was = kept();
   const spot: Spot = was && !(page && 'token' in page) ? { stack: was.stack.map((x) => ((x.k as string) === 'timers' ? { k: 'panel' } : x)), tab: was.tab }
   // The summary belongs to the profile, and Steam sends people back to it: the arrow goes to the profile.
     : { stack: !page ? [] : page.k === 'summary' ? [{ k: 'account' }, page] : [page], tab: page ? 0 : tabOf(location.pathname) };
@@ -44,7 +44,7 @@ export function useAddress({ stack, tab }: Spot, put: (x: Spot) => void) {
   }, [stack, tab]);
   useEffect(() => {
     if (!ON) return;
-    const back = () => { const x = kept(); if (x) put({ stack: x.stack, tab: x.tab }); else { const p = pageOf(location.href, heroes); put({ stack: p ? [p] : [], tab: p ? 0 : tabOf(location.pathname) }); } };
+    const back = () => { const x = kept(); if (x) put({ stack: x.stack, tab: x.tab }); else { const p = pageOf(location.href, heroes) ?? lostOf(location.href, heroes); put({ stack: p ? [p] : [], tab: p ? 0 : tabOf(location.pathname) }); } };
     window.addEventListener('popstate', back); return () => window.removeEventListener('popstate', back);
   }, [put]);
 }

@@ -20,6 +20,7 @@ export default function Skills({ hero, to }: TabProps) {
         {b ? (
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{builds.map((x, i) => <Chip key={i} label={`${i ? t.alt : t.main}: ${num(x.n, lang)} ${t.games}`} on={x === b} onPress={() => setPick(i)} />)}</View>
+            {b.tot > builds.reduce((a, x) => a + x.n, 0) ? <Tx testID="other-orders" size={14} color={c.dim}>{t.otherOrders(num(b.tot, lang), builds.map((x) => num(x.n, lang)), num(b.tot - builds.reduce((a, x) => a + x.n, 0), lang))}</Tx> : null}
             <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0), who)}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {steps.map((g) => (

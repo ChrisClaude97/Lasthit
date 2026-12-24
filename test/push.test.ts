@@ -33,7 +33,7 @@ test('the three texts, in both languages, always with names', () => {
   assert.equal(patchText('es', '7.43', [], true).body, 'Ninguno de tus héroes favoritos cambió.'); assert.match(patchText('es', '7.43', null, true).body, /Todavía no tenemos la lista/);
   assert.equal(creatorsText('es', [{ by: 'Ana', hero: 'Invoker', pos: 2 }]).body, 'Ana subió una guía nueva de Invoker medio.'); assert.equal(creatorsText('en', [{ by: 'Ana', hero: 'Invoker', pos: 2 }]).body, 'Ana posted a new Invoker mid guide.');
   assert.deepEqual(creatorsText('es', [{ by: 'Ana', hero: 'Invoker', pos: 2 }, { by: 'Beto', hero: 'Axe', pos: 3 }]), { title: '2 guías nuevas de 2 creadores que sigues', body: 'Ana (Invoker medio) y Beto (Axe línea difícil).' });
-  assert.equal(mineText('es', [{ hero: 'Pudge', likes: 12, comments: 0 }], true).body, 'Tu guía de Pudge recibió 12 likes hoy.'); assert.equal(mineText('en', [{ hero: 'Pudge', likes: 1, comments: 2 }], false).body, 'Your Pudge guide got 1 like and 2 comments since yesterday.');
+  assert.equal(mineText('es', [{ hero: 'Pudge', likes: 12, comments: 0 }], true).body, 'Tu guía de Pudge recibió 12 me gusta hoy.'); assert.equal(mineText('en', [{ hero: 'Pudge', likes: 1, comments: 2 }], false).body, 'Your Pudge guide got 1 like and 2 comments since yesterday.');
   assert.equal(names(['A', 'B', 'C', 'D', 'E'], 'es'), 'A, B, C y 2 más');
   assert.ok(isQuiet(23, [22, 8]) && isQuiet(7, [22, 8]) && !isQuiet(8, [22, 8]) && !isQuiet(21, [22, 8]) && isQuiet(3, [1, 5]) && !isQuiet(5, [1, 5]) && !isQuiet(3, null));
   assert.deepEqual(local(Date.UTC(2026, 11, 23, 3), NY), { day: '2026-12-22', hour: 22, minute: 0 }); assert.ok(newer('7.43', '7.42b') && newer('7.42a', '7.42') && !newer('7.42a', '7.42a') && !newer('7.42', '7.42a'));
@@ -70,7 +70,7 @@ test('likes and comments: one summary in the evening, only for who wrote the gui
   const w = await world(), ana = await w.join('Ana'), fans = await Promise.all([1, 2, 3].map((i) => w.join(`Fan${i}`))); w.later(4 * DAYS); await w.on(1, ana.token, { creators: false }); await w.on(2, fans[0].token);
   const id = (await w.call('POST', '/api/guides', ana.token, guide({ hero: ids.pudge, pos: 4 }))).body.id; for (const f of fans) await w.call('POST', `/api/guides/${id}/like`, f.token, {}); await w.call('POST', `/api/guides/${id}/comments`, fans[0].token, { body: 'Me sirvió mucho, gracias' }); await w.call('POST', `/api/guides/${id}/comments`, ana.token, { body: 'Gracias a ti por leerla' });
   assert.deepEqual(await w.take(), [], 'never one per like'); w.later(9 * HOUR + 5 * MIN); /* 19:05 */
-  const got = await w.take(); assert.equal(got.length, 1); assert.equal(got[0].to, phone(1)); assert.equal(got[0].body, 'Tu guía de Pudge recibió 3 likes y 1 comentario hoy.'); assert.equal(got[0].data.url, `/g/${id}`); assert.equal(got[0].sound, undefined);
+  const got = await w.take(); assert.equal(got.length, 1); assert.equal(got[0].to, phone(1)); assert.equal(got[0].body, 'Tu guía de Pudge recibió 3 me gusta y 1 comentario hoy.'); assert.equal(got[0].data.url, `/g/${id}`); assert.equal(got[0].sound, undefined);
   w.later(DAYS); assert.deepEqual(await w.take(), [], 'a day without likes says nothing');
 });
 test('turning one kind off stops only that one; turning everything off forgets the phone', async () => {

@@ -21,7 +21,7 @@ import { OwnerPage } from './src/creators/Owner';
 import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
-import { Safe, watchErrors } from './src/crash';
+import { here, Safe, watchErrors } from './src/crash';
 import { atTheDoor, NavContext, pageOf, sectionOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
@@ -36,6 +36,7 @@ import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
 import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
+import Lost from './src/screens/Lost';
 import News from './src/screens/News';
 import Panel from './src/screens/Panel';
 import Settings from './src/screens/Settings';
@@ -86,6 +87,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'legal': return <Legal doc={p.doc} />;
     case 'invite': return <Invite />;
     case 'invited': return <Invited name={p.name} />;
+    case 'lost': return <Lost at={p.at} hero={p.hero} />;
   }
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
@@ -96,12 +98,16 @@ function Above({ children }: { children: ReactNode }) {
   // The three parts of `flex` are always written, never `flex` itself: taking away one part of it afterwards also took away the rest, and once the keyboard closed the page went back to the top and was taller than the screen.
   return <SafeAreaView style={{ backgroundColor: c.bg, flexGrow: room ? 0 : 1, flexShrink: room ? 0 : 1, flexBasis: room ? 'auto' : '0%', height: room ?? 'auto' }}>{children}</SafeAreaView>;
 }
+const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, backgroundImage: 'linear-gradient(rgba(8,34,38,0),rgba(8,34,38,.92))' };
+/** The hero of a page, to write its name while its numbers arrive. */
+const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);
 function Shell() {
   const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav: Nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
     settle: (p: Page) => { if (same(held.current[held.current.length - 2], p)) nav.back(); else nav.replace(p); },
+    section: (i: number) => { setStack([]); setTab(i); },
   }), []), held = useRef(stack); held.current = stack;
   const put = useCallback((x: Spot) => { setStack(x.stack); setTab(x.tab); }, []); useAddress({ stack, tab }, put);
   const open = (id: number) => nav.go({ k: 'hero', id });
@@ -123,6 +129,8 @@ function Shell() {
   // The small map comes ahead of time, so the Map section never opens on an empty box.
   useEffect(() => { const x = setTimeout(warmMap, 3000); return () => clearTimeout(x); }, []);
   useEffect(keepOffline, []); useEffect(followNew, []);
+  // The page with the menu that waits under the app goes once there is something to see.
+  useEffect(() => { if (loaded) here(); }, [loaded]);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
@@ -150,8 +158,9 @@ function Shell() {
           {gate ? <View style={{ flex: 1, display: deep ? 'none' : 'flex' }}><Safe page="front"><FrontContext.Provider value={way}><Account /></FrontContext.Provider></Safe></View> : null}
           {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
-          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
-          {front || panel || wide ? null : <NoKeyboard><View accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
+          {/* The page fades right above the bar, so it is clear that it goes on below. */}
+          {front || panel || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />

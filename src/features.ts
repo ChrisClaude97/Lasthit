@@ -1,6 +1,9 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-24', es: 'Glosario en Aprende: qué quieren decir ward, carry, creep y las demás palabras que se oyen en una partida, y cómo las escribe LastHit', en: 'Glossary in Learn: what carry, creep, pull and the other words heard in a match mean' },
+  { day: '2026-12-24', es: 'Selección y el panel en vivo enseñan los mismos héroes para elegir, en el mismo orden, y al lado los que más ganan con miles de partidas', en: 'Draft and the live panel show the same heroes to pick, in the same order, and next to them the ones that win the most over thousands of games' },
+  { day: '2026-12-24', es: 'Situacional va directo a lo que cambia. Cómo se cuenta cada número queda en un desplegable', en: 'Situational goes straight to what changes. How each number is counted opens with a tap' },
   { day: '2026-12-24', es: 'Combos enseña el combo paso a paso, con sus segundos. Línea y Farmeo empiezan por qué hacer', en: 'Combos shows the combo step by step, with its seconds. Lane and Farm start with what to do' },
   { day: '2026-12-24', es: 'Cada pestaña de un héroe dice de dónde sale, de cuántas partidas y si esos números deciden la build', en: 'Every tab of a hero says where it comes from, how many games it counts and whether those numbers decide the build' },
   { day: '2026-12-24', es: 'Si escribes mal un héroe, el buscador pregunta «¿Quisiste decir...?»', en: 'When a hero is misspelled, the search asks "Did you mean...?"' },
@@ -33,6 +36,6 @@ export const FEATURES: Feature[] = [
   { day: '2026-12-23', es: 'Tu rol y tus héroes primero, ¿Qué elijo?, comparar dos héroes y uso sin conexión', en: 'Your role and heroes first, What do I pick?, compare two heroes, and offline use' },
   { day: '2026-12-23', es: 'Imágenes oficiales de los 128 héroes, sus habilidades y los objetos', en: 'Official pictures of all 128 heroes, their skills and the items' },
   { day: '2026-12-22', es: 'La app detecta los parches nuevos sola y marca lo que puede estar desactualizado', en: 'The app detects new patches by itself and labels what may be out of date' },
-  { day: '2026-12-22', es: 'Guías de creadores con videos, likes y comentarios', en: 'Creator guides with videos, likes and comments', server: true },
+  { day: '2026-12-22', es: 'Guías de creadores con videos, me gusta y comentarios', en: 'Creator guides with videos, likes and comments', server: true },
   { day: '2026-12-22', es: 'Primera versión: los 128 héroes, el mapa y la selección, en español e inglés', en: 'First version: all 128 heroes, the map and the draft, in Spanish and English' },
 ];

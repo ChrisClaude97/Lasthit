@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
 import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
@@ -14,6 +15,7 @@ import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
 import { LearnCard } from './Learn';
+import Kept from './Kept';
 import Mine from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
@@ -36,14 +38,15 @@ function Who() {
 }
 /** Heroes in a row. `why`: where the list comes from, so nobody wonders who chose them. */
 function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; why: string; open: (id: number) => void; edit?: () => void }) {
-  const { t } = useStore(), list = ids.flatMap((id) => heroById.get(id) ?? []); if (!list.length) return null;
+  const { t } = useStore(), wide = useWide(), most = wide ? 16 : 9, [all, setAll] = useState(false), list = ids.flatMap((id) => heroById.get(id) ?? []); if (!list.length) return null;
   return (
     <Section title={title} note={why}>
-      <Row>{list.map((h) => (
-        <Pressable key={h.id} accessibilityRole="button" onPress={() => open(h.id)} style={{ width: 104, alignItems: 'center', gap: 6 }}>
-          <Portrait hero={h} w={104} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
+      <View testID="shelf" style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: wide ? 10 : '3.5%' }}>{(all ? list : list.slice(0, most)).map((h) => (
+        <Pressable key={h.id} accessibilityRole="button" onPress={() => open(h.id)} style={{ width: wide ? 104 : '31%', alignItems: 'center', gap: 6 }}>
+          <Portrait hero={h} w={wide ? 104 : 88} /><Tx size={13} style={{ textAlign: 'center' }}>{h.name}</Tx>
         </Pressable>
-      ))}</Row>
+      ))}</View>
+      {list.length > most && !all ? <Row><Chip label={t.cl.seeN(list.length)} onPress={() => setAll(true)} /></Row> : null}
       {edit ? <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{t.me.editHeroes}</Tx></Pressable> : null}
     </Section>
   );
@@ -90,10 +93,11 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
         <>
           {wide ? null : <Row>
             <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
-            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}
+            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
           <Pressable testID="panel-card" accessibilityRole="button" onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head size={26}>{t.pn.title}</Head><Tx size={14}>{t.pn.card}</Tx></Pressable>
           <AskCard /><InstallCard /><SummaryCard />
+          <Kept />
           <Mine open={open} />
           <HeroOfTheWeek open={open} />
           <LearnCard />

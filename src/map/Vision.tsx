@@ -28,8 +28,8 @@ export function Vision({ side, setSide, see: { kind, ph, zone }, setSee }: { sid
         <Tx testID="lasts" bold color={tone}>{w.lasts[kind]}</Tx>{good ? <Tx size={14} color={c.dim}>{w.proof(good, z.l.length, lifeOf(kind))}</Tx> : null}<Tx>{w.zoneWhy[zone]}</Tx>
       </View>
       <Section title={`${w.posts}, ${w.span[ph]}`} note={z.l.length ? w.postsNote : undefined}>
-        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={where(dot(p), lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
-        <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.latest, num(z.n, lang))} ${w.credit}`}</Tx>
+        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={where(dot(p), lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, kind)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
+        <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.latest, num(z.n, lang), kind)} ${w.credit}`}</Tx>
       </Section>
     </Split>
   );

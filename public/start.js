@@ -1,7 +1,7 @@
 /* Runs before the app. While a new version replaces the old one, the page can arrive from one and its program from the other,
    and then the program isn't there. The page asks again by itself, five times at most, and after that says what to do. */
 (function () {
-  var KEY = 'lh-again', MOST = 5, asked = false;
+  var KEY = 'lh-again', MOST = 5, asked = false, lost = false, en = false;
   var read = function () { try { return Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { return MOST; } };
   var keep = function (n) { try { sessionStorage.setItem(KEY, String(n)); return true; } catch (e) { return false; } };
   /** True when the page will ask again by itself. */
@@ -10,10 +10,24 @@
     asked = true; setTimeout(function () { location.reload(); }, 2000 + n * 2000); return true;
   };
   window.LASTHIT_HERE = function () { keep(0); };
+  /** The app is on screen: the loading page goes. */
+  window.LASTHIT_ON = function () { var w = document.getElementById('wait'); if (w && w.parentNode) w.parentNode.removeChild(w); };
   window.addEventListener('error', function (e) {
     var x = e.target; if (!x || x.tagName !== 'SCRIPT' || window.LASTHIT_AGAIN()) return;
-    var p = document.getElementById('wait'); if (!p) return;
+    var p = document.getElementById('wait-say'); lost = true; if (!p) return;
     p.textContent = 'No se pudo cargar LastHit. Toca aquí para intentarlo otra vez. / We could not load LastHit. Tap here to try again.';
     p.setAttribute('role', 'button'); p.style.cursor = 'pointer'; p.onclick = function () { location.reload(); };
   }, true);
+  /* The menu works while the app is still on its way: what they tap is what opens first, without starting the download again. */
+  var nav = document.getElementById('wait-nav'); if (!nav || !nav.querySelectorAll) return;
+  try { en = JSON.parse(localStorage.getItem('lh.prefs') || '{}').lang === 'en'; } catch (e) { /* In Spanish. */ }
+  if (en) [].forEach.call(document.querySelectorAll('#wait [data-en]'), function (x) { x.textContent = x.getAttribute('data-en'); });
+  var links = [].slice.call(nav.querySelectorAll('a'));
+  var light = function () { links.forEach(function (a) { if (a.getAttribute('href') === location.pathname) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
+  light();
+  nav.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a'); if (!a || lost || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault(); try { history.replaceState(null, '', a.getAttribute('href')); } catch (x) { return; }
+    light(); document.getElementById('wait-say').textContent = (en ? 'Opening ' : 'Abriendo ') + a.textContent + '…';
+  });
 })();

@@ -44,7 +44,7 @@ export function creatorsText(lang: Lang, list: { by: string; hero: string; pos: 
 /** `today`: every one of them arrived today, in the creator's own time. */
 export function mineText(lang: Lang, list: { hero: string; likes: number; comments: number }[], today: boolean): Text {
   const es = lang === 'es', when = today ? (es ? 'hoy' : 'today') : es ? 'desde ayer' : 'since yesterday', likes = list.reduce((a, g) => a + g.likes, 0), comments = list.reduce((a, g) => a + g.comments, 0);
-  const got = [likes ? plural(likes, 'like', 'likes', lang) : '', comments ? plural(comments, es ? 'comentario' : 'comment', es ? 'comentarios' : 'comments', lang) : ''].filter(Boolean).join(es ? ' y ' : ' and ');
+  const got = [likes ? plural(likes, es ? 'me gusta' : 'like', es ? 'me gusta' : 'likes', lang) : '', comments ? plural(comments, es ? 'comentario' : 'comment', es ? 'comentarios' : 'comments', lang) : ''].filter(Boolean).join(es ? ' y ' : ' and ');
   if (list.length === 1) return { title: es ? `Tu guía de ${list[0].hero}` : `Your ${list[0].hero} guide`, body: es ? `Tu guía de ${list[0].hero} recibió ${got} ${when}.` : `Your ${list[0].hero} guide got ${got} ${when}.` };
   return { title: es ? `Tus ${list.length} guías` : `Your ${list.length} guides`, body: es ? `Tus guías de ${names(list.map((g) => g.hero), lang)} recibieron ${got} ${when}.` : `Your ${names(list.map((g) => g.hero), lang)} guides got ${got} ${when}.` };
 }

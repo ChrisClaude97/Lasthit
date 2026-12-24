@@ -20,8 +20,8 @@ async function site() {
   return { ...s, url, ana };
 }
 test('the web server gives the app, the API and safe headers', async () => {
-  const { url } = await site(), page = await fetch(`${url}/`), api = await fetch(`${url}/api/state`), other = await fetch(`${url}/anything`);
-  assert.match(await page.text(), /<title>LastHit<\/title>/); assert.equal(other.status, 200); assert.equal((await api.json()).signups, true);
+  const { url } = await site(), page = await fetch(`${url}/`), api = await fetch(`${url}/api/state`), other = await fetch(`${url}/anything`), deep = await fetch(`${url}/h/invoker/map`);
+  assert.match(await page.text(), /<title>LastHit<\/title>/); assert.deepEqual([other.status, deep.status], [404, 200]); assert.match(await other.text(), /No encontrado/); assert.equal((await api.json()).signups, true);
   for (const h of ['content-security-policy', 'x-content-type-options', 'strict-transport-security', 'referrer-policy']) assert.ok(page.headers.get(h), h);
   assert.equal((await fetch(`${url}/healthz`)).status, 200); assert.equal((await fetch(`${url}/missing.js`)).status, 404); assert.equal((await fetch(`${url}/`, { method: 'POST' })).status, 405);
   for (const bad of ['/..%2f..%2fpackage.json', '/%2e%2e/%2e%2e/etc/passwd.txt']) { const r = await fetch(url + bad); assert.ok(r.status === 404 || !/"dependencies"|root:/.test(await r.text()), bad); }
@@ -36,7 +36,9 @@ test('a shared guide shows its title and cannot inject code', async () => {
   const page = await (await fetch(`${url}/g/${g.body.id}`)).text();
   assert.match(page, /og:title/); assert.ok(!page.includes('<b>')); assert.match(page, /AnaPrueba/); assert.match(page, new RegExp(`${ORIGIN}/g/${g.body.id}`));
   assert.match(await (await fetch(`${url}/u/AnaPrueba`)).text(), /AnaPrueba \| LastHit/);
-  assert.match(await (await fetch(`${url}/g/999999`)).text(), /<title>LastHit<\/title>/);
+  // An address with nothing behind it says so, with 404 and with our page, that opens and offers the way back.
+  for (const p of ['/g/999999', '/u/nobody_here', '/h/notahero', '/creators/notahero']) { const r = await fetch(url + p), x = await r.text(); assert.equal(r.status, 404, p); assert.match(x, /<title>No encontrado \/ Not found \| LastHit<\/title>/, p); assert.match(x, /<\/body>/, p); }
+  for (const p of ['/', '/heroes', '/h/axe', '/h/axe/situational', '/creators', '/draft', '/map?ward=1', '/data', '/learn', '/learn/words', '/privacy', '/write']) assert.equal((await fetch(url + p)).status, 200, p);
 });
 test('the .build file downloads only for guides that have a build', async () => {
   const { url, call, ana, later } = await site(), tal = [0, 1, null, null], items = { start: ['tango'], early: [], core: ['blink'], late: [] };
@@ -59,7 +61,7 @@ test('a browser stays signed in with a cookie no script can read, and other site
   const out = await send('/api/logout', {}, { cookie, origin: url }); assert.match(out.headers.get('set-cookie') ?? '', /^__Host-lh=; .*Max-Age=0/); assert.equal(await me({ cookie }), undefined);
 });
 test('the health check never touches the database, scripts travel compressed, and names with a dot have a page', async () => {
-  const { url, app, join } = await site(); await join('ana.b'); assert.match(await (await fetch(`${url}/u/ana.b`)).text(), /ana\.b \| LastHit/); assert.match(await (await fetch(`${url}/compare/invoker/pudge`)).text(), /Invoker \/ Pudge \| LastHit/); assert.match(await (await fetch(`${url}/compare/nobody/pudge`)).text(), /<title>LastHit/); assert.match(await (await fetch(`${url}/h/invoker`)).text(), /<title>Invoker \| LastHit<\/title>/); assert.equal((await fetch(`${url}/h/nobody`)).status, 200);
+  const { url, app, join } = await site(); await join('ana.b'); assert.match(await (await fetch(`${url}/u/ana.b`)).text(), /ana\.b \| LastHit/); assert.match(await (await fetch(`${url}/compare/invoker/pudge`)).text(), /Invoker \/ Pudge \| LastHit/); assert.equal((await fetch(`${url}/compare/nobody/pudge`)).status, 404); assert.match(await (await fetch(`${url}/h/invoker`)).text(), /<title>Invoker \| LastHit<\/title>/); assert.equal((await fetch(`${url}/h/nobody`)).status, 404);
   const js = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip' } }); assert.equal(js.headers.get('content-encoding'), 'gzip'); assert.equal(await js.text(), 'let x;');
   writeFileSync(at(dist, 'app.js.br'), brotliCompressSync('let x;')); const small = await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'gzip, br' } }); assert.equal(small.headers.get('content-encoding'), 'br'); assert.equal(await small.text(), 'let x;'); assert.equal((await fetch(`${url}/app.js`, { headers: { 'accept-encoding': 'identity' } })).headers.get('content-encoding'), null);
   app.db.q = async () => { throw new Error('asleep'); }; assert.equal((await fetch(`${url}/healthz`)).status, 200); assert.equal((await fetch(`${url}/`)).status, 200);

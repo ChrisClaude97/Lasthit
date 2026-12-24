@@ -22,11 +22,11 @@ function MyChanges() {
       {!known ? <NoData title={t.me.noNotes(status.live.latest)} /> : !rows.length ? <NoData title={t.me.noChanges(status.live.latest)} /> : (
         <Card style={{ gap: 2, paddingVertical: 8 }}>
           {rows.slice(0, 5).map((x) => {
-            const list = notes.heroes[x], h = heroById.get(x)!;
+            const list = notes.heroes[x], h = heroById.get(x)!, say = (n: Note) => `${what(n, h) ? `${what(n, h)}: ` : ''}${n[lang]}`, one = list.find((n) => say(n).length <= 90) ?? list[0];
             return (
               <Pressable key={x} testID="my-change" accessibilityRole="button" onPress={() => go({ k: 'patch', hero: x })} style={({ pressed }) => [s.line, { paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
                 <Portrait hero={h} w={64} />
-                <View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={14} color={c.dim} numberOfLines={2}>{`${what(list[0], h) ? `${what(list[0], h)}: ` : ''}${list[0][lang]}`}</Tx></View>
+                <View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={14} color={c.dim}>{say(one)}</Tx></View>
                 <Tx size={14} bold color={c.hot}>{t.changesN(list.length)}</Tx>
               </Pressable>
             );

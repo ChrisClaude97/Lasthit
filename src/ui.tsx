@@ -45,10 +45,7 @@ export const Chip = ({ label, on, icon, onPress }: { label: string; on?: boolean
   </Pressable>
 );
 /** One line to slide on a phone. With a mouse nobody slides: there it goes on below. */
-export const Row = ({ children }: { children: ReactNode }) => (useWide() ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> :
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-    style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{children}</ScrollView>
-);
+export const Row = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View>;
 /** Share of a whole, 0 to 1. */
 export const Bar = ({ v, color, back }: { v: number; color?: string; back?: string }) => {
   return (

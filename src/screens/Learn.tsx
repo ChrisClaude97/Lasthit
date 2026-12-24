@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { Button, Page } from '../creators/parts';
+import { useView, viewAt } from '../address';
+import { WORDS } from '../glossary';
 import { cardOfDay, CARDS, TOPICS, type Topic } from '../learn';
 import { useNav } from '../nav';
 import { heroById, heroes, items, useStore } from '../store';
@@ -12,13 +14,15 @@ import { OldTimes } from '../panel/Game';
 const TONE: Record<Topic, string> = { lane: c.agi, map: c.int, fight: c.str, data: c.all };
 /** One idea, big enough to read at arm's length. */
 export default function Learn({ card }: { card?: string }) {
-  const { t, lang, snap, fav } = useStore(), { go } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card)));
+  const { t, lang, snap, fav } = useStore(), { go } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card))), [words, setWords] = useState(() => card === 'words' || viewAt('/learn') === '/words');
+  useView('/learn', words ? '/words' : '');
   const list = useMemo(() => CARDS.filter((x) => !topic || x.topic === topic), [topic]), i = Math.min(at, list.length - 1), x = list[i];
   const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName }) ?? null, [x, snap, fav, lang, t]), hero = real?.hero ? heroById.get(real.hero) : null;
   const step = (d: number) => setAt((i + d + list.length) % list.length);
   return (
-    <Page wide="read" title={g.learn}>
-      <Row><Chip label={t.all} on={!topic} onPress={() => { setTopic(null); setAt(0); }} />{TOPICS.map((k) => <Chip key={k} label={g.topics[k]} on={topic === k} onPress={() => { setTopic(k); setAt(0); }} />)}</Row>
+    <Page wide="read" title={words ? t.cl.words.title : g.learn}>
+      <Row><Chip label={t.all} on={!words && !topic} onPress={() => { setWords(false); setTopic(null); setAt(0); }} />{TOPICS.map((k) => <Chip key={k} label={g.topics[k]} on={!words && topic === k} onPress={() => { setWords(false); setTopic(k); setAt(0); }} />)}<Chip label={t.cl.words.title} on={words} onPress={() => setWords(true)} /></Row>
+      {words ? <Words /> : <>
       {x.timed ? <OldTimes /> : null}
       <View testID={`card-${x.id}`} style={{ minHeight: 400, borderRadius: 24, backgroundColor: c.raised, padding: 22, gap: 14, borderTopWidth: 6, borderTopColor: TONE[x.topic] }}>
         <Tx size={14} bold color={TONE[x.topic]}>{`${g.topics[x.topic]}. ${g.cardN(i + 1, list.length)}`}</Tx>
@@ -31,8 +35,18 @@ export default function Learn({ card }: { card?: string }) {
         {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : g.openMap} onPress={() => go({ k: x.open! })} /> : null}
       </View>
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} onPress={() => step(-1)} /></View><View style={{ flex: 1 }}><Button label={g.next} onPress={() => step(1)} /></View></View>
-      <Tx size={14} color={c.dim}>{g.learnFrom}</Tx>
+      <Tx size={14} color={c.dim}>{g.learnFrom}</Tx></>}
     </Page>
+  );
+}
+/** What players say in English and how LastHit writes it. */
+function Words() {
+  const { t, lang } = useStore();
+  return (
+    <View testID="words" style={{ gap: 12 }}>
+      <Tx color={c.dim}>{t.cl.words.note}</Tx>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>{WORDS[lang].map((x, i) => <View key={x.said} style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx></View>)}</Card>
+    </View>
   );
 }
 /** Today's card on the home screen. */

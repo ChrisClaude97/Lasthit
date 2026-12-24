@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { addressOf, atTheDoor, pageOf, sectionOf, type Page } from '../src/nav';
+import { addressOf, atTheDoor, lostOf, pageOf, sectionOf, type Page } from '../src/nav';
 import { facts } from './server';
 
 const png = (f: string) => { const b = readFileSync(`public/${f}`); assert.equal(b.toString('latin1', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -38,6 +38,14 @@ test('every address opens its page, and every page knows its address', () => {
   for (const [url, p] of all) { assert.deepEqual(pageOf(url, h), p, url); assert.deepEqual(pageOf(`https://lasthit.example${url}/?x=1`, h), p); assert.deepEqual(pageOf(`lasthit:/${url}`, h), p); assert.equal(addressOf(p, h), url); }
   for (const x of h) assert.deepEqual(pageOf(addressOf({ k: 'hero', id: x.id }, h), h), { k: 'hero', id: x.id });
   assert.deepEqual(pageOf('https://lasthit.example/verify#token=abc-_9', h), { k: 'verify', token: 'abc-_9' }); assert.equal(addressOf({ k: 'reset', token: 'secret' }, h), '/reset'); for (const x of ['/', '', null, '/g/x', '/h/nobody', '/u/%E0%A4', 'https://lasthit.example', '/other']) assert.equal(pageOf(x, h), null, String(x));
+});
+test('an address with nothing behind it opens the page that says so, and never the first one in silence', () => {
+  const h = facts.heroes; assert.deepEqual(lostOf('/h/notahero', h), { k: 'lost', at: '/h/notahero', hero: 'notahero' }); assert.deepEqual(lostOf('/creators/notahero', h), { k: 'lost', at: '/creators/notahero', hero: 'notahero' }); assert.deepEqual(lostOf('/whatever/it/is', h), { k: 'lost', at: '/whatever/it/is' });
+  for (const x of ['/', '/index.html', '/heroes', '/h/axe', '/h/axe/map', '/draft', '/map', '/data', '/creators', '/learn/words', null, undefined]) assert.equal(lostOf(x, h), null, String(x));
+});
+test('the page that is there while the program arrives has the menu, and its links are real addresses', () => {
+  const page = readFileSync('public/index.html', 'utf8'), nav = page.slice(page.indexOf('id="wait-nav"'), page.indexOf('</nav>')), links = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(links, ['/', '/heroes', '/creators', '/draft', '/map', '/data']); for (const l of links) assert.equal(lostOf(l, facts.heroes), null, l); assert.match(page, /id="wait-say"/); assert.match(page, /Tarda más de lo normal/);
 });
 test('with nobody signed in LastHit opens on the sign-in, and a slow server never looks like a closed session', () => {
   const at = (inside: boolean, door: 'in' | 'guest' | undefined, server: 'wait' | 'ok' | 'fail') => atTheDoor({ inside, door, server });

@@ -35,7 +35,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
         </>}
         map={<RealMap label={`${w.farmTitle}, ${w.farmHow[deep]}`} line={stops.map((s) => s.at)} pins={[...stops.map((s, i) => ({ at: s.at, label: String(i + 1), color: tone, say: `${i + 1}. ${name(i)}` })), ...eyes.map((p, i) => ({ at: dot(p), label: 'ABC'[i], color: c.all, say: `${'ABC'[i]}. ${where(dot(p), lang)}` }))]} on={on} pick={setOn} />}
         under={<>
-        {eyes.length ? <Section title={w.cover} note={w.coverNote}><Card style={{ gap: 2 }}>{eyes.map((p, i) => <Row key={i} i={'ABC'[i]} tone={c.all} title={where(dot(p), lang)} on={on === stops.length + i} press={() => setOn(on === stops.length + i ? null : stops.length + i)} lines={[`${w.n(num(p[2], lang), p[2] === 1)}, ${w.at(moment(p[3], lang))}`, ...stays(p, 0, lang)]} />)}</Card></Section> : null}
+        {eyes.length ? <Section title={w.cover} note={w.coverNote}><Card style={{ gap: 2 }}>{eyes.map((p, i) => <Row key={i} i={'ABC'[i]} tone={c.all} title={where(dot(p), lang)} on={on === stops.length + i} press={() => setOn(on === stops.length + i ? null : stops.length + i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, 0)}, ${w.at(moment(p[3], lang))}`, ...stays(p, 0, lang)]} />)}</Card></Section> : null}
         {top.length ? (
           <Section title={w.fit[deep]} note={w.fitNote[deep]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map((x) => { const h = heroes.find((y) => y.id === x.id)!; return (

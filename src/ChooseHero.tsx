@@ -16,7 +16,7 @@ const Tiles = memo(function Tiles({ list, taken, onPick }: { list: Hero[]; taken
     <View testID="grid" style={GRID}>
       {list.map((h) => { const off = taken.includes(h.id); return (
         <Pressable key={h.id} testID={`tap-${h.key}`} accessibilityRole="button" accessibilityLabel={h.name} aria-disabled={off} disabled={off} onPress={() => onPick(h.id)} style={({ pressed }) => ({ minWidth: 56, alignItems: 'center', gap: 2, opacity: off ? 0.25 : pressed ? 0.6 : 1 })}>
-          <Portrait hero={h} w={56} square r={11} /><Tx size={12} numberOfLines={2} color={c.dim} style={{ maxWidth: 68, textAlign: 'center', lineHeight: 15 }}>{h.name}</Tx>
+          <Portrait hero={h} w={56} square r={11} /><Tx size={/\S{11}/.test(h.name) ? 11 : 12} numberOfLines={2} color={c.dim} style={{ maxWidth: 70, textAlign: 'center', lineHeight: 15 }}>{h.name}</Tx>
         </Pressable>); })}
     </View>
   );

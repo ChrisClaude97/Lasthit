@@ -7,7 +7,7 @@ import { edges } from '../src/stats';
 
 const read = (f: string) => readFileSync(f, 'utf8'), files = ['src/hero', 'src/screens'].flatMap((d) => readdirSync(d).map((f) => `${d}/${f}`)).filter((f) => f.endsWith('.tsx'));
 test('house rule: every block of ranked numbers says its patch and its games', () => {
-  const need = ['anyVs', 'comboAllies', 'byLen', 'meta', 'bestPicks', 'worstPicks', 'me.thinTitle', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
+  const need = ['anyVs', 'comboAllies', 'byLen', 'meta', 'bestPicks', 'worstPicks', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
   for (const f of files) {
     for (const [tag] of read(f).matchAll(/<EdgeList [^\n]*/g)) assert.match(tag, / stamp=/, f);
     for (const [line, , k] of read(f).matchAll(/<Section title=\{(t|m)\.([\w.]+)\}[^\n]*/g)) if (need.includes(k)) { seen.add(k); assert.match(line, / stamp=/, `${f}: ${k}`); }

@@ -57,7 +57,7 @@ function Heroes({ me }: { me: Me }) {
         {list.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{list.slice(0, HEROES).map((h) => (
             <Pressable key={h.id} accessibilityRole="button" accessibilityLabel={h.name} onPress={() => go({ k: 'hero', id: h.id })} style={({ pressed }) => ({ width: 92, gap: 4, opacity: pressed ? 0.6 : 1 })}>
-              <Portrait hero={h} w={92} r={8} /><Tx size={13} numberOfLines={1} style={{ textAlign: 'center' }}>{h.name}</Tx>
+              <Portrait hero={h} w={92} r={8} /><Tx size={13} numberOfLines={2} style={{ textAlign: 'center' }}>{h.name}</Tx>
             </Pressable>
           ))}</View>
         ) : <Tx color={c.dim}>{t.me.chooseCard}</Tx>}

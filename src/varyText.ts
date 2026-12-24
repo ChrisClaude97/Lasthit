@@ -1,6 +1,6 @@
 /** What changes with the enemy: the tab of the hero page, the card on the first tab, and the same part of a creator's guide. */
 export const es = {
-  intro: 'Qué cambia según a quién tienes delante. Todo sale de partidas reales, con su número.',
+  rest: (n: string, one: boolean) => (one ? 'Otra opción: 1 partida.' : `Otras opciones, con pocas partidas cada una: ${n}.`), noNine: (n: string) => `En las otras ${n} no llegó a 9 puntos de habilidad.`, noTal: (n: string) => `En las otras ${n} no eligió ningún talento de este nivel.`,
   ranked: (p: string, n: string) => `7k+ en ${p}: ${n}`, pro: (p: string, n: string) => `Pro en ${p}: ${n}`,
   whose: 'De qué partidas salen los números', earlier: (n: string) => `Lo que cambia según el rival cuenta ${n} más, leídas antes sin el oro ni la línea.`, soon: (min: number) => `Con menos de ${min} partidas algún bloque queda sin dato. Cada día leemos más, empezando por los héroes con menos.`,
   lowRanked: (n: string, h: string, p: string) => (n === '0' ? `Todavía no hay partidas de 7k+ con ${h} en el Parche ${p}` : `Muestra insuficiente: solo ${n === '1' ? '1 partida' : `${n} partidas`} de 7k+ con ${h} en el Parche ${p}`), lowPro: (n: string, h: string, p: string) => (n === '0' ? `Ningún profesional ha jugado ${h} en el Parche ${p}` : `Muestra insuficiente: los profesionales jugaron ${h} ${n === '1' ? '1 vez' : `${n} veces`} en el Parche ${p}`),
@@ -10,7 +10,7 @@ export const es = {
   meaning: 'Es lo que eligen los jugadores. No prueba que así se gane más.',
   growing: (n: string, need: string) => `Lleva ${n} de las ${need} partidas que buscamos. Con ${need}, unos 3 de cada 4 rivales llegan a su mínimo.`,
   first: 'Primer punto de habilidad', firstNote: 'Qué suben a nivel 1. Aquí solo cuentan los rivales de su línea.', order: 'Orden de habilidades', orderNote: 'Cuántos puntos tiene cada habilidad a nivel 9.',
-  items: 'Objetos según el rival', itemsNote: 'Comparado con sus partidas en la misma posición e igual de largas.', free: 'Situacionales sin rival claro', freeNote: 'Se compran en parte de las partidas, pero contra ningún rival cambia lo bastante para decirlo.', tal: 'Talentos según el rival', talNote: 'Solo los niveles donde la elección cambia.',
+  items: 'Objetos según el rival', itemsNote: 'Los objetos se comparan con sus partidas en la misma posición e igual de largas.', free: 'Situacionales sin rival claro', freeNote: 'Se compran en parte de las partidas, pero contra ningún rival cambia lo bastante para decirlo.', tal: 'Talentos según el rival', talNote: 'Solo los niveles donde la elección cambia.',
   words: (p: string) => `Lo que hace cada objeto es texto de Valve, con sus valores del Parche ${p}.`,
   main: 'Principal', other: 'Variante', more: 'Más contra', less: 'Menos contra', usual: (u: string) => `normal ${u}`, of: (k: string, n: string) => `${k} de ${n} partidas`, bought: (k: string, n: string, m: string) => `Lo compran en ${k} de ${n} partidas, minuto ${m}`,
   when: { far: 'Línea con rivales a distancia', near: 'Línea con rivales cuerpo a cuerpo', mix: 'Línea mixta: distancia y cuerpo a cuerpo', magic: 'Equipos con 3 o más héroes de daño mágico', phys: 'Equipos con 4 o más héroes de daño físico' },
@@ -22,7 +22,7 @@ export const es = {
 };
 export type VaryText = typeof es;
 export const en: VaryText = {
-  intro: 'What changes with who is in front of you. All of it from real games, with their number.',
+  rest: (n, one) => (one ? 'Another choice: 1 game.' : `Other choices, with few games each: ${n}.`), noNine: (n) => `In the other ${n} it did not reach 9 skill points.`, noTal: (n) => `In the other ${n} it took no talent of this level.`,
   ranked: (p, n) => `7k+ on ${p}: ${n}`, whose: 'Whose games the numbers come from', earlier: (n) => `What changes with the enemy counts ${n} more, read earlier without the gold or the lane.`, soon: (min) => `Below ${min} games some blocks have no data. We read more every day, starting with the heroes that have the fewest.`,
   lowRanked: (n, h, p) => (n === '0' ? `There are no 7k+ games with ${h} on Patch ${p} yet` : `Sample too small: only ${n === '1' ? '1 7k+ game' : `${n} 7k+ games`} with ${h} on Patch ${p}`), lowPro: (n, h, p) => (n === '0' ? `No pro has played ${h} on Patch ${p}` : `Sample too small: pros played ${h} ${n === '1' ? 'once' : `${n} times`} on Patch ${p}`),
   lowWhy: (min) => `Almost everything takes at least ${min}. We do not fill the gap with lower ranks or older patches.`,
@@ -32,7 +32,7 @@ export const en: VaryText = {
   meaning: 'It is what players choose. It does not prove that it wins more.',
   growing: (n, need) => `It has ${n} of the ${need} games we aim for. With ${need}, about 3 of every 4 enemies reach their minimum.`,
   first: 'First skill point', firstNote: 'What they take at level 1. Only the rivals in its lane count here.', order: 'Skill order', orderNote: 'How many points each skill has at level 9.',
-  items: 'Items by opponent', itemsNote: 'Compared with its games in the same position and just as long.', free: 'Situational, no clear enemy', freeNote: 'Bought in some of the games, but against no enemy does it change enough to say so.', tal: 'Talents by opponent', talNote: 'Only the levels where the choice changes.',
+  items: 'Items by opponent', itemsNote: 'Items are compared with its games in the same position and just as long.', free: 'Situational, no clear enemy', freeNote: 'Bought in some of the games, but against no enemy does it change enough to say so.', tal: 'Talents by opponent', talNote: 'Only the levels where the choice changes.',
   words: (p) => `What each item does is Valve's text, with its values from patch ${p}.`,
   main: 'Main', other: 'Variant', more: 'More against', less: 'Less against', usual: (u) => `usual ${u}`, of: (k, n) => `${k} of ${n} games`, bought: (k, n, m) => `Bought in ${k} of ${n} games, minute ${m}`,
   when: { far: 'Lane with ranged rivals', near: 'Lane with melee rivals', mix: 'Mixed lane: ranged and melee', magic: 'Teams with 3 or more magical damage heroes', phys: 'Teams with 4 or more physical damage heroes' },

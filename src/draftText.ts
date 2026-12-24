@@ -2,7 +2,8 @@ import type { Goal } from './plan';
 
 const es = {
   title: 'Selección de héroes', note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
-  missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Selección completa', plan: 'Plan de la partida', planNeed: 'Pon al menos un héroe en cada lado y sale el plan.', see: 'Ver sugerencias', seePlan: 'Ver el plan',
+  missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Selección completa', plan: 'Plan de la partida', planNeed: (foes: boolean, picks: boolean) => `${picks ? 'Las sugerencias ya salen aquí arriba. ' : ''}El plan de la partida sale cuando pongas también ${foes ? 'un aliado o tu héroe' : 'un rival'}.`, more: { foes: 'Añadir otro rival', mates: 'Añadir otro aliado', me: 'Poner mi héroe' } as Record<'foes' | 'mates' | 'me', string>, close: 'Cerrar la lista', small: 'Muestra pequeña en todas: son pistas. Debajo van los que más ganan con miles de partidas.',
+  strong: (p: string) => (p ? `Los que más ganan de ${p}` : 'Los que más ganan en general'), strongNote: 'Contra cualquier rival, no solo contra los que pusiste. Por eso tienen muchas más partidas.', seePlan: 'Ver el plan',
   goal: { early: 'Aprieta temprano', late: 'Alarga la partida', time: 'Compra minutos', even: 'Partida pareja' } as Record<Goal, string>,
   why: {
     longEarly: (p: string) => `Contra estos rivales, a tu equipo le conviene cerrar pronto: gana ${p} puntos menos pasado el minuto 45 que antes del 35.`,
@@ -23,7 +24,7 @@ const es = {
     rotate: 'Rota pronto', rotateWhy: 'El medio y los soportes se mueven en cuanto tienen la definitiva. Una torre vale más que otra oleada.',
     towers: (h: string) => `Cambia cada muerte por una torre con ${h}`, towersWhy: (v: string, n: string) => `Hace ${v} de daño a torres por partida (${n} partidas).`,
     spike: (h: string, i: string) => `Juega alrededor de ${i} de ${h}`, spikeWhy: (at: string, n: string) => `Lo termina hacia el minuto ${at} (${n} partidas). Antes, evita peleas de las que no puedas salir.`,
-    attack: 'Wards agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Wards defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus héroes principales farmeen sin sustos.',
+    attack: 'Observadores agresivos', attackWhy: 'En la jungla rival y sus entradas: ves quién farmea y quién llega a pelear.', defend: 'Observadores defensivos', defendWhy: 'En tu jungla y sus entradas, para que tus héroes principales farmeen sin sustos.',
   },
   map: 'Ver en el mapa',
   teams: { us: 'Tu equipo', them: 'Rivales' }, builds: 'Build de cada héroe', buildsNote: 'Toca un héroe. Todo sale de sus propias partidas y cambia con los rivales que pusiste.',
@@ -35,7 +36,8 @@ const es = {
 export type Strings = typeof es;
 const en: Strings = {
   title: 'Draft', note: 'Tap the heroes of each side. One is enough for advice. With all ten you get the whole plan.', search: 'Search hero',
-  missing: (n) => (n === 1 ? '1 hero is missing. The plan adjusts when you add it.' : `${n} heroes are missing. The plan adjusts with each one.`), full: 'Draft complete', plan: 'Game plan', planNeed: 'Put at least one hero on each side and the plan shows up.', see: 'See suggestions', seePlan: 'See the plan',
+  missing: (n) => (n === 1 ? '1 hero is missing. The plan adjusts when you add it.' : `${n} heroes are missing. The plan adjusts with each one.`), full: 'Draft complete', plan: 'Game plan', planNeed: (foes, picks) => `${picks ? 'The suggestions are already above. ' : ''}The game plan shows up when you also add ${foes ? 'an ally or your hero' : 'an enemy'}.`, more: { foes: 'Add another enemy', mates: 'Add another ally', me: 'Add my hero' }, close: 'Close the list', small: 'Small sample in all of them: take them as hints. Below are the ones that win most over thousands of games.',
+  strong: (p) => (p ? `The ones that win most as ${p}` : 'The ones that win most overall'), strongNote: 'Against any enemy, not only the ones you added. That is why they have many more games.', seePlan: 'See the plan',
   goal: { early: 'Press early', late: 'Go for the long game', time: 'Buy time', even: 'Even game' },
   why: {
     longEarly: (p) => `Against these enemies your team should close early: it wins ${p} points less past minute 45 than before 35.`,

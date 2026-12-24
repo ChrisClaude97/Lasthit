@@ -9,7 +9,7 @@ export default function MapTab({ hero }: TabProps) {
   const { b, who, t, lang, few, sample } = useHero(hero), o = b.obj, v = b.sight;
   return (
     <>
-      {b.wards.some((w) => w.n) ? <Full><Section title={t.wardMap}><WardMap phases={b.wards} label={t.wardMap} /></Section></Full> : null}
+      {b.wards.some((w) => w.n) ? <Full><Section title={t.wardMap}><WardMap phases={b.wards} label={t.wardMap} games={v?.all ? v.n : undefined} /></Section></Full> : null}
       <Section title={t.objTitle} note={t.objNote(who)}>
         {o ? (
           <Card>
@@ -27,7 +27,7 @@ export default function MapTab({ hero }: TabProps) {
             <Fact icon={<ItemArt k="ward_observer" w={36} />} label={t.obsAvg} value={dec(v.obs, lang)} />
             <Fact icon={<ItemArt k="ward_sentry" w={36} />} label={t.senAvg} value={dec(v.sen, lang)} />
             {v.first !== null && v.obs >= 1 ? <Fact icon={<ItemArt k="ward_observer" w={36} />} label={t.firstObs} value={t.minute(clock(v.first))} /> : null}
-            <Tx size={13} color={c.dim}>{sample(v.n)}</Tx>
+            <Tx size={13} color={c.dim}>{`${v.all ? `${t.cl.ofGames(num(v.all.reduce((a, x) => a + x, 0), lang), num(v.n, lang))} ` : ''}${sample(v.n)}`}</Tx>
           </Card>
         ) : <NoData title={t.noData} why={few(MIN.farm)} />}
       </Section>

@@ -4,7 +4,7 @@ export const es = {
   kinds: {
     patch: { name: 'Parche nuevo', what: 'Al salir un parche, con cuántos de tus héroes cambiaron.', ex: 'Parche 7.43 ya está en LastHit. Cambiaron 2 de tus héroes favoritos.' },
     creators: { name: 'Guías de creadores que sigues', what: 'Una al día como máximo. Si publican varios, van juntas.', ex: 'Ana subió una guía nueva de Invoker medio.' },
-    mine: { name: 'Likes y comentarios en tus guías', what: 'Un resumen por la tarde, solo si publicas guías. Nunca uno por like.', ex: 'Tu guía de Pudge recibió 12 likes hoy.' },
+    mine: { name: 'Me gusta y comentarios en tus guías', what: 'Un resumen por la tarde, solo si publicas guías. Nunca uno por cada me gusta.', ex: 'Tu guía de Pudge recibió 12 me gusta hoy.' },
   },
   example: 'Ejemplo', askTitle: '¿Te avisamos?', askFav: 'Cuando salga un parche te decimos cuántos de tus héroes cambiaron.', askFollow: (n: string) => `Cuando ${n} suba una guía, te avisamos. Una vez al día como máximo.`, askRules: 'De noche no suena, y puedes apagar cada tipo en Ajustes.',
   yes: 'Sí, avísame', no: 'Ahora no', turnOn: 'Activar notificaciones', isOn: 'Encendidas en este dispositivo.', isOff: 'Apagadas en este dispositivo. Actívalas para que te lleguen aquí los tipos que elijas.', isNone: 'Encendidas en este dispositivo, pero no elegiste ningún tipo: no llega nada.', turnOff: 'Apagar en este dispositivo', what: 'Qué quieres recibir', savedMe: 'Lo que elijas se guarda en tu cuenta y vale para todos tus dispositivos.', savedHere: 'Lo que elijas se guarda en este dispositivo. Si entras con tu cuenta, vale para todos.', blocked: 'El teléfono tiene apagadas las notificaciones de LastHit. Se encienden en los ajustes del teléfono.', openPhone: 'Abrir ajustes del teléfono',

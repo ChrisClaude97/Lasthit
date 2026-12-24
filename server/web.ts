@@ -18,7 +18,7 @@ const read = (q: IncomingMessage) => new Promise<any>((ok, no) => {
   q.on('error', no); q.on('end', () => { try { const s = Buffer.concat(parts).toString('utf8'); const v = s ? JSON.parse(s) : {}; ok(v && typeof v === 'object' ? v : {}); } catch { no(new Error('json')); } });
 });
 /** What chat apps show when somebody shares a guide. */
-export interface Share { title: string; about: string; image: string | null }
+export interface Share { title: string; about: string; image: string | null; /** There is nothing at this address: the page says so, and the answer too. */ gone?: boolean }
 const HOME: Share = { title: 'LastHit', about: 'Guía de Dota 2 gratis y no oficial, con datos reales. / Free, unofficial Dota 2 guide with real data.', image: '/share.png' };
 const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\/title>/s, '').replace('</head>', `<title>${html(s.title)}</title><meta name="description" content="${html(s.about)}"><meta property="og:type" content="article"><meta property="og:site_name" content="LastHit"><meta property="og:title" content="${html(s.title)}"><meta property="og:description" content="${html(s.about)}"><meta property="og:url" content="${html(url)}">${s.image ? `<meta property="og:image" content="${html(new URL(s.image, url).href)}"><meta name="twitter:card" content="summary_large_image">` : ''}</head>`);
 
@@ -82,7 +82,7 @@ export function web(o: WebOptions) {
       // An old address keeps the person's place. Only whole pages move: the files and the API still answer there, so nothing already open breaks. Not a permanent redirect, so browsers never remember it.
       if (o.moved && q.headers.host !== home && (q.headers['sec-fetch-mode'] ?? 'navigate') === 'navigate') { r.writeHead(302, { location: o.origin + path.replace(/^\/+/, '/') + url.search, 'cache-control': 'no-store' }); return void r.end(); }
       const s = await o.share(path);
-      send(r, 200, TYPES['.html'], head(index, s ?? HOME, o.origin + path));
+      send(r, s?.gone ? 404 : 200, TYPES['.html'], head(index, s ?? HOME, o.origin + path));
     } catch (e) { console.error('web:', e); if (!r.headersSent) send(r, 500, 'application/json', '{"error":"server"}'); else r.end(); }
   });
 }

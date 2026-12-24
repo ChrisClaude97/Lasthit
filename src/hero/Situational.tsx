@@ -1,8 +1,8 @@
 import { useContext, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { DEEP, MIN } from '../config';
+import { MIN } from '../config';
 import { cues, power, split, variantsOf, type Cue } from '../pick';
-import { heroById, heroes, items, purposes, useStore } from '../store';
+import { heroById, items, purposes, useStore } from '../store';
 import { ItemArt, Portrait, Role, Skill, Talent, Wrap, ItemName } from '../art';
 import type { Hero, Purpose, Variant, When } from '../types';
 import { Bar, c, Card, Chip, clock, day, Head, NoData, num, pct, s, Section, Tx } from '../ui';
@@ -47,38 +47,38 @@ export function useFew(hero: Hero) {
   const { t, snap } = useStore(), side = useContext(SideOf), d = snap.heroes[hero.id], n = side === 'ranked' ? d?.var?.n ?? 0 : d?.ban?.[1] ?? 0;
   return side === 'ranked' ? t.fewRanked(n, MIN.variants, snap.patch.latest) : t.fewPro(n, MIN.variants, snap.patch.latest);
 }
+/** What changes comes first, the items before the rest. What stays the same against everybody goes after it, and the explanations are one tap away, on top. */
 export default function Situational({ hero, open }: TabProps) {
-  const { t, lang, both, snap, notes, named } = useStore(), side = useContext(SideOf), v = variantsOf(snap, hero.id, side), line = useSampleLine(hero), few = useFew(hero);
+  const { t, lang, both, snap, notes, named } = useStore(), side = useContext(SideOf), v = variantsOf(snap, hero.id, side), few = useFew(hero);
   if (!v) return <NoData title={t.noData} why={few} />;
-  const skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => r.l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)));
-  const Under = ({ n }: { n: number }) => <Tx testID="stamp" size={13} color={c.dim}>{line(n, v.n)}</Tx>, silent = (l: Variant[]) => (l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)) ? null : <Tx size={14} color={c.dim}>{l.length > 1 ? t.va.none : t.va.one}</Tx>);
+  const skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), moves = (l: Variant[]) => l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => moves(r.l));
+  /** The games of a block, and where the rest went: `why` says what those lack. */
+  const Under = ({ n, l, why }: { n: number; l?: Variant[]; why?: (x: string) => string }) => { const rest = l ? n - l.reduce((a, y) => a + y.k, 0) : 0; return <View style={{ gap: 2 }}>{rest > 0 ? <Tx testID="rest" size={13} color={c.dim}>{t.va.rest(num(rest, lang), rest === 1)}</Tx> : null}<Tx testID="stamp" size={13} color={c.dim}>{`${t.sampleOf(num(n, lang), snap.patch.latest, t.who[side], n < v.n ? num(v.n, lang) : undefined)}.${why && n < v.n ? ` ${why(num(v.n - n, lang))}` : ''}`}</Tx></View>; };
+  const silent = (l: Variant[]) => (moves(l) ? null : <Tx size={14} color={c.dim}>{l.length > 1 ? t.va.none : t.va.one}</Tx>);
+  const list = [
+    { on: yes.length > 0, at: <Section key="items" title={t.va.items}>
+      {yes.length ? <>{yes.map((y) => { const does = (Object.keys(purposes) as Purpose[]).filter((p) => purposes[p].includes(y.id)); return (
+        <Card key={y.id} testID="situational-item" style={{ gap: 8 }}>
+          <View style={s.between}><ItemArt k={y.id} w={52} /><View style={{ flex: 1 }}><Tx bold>{items[y.id][lang]}</Tx>{both && items[y.id].en !== items[y.id].es ? <Tx size={13} color={c.dim}>{items[y.id].en}</Tx> : null}{does.length ? <Tx size={13} color={c.dim}>{does.map((p) => t.does[p]).join('. ')}</Tx> : null}</View><Head size={26}>{pct(y.k / v.items.n, lang, 0)}</Head></View>
+          <Against x={y} open={open} less />
+          <Tx size={13} color={c.dim}>{`${t.va.bought(num(y.k, lang), num(v.items.n, lang), clock(y.at))}.`}</Tx>
+          {notes.about?.[y.id] ? <Tx testID="about" size={14} color={c.dim}>{notes.about[y.id][lang]}</Tx> : null}
+        </Card>); })}<Under n={v.items.n} />{notes.about?.[yes[0].id] ? <Tx size={13} color={c.dim}>{t.va.words(named(notes.patch))}</Tx> : null}</> : <NoData title={t.va.none} />}
+    </Section> },
+    { on: tiers.length > 0, at: <Section key="tal" title={t.va.tal} note={tiers.length ? t.va.talNote : undefined}>
+      {tiers.length ? <>{tiers.map((r) => <Card key={r.i} style={{ gap: 14 }}><Head size={24}>{`${t.level} ${10 + 5 * r.i}`}</Head>{r.l.map((y) => { const a = hero.tal[r.i].find((z) => z.id === y.id)!; return <Choice key={y.id} x={y} n={r.n} open={open} icon={<Talent hero={hero} t={a} size={36} />} name={<Tx bold>{a[lang]}</Tx>} />; })}<Under n={r.n} l={r.l} why={t.va.noTal} /></Card>)}</> : <NoData title={t.va.none} />}
+    </Section> },
+    { on: moves(v.order.l), at: <Section key="order" title={t.va.order} note={t.va.orderNote}>
+      {v.order.l.length ? <Card style={{ gap: 18 }}>{v.order.l.map((y, i) => <Choice key={y.at} x={y} n={v.order.n} open={open} icon={null} name={<Points hero={hero} at={y.at} />} tag={i ? t.va.other : t.va.main} />)}{silent(v.order.l)}<Under n={v.order.n} l={v.order.l} why={t.va.noNine} /></Card> : <NoData title={t.noData} />}
+    </Section> },
+    { on: moves(v.first.l), at: <Section key="first" title={t.va.first} note={t.va.firstNote}>
+      {v.first.l.length ? <Card style={{ gap: 18 }}>{v.first.l.map((y, i) => { const a = skill(y.id); return <Choice key={y.id} x={y} n={v.first.n} open={open} icon={a ? <Skill a={a} size={46} /> : <Role of="Durable" size={24} />} name={<Tx bold>{a?.[lang] ?? t.stats}</Tx>} tag={i ? t.va.other : t.va.main} />; })}{silent(v.first.l)}<Under n={v.first.n} l={v.first.l} /></Card> : <NoData title={t.noData} />}
+    </Section> },
+  ];
   return (
     <>
-      <View style={{ gap: 10 }}>
-        <Tx>{t.va.intro}</Tx>
-        {side === 'ranked' && v.n < DEEP ? <Tx testID="growing" size={14} color={c.dim}>{t.va.growing(num(v.n, lang), num(DEEP, lang))}</Tx> : null}
-        <Tx size={14} color={c.dim}>{`${t.va.method(MIN.against, num(v.met[1], lang), num(heroes.length - 1, lang))} ${t.va.meaning}`}</Tx>
-      </View>
-      <Section title={t.va.first} note={t.va.firstNote}>
-        {v.first.l.length ? <Card style={{ gap: 18 }}>{v.first.l.map((y, i) => { const a = skill(y.id); return <Choice key={y.id} x={y} n={v.first.n} open={open} icon={a ? <Skill a={a} size={46} /> : <Role of="Durable" size={24} />} name={<Tx bold>{a?.[lang] ?? t.stats}</Tx>} tag={i ? t.va.other : t.va.main} />; })}{silent(v.first.l)}<Under n={v.first.n} /></Card> : <NoData title={t.noData} />}
-      </Section>
-      <Section title={t.va.order} note={t.va.orderNote}>
-        {v.order.l.length ? <Card style={{ gap: 18 }}>{v.order.l.map((y, i) => <Choice key={y.at} x={y} n={v.order.n} open={open} icon={null} name={<Points hero={hero} at={y.at} />} tag={i ? t.va.other : t.va.main} />)}{silent(v.order.l)}<Under n={v.order.n} /></Card> : <NoData title={t.noData} />}
-      </Section>
-      <Section title={t.va.items} note={t.va.itemsNote}>
-        {yes.length ? <>{yes.map((y) => { const does = (Object.keys(purposes) as Purpose[]).filter((p) => purposes[p].includes(y.id)); return (
-          <Card key={y.id} testID="situational-item" style={{ gap: 8 }}>
-            <View style={s.between}><ItemArt k={y.id} w={52} /><View style={{ flex: 1 }}><Tx bold>{items[y.id][lang]}</Tx>{both && items[y.id].en !== items[y.id].es ? <Tx size={13} color={c.dim}>{items[y.id].en}</Tx> : null}</View><Head size={26}>{pct(y.k / v.items.n, lang, 0)}</Head></View>
-            {does.length ? <Tx size={14} bold color={c.dim}>{does.map((p) => t.does[p]).join('. ')}</Tx> : null}
-            {notes.about?.[y.id] ? <Tx testID="about" size={14}>{notes.about[y.id][lang]}</Tx> : null}
-            <Tx size={13} color={c.dim}>{`${t.va.bought(num(y.k, lang), num(v.items.n, lang), clock(y.at))}.`}</Tx>
-            <Against x={y} open={open} less />
-          </Card>); })}<Under n={v.items.n} />{notes.about?.[yes[0].id] ? <Tx size={13} color={c.dim}>{t.va.words(named(notes.patch))}</Tx> : null}</> : <NoData title={t.va.none} />}
-      </Section>
+      {[...list.filter((x) => x.on), ...list.filter((x) => !x.on)].map((x) => x.at)}
       {no.length ? <Section title={t.va.free} note={t.va.freeNote}><Card style={{ gap: 10 }}>{no.slice(0, 14).map((y) => <View key={y.id} style={s.between}><View style={{ flex: 1 }}><ItemName k={y.id} w={40} size={16} sub={both && items[y.id].en !== items[y.id].es ? items[y.id].en : undefined} /></View><View style={{ alignItems: 'flex-end' }}><Tx bold>{pct(y.k / v.items.n, lang, 0)}</Tx><Tx size={13} color={c.dim}>{`${num(y.k, lang)}, ${t.min} ${clock(y.at)}`}</Tx></View></View>)}<Under n={v.items.n} /></Card></Section> : null}
-      <Section title={t.va.tal} note={t.va.talNote}>
-        {tiers.length ? <>{tiers.map((r) => <Card key={r.i} style={{ gap: 14 }}><Head size={24}>{`${t.level} ${10 + 5 * r.i}`}</Head>{r.l.map((y) => { const a = hero.tal[r.i].find((z) => z.id === y.id)!; return <Choice key={y.id} x={y} n={r.n} open={open} icon={<Talent hero={hero} t={a} size={36} />} name={<Tx bold>{a[lang]}</Tx>} />; })}<Under n={r.n} /></Card>)}</> : <NoData title={t.va.none} />}
-      </Section>
     </>
   );
 }

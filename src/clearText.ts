@@ -1,6 +1,18 @@
 /** Words that explain what is on the screen: where each tab gets its numbers, which one decides the build, what is an example and what is ours. */
 export const es = {
-  srcTitle: (n: string, w: string, p: string) => `Muestra de esta pestaña: ${n} ${w}, Parche ${p}`,
+  /** `of`: the games of the hero, when the tab counts fewer. */ srcTitle: (n: string, w: string, p: string, of?: string) => `Muestra: ${n}${of ? ` de ${of}` : ''} ${w}, Parche ${p}`, howCounted: 'Cómo se cuenta',
+  /** Why a tab counts fewer games than the hero has: every reason with its own number, and together they are the difference. */
+  left: (n: string, of: string, why: string[]) => `De sus ${of} faltan ${n}: ${why.join(' y ')}.`, leftPos: (n: string, min: number) => `${n} en posiciones con menos de ${min}`, leftLane: (n: string) => `${n} sin un rival claro en su línea al minuto 10`, leftFarm: (n: string) => `${n} sin el oro de cada minuto`,
+  /** The page of an address that leads nowhere. */
+  lost: { hero: 'Héroe no encontrado', page: 'Página no encontrada', noHero: (q: string) => `No hay ningún héroe que se llame «${q}».`, noPage: 'En esta dirección no hay nada.', asked: (at: string) => `Abriste ${at}`, find: 'Busca tu héroe', all: 'Ver todos los héroes', home: 'Ir al inicio' },
+  words: { title: 'Glosario', note: 'Lo que oirás en inglés en las partidas y cómo lo escribe LastHit.', ours: (w: string) => `En LastHit: ${w}` },
+  /** The whole match next to the moment of it on the map. */
+  ofMatch: (ph: string, k: string, all: string, games: string, avg: string) => `${ph}: ${k} observadores. En toda la partida: ${all} en ${games} partidas, ${avg} por partida.`, ofGames: (all: string, games: string) => `${all} observadores en ${games} partidas.`,
+  seeN: (n: number) => `Ver los ${n}`, draftHere: 'Guardado solo en este dispositivo.',
+  /** What is kept without an account, said on the first page: people came back days later and didn't know why it was there. */
+  kept: { title: 'Solo en este dispositivo', why: 'Lo dejaste aquí sin cuenta. Se borra si borras los datos del navegador.', whyIn: 'Tus héroes están en tu cuenta. Esto otro, no.', fav: (n: number, l: string) => `${n === 1 ? 'Tu héroe' : 'Tus héroes'}: ${l}`, more: (n: number) => ` y ${n} más`, draft: (n: number) => `Una selección con ${n} ${n === 1 ? 'héroe' : 'héroes'}`, guide: (h: string, d: string) => `El borrador de tu guía${h ? ` de ${h}` : ''}, del ${d}`, change: 'Cambiar', open: 'Abrir', go: 'Seguir', drop: 'Borrar' },
+  /** While the numbers are on their way. */
+  slow: 'Tarda más de lo normal. El menú de abajo funciona mientras tanto.', slowWide: 'Tarda más de lo normal. El menú funciona mientras tanto.', again: 'Cargar otra vez',
   srcNone: (w: string, p: string) => `Esta pestaña todavía no tiene muestra suficiente de ${w} en el Parche ${p}`,
   srcRanked: (d: string) => `Fuente: OpenDota, clasificatorias de 7k+ leídas enteras${d}.`, srcPro: (d: string) => `Fuente: OpenDota, partidas profesionales${d}.`, srcAll: (d: string) => `Fuente: OpenDota, todas las clasificatorias de 7k+ de este héroe${d}.`,
   srcValve: (p: string) => `Fuente: archivos del juego de Valve, Parche ${p}.`,
@@ -8,28 +20,29 @@ export const es = {
   /** One for each tab of the hero, in the same order. `n`: games of the tab, `r`: read whole, `a`: every 7k+ match of the hero. */
   tab: [
     (_n: string, r: string, a: string, w: string) => `Las ${r} ${w} deciden habilidades, talentos, objetos y minutos.${a ? ` El porcentaje de victorias y el de elección salen de sus ${a} partidas de 7k+: de todas sabemos quién jugó y quién ganó, pero solo ${r} se leyeron enteras.` : ' El porcentaje de victorias y el de elección son de 7k+ y van aparte.'}`,
-    (n: string, r: string) => `Las ${n} que dejan ver el orden de habilidades completo${n === r ? '' : `, de ${r} leídas`}. De ahí sale el orden que recomendamos.`,
+    (n: string) => `Juntamos esas ${n} partidas según cuántos puntos tenía cada habilidad al nivel 9. El orden que recomendamos es el del grupo con más partidas.`,
     (n: string) => `Estas ${n} deciden qué objetos salen y en qué minuto. Cada objeto dice en cuántas se compró.`,
     (n: string) => `No cambia la build principal: dice en qué se apartan de ella según el rival. Cada línea cuenta solo las partidas contra ese rival, por eso son muchas menos que ${n}.`,
     (n: string, _r: string, a: string) => `Duraciones, alcances y tiempos son de los archivos de Valve, no de partidas. De dónde sale su daño: ${n} partidas. Con quién combina: ${a} partidas de 7k+.`,
     (n: string) => `Cada partida cuenta en una sola posición: ${n}. Abajo eliges cuál ver. Aquí ves cómo le va en la línea; la build no sale de esta pestaña.`,
     (n: string) => `Cada partida cuenta en una sola posición: ${n}. Abajo eliges cuál ver. Marca tu ritmo; la build no sale de esta pestaña.`,
-    (n: string) => `Objetivos y visión de ${n} partidas. Aquí se cuentan wards, no partidas, por eso el mapa lleva otro número.`,
+    (n: string) => `Objetivos y visión de ${n} partidas. El mapa cuenta observadores, no partidas: debajo dice cuántos son en ese momento y cuántos en toda la partida.`,
     (n: string) => `Todas sus partidas de 7k+: ${n}. Para saber quién gana un cruce basta con quién jugó y quién ganó, así que cuentan también las que no se leyeron enteras. Es la misma muestra en 7k+ y en Pro.`,
     () => 'Guías firmadas por su autor. Son su opinión y no cambian los números de las otras pestañas.',
   ] as ((n: string, r: string, a: string, w: string) => string)[],
-  small: (n: string) => `Muestra pequeña: ${n} ${n === '1' ? 'partida' : 'partidas'}`, smallWhy: 'Tómalo como una pista, no como una regla. Con tan pocas, unas partidas más pueden cambiarlo.',
+  small: (n: string) => `Muestra pequeña: ${n} ${n === '1' ? 'partida' : 'partidas'}`, smallWhy: 'Es una pista, no una regla.',
   favWhy: 'Los que marcaste con la estrella. Están en tu cuenta.', favGuest: 'Los que marcaste con la estrella o elegiste al entrar en este dispositivo. No hace falta cuenta: la lista se guarda solo aquí.', recentWhy: 'Las últimas guías que abriste en este dispositivo.',
   favIn: (h: string) => `${h} guardado en «Tus héroes» de tu cuenta.`, favOn: (h: string) => `${h} guardado en «Tus héroes» de este dispositivo. Con cuenta lo tienes en todos.`, favOff: (h: string) => `${h} ya no está en «Tus héroes».`,
   both: 'Mostrar también el nombre en inglés', bothNote: 'Debajo de cada habilidad y objeto. Útil si tu Dota 2 está en inglés. El buscador entiende los dos.',
-  shareView: 'Compartir', shareMap: 'Mapa de wards y objetivos de Dota 2 en LastHit', shareDraft: 'Mira esta selección de héroes en LastHit',
+  shareView: 'Compartir', shareMap: 'Mapa de visión y objetivos de Dota 2 en LastHit', shareDraft: 'Mira esta selección de héroes en LastHit',
   ex: {
+    tryIt: 'Pruébalos aquí', liked: 'En una guía real, tu me gusta sumaría en el ranking. Como esto es un ejemplo, no se guarda.', followed: 'En una guía real recibirías un aviso con cada guía nueva de su autor. Como esto es un ejemplo, no se guarda.', shared: 'Este botón sí funciona: comparte la página de creadores. En una guía real comparte esa guía.', shareText: 'Guías de Dota 2 escritas por jugadores, en LastHit',
     title: 'Así se ve una guía publicada', note: 'Es un ejemplo para que sepas qué esperar. No es una guía real ni tiene autor.', tag: 'EJEMPLO', name: 'Aquí va el título de tu guía', by: 'de tu nombre de usuario',
     like: 'Suma en el ranking de creadores. Hace falta cuenta gratis, y cada persona cuenta una vez.', follow: 'Quien te sigue recibe un aviso cuando publicas otra guía. Hace falta cuenta gratis.', share: 'Cada guía tiene su propio enlace. Se abre y se comparte sin cuenta.', talk: 'Los lectores preguntan y corrigen debajo de la guía. Hace falta cuenta gratis.',
   },
   deal: {
     open: 'Qué ganas al publicar y cómo se modera', gets: 'Qué ganas al publicar',
-    getsList: [['Tu nombre y tus canales', 'La guía va firmada y lleva a tu página, con tus enlaces de YouTube, Twitch y TikTok.'], ['Lectores que vuelven', 'Quien te sigue recibe un aviso con cada guía nueva tuya.'], ['Ranking y portada', 'Los likes te suben en el ranking, y LastHit puede destacar tu guía en Inicio.'], ['Tu build dentro de Dota 2', 'Quien quiera la descarga y la usa en la partida.'], ['Tus números', 'Vistas, likes, clics en tus videos y seguidores nuevos. Solo los ves tú.']] as [string, string][],
+    getsList: [['Tu nombre y tus canales', 'La guía va firmada y lleva a tu página, con tus enlaces de YouTube, Twitch y TikTok.'], ['Lectores que vuelven', 'Quien te sigue recibe un aviso con cada guía nueva tuya.'], ['Ranking y portada', 'Los me gusta te suben en el ranking, y LastHit puede destacar tu guía en Inicio.'], ['Tu build dentro de Dota 2', 'Quien quiera la descarga y la usa en la partida.'], ['Tus números', 'Vistas, me gusta, clics en tus videos y seguidores nuevos. Solo los ves tú.']] as [string, string][],
     money: 'LastHit es gratis: no cobra ni paga por publicar, y no lleva publicidad.', care: 'Reglas y moderación',
     careList: [['Antes de publicar', 'Un filtro revisa cada texto. Insultos y racismo no pasan. Lo dudoso espera a que una persona lo mire.'], ['Después', 'Cualquiera puede reportar una guía, un comentario o un perfil. Con 5 reportes de cuentas distintas se oculta hasta que una persona decide.'], ['Los primeros 3 días', 'Una cuenta nueva publica 1 guía al día y todavía no puede poner enlaces. Después son 3 guías al día.'], ['Enlaces', 'Solo de YouTube, Twitch y TikTok, y solo en su campo. No se suben imágenes.'], ['Es tuya', 'La editas o la borras cuando quieras. Si cambia el parche, sale un aviso hasta que la revises.']] as [string, string][],
   },
@@ -38,29 +51,37 @@ export const es = {
 };
 export type ClearText = typeof es;
 export const en: ClearText = {
-  srcTitle: (n, w, p) => `Sample of this tab: ${n} ${w}, Patch ${p}`,
+  srcTitle: (n, w, p, of) => `Sample: ${n}${of ? ` of ${of}` : ''} ${w}, Patch ${p}`, howCounted: 'How it is counted',
+  left: (n, of, why) => `${n} of its ${of} games are missing: ${why.join(' and ')}.`, leftPos: (n, min) => `${n} in positions with fewer than ${min}`, leftLane: (n) => `${n} without one clear rival in the lane at minute 10`, leftFarm: (n) => `${n} without the gold of every minute`,
+  lost: { hero: 'Hero not found', page: 'Page not found', noHero: (q) => `No hero is called “${q}”.`, noPage: 'There is nothing at this address.', asked: (at) => `You opened ${at}`, find: 'Find your hero', all: 'See all heroes', home: 'Go to the home page' },
+  words: { title: 'Glossary', note: 'What you will hear in matches and what it means.', ours: (w) => `In LastHit: ${w}` },
+  ofMatch: (ph, k, all, games, avg) => `${ph}: ${k} observers. In the whole match: ${all} in ${games} games, ${avg} per game.`, ofGames: (all, games) => `${all} observers in ${games} games.`,
+  seeN: (n) => `See all ${n}`, draftHere: 'Kept only on this device.',
+  kept: { title: 'Only on this device', why: 'You left it here without an account. It goes away if you clear the browser data.', whyIn: 'Your heroes are in your account. This is not.', fav: (n, l) => `${n === 1 ? 'Your hero' : 'Your heroes'}: ${l}`, more: (n) => ` and ${n} more`, draft: (n) => `A draft with ${n} ${n === 1 ? 'hero' : 'heroes'}`, guide: (h, d) => `Your unpublished${h ? ` ${h}` : ''} guide, from ${d}`, change: 'Change', open: 'Open', go: 'Continue', drop: 'Delete' },
+  slow: 'It is taking longer than usual. The menu below works in the meantime.', slowWide: 'It is taking longer than usual. The menu works in the meantime.', again: 'Load again',
   srcNone: (w, p) => `This tab does not have enough ${w} on Patch ${p} yet`,
   srcRanked: (d) => `Source: OpenDota, 7k+ ranked games read whole${d}.`, srcPro: (d) => `Source: OpenDota, pro games${d}.`, srcAll: (d) => `Source: OpenDota, every 7k+ ranked game of this hero${d}.`,
   srcValve: (p) => `Source: Valve's game files, Patch ${p}.`,
   rules: 'It decides the build', no: 'It does not decide the build',
   tab: [
     (_n, r, a, w) => `The ${r} ${w} decide skills, talents, items and minutes.${a ? ` Win rate and pick rate come from its ${a} 7k+ games: of all of them we know who played and who won, but only ${r} were read whole.` : ' Win rate and pick rate are from 7k+ games and are kept apart.'}`,
-    (n, r) => `The ${n} that show the whole skill order${n === r ? '' : `, out of ${r} read`}. The order we recommend comes from them.`,
+    (n) => `We group those ${n} games by how many points each skill had at level 9. The order we recommend is that of the group with the most games.`,
     (n) => `These ${n} decide which items show and at what minute. Each item says in how many it was bought.`,
     (n) => `It does not change the main build: it says where they leave it because of the enemy. Each line counts only the games against that enemy, so they are far fewer than ${n}.`,
     (n, _r, a) => `Durations, ranges and times come from Valve's files, not from games. Where its damage comes from: ${n} games. Who it combines with: ${a} 7k+ games.`,
     (n) => `Each game counts in one position only: ${n}. Below you choose which one to see. Here you see how its lane goes; the build does not come from this tab.`,
     (n) => `Each game counts in one position only: ${n}. Below you choose which one to see. It sets your pace; the build does not come from this tab.`,
-    (n) => `Objectives and vision of ${n} games. Here we count wards, not games, so the map has another number.`,
+    (n) => `Objectives and vision of ${n} games. The map counts observers, not games: under it you see how many are from that moment and how many from the whole match.`,
     (n) => `Every 7k+ game it has: ${n}. To know who wins a matchup it is enough to know who played and who won, so the ones not read whole count too. It is the same sample under 7k+ and under Pro.`,
     () => 'Guides signed by their author. They are their opinion and do not change the numbers of the other tabs.',
   ],
-  small: (n) => `Small sample: ${n} ${n === '1' ? 'game' : 'games'}`, smallWhy: 'Take it as a hint, not as a rule. With so few, some more games can change it.',
+  small: (n) => `Small sample: ${n} ${n === '1' ? 'game' : 'games'}`, smallWhy: 'It is a hint, not a rule.',
   favWhy: 'The ones you starred. They are in your account.', favGuest: 'The ones you starred or chose when you came in on this device. No account needed: the list is kept only here.', recentWhy: 'The last guides you opened on this device.',
   favIn: (h) => `${h} saved to “Your heroes” in your account.`, favOn: (h) => `${h} saved to “Your heroes” on this device. With an account you have it on all of them.`, favOff: (h) => `${h} is no longer in “Your heroes”.`,
   both: 'Also show the English name', bothNote: 'Below each skill and item.',
   shareView: 'Share', shareMap: 'Dota 2 map of wards and objectives on LastHit', shareDraft: 'See this draft on LastHit',
   ex: {
+    tryIt: 'Try them here', liked: 'On a real guide your like would count in the ranking. This is an example, so it is not saved.', followed: 'On a real guide you would get a notice with every new guide of its author. This is an example, so it is not saved.', shared: 'This button does work: it shares the creators page. On a real guide it shares that guide.', shareText: 'Dota 2 guides written by players, on LastHit',
     title: 'What a published guide looks like', note: 'It is an example, so you know what to expect. It is not a real guide and it has no author.', tag: 'EXAMPLE', name: 'The title of your guide goes here', by: 'by your username',
     like: 'It counts in the creators ranking. It needs a free account, and each person counts once.', follow: 'Your followers get a notice when you publish another guide. It needs a free account.', share: 'Each guide has its own link. It opens and can be shared without an account.', talk: 'Readers ask and correct below the guide. It needs a free account.',
   },

@@ -6,11 +6,29 @@ import { heroById, useStore } from '../store';
 import type { Hero } from '../types';
 import { c, Card, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
-import { Icon, Mark, PATHS } from './parts';
+import { site } from './api';
+import { Button, Copied, Icon, INK, Mark, PATHS, useLink } from './parts';
 
 const Line = ({ icon, title, text }: { icon: string; title: string; text: string }) => (
   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><View style={{ width: 26, alignItems: 'center', paddingTop: 1 }}><Icon d={icon} size={22} color={c.hot} /></View><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx><Tx size={14} color={c.dim}>{text}</Tx></View></View>
 );
+/** The three buttons of a real guide, working: like and follow change here and say that nothing is saved, and sharing shares the creators page. */
+function Try() {
+  const { t } = useStore(), w = t.cl.ex, [liked, setLiked] = useState(false), [followed, setFollowed] = useState(false), [said, setSaid] = useState(''), link = useLink(), url = `${site()}/creators`;
+  const tap = (on: boolean, set: (x: boolean) => void, text: string) => { set(!on); setSaid(on ? '' : text); };
+  return (
+    <View testID="example-buttons" style={{ gap: 10 }}>
+      <Tx size={14} bold color={c.dim}>{w.tryIt}</Tx>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+        <Button tone={liked ? 'plain' : 'main'} icon={<Icon d={PATHS.heart} size={20} color={liked ? c.hot : INK} fill={liked} />} label={liked ? t.cr.liked : t.cr.like} onPress={() => tap(liked, setLiked, w.liked)} />
+        <Button tone="plain" icon={<Icon d={PATHS.bell} size={18} />} label={followed ? t.cr.unfollow : t.cr.follow} onPress={() => tap(followed, setFollowed, w.followed)} />
+        <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => { setSaid(w.shared); link.give(w.shareText, url); }} />
+      </View>
+      {link.done ? <Copied url={url} /> : null}
+      {said ? <Tx testID="example-said" size={14} accessibilityLiveRegion="polite">{said}</Tx> : null}
+    </View>
+  );
+}
 /** What a published guide looks like and what can be done with it. It says it is an example, and it has no made-up author, likes or comments. */
 export function Example({ hero }: { hero?: Hero }) {
   const { t } = useStore(), w = t.cl.ex, h = hero ?? heroById.get(2)!, pos = 3;
@@ -22,6 +40,7 @@ export function Example({ hero }: { hero?: Hero }) {
           <Portrait hero={h} w={112} />
           <View style={{ flex: 1, gap: 2 }}><Tx bold size={17} color={c.dim}>{w.name}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={pos} size={14} /><Tx size={14} color={c.dim}>{`${h.name}, ${t.posName[pos]}`}</Tx></View><Tx size={14} color={c.dim}>{w.by}</Tx></View>
         </View>
+        <Try />
         <Line icon={PATHS.heart} title={t.cr.like} text={w.like} /><Line icon={PATHS.bell} title={t.cr.follow} text={w.follow} /><Line icon={PATHS.share} title={t.cr.share} text={w.share} /><Line icon={PATHS.say} title={t.cr.comments} text={w.talk} />
       </Card>
     </Section>

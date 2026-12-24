@@ -14,6 +14,8 @@ export function report(page: string, e: unknown) {
   if (!API_URL || !message || told.has(message) || told.size >= 5) return; told.add(message);
   fetch(`${API_URL.replace(/\/$/, '')}/api/crash`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page, message, where, on: Platform.OS }) }).catch(() => { /* Without a connection there is nobody to tell. */ });
 }
+/** The website shows a page with the menu while the app arrives. This takes it away. */
+export const here = () => (globalThis as { LASTHIT_ON?: () => void }).LASTHIT_ON?.();
 /** Failures outside of drawing a screen: they break one action, not the page. */
 export function watchErrors() {
   if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
@@ -28,7 +30,7 @@ interface Props { /** Which page, for the report. */ page: string; /** Leaves th
 export class Safe extends Component<Props, { broke: boolean }> {
   state = { broke: false };
   static getDerivedStateFromError() { return { broke: true }; }
-  componentDidCatch(e: unknown) { report(this.props.page, e); }
+  componentDidCatch(e: unknown) { here(); report(this.props.page, e); }
   again = () => { if (typeof location !== 'undefined' && Platform.OS === 'web') location.reload(); else this.setState({ broke: false }); };
   render() {
     if (!this.state.broke) return this.props.children;
