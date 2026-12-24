@@ -26,9 +26,9 @@ function Big({ look, icon, time, label, sub, a11y, onPress, off, tall, testID }:
   const k = LOOK[look];
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={a11y} aria-disabled={!!off} disabled={off} onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1.5, borderColor: k.edge, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 4, opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
+      style={({ pressed }) => ({ flex: 1, minHeight: tall, borderRadius: 14, borderWidth: 1.5, borderColor: k.edge, backgroundColor: k.bg, alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 1, opacity: pressed ? 0.6 : 1, transform: [{ scale: pressed ? 0.96 : 1 }] })}>
       {time ? <Head accessibilityRole="none" testID={`${testID}-time`} size={Math.round(tall * 0.42)} color={k.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head> : icon}
-      <Tx size={13} bold numberOfLines={1} color={k.ink} style={{ textAlign: 'center' }}>{label}</Tx>
+      <Tx size={13} bold numberOfLines={2} color={k.ink} style={{ textAlign: 'center', lineHeight: 16 }}>{label}</Tx>
       {sub ? <Tx size={13} numberOfLines={1} color={k.ink} style={{ textAlign: 'center' }}>{sub}</Tx> : null}
     </Pressable>
   );
