@@ -5,7 +5,8 @@ import { png } from '../pipeline/png';
 import { actOf, clean, EMPTY, give, keyName, PAD, pressed, usedByDota, vk } from '../src/scan/keys';
 import { look, mind, next, teams, type Look } from '../src/scan/match';
 import { laneOf, move, rivals } from '../src/scan/order';
-import { bytes, clockIn, DIGIT, DIGITS, FACE, Grey, heroesIn, mineIn, rows, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
+import { blank, bytes, clockIn, DIGIT, DIGITS, FACE, fitted, Grey, heroesIn, mineIn, rows, search, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
+import { es, en } from '../src/scan/text';
 
 const HERE = import.meta.dirname, read = (f: string) => JSON.parse(readFileSync(`${HERE}/${f}`, 'utf8')), facts = read('../src/data/static.json'), marks = read('../src/data/marks.json') as Marks;
 const id = (k: string) => { const h = facts.heroes.find((x: { key: string }) => x.key === k); assert.ok(h, k); return h.id as number; }, ids = (s: string) => s.split(' ').map(id);
@@ -48,6 +49,25 @@ test('a picture without the game says nothing', () => {
   for (const data of [flat, noise]) { const f = { g: new Grey({ w, h, data }), s: 1, cx: 440, top: 0 }; assert.ok(heroesIn(f, set).every((x) => !x.id)); assert.equal(clockIn(f, digits), null); assert.equal(sideIn(f, { w, h, data }), null); }
 });
 
+/** The bar of a screenshot drawn at another size, lower and a little to a side, in the piece the panel looks at. */
+function moved(name: string, size: number, down: number, side: number): Pic {
+  const p = png(readFileSync(`${HERE}/screens/${name}.png`)), w = 1000, h = 90, data = new Uint8Array(w * h * 4).fill(60);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const X = (x - 500 - side) / size + 440, Y = (y - down) / size; if (X < 0 || Y < 0 || X >= 879 || Y >= 59) continue; const i = Math.floor(X), j = Math.floor(Y), a = X - i, b = Y - j, q = (u: number, v: number, c: number) => p.data[(v * p.w + u) * 4 + c]; for (let c = 0; c < 3; c++) data[(y * w + x) * 4 + c] = (q(i, j, c) * (1 - a) + q(i + 1, j, c) * a) * (1 - b) + (q(i, j + 1, c) * (1 - a) + q(i + 1, j + 1, c) * a) * b; }
+  return { w, h, data };
+}
+// Dec 24 2026: with Dota 2 in a window with its title, the panel looked for the match forever.
+for (const [what, size, down] of [['a window of 1920 by 1080 with its title', 1080 / 1111, 30], ['a window of 1280 by 720 with its title', 720 / 751, 44.5], ['a screen of 16 by 10', 0.9, 0], ['a screen of 4 by 3', 0.75, 0], ['a bigger bar', 1.1, 0]] as const) test(`the bar is found in ${what}`, async () => {
+  for (const [name, k] of [['7ab506', 0], ['c91183', 2]] as const) {
+    const p = moved(name, size, down, k), f = { g: new Grey(p), s: 1, cx: 500, top: 0 }, fit = await search(f, set, digits); assert.ok(fit, name); const at = fitted(f, fit), l = heroesIn(at, set);
+    ids(SCREENS[name].all).forEach((h, i) => assert.ok(!l[i].id || l[i].id === h, `${name}, place ${i + 1}`)); assert.ok(l.filter((x) => x.id).length >= 8, name); assert.equal(clockIn(at, digits), SCREENS[name].clock);
+  }
+});
+test('a page that isn\'t the game is never taken for a match, and a black picture is told apart', async () => {
+  const w = 1000, h = 90, f = (data: Uint8Array) => ({ g: new Grey({ w, h, data }), s: 1, cx: 500, top: 0 }), black = f(new Uint8Array(w * h * 4)), lines = f(Uint8Array.from({ length: w * h * 4 }, (_, i) => { const x = (i >> 2) % w, y = Math.floor((i >> 2) / w); return x % 90 < 60 && y % 20 < 9 ? (x * 37 + y * 91) & 255 : 20; }));
+  assert.ok(blank(black)); assert.ok(!blank(lines)); assert.equal(await search(lines, set, digits), null);
+});
+test('every way of not seeing the game has its own words, in both languages', () => { for (const x of [es, en]) { const l = [...Object.values(x.no), ...Object.values(x.why)]; assert.equal(l.length, 7); assert.equal(new Set(l).size, 7); assert.ok(l.every((y) => y.length > 30)); } });
+
 const seen = (l: number[], v = 0.95): Seen[] => l.map((x) => ({ id: x, v, next: 0.3, best: x || 1, cut: new Float32Array(0) }));
 const A = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], at = (s: number, clock: number | null, l = A, more: Partial<Look> = {}): Look => ({ at: s * 1000, seats: seen(l), side: null, mine: null, clock, ...more });
 test('a match: heroes at the first look, the clock at the second, your side when it shows', () => {
@@ -71,6 +91,9 @@ test('two looks with three other heroes are another match; one is not', () => {
 test('looking at an enemy for a moment does not make it yours', () => { let m = mind(); for (const [s, x] of [[0, 7], [3, 7], [6, 7], [9, 2], [12, 2]] as const) m = look(m, at(s, s, A, { mine: x })); assert.equal(m.found!.me, 7); });
 test('a doubtful portrait waits for a second look, and an unknown one stays a question', () => {
   const l = at(0, 10); l.seats[2] = { ...l.seats[2], v: 0.82 }; l.seats[4] = { ...l.seats[4], id: 0 }; let m = look(mind(), l); assert.deepEqual(m.found!.ids, [1, 2, 0, 4, 0, 6, 7, 8, 9, 10]); m = look(m, { ...l, at: 3000, clock: 13 }); assert.deepEqual(m.found!.ids, [1, 2, 3, 4, 0, 6, 7, 8, 9, 10]);
+});
+test('fewer than six heroes need the clock too', () => {
+  const two = [1, 0, 0, 0, 0, 6, 0, 0, 0, 0]; assert.equal(look(mind(), at(0, null, two)).found, null); let m = look(mind(), at(0, 30, two)); m = look(m, at(3, 33, two, { mine: 1 })); m = look(m, at(6, 36, two, { mine: 1 })); assert.deepEqual(teams(m.found!), { foes: [6], mates: [], me: 1 });
 });
 test('menus and the end of the match keep what was found', () => { let m = look(look(mind(), at(0, 30)), at(3, 33)); m = look(m, at(6, null, Array(10).fill(0))); m = look(m, at(9, null, Array(10).fill(0))); assert.deepEqual(m.found!.ids, A); assert.equal(next(m), 5); });
 

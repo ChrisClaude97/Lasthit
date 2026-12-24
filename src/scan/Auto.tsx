@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { ChooseHero } from '../ChooseHero';
 import { WINDOWS } from '../config';
@@ -8,17 +8,26 @@ import { Button } from '../creators/parts';
 import { useStore } from '../store';
 import { mmss, useMatch, useNow } from '../timer';
 import { c, Card, Head, s, Tx } from '../ui';
-import { canShare, host, KEYBOARD } from './eye';
+import { canShare, host, KEYBOARD, TOP } from './eye';
+import { FULL } from './match';
 import { useScan } from './scan';
 
 const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: on ? c.good : c.all }} />;
 /** Says what the panel sees, and asks only what the picture doesn't tell. */
 export function Auto() {
-  const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
+  const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
-  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx><Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
-  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
-  if (!found || (state === 'none' && !n)) return <Card testID="auto" style={{ gap: 8 }}><View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.looking}</Tx></View><Tx size={14} color={c.dim}>{fail ? k.fail : k.lookingNote}</Tx>{end}</Card>;
+  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
+  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= FULL ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
+  if (!found || (state === 'none' && !n)) return (
+    <Card testID="auto" style={{ gap: 10 }}>
+      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.looking}</Tx></View>
+      <Tx testID="auto-why" size={15} bold={!!why && !fail}>{fail ? k.fail : why ? k.why[why] : k.lookingNote}</Tx>
+      {why && view ? <View testID="auto-view" style={{ gap: 6 }}><Image source={{ uri: view }} accessibilityLabel={k.sees} style={{ width: '100%', aspectRatio: (TOP.half * 2) / TOP.h, borderRadius: 6 }} /><Tx size={14} color={c.dim}>{k.sees}</Tx></View> : null}
+      {why === 'bar' ? <Tx size={14} color={c.dim}>{k.needs}</Tx> : null}
+      {host ? null : <Button label={k.again} onPress={start} />}{end}
+    </Card>
+  );
   return (
     <Card testID="auto" style={{ gap: 12 }}>
       <View style={[s.line, { gap: 10 }]}><Dot on={state === 'on'} /><View style={{ flex: 1 }}><Tx bold size={17}>{k.on}</Tx><Tx testID="auto-found" size={14} color={c.dim}>{`${k.heroes(n)}, ${found.clock ? k.clock(time) : k.noClock}`}</Tx></View></View>

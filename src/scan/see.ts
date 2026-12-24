@@ -63,6 +63,8 @@ export function heroesIn({ g, s, cx, top }: Frame, set: Set): Seen[] {
     const [a, b] = [...one].sort((p, q) => q[1] - p[1]); return { id: a[1] >= SURE && a[1] - b[1] >= APART ? a[0] : 0, v: a[1], next: b[1], best: a[0], cut };
   });
 }
+/** A picture of one colour: a game that Windows doesn't let the browser see comes out black. */
+export function blank({ g, s, cx, top }: Frame): boolean { const a = g.patch(cx - 480 * s, top, 960 * s, 80 * s, 48, 4); return a.reduce((x, y) => Math.max(x, y), 0) - a.reduce((x, y) => Math.min(x, y), 255) < 8; }
 /** Which side has the green marks of a ready ultimate: the game shows them only under your own team. 0 = Radiant, 1 = Dire, null = none yet. */
 export function sideIn({ g: _g, s, cx, top }: Frame, p: Pic): 0 | 1 | null {
   const green = (i: number) => { const x = cx + ((i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + 31) * s, y = top + 41 * s; let n = 0, all = 0; for (let b = Math.round(y - 3 * s); b <= y + 3 * s; b++) for (let a = Math.round(x - 5 * s); a <= x + 5 * s; a++) { const k = (b * p.w + a) * 4; if (k < 0 || k + 2 >= p.data.length) continue; all++; if (p.data[k + 1] > 130 && p.data[k + 1] > p.data[k] * 1.7 && p.data[k + 1] > p.data[k + 2] * 1.7) n++; } return n > all * 0.4; };
@@ -97,10 +99,34 @@ export function mineIn({ g, s, cx, top }: Frame, among: number[], owners: number
   const by = among.map((id) => { const l = mine.filter((i) => owners[i] === id).map((i) => best.get(i)?.[0] ?? 0).sort((a, b) => b - a); return { id, v: ((l[0] ?? 0) + (l[1] ?? 0)) / 2 }; }).sort((a, b) => b.v - a.v);
   return by[0] && by[0].v >= 0.72 && by[0].v - (by[1]?.v ?? 0) >= 0.1 ? by[0] : null;
 }
-/** When the usual place shows nobody: other sizes and heights of the same bar, for windows with a title or a screen of another shape. `turn`: a few at a time, so no look takes long. */
-const SIZES = [1, 0.9, 1.1, 0.95, 1.05, 0.85, 1.15], DOWN = [0, 4, 8, 12, 20, 28, 36], EACH = 6;
-export function search(f: Frame, set: Set, turn: number): { size: number; down: number } | null {
-  const all = SIZES.flatMap((size) => DOWN.map((down) => ({ size, down }))).slice(1);
-  for (let k = 0; k < EACH; k++) { const x = all[(turn * EACH + k) % all.length]; if (heroesIn({ ...f, s: f.s * x.size, top: f.top + x.down * f.s }, set).filter((q) => q.id).length >= 5) return x; }
-  return null;
+/** Where the bar really is: its size against the height of the picture, and how many dots lower it starts. */
+export interface Fit { size: number; down: number }
+export const PLAIN: Fit = { size: 1, down: 0 };
+export const fitted = (f: Frame, { size, down }: Fit): Frame => ({ ...f, s: f.s * size, top: f.top + down * f.s });
+const TINY = { w: FACE.w / 2, h: FACE.h / 2 }, tiny = new WeakMap<Float32Array, Float32Array>();
+/** The portraits at half their detail: enough to find the place, four times quicker. */
+function small(faces: Float32Array): Float32Array {
+  const old = tiny.get(faces); if (old) return old; const n = FACE.w * FACE.h, m = TINY.w * TINY.h, out = new Float32Array((faces.length / n) * m);
+  for (let k = 0; k * n < faces.length; k++) { const v = new Float32Array(m); for (let y = 0; y < FACE.h; y++) for (let x = 0; x < FACE.w; x++) v[(y >> 1) * TINY.w + (x >> 1)] += faces[k * n + y * FACE.w + x]; out.set(level(v), k * m); }
+  tiny.set(faces, out); return out;
+}
+/** From two thirds of the usual size to a sixth more, in steps that no portrait can fall between, and down to where a window with a title would start. */
+const SIZES = Array.from({ length: 50 }, (_, i) => 0.65 * 1.0125 ** i), DOWN = Array.from({ length: 20 }, (_, i) => i * 2.5), NEAR = [0, -0.004, 0.004, -0.008, 0.008];
+/** When the usual place shows nobody: a window with its title, a screen of another shape. Looks at every size and height, and only believes one that shows five heroes, or two and the clock. */
+export async function search(f: Frame, set: Set, digits: Float32Array, rest: () => Promise<unknown> = async () => {}): Promise<Fit | null> {
+  const faces = small(set.faces), n = TINY.w * TINY.h, buf = new Float32Array(n), all: (Fit & { v: number })[] = [];
+  for (const size of SIZES) { await rest(); for (const down of DOWN) {
+    const { g, s, cx, top } = fitted(f, { size, down }); let v = 0;
+    for (let i = 0; i < 10; i++) { const x = cx + ((i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + BAR.x) * s; let best = 0; for (const dx of [-3, 0, 3]) { level(g.patch(x + dx * s, top + BAR.y * s, BAR.w * s, BAR.h * s, TINY.w, TINY.h, buf)); for (let k = 0; k < faces.length; k += n) { const q = dot(buf, faces, k); if (q > best) best = q; } } v += Math.max(0, best - 0.6); }
+    all.push({ size, down, v });
+  } }
+  const seen: Fit[] = []; let win: Fit | null = null, most = 0;
+  for (const x of all.sort((a, b) => b.v - a.v)) {
+    if (seen.some((o) => Math.abs(o.size - x.size) < 0.02 && Math.abs(o.down - x.down) < 5)) continue; seen.push(x); await rest();
+    for (const e of NEAR) { const fit = { size: x.size + e, down: x.down }, at = fitted(f, fit), l = heroesIn(at, set), sure = l.filter((q) => q.id).length, time = clockIn(at, digits) !== null, v = l.reduce((a, q) => a + (q.id ? q.v : 0), 0) + (time ? 2 : 0); if (v > most && (sure >= 5 || (sure >= 2 && time))) { most = v; win = fit; } }
+    if (win || seen.length > 3) break;
+  }
+  // The clock is small: a dot higher or lower is all it needs.
+  if (win && clockIn(fitted(f, win), digits) === null) for (const d of [-1.25, 1.25, -2, 2]) for (const e of NEAR) { const fit: Fit = { size: win.size + e, down: win.down + d }; if (clockIn(fitted(f, fit), digits) !== null) return fit; }
+  return win;
 }

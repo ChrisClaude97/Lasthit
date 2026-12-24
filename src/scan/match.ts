@@ -15,9 +15,9 @@ export interface Found {
 export interface Mind { found: Found | null; votes: Map<number, number>[]; mine: Map<number, number>; sides: [number, number]; odd: number; last: { clock: number; at: number } | null; empty: number }
 export const mind = (): Mind => ({ found: null, votes: Array.from({ length: 10 }, () => new Map()), mine: new Map(), sides: [0, 0], odd: 0, last: null, empty: 0 });
 
-/** Enough heroes to be sure that a match is on the screen. */
-const ON = 6;
-export const playing = (l: Look) => l.seats.filter((x) => x.id).length >= ON;
+/** Enough heroes to be sure that a match is on the screen. With fewer players, two of them and the clock. */
+export const FULL = 6;
+export const playing = (l: Pick<Look, 'seats' | 'clock'>) => { const n = l.seats.filter((x) => x.id).length; return n >= FULL || (n >= 2 && l.clock !== null); };
 const top = (m: Map<number, number>) => [...m].sort((a, b) => b[1] - a[1])[0];
 const add = (m: Map<number, number>, k: number, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 
