@@ -7,7 +7,7 @@ import { useNav } from '../nav';
 import { APP_NAME } from '../config';
 import LangSwitch from '../LangSwitch';
 import { heroById, useStore } from '../store';
-import { Portrait, Role, Waiting } from '../art';
+import { Bones, Portrait, Role } from '../art';
 import { say } from '../toast';
 import { meta } from '../stats';
 import { DESK, useTyped } from '../typed';
@@ -166,7 +166,7 @@ export function Status({ error, retry }: { error: string | null; retry: () => vo
   if (!error) return (
     <View testID="loading" style={{ gap: 12 }}>
       <Tx size={14} color={c.dim}>{slow ? t.cr.waking : t.cr.loading}</Tx>
-      {[0.72, 0.5].map((w) => <View key={w} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${100 * w}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${60 * w}%`, height: 11, borderRadius: 6 }} /></View></View>)}
+      <Bones n={2} />
     </View>
   );
   return <Card><Tx bold>{error === 'net' ? t.cr.noNet : t.cr.err[error] ?? t.cr.err.server}</Tx>{error === 'none' ? null : <Button tone="plain" label={t.cr.retry} onPress={retry} />}</Card>;

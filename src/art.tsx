@@ -22,6 +22,8 @@ function Art({ path, fit = 'cover', children, ...box }: Box & { path: string; fi
 const TRIES = 2, SLOW = 6000;
 /** What stands where a picture is on its way: a soft box that breathes, so it never reads as empty or broken. */
 export const Waiting = ({ style }: { style?: StyleProp<ViewStyle> }) => <View {...({ dataSet: { wait: '' } } as object)} style={[{ backgroundColor: c.line }, style]} />;
+/** Rows with the shape of what is coming: a picture, a name and a line under it. */
+export const Bones = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${[72, 50, 62][i % 3]}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${[43, 30, 37][i % 3]}%`, height: 11, borderRadius: 6 }} /></View></View>)}</>;
 function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: string; fit: 'cover' | 'contain'; children: ReactNode }) {
   const src = usePicture(path), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [n, setN] = useState(0), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
   useEffect(() => { if (state !== 'wait') return; const id = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(id); }, [state]);
