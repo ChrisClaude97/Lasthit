@@ -41,7 +41,7 @@ import Timers from './src/screens/Timers';
 import Settings from './src/screens/Settings';
 import Summary from './src/screens/Summary';
 import Picks from './src/screens/Picks';
-import { keepOffline, useOnline } from './src/online';
+import { followNew, keepOffline, useOnline } from './src/online';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
@@ -112,7 +112,7 @@ function Shell() {
   }, [nav]);
   // Official pictures are saved on the phone, a while after opening so the guide goes first.
   useEffect(() => { const x = setTimeout(() => saveOnWifi(allPictures({ heroes, items }, fav)), 6000); return () => clearTimeout(x); }, [snap, fav]);
-  useEffect(keepOffline, []);
+  useEffect(keepOffline, []); useEffect(followNew, []);
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
   const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
