@@ -27,7 +27,7 @@ export type Waiting = [number, number, number, number[]];
 /** `seen`: the stretches of match numbers already looked through, newest first. */
 export interface Reach {
   patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
-  /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number;
+  /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number; /** Requests that went into looking for matches of 7,000 MMR or more on this day. */ sought?: number;
   /** Matches that count and have everything in them, of each hero. */ have?: Record<string, number>;
   /** Matches of 7,000 MMR or more that were asked for and left out, so nobody asks again. */ bad?: number[];
   /** Requests made with the key this month (UTC). */ month?: string; spent?: number;
@@ -39,12 +39,12 @@ export const RESERVE = 250;
 /** Requests a day for looking which matches there are. The rest read them. Tried out with real ones: with fewer the rare heroes run out, with more there is too little left to read. */
 export const LOOK = 300;
 /** The games of each hero this goes for. A match where every hero has them isn't read. */
-export const GOAL = 600;
+export const GOAL = 1000;
 /** Candidates kept for the next day. */
 const KEEP = 25_000;
 
 type Raw = { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[] };
-type RawPlayer = { player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null } & Partial<Extra>;
+type RawPlayer = { account_id?: number | null; player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null } & Partial<Extra>;
 interface Extra { xp_per_min: number; gold_t: number[] | null; lh_t: number[] | null; dn_t: number[] | null; xp_t: number[] | null; gold_reasons: Record<string, number> | null; camps_stacked: number | null; killed: Record<string, number> | null; tower_damage: number | null; towers_killed: number | null; roshans_killed: number | null; teamfight_participation: number | null; obs_placed: number | null; sen_placed: number | null; obs_log: { time: number; x: number; y: number }[] | null; deaths_log: { time: number }[] | null; rank_tier: number | null }
 
 /** Damage type of every skill by its code. Attacks are physical. Items and unknown skills are left out. */
@@ -139,12 +139,12 @@ export function choose(wait: Waiting[], have: Record<string, number>, n: number,
  * Reads matches of `wait` whole, the most needed first, until `budget` requests are used up. `save` gets each batch as it comes,
  * so a job that stops half way loses nothing. A match that could not be asked for stays in `wait`.
  */
-export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, budget: number, save: (list: Parsed[], wait: Waiting[]) => void, api = LIVE, end = Infinity) {
+export async function collect(reach: Reach, wait: Waiting[], facts: StaticData, budget: number, save: (list: Parsed[], wait: Waiting[]) => void, api = LIVE, end = Infinity, met?: (people: number[]) => void) {
   const types = damageTypes(facts), have = (reach.have ??= {}), todo = choose(wait, have, budget, facts.heroes.map((h) => h.id)); let used = 0, got = 0, fails = 0, fail: unknown = null, out: Parsed[] = []; const AT_ONCE = atOnce(), done = new Set<number>();
   const keep = () => { if (!done.size) return; const rest = wait.filter((x) => !done.has(x[0])); wait.splice(0, wait.length, ...rest); done.clear(); save(out, wait); out = []; };
   for (let i = 0; i < todo.length && !fail && used < budget && api.left() > RESERVE && Date.now() < end; i += AT_ONCE) {
     const part = todo.slice(i, Math.min(i + AT_ONCE, i + budget - used)); used += part.length; reach.asked += part.length;
-    const read = await Promise.all(part.map((x) => api.page<Raw>(`/matches/${x[0]}`).then((m) => slim(m, x[2], types) ?? 'no' as const, (e) => (/HTTP 404/.test(String(e)) ? 'no' as const : { e }))));
+    const read = await Promise.all(part.map((x) => api.page<Raw>(`/matches/${x[0]}`).then((m) => { met?.((m.players ?? []).map((p) => p.account_id ?? 0).filter(Boolean)); return slim(m, x[2], types) ?? 'no' as const; }, (e) => (/HTTP 404/.test(String(e)) ? 'no' as const : { e }))));
     read.forEach((m, k) => {
       if (m !== 'no' && 'e' in m) { if (++fails >= patience()) fail ??= m.e; return; }
       done.add(part[k][0]); if (m === 'no') { reach.out++; reach.bad?.push(part[k][0]); return; }

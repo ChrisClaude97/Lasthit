@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR } from '../src/config';
-import { crawl, forget, line, lock, proof, rate, readPeople, regionOf, savePeople, unlock, watch, type Sample, type World } from '../pipeline/high';
+import { crawl, forget, habits, line, lock, proof, rate, readPeople, regionOf, savePeople, unlock, watch, type Sample, type World } from '../pipeline/high';
 import { useKey } from '../pipeline/opendota';
 
 const NOW = 1_798_000_000, SINCE = NOW - 30 * 86400;
@@ -24,7 +24,7 @@ test('the measure is checked against real averages it was not made with', () => 
 test('servers whose leaderboard is not sure count for no part of the world', () => { assert.deepEqual([regionOf(133), regionOf(443), regionOf(152), regionOf(111), regionOf(undefined)], ['eu', 'eu', 'sea', '', '']); });
 test('account numbers are only kept locked with the key', () => {
   assert.equal(lock('hello'), null, 'without the key nothing is written'); useKey('a-key-for-the-test');
-  const w: World = { people: new Map([[4242, { id: 4242, rank: 7, at: 1, listed: 2, g: 'eu' }]]), high: new Map(), samples: [] }, b = savePeople(w)!; assert.doesNotMatch(b.toString('latin1'), /4242/); assert.deepEqual([...readPeople(b)], [...w.people]);
+  const w: World = { people: new Map([[4242, { id: 4242, rank: 7, at: 1, listed: 2, g: 'eu' }], [4343, { id: 4343, rank: 8, at: 1, listed: 2, g: 'eu', k: 2.35 }]]), high: new Map(), samples: [] }, b = savePeople(w)!; assert.doesNotMatch(b.toString('latin1'), /4242/); assert.deepEqual([...readPeople(b)], [...w.people]);
   useKey('another'); assert.equal(unlock(b), null); assert.equal(readPeople(b).size, 0, 'with another key it starts again'); useKey('');
 });
 
@@ -43,6 +43,14 @@ test('from one player on the leaderboard it finds every match of 7k or more, onc
   const h = w.high.get(1001)!; assert.deepEqual([h[1], h[2], h[3], h[5], h[7]], [NOW - 7200, 2400, 0, 'eu', heroes(1001)]); assert.ok(h[4] >= FLOOR); assert.deepEqual([w.high.get(1008)![6], h[6]], [0, 1], 'it says which ones can be read whole'); assert.doesNotMatch(JSON.stringify([...w.high.values()]), /account/);
   assert.equal(new Set(o.asked).size, o.asked.length, 'nothing is asked twice'); const n = o.asked.length; await crawl(w, SINCE, NOW + 3600, 5000, () => {}, api(o)); assert.equal(o.asked.length, n, 'an hour later there is nothing to ask');
   await crawl(w, SINCE, NOW + 11 * 86400, 40, () => {}, api(o)); assert.ok(o.asked.length > n && o.asked.length <= n + 40, 'eleven days later it looks again, within its limit');
+});
+test('lists that only repeat known matches are left for later, and who plays most goes first', async () => {
+  const o = { asked: [] as string[] }, people = Array.from({ length: 400 }, (_, i) => ({ id: 1000 + i, rank: i + 1, at: NOW, listed: 0, g: 'eu', k: i < 60 ? 0.2 : 4 })), w: World = { people: new Map(people.map((p) => [p.id, p])), high: new Map(), samples: [...live] };
+  const same = { page: async <T>(p: string) => { o.asked.push(p); return Array.from({ length: 5 }, (_, n) => ({ match_id: 1 + n, start_time: NOW - 9000, duration: 2400, radiant_win: true, cluster: 133, version: 22, heroes: Object.fromEntries(heroes(n).map((h, i) => [i < 5 ? i : 123 + i, { account_id: 1000 + i, hero_id: h }])) })) as T; } };
+  const r = await crawl(w, SINCE, NOW, 5000, () => {}, same); assert.equal(r.used, 120, 'two rounds that brought next to nothing, and it stops'); assert.equal(w.high.size, 5); assert.equal(o.asked.filter((x) => Number(/players\/(\d+)/.exec(x)![1]) < 1060).length, 0, 'the ones who hardly play wait');
+  assert.ok(w.people.get(1100)!.k! > 0 && w.people.get(1010)!.k === 0.2);
+  const x: World = { people: new Map([[1, { id: 1, rank: 9, at: NOW, listed: NOW, g: 'eu' }], [2, { id: 2, rank: 9, at: NOW, listed: NOW, g: 'eu' }], [3, { id: 3, rank: 9, at: NOW, listed: NOW, g: 'eu', k: 1 }]]), high: new Map(), samples: [] };
+  habits(x, new Map([[1, 30]]), 0.25); assert.deepEqual([x.people.get(1)!.k, x.people.get(2)!.k, x.people.get(3)!.k], [4, 0.07, 1], '30 of a quarter of a month of matches are 4 a day; nobody is given up');
 });
 test('it stops at its limit, lives with a failed answer, and forgets what is too old', async () => {
   const o = { asked: [] as string[], broken: 6 }, w = fresh(), r = await crawl(w, SINCE, NOW, 50, () => {}, api(o)); assert.ok(o.asked.length <= 50 && r.used <= 50); await crawl(w, SINCE, NOW, 5000, () => {}, api(o)); assert.ok(w.high.size > 60); assert.equal(w.people.has(6), false);

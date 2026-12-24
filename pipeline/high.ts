@@ -12,13 +12,13 @@
  */
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { FLOOR } from '../src/config';
+import { FLOOR, WINDOW } from '../src/config';
 import { page, secret } from './opendota';
 
 /** [match, start, seconds, Radiant won, MMR at least, part of the world, OpenDota read it whole, ten heroes: five Radiant, five Dire] */
 export type High = [number, number, number, 0 | 1, number, string, 0 | 1, number[]];
-/** `rank`: place on the leaderboard, 0 when not on it. `at` and `listed`: when it was looked up, and when their matches were. */
-export interface Person { id: number; rank: number; at: number; listed: number; g: string }
+/** `rank`: place on the leaderboard, 0 when not on it. `at` and `listed`: when it was looked up, and when their matches were. `k`: matches of 7,000 or more they play a day, once known. */
+export interface Person { id: number; rank: number; at: number; listed: number; g: string; k?: number }
 /** A live match with its real average: which one, where, the average, and the ten places. Nobody can be told from it. */
 export interface Sample { m: number; g: string; mmr: number; r: number[]; t: number }
 export interface World { people: Map<number, Person>; high: Map<number, High>; samples: Sample[] }
@@ -58,8 +58,8 @@ export function unlock(b: Buffer): string | null {
   const k = secret('people'); if (!k) return null;
   try { const d = createDecipheriv('aes-256-gcm', name(k), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return gunzipSync(Buffer.concat([d.update(b.subarray(28)), d.final()])).toString(); } catch { return null; }
 }
-export const savePeople = (w: World) => lock([...w.people.values()].map((p) => JSON.stringify([p.id, p.rank, p.at, p.listed, p.g])).join('\n'));
-export const readPeople = (b: Buffer): Map<number, Person> => new Map((unlock(b) ?? '').split('\n').filter(Boolean).map((x) => { const [id, rank, at, listed, g] = JSON.parse(x); return [id, { id, rank, at, listed, g }]; }));
+export const savePeople = (w: World) => lock([...w.people.values()].map((p) => JSON.stringify([p.id, p.rank, p.at, p.listed, p.g, ...(p.k == null ? [] : [Math.round(p.k * 100) / 100])])).join('\n'));
+export const readPeople = (b: Buffer): Map<number, Person> => new Map((unlock(b) ?? '').split('\n').filter(Boolean).map((x) => { const [id, rank, at, listed, g, k] = JSON.parse(x); return [id, { id, rank, at, listed, g, ...(k == null ? {} : { k }) }]; }));
 
 // ---------- looking
 
@@ -69,15 +69,16 @@ interface Listed { match_id: number; start_time: number; duration: number; radia
 interface Live { match_id: string; lobby_type: number; game_mode: number; average_mmr: number; players?: { account_id?: number }[] }
 /** Live matches measured in each part of the world. More would say the same. */
 const PLENTY = 120;
-/** Days a place is trusted: on the leaderboard, off it. The matches of each one on it are asked for as often. */
-const FRESH = 10, OFF = 30, /** Requests at the same time. They still start one by one. */ AT_ONCE = 25;
-const old = (p: Person | undefined, now: number) => !p || now - p.at > (p.rank ? FRESH : OFF) * DAY;
+/** Days a place is trusted: on the leaderboard, off it. An old "off it" can only leave a match out, never let one in. */
+const ON = 20, OFF = 60, /** Matches a day of somebody we know nothing about yet. */ GUESS = 0.5, /** Matches somebody should have by now to be asked about. */ WORTH = 2, /** Nobody is given up: with this they are asked about once a month. */ RARE = 0.07,
+  /** Each match has eight or nine people of the leaderboard, so most lists repeat what another one gave. When a round brings fewer new matches than this for each list, twice, the rest isn't worth it. */ YIELD = 0.7, /** Requests at the same time. They still start one by one. */ AT_ONCE = 25;
+const old = (p: Person | undefined, now: number) => !p || now - p.at > (p.rank ? ON : OFF) * DAY;
 async function each<T>(list: T[], f: (x: T) => Promise<void>) { let i = 0; await Promise.all(Array.from({ length: Math.min(AT_ONCE, list.length) }, async () => { while (i < list.length) await f(list[i++]); })); }
 
 /** Asks for places on the leaderboard. A failed answer is left for another time. */
 async function places(w: World, list: [id: number, g: string][], now: number, api: Api) {
   await each(list, async ([id, g]) => {
-    try { const x = await api.page<{ leaderboard_rank?: number | null }>(`/players/${id}`), was = w.people.get(id), rank = x.leaderboard_rank ?? 0; w.people.set(id, { id, rank: rank > LAST ? 0 : rank, at: now, listed: was?.listed ?? 0, g: g || was?.g || '' }); } catch { /* left for another time */ }
+    try { const x = await api.page<{ leaderboard_rank?: number | null }>(`/players/${id}`), was = w.people.get(id), rank = x.leaderboard_rank ?? 0; w.people.set(id, { ...was, id, rank: rank > LAST ? 0 : rank, at: now, listed: was?.listed ?? 0, g: g || was?.g || '' }); } catch { /* left for another time */ }
   });
 }
 /** The live matches whose real average Valve gives. The finished ones say where they were played; the others wait for the next run. */
@@ -101,7 +102,7 @@ export async function watch(w: World, now: number, api: Api = { page }, most = 6
  * or there is nobody left worth asking about. `since`: nothing older. `save` is called now and then, so a job that stops loses little.
  */
 export async function crawl(w: World, since: number, now: number, budget: number, save: () => void, api: Api = { page }, end = Infinity) {
-  const open = new Map<number, { h: High; who: number[] }>(), lines = Object.fromEntries(Object.keys(REGIONS).map((g) => [g, line(w.samples, g)])); let used = 0, before = w.high.size, turn = 0; const out = () => used >= budget || Date.now() > end;
+  const open = new Map<number, { h: High; who: number[] }>(), lines = Object.fromEntries(Object.keys(REGIONS).map((g) => [g, line(w.samples, g)])); let used = 0, before = w.high.size, turn = 0, dry = 0; const tried = new Set<number>(), had = new Map<Person, [ids: number[], days: number]>(); const out = () => used >= budget || Date.now() > end;
   /** Known places of a match: how many are on the leaderboard, and how many haven't been looked up. */
   const look = (who: number[]) => { let on = 0, asked = 0; for (const id of who) { const p = id ? w.people.get(id) : undefined; if (!id) continue; if (old(p, now)) asked++; else if (p!.rank) on++; } return { on, asked }; };
   const settle = () => {
@@ -113,19 +114,21 @@ export async function crawl(w: World, since: number, now: number, budget: number
     }
   };
   while (!out()) {
-    const due = [...w.people.values()].filter((p) => p.rank && lines[p.g] != null && now - p.listed > FRESH * DAY).sort((a, b) => a.rank - b.rank).slice(0, Math.min(60, Math.floor((budget - used) / 2)));
-    // Their place goes with their matches: both are asked for on the same day.
+    // First the ones who should bring most: by how much they play and how long ago they were asked about.
+    const due = dry >= 2 ? [] : [...w.people.values()].filter((p) => p.rank && lines[p.g] != null && !tried.has(p.id)).map((p) => [(p.k ?? GUESS) * Math.min(WINDOW, (now - Math.max(p.listed, since)) / DAY), p] as const).filter((x) => x[0] >= WORTH)
+      .sort((a, b) => b[0] - a[0] || a[1].rank - b[1].rank).slice(0, Math.min(60, Math.floor((budget - used) / 2))).map((x) => x[1]); due.forEach((p) => tried.add(p.id)); let seen = 0;
     const stale = due.filter((p) => old(p, now)); used += stale.length; await places(w, stale.map((p) => [p.id, p.g]), now, api);
     used += due.length; await each(due.map((p) => w.people.get(p.id)!), async (p) => {
       const days = Math.ceil(Math.min((now - since) / DAY, p.listed ? (now - p.listed) / DAY + 1 : Infinity)); let list: Listed[];
       try { list = await api.page<Listed[]>(`/players/${p.id}/matches?lobby_type=${RANKED}&game_mode=${ALL_PICK}&date=${days}&${['heroes', 'start_time', 'duration', 'radiant_win', 'cluster', 'version'].map((x) => `project=${x}`).join('&')}`); } catch { return; }
-      p.listed = now;
+      p.listed = now; had.set(p, [list.map((m) => Number(m.match_id)), days]);
       for (const m of list) {
         const id = Number(m.match_id), g = regionOf(m.cluster); if (w.high.has(id) || open.has(id) || m.start_time < since || m.duration < SHORT || lines[g] == null) continue;
         const seats = Object.entries(m.heroes ?? {}).sort((a, b) => Number(a[0]) - Number(b[0])).map((x) => x[1]); if (seats.length !== 10 || seats.some((x) => !x.hero_id)) continue;
-        open.set(id, { h: [id, m.start_time, m.duration, m.radiant_win ? 1 : 0, 0, g, m.version ? 1 : 0, seats.map((x) => x.hero_id)], who: seats.map((x) => x.account_id ?? 0) });
+        seen++; open.set(id, { h: [id, m.start_time, m.duration, m.radiant_win ? 1 : 0, 0, g, m.version ? 1 : 0, seats.map((x) => x.hero_id)], who: seats.map((x) => x.account_id ?? 0) });
       }
     });
+    if (due.length) dry = seen < due.length * YIELD ? dry + 1 : 0;
     settle();
     // Who is worth asking about: the ones who play most with people on the leaderboard. At the start, when few are known, anybody who does.
     const few = [...w.people.values()].filter((p) => p.rank).length < 300;
@@ -136,7 +139,12 @@ export async function crawl(w: World, since: number, now: number, budget: number
     if (++turn % 8 === 0) save();
     if (!due.length && !next.length) break;
   }
+  for (const [p, [ids, days]] of had) { const x = w.people.get(p.id); if (x) x.k = Math.max(RARE, ids.filter((id) => w.high.has(id)).length / Math.max(1, days)); }
   save(); return { used, more: w.high.size - before, open: open.size };
+}
+/** How often each one plays, from the matches read whole: `times` of each person in them, and which part of a month of matches they are. Only for who hasn't a better number. */
+export function habits(w: World, times: Map<number, number>, part: number) {
+  if (part <= 0) return; for (const p of w.people.values()) if (p.rank && p.k == null) { const n = times.get(p.id) ?? 0; p.k = Math.max(RARE, n / part / WINDOW); }
 }
 /** The matches that are still recent enough. */
 export function forget(w: World, since: number) {

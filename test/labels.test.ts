@@ -21,10 +21,10 @@ test('house rule: every block of the situational tab says its patch and its game
   assert.match(f.slice(f.indexOf('export function SituationalCard')), /testID="stamp"/); assert.match(read('src/creators/Swaps.tsx'), /t\.va\.shownNote/);
 });
 test('Counters and Combos show the same allies with the same numbers', () => {
-  const snap: Snapshot = JSON.parse(read('src/data/snapshot.json')), rows = (f: string) => /edges\(snap, hero\.id, 'al'\)[^;\n]*/.exec(read(f)), best = edges(snap, 74, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6);
+  const snap: Snapshot = JSON.parse(read('src/data/snapshot.json')), rows = (f: string) => /edges\(snap, hero\.id, 'al'\)[^;\n]*/.exec(read(f)), best = Object.keys(snap.heroes).map(Number).flatMap((id) => edges(snap, id, 'al').filter((e) => e.solid && e.lift > 0).reverse().slice(0, 6).map((e) => [id, e] as const));
   assert.ok(rows('src/hero/Counters.tsx') && rows('src/hero/Combos.tsx')); assert.ok(best.length);
   for (const f of ['src/hero/Counters.tsx', 'src/hero/Combos.tsx']) assert.match(read(f), /filter\(\(e\) => e\.solid && e\.lift > 0\)\.reverse\(\)\.slice\(0, 6\)/, f);
-  for (const e of best) { const t = snap.heroes[74].al![e.id] ?? snap.heroes[e.id].al![74]; assert.deepEqual([e.n, e.wr], [t[0], t[1] / t[0]]); }
+  for (const [id, e] of best) { const t = snap.heroes[id].al![e.id] ?? snap.heroes[e.id].al![id]; assert.deepEqual([e.n, e.wr], [t[0], t[1] / t[0]]); }
 });
 test('house rule: no text is glued to the next one, one is singular, and Settings says one thing about the account', () => {
   assert.doesNotMatch(read('src/Stamp.tsx').split('return <Tx testID="stamp"')[1].split('\n')[0], /<Tx /, 'the patch and its games are one piece of text');
