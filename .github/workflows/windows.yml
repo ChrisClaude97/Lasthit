@@ -29,7 +29,7 @@ jobs:
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
-        run: for f in panel screen; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
+        run: for f in keys panel screen; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
       - name: Offer it
         if: ${{ inputs.publish }}
         shell: bash

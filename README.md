@@ -158,6 +158,15 @@ The database refuses a fourth kind.
   vibration while the app is open. The rules come from Valve's patch notes and were checked against 702 pro games of 7.42.
   Every daily update checks them again: if three games break a rule, the owner gets a review note. When a newer patch is
   out, the page says that the times may have changed.
+- **The live panel fills itself in** (`src/scan/`): on a computer it looks at a picture of the screen, which the browser shares
+  only after the person says yes. It compares the ten portraits at the top with small copies of Valve's (`npm run marks` writes
+  `src/data/marks.json`), reads the clock, and knows the side by the skills of the player. The picture is dropped at once: it is
+  neither kept nor sent. A portrait it isn't sure of is asked, never guessed. `test/scan.test.ts` reads Valve's own store
+  screenshots. The keys of each person (`src/scan/keys.ts`) are saved in their account.
+- **LastHit for Windows** (`windows/`): a window with that same panel. A browser gets no keys while the game is in front, so this
+  program asks Windows for the keys the person chose, and only those, and copies two strips of what is on the screen. It never
+  opens the game's folder, files or memory. `.github/workflows/windows.yml`, by hand only, builds it and proves it on a real
+  Windows against a stand-in for the game before offering it to download.
 - **Learn in 1 minute** (`src/learn.ts`): one idea per card, after Valve's glossary, with one real number of the current
   patch and its games. A card without enough data shows no number.
 - **Hero of the week** (`src/weekly.ts`): every Monday (UTC), the hero whose ranked win rate rose most from the patch before to
