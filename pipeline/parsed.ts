@@ -1,7 +1,7 @@
 /**
  * Ranked matches that OpenDota has read whole: every purchase, every skill point, gold by the minute. What a hero's page says of
  * ranked matches is made of the ones of 7,000 MMR or more (pipeline/high.ts). The ones with the heroes we know least about are read first.
- * A few of every other medal are read too, only to say what is normal at each one in the personal summary. They never touch the guide.
+ * A few of every medal are read too (pipeline/medals.ts), only to say what is normal at each one in the personal summary. They never touch the guide.
  * Nothing about the people who played is kept: no names, no account numbers.
  */
 import { gunzipSync, gzipSync } from 'node:zlib';
@@ -26,26 +26,21 @@ export type Played = [number, number, number, string, string, number, number, nu
 export type Parsed = [number, number, number, 0 | 1, number, Played[]];
 /** A ranked match OpenDota has read whole and we haven't yet: [match, start, average rank, ten heroes]. */
 export type Waiting = [number, number, number, number[]];
-/** `seen`: the stretches of match numbers already looked through, newest first. */
 export interface Reach {
-  patch: string; since: number; seen: [number, number][]; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
-  /** Requests made on this day (UTC), and how many of them went into looking. */ day: string; asked: number; looked?: number; /** Requests that went into looking for matches of 7,000 MMR or more on this day. */ sought?: number;
+  patch: string; since: number; n: number; /** Asked for and left out: abandoned, cut short, without purchases. */ out: number;
+  /** Requests made on this day (UTC), and whether the matches of each medal were already asked for. */ day: string; asked: number; looked?: number; /** Requests that went into looking for matches of 7,000 MMR or more on this day. */ sought?: number;
   /** Matches that count and have everything in them, of each hero. */ have?: Record<string, number>;
   /** Matches of 7,000 MMR or more that were asked for and left out, so nobody asks again. */ bad?: number[];
   /** Requests made with the key this month (UTC). */ month?: string; spent?: number;
 }
 
-const RANKED = 7, ALL_PICK = 22, SHORT = 900, PAGES = 3, /** Matches asked for at the same time. They still start one by one. */ atOnce = () => (keyed() ? 24 : 4), /** Failed answers before it stops. */ patience = () => (keyed() ? 40 : 1), batch = () => (keyed() ? 480 : 60), SKIP = /^(recipe_|tpscroll$)/;
+const RANKED = 7, ALL_PICK = 22, SHORT = 900, /** Matches asked for at the same time. They still start one by one. */ atOnce = () => (keyed() ? 24 : 4), /** Failed answers before it stops. */ patience = () => (keyed() ? 40 : 1), batch = () => (keyed() ? 480 : 60), SKIP = /^(recipe_|tpscroll$)/;
 /** Calls left alone for the daily job itself. */
 export const RESERVE = 250;
-/** Requests a day for looking which matches there are. The rest read them. Tried out with real ones: with fewer the rare heroes run out, with more there is too little left to read. */
-export const LOOK = 300;
 /** The games of each hero this goes for. A match where every hero has them isn't read. */
 export const GOAL = DEEP;
-/** Candidates kept for the next day. */
-const KEEP = 25_000;
 
-type Raw = { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[]; teamfights?: Fight[] | null };
+export type Raw = { match_id: number; start_time: number; duration: number; radiant_win: boolean; lobby_type: number; game_mode: number; players?: RawPlayer[]; teamfights?: Fight[] | null };
 type RawPlayer = { account_id?: number | null; player_slot: number; hero_id: number; lane?: number; lane_role?: number; gold_per_min?: number; leaver_status?: number; ability_upgrades_arr?: number[] | null; purchase_log?: { key: string; time: number }[] | null; damage_inflictor?: Record<string, number> | null } & Partial<Extra>;
 interface Extra { xp_per_min: number; gold_t: number[] | null; lh_t: number[] | null; dn_t: number[] | null; xp_t: number[] | null; gold_reasons: Record<string, number> | null; camps_stacked: number | null; killed: Record<string, number> | null; tower_damage: number | null; towers_killed: number | null; roshans_killed: number | null; teamfight_participation: number | null; obs_placed: number | null; sen_placed: number | null; obs_log: { time: number; x: number; y: number }[] | null; deaths_log: { time: number }[] | null; rank_tier: number | null; item_uses: Record<string, number> | null }
 
@@ -94,40 +89,8 @@ export function players([m, , , rw, , ten]: Parsed): Row[] {
 export const pack = (list: unknown[][]) => gzipSync(list.map((m) => JSON.stringify(m)).join('\n'), { level: 9 });
 export const unpack = <T = Parsed>(b: Buffer): T[] => gunzipSync(b).toString().split('\n').filter(Boolean).map((x) => JSON.parse(x));
 
-/** Puts a new stretch in its place and joins the ones that touch. */
-export function reached(seen: [number, number][], hi: number, lo: number): [number, number][] {
-  const out: [number, number][] = [];
-  for (const [a, b] of [...seen, [hi, lo] as [number, number]].sort((x, y) => y[0] - x[0])) { const z = out[out.length - 1]; if (z && a >= z[1] - 1) z[1] = Math.min(z[1], b); else out.push([a, b]); }
-  return out;
-}
 type Api = { page: typeof page; sql: typeof sql; left: () => number };
 const LIVE: Api = { page, sql, left: () => left };
-/**
- * Which ranked matches OpenDota has read whole, from the newest back, jumping over what was already looked through, until `budget`
- * requests are used up or the patch starts. A failed answer throws: what came before it is already in `wait` and in `reach`.
- */
-export async function look(reach: Reach, wait: Waiting[], budget: number, api = LIVE) {
-  let used = 0, below = Infinity, got = 0; const room = () => used < budget && api.left() > RESERVE;
-  const spend = () => { used++; reach.asked++; reach.looked = (reach.looked ?? 0) + 1; };
-  while (room()) {
-    const ids: number[] = [], top = below; let end = false;
-    for (let i = 0; i < PAGES && room(); i++) {
-      const hole = reach.seen.find(([a, b]) => below <= a + 1 && below > b); if (hole) { if (ids.length) break; below = hole[1]; }
-      spend(); const list = (await api.page<{ match_id: number }[]>(`/parsedMatches${below < Infinity ? `?less_than_match_id=${below}` : ''}`)).map((x) => Number(x.match_id)).filter((x) => x < below);
-      if (!list.length) { end = true; break; }
-      const stop = reach.seen.find(([a]) => a < below && a >= Math.min(...list)), part = stop ? list.filter((x) => x > stop[0]) : list;
-      ids.push(...part); below = stop ? stop[0] + 1 : Math.min(...list); if (stop) break;
-    }
-    if (ids.length) {
-      spend(); const rows = await api.sql<{ m: string; r: number | null; t: number; a: number[]; b: number[] }>(`select match_id m, avg_rank_tier r, start_time t, radiant_team a, dire_team b from public_matches where match_id in (${ids.join(',')}) and lobby_type = ${RANKED} and game_mode = ${ALL_PICK} and duration >= ${SHORT} order by match_id desc`);
-      const now = rows.filter((x) => Number(x.t) >= reach.since); if (now.length < rows.length) end = true;
-      for (const x of now) wait.push([Number(x.m), Number(x.t), Math.round(Number(x.r ?? 0) * 100) / 100, [...x.a, ...x.b].map(Number)]);
-      got += now.length; const high = top < Infinity ? top - 1 : Math.max(...ids); if (below <= high) reach.seen = reached(reach.seen, high, below);
-    }
-    if (end) break;
-  }
-  return { got, used };
-}
 /** The next matches to read: each time the ones whose ten heroes need it most. A hero far from the goal weighs much more than several that are close. */
 export function choose(wait: Waiting[], have: Record<string, number>, n: number, heroes: number[], goal = GOAL): Waiting[] {
   const count = new Map(heroes.map((h) => [h, have[h] ?? 0])), weight = (h: number) => Math.max(0, (goal - (count.get(h) ?? goal)) / goal) ** 3; let left = [...wait].sort((a, b) => b[0] - a[0]); const out: Waiting[] = [];
@@ -170,11 +133,3 @@ export async function given(list: number[], known: Set<number>, reach: Reach, fa
   }
   return out;
 }
-/** The next matches to read for what is normal at each medal: each time one of the medal with the fewest, the newest first. `have`: how many there are of each. Of 7,000 MMR or more there are plenty in the guide itself. */
-export function level(wait: Waiting[], have: Record<number, number>, n: number): Waiting[] {
-  const by = new Map<number, Waiting[]>(), count = { ...have }, out: Waiting[] = []; for (const x of [...wait].sort((a, b) => a[0] - b[0])) { const k = Math.floor(x[2] / 10); if (k >= 1 && k <= 7) by.set(k, [...(by.get(k) ?? []), x]); }
-  while (out.length < n) { const k = [...by].filter(([, l]) => l.length).map(([m]) => m).sort((a, b) => (count[a] ?? 0) - (count[b] ?? 0) || b - a)[0]; if (!k) break; out.push(by.get(k)!.pop()!); count[k] = (count[k] ?? 0) + 1; }
-  return out;
-}
-/** What stays for tomorrow: the newest ones. */
-export const later = (wait: Waiting[]) => [...new Map(wait.map((x) => [x[0], x])).values()].sort((a, b) => b[0] - a[0]).slice(0, KEEP);

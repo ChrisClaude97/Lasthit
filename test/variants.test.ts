@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { assemble } from '../pipeline/assemble';
 import { readJson } from '../pipeline/files';
-import { choose, collect, damageTypes, fair, given, GOAL, level, look, pack, players, reached, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
+import { EACH, lacks, medals, rates, type Asked } from '../pipeline/medals';
+import { choose, collect, damageTypes, fair, given, GOAL, pack, players, slim, unpack, whole, type Parsed, type Played, type Reach, type Waiting } from '../pipeline/parsed';
 import { pile } from '../pipeline/pile';
 import { check } from '../pipeline/validate';
 import { BAR, every, fromParsed } from '../pipeline/variants';
@@ -41,9 +42,9 @@ test('what is normal: a hero read on purpose more often does not weigh more than
   const row = (h: number, lh: number, dead: number[] | undefined, medal: number) => ({ h, pos: 1, gpm: lh * 10, lh: Object.assign([], { 10: lh }), obs: 1, sen: 0, dead, medal, won: true }) as unknown as Row;
   // Hero 1 was read three times as often as hero 2, but is picked a tenth as much.
   const all = [...Array.from({ length: 300 }, () => row(1, 20, [100, 700], 7)), ...Array.from({ length: 100 }, () => row(2, 60, [1600], 7))];
-  assert.equal(norms(all)[1].all.lh10[1], 20); const w = norms(all, { 1: 10, 2: 100 })[1]; assert.equal(w.all.lh10[1], 60); assert.equal(w['7'].n, 400); assert.equal(w['6'], undefined);
-  const how = all.map((p) => ({ ...p, dead: [1600, 1700], how: p.h === 1 ? 'nu|0' : 'uu|0' })), used = norms(how)[1].all.bkb!; assert.equal(used[0], 800); assert.ok(used[1] > 0 && used[1] < 50); assert.equal(w.all.bkb, undefined, 'read before we kept it');
-  assert.deepEqual(w.all.dead, [400, 0.09, 0.09, 0.91]); assert.deepEqual(norms(all.slice(0, 40))[1], {}, 'below the minimum nothing is normal');
+  assert.equal(norms(all)[1].lh10[1], 20); const w = norms(all, { 1: 10, 2: 100 })[1]; assert.equal(w.lh10[1], 60); assert.equal(w.n, 400);
+  const how = all.map((p) => ({ ...p, dead: [1600, 1700], how: p.h === 1 ? 'nu|0' : 'uu|0' })), used = norms(how)[1].bkb!; assert.equal(used[0], 800); assert.ok(used[1] > 0 && used[1] < 50); assert.equal(w.bkb, undefined, 'read before we kept it');
+  assert.deepEqual(w.dead, [400, 0.09, 0.09, 0.91]); assert.equal(norms(all.slice(0, 40))[1], undefined, 'below the minimum nothing is normal');
 });
 test('the first expensive item: only the first one counts, only from 20 games, and heroes weigh what they are picked', () => {
   const go = (h: number, buy: string, n: number) => Array.from({ length: n }, () => ({ h, pos: 1, buy })), all = [...go(1, 'boots:200,bfury:900,black_king_bar:1500', 90), ...go(2, 'black_king_bar:1200,bfury:1800', 30), ...go(2, 'radiance:1000', 19), ...go(2, 'relic:700,boots:100', 5)], f = openers(all, facts.items)[1];
@@ -75,7 +76,7 @@ test('every block of a hero comes from the 7k matches read whole, with exact cou
   const o = { pro: { matches: [], players: [] }, matches: known([...whole, ...list]), facts, abilityIds: ids, patch: snap.patch, now: snap.patch.since + 9e5, pile: [...whole, ...list.map((m) => [m[0] + 1000, ...m.slice(1)] as unknown as Parsed)] }, s = assemble({ ...o, normal: low }), h = facts.heroes[0], d = s.heroes[h.id].rk!;
   assert.deepEqual([d.n, d.items!.n, d.obj!.n, s.sources.parsed!.matches, s.sources.parsed!.full, s.sources.normal!.matches], [130, 130, 130, 530, 130, 60]); assert.equal(d.pos!.reduce((a, r) => a + r[1], 0), 130); assert.equal(s.heroes[h.id].items?.n ?? 0, 0, 'pro stays apart');
   const { normal: _, ...src } = s.sources, alone = assemble(o); assert.deepEqual([alone.heroes, alone.sources], [s.heroes, src], 'the matches of lower medals change no hero');
-  const norm = s.norms!.ranked![d.pos![0][0]]; assert.deepEqual([norm.all.lh10, norm['5'].lh10, norm['8'].lh10, norm['5'].dead!.slice(1)], [[30, 30, 30], [30, 30, 30], [60, 60, 60], [1, 0, 0]], 'the eighth medal is the guide itself'); assert.deepEqual(s.norms!.pro, {});
+  const norm = s.norms!.ranked![d.pos![0][0]]; assert.deepEqual(Object.keys(norm), ['5', '8'], 'each medal has only its own players'); assert.deepEqual([norm['5'].lh10, norm['8'].lh10, norm['5'].dead!.slice(1)], [[30, 30, 30], [60, 60, 60], [1, 0, 0]], 'the eighth medal is the guide itself'); assert.deepEqual(s.norms!.pro, {});
   const issues = (z: Snapshot) => check(z, facts).filter((x) => /ranked games|read whole/.test(x)); assert.deepEqual(issues(s), []); const bad = structuredClone(s); bad.heroes[h.id].rk!.n = 500; assert.ok(issues(bad).length);
 });
 test('the published variants pass the checks, and a wrong one is caught', () => {
@@ -109,14 +110,9 @@ test('everything the pages need of a ranked match is kept, in the same shape as 
   const short = slim(raw(8, {}, { gold_t: g.slice(0, 20) }) as never, 55, damageTypes(facts))!; assert.equal(players(short)[0].g![20], undefined, 'a minute the match never got to stays empty');
   const old = list[0]; assert.equal(whole(old), false); assert.deepEqual(players(old), [], 'the matches read before this keep out of these numbers');
 });
-const fake = (o: { top: number; broken: number; read: number[]; pages?: number }) => ({ left: () => 9999,
-  page: async <T>(p: string) => { const one = /^\/matches\/(\d+)/.exec(p); if (one) { if (Number(one[1]) === o.broken) throw new Error('OpenDota: HTTP 500'); o.read.push(Number(one[1])); return raw(Number(one[1])) as T; } o.pages = (o.pages ?? 0) + 1; const below = Number(/less_than_match_id=(\d+)/.exec(p)?.[1] ?? o.top + 1); return Array.from({ length: 10 }, (_, i) => ({ match_id: below - 1 - i })).filter((q) => q.match_id > 0) as T; },
-  sql: async <T>(q: string) => /in \(([\d,]+)\)/.exec(q)![1].split(',').map(Number).filter((n) => n % 2 === 0).sort((a, b) => b - a).map((m) => ({ m: String(m), r: 50, t: m < 700 ? 1 : snap.patch.since + 5, a: facts.heroes.slice(0, 5).map((h) => h.id), b: facts.heroes.slice(5, 10).map((h) => h.id) })) as T[] });
-const begin = (): Reach => ({ patch: snap.patch.id, since: snap.patch.since, seen: [], n: 0, out: 0, day: '', asked: 0 });
-test('looking goes back without passing twice over the same matches, and counts what it asks', async () => {
-  const o = { top: 1000, broken: 0, read: [] as number[] }, reach = begin(), wait: Waiting[] = []; const a = await look(reach, wait, 8, fake(o)); assert.equal(a.used, 8); assert.deepEqual([reach.asked, reach.looked], [8, 8]); assert.equal(a.got, wait.length); assert.equal(reach.seen.length, 1);
-  o.top = 1050; await look(reach, wait, 500, fake(o)); const ids = wait.map((w) => w[0]).sort((p, q) => q - p); assert.deepEqual(ids, Array.from({ length: 176 }, (_, i) => 1050 - 2 * i), 'every ranked match of the patch once, and none from before'); assert.equal(reach.seen.length, 1); assert.deepEqual(wait[0][3].length, 10);
-});
+const fake = (o: { broken: number; read: number[] }) => ({ left: () => 9999, sql: async <T>() => [] as T[],
+  page: async <T>(p: string) => { const id = Number(/^\/matches\/(\d+)/.exec(p)![1]); if (id === o.broken) throw new Error('OpenDota: HTTP 500'); o.read.push(id); return raw(id) as T; } });
+const begin = (): Reach => ({ patch: snap.patch.id, since: snap.patch.since, n: 0, out: 0, day: '', asked: 0 });
 test('the matches with the heroes we know least about are read first', () => {
   const all = facts.heroes.map((h) => h.id), ten = (from: number) => all.slice(from, from + 10), have = Object.fromEntries(all.map((h, i) => [h, i < 10 ? 20 : i < 20 ? 300 : GOAL]));
   const wait: Waiting[] = [[9, 0, 0, ten(30)], [8, 0, 0, ten(10)], [7, 0, 0, ten(0)], [6, 0, 0, [...ten(0).slice(0, 5), ...ten(40).slice(0, 5)]]];
@@ -124,13 +120,13 @@ test('the matches with the heroes we know least about are read first', () => {
   assert.deepEqual(choose(wait, Object.fromEntries(all.map((h) => [h, GOAL])), 9, all), [], 'with the goal met by all, nothing more is read');
 });
 test('reading saves as it goes, stops at its limit, and what failed is asked for again', async () => {
-  const o = { top: 1000, broken: 0, read: [] as number[] }, reach = begin(), wait: Waiting[] = [], saved: Parsed[] = []; await look(reach, wait, 40, fake(o)); const all = wait.length, asked = reach.asked, go = (n: number) => collect(reach, wait, facts, n, (l) => { saved.push(...l); }, fake(o));
+  const o = { broken: 0, read: [] as number[] }, reach = begin(), wait = Array.from({ length: 120 }, (_, i): Waiting => [i + 1, snap.patch.since + 5, 80, facts.heroes.slice(0, 10).map((h) => h.id)]), saved: Parsed[] = [], all = wait.length, asked = reach.asked, go = (n: number) => collect(reach, wait, facts, n, (l) => { saved.push(...l); }, fake(o));
   const a = await go(30); assert.deepEqual([a.used, a.got, saved.length, wait.length, reach.n, reach.asked], [30, 30, 30, all - 30, 30, asked + 30]); assert.equal(reach.have![facts.heroes[0].id], 30);
   o.broken = wait[0][0]; await assert.rejects(go(500), /500/); assert.ok(wait.some((w) => w[0] === o.broken)); o.broken = 0; await go(500); assert.equal(wait.length, 0); assert.equal(saved.length, all); assert.equal(new Set(o.read).size, all); assert.equal(new Set(saved.map((m) => m[0])).size, all, 'nothing is saved twice'); assert.equal(reach.n, all);
   assert.deepEqual(unpack<Waiting>(pack([[1, 2, 3, [4]]])), [[1, 2, 3, [4]]]);
 });
 test('matches given by people are read like any other: once, of this patch, with their level known, and saying nothing about who', async () => {
-  const known = { lh_t: [0, 5], gold_t: [0, 100], rank_tier: 74 }, asked: number[] = [], api = { ...fake({ top: 1, broken: 0, read: [] }), page: async <T>(p: string) => { const id = Number(p.slice(9)); asked.push(id); if (id === 404 || id === 500) throw new Error(`OpenDota: HTTP ${id}`); return raw(id, id === 3 ? { start_time: 5 } : {}, id === 4 ? { ...known, rank_tier: null } : known) as T; } }, reach = begin();
+  const known = { lh_t: [0, 5], gold_t: [0, 100], rank_tier: 74 }, asked: number[] = [], api = { ...fake({ broken: 0, read: [] }), page: async <T>(p: string) => { const id = Number(p.slice(9)); asked.push(id); if (id === 404 || id === 500) throw new Error(`OpenDota: HTTP ${id}`); return raw(id, id === 3 ? { start_time: 5 } : {}, id === 4 ? { ...known, rank_tier: null } : known) as T; } }, reach = begin();
   const cut = begin(); assert.deepEqual((await given([7, 500, 8], new Set(), cut, facts, snap.patch.since, 9, api)).map((m) => m[0]), [7], 'a failure keeps what was already read'); assert.deepEqual([cut.asked, cut.n], [2, 1]); asked.length = 0;
   const out = await given([1, 1, 2, 3, 4, 404, 5, 6], new Set([2]), reach, facts, snap.patch.since, 5, api); assert.deepEqual(asked, [1, 3, 4, 404, 5], 'not the known one, and no more than it may'); assert.deepEqual(out.map((m) => [m[0], m[4]]), [[1, 74], [5, 74]]); assert.deepEqual([reach.asked, reach.n], [5, 2]); assert.doesNotMatch(JSON.stringify(out), /4242|Somebody/);
 });
@@ -140,7 +136,17 @@ test('the pile counts each match once, only of its patch, and lives with a damag
     assert.equal(pile('7.42', 0, dir)!.length, 15); assert.equal(pile('7.43', 0, dir), null); assert.equal(pile('7.42', 0, `${dir}/no`), null);
   } finally { rmSync(dir, { recursive: true }); }
 });
-test('what is normal at each medal: the medal with the fewest matches is read first, and 7,000 MMR or more never', () => {
-  const m = (id: number, rank: number): Waiting => [id, 0, rank, []], wait = [...Array.from({ length: 30 }, (_, i) => m(i + 1, 74)), ...Array.from({ length: 5 }, (_, i) => m(100 + i, 33.4)), m(200, 80), m(201, 0)];
-  const got = level(wait, { 7: 2, 3: 0 }, 12), of = (k: number) => got.filter((x) => Math.floor(x[2] / 10) === k); assert.equal(got.length, 12); assert.equal(of(3).length, 5); assert.equal(of(7).length, 7); assert.equal(of(7)[0][0], 30, 'the newest first'); assert.equal(level(wait, {}, 99).length, 35);
+/** An OpenDota where nobody has asked to read anything: it reads what it is asked for, a nap later. */
+const world = () => { const o = { clock: 1_800_000_000_000, sent: [] as number[], read: new Set<number>(), naps: 0, bad: 0 }, line = Array.from({ length: 34 }, (_, i) => i * 400); return { o, api: { left: () => 9999, now: () => o.clock, nap: async (ms: number) => { o.clock += ms; if (ms > 1000) { o.naps++; o.sent.forEach((x) => o.read.add(x)); } }, read: async (id: number) => { o.sent.push(id); return {}; },
+  sql: async <T>(q: string) => (/max\(match_id\)/.test(q) ? [{ m: '9000000' }] : /unnest/.test(q) ? [{ k: 1, h: 1, n: '7' }, { k: 7, h: 1, n: '9' }] : [1, 2, 3, 4, 5, 6, 7].flatMap((k) => Array.from({ length: Number(/i <= (\d+)/.exec(q)![1]) }, (_, i) => ({ k, m: String(k * 100_000 + i), r: k * 10 + 3 })))) as T[],
+  page: async <T>(p: string) => { const id = Number(p.slice(9)); return (id === o.bad ? raw(id, { duration: 300 }) : raw(id, {}, o.read.has(id) ? { gold_t: line, lh_t: line } : { purchase_log: null })) as T; } } }; };
+test('what is normal at each medal: the same number of matches of each, picked at random, asked for once and read when they are ready', async () => {
+  const had = (k: number, n: number) => Array.from({ length: n }, (_, i) => slim(raw(k * 1000 + i, {}, { gold_t: [0, 1], lh_t: [0, 1] }) as never, k * 10 + 4, damageTypes(facts))!), some = [...had(7, 150), ...had(3, 3)];
+  assert.deepEqual(lacks(some, [[1, 12, 0]], 14), { 1: 2, 2: 3, 3: 0, 4: 3, 5: 3, 6: 3, 7: 0 }, 'the medal with the fewest goes first'); assert.deepEqual(lacks([], [], 9999), { 1: EACH, 2: EACH, 3: EACH, 4: EACH, 5: EACH, 6: EACH, 7: EACH });
+  assert.equal(lacks([...had(7, 2), ...had(8, 5)], [], 9999)[7], EACH - 2, 'Immortal is in the guide');
+  const { o, api } = world(); let kept: Asked[] = [], got: Parsed[] = []; o.bad = 100_000; const run = (minutes: number, most: number, asked = kept) => medals({ had: got, asked, facts, most, until: o.clock + minutes * 60_000, save: (l, w) => { got.push(...l); kept = w; } }, api);
+  const a = await run(1, 14); assert.deepEqual([a.sent, a.got, a.wait, kept.length], [14, 0, 14, 14], 'without time to wait they stay for the next run'); assert.equal(new Set(o.sent).size, 14);
+  o.sent.forEach((x) => o.read.add(x)); const b = await run(1, 0); assert.deepEqual([b.sent, b.got, b.out, b.wait], [0, 13, 1, 0], 'read later; the one cut short is left out'); assert.deepEqual([...new Set(got.map((m) => Math.floor(m[4] / 10)))].sort(), [1, 2, 3, 4, 5, 6, 7]);
+  const c = await run(20, 7); assert.deepEqual([c.sent, c.got + c.out, c.wait, o.naps], [7, 7, 0, 1]); const good = o.sent.filter((x) => x !== 100_000); assert.equal(new Set(good).size, good.length, 'none is asked for twice');
+  assert.equal((await run(1, 0, [[5, 12, o.clock / 1000 - 3 * 86_400]])).wait, 0, 'after two days it is given up'); assert.deepEqual(await rates(api), { 1: { 1: 7 }, 7: { 1: 9 } });
 });

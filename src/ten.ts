@@ -1,6 +1,7 @@
 /**
  * The last ten ranked games of whoever uses the app, next to what is normal in their position and medal. Everything is worked out
- * on their phone out of public matches: nothing of it goes to our server. Ten games are a trend, not the truth, and the page says so.
+ * on their phone out of public matches: nothing of it goes to our server. What they do is compared with players of their own medal and nobody else's.
+ * What the guide says (items for that enemy, skill order, talents) is from matches of 7,000 MMR or more and pro ones, and the page says which is which. Ten games are a trend, not the truth, and the page says so.
  */
 import { BIG, MIN } from './config';
 import { STATS } from './creators';
@@ -32,29 +33,27 @@ export function readMine(m: RawMatch, account: number, facts: Facts): Mine | Not
 const sum = (v: number[]) => v.reduce((a, b) => a + b, 0), mid = (v: number[]) => { const a = [...v].sort((x, y) => x - y), i = (a.length - 1) / 2; return (a[Math.floor(i)] + a[Math.ceil(i)]) / 2; };
 /** How far from normal one game is. Half of the players are between -0.67 and 0.67. */
 const far = (x: number, [a, b, c]: [number, number, number]) => (c > a ? ((x - b) * 1.349) / (c - a) : 0);
-export interface Row { pos: number; n: number; lh10: number; gpm: number; norm?: Norm; /** The medal those players have, or 0: all of them. */ medal: number; pro?: Norm }
-/** Their first expensive item in one game. `by`, who it is timed against: players of the hero in that position who started with the same item, of any hero in that position with the same item, of any hero with any item, or only pro games of the hero. `pro`: the median of the pro ones, beside another. */
-export interface Key { g: Mine; id: string; at: number; usual: [number, number, number]; n: number; by: 'hero' | 'item' | 'any' | 'pro'; pro?: number }
+export interface Row { pos: number; n: number; lh10: number; gpm: number; norm?: Norm; pro?: Norm }
+/** Their first expensive item in one game. `by`, who it is timed against, always of their medal: players of any hero in that position with the same item, or with any item. Immortals also have the hero itself, in the guide. `usual` is missing while there are not enough. `guide` and `pro`: the median of that hero with that item in the matches of 7,000 MMR or more, and how many they are, and in the pro ones. */
+export interface Key { g: Mine; id: string; at: number; by: 'hero' | 'item' | 'any' | 'none'; usual?: [number, number, number]; n: number; guide?: [number, number]; pro?: number }
 /** Something the enemies in that game asked for, and whether they bought it. `w`: from the hero's own games. `why`: the enemies with control that Black King Bar blocks, from Valve's data. */
 export interface Fit { g: Mine; id: string; had: boolean; w?: When; why?: number[]; /** Of every hundred players of the hero, how many buy it. */ share?: number }
 export interface Order { g: Mine; at: string; k: number; n: number; top: string; topK: number }
 export interface Took { g: Mine; id: number; level: number; k: number; n: number }
 export type Tip = { z: number } & ({ k: 'dead'; ph: number; mine: number; norm: number } | { k: 'bkb'; no: number; had: number; norm: number } | { k: 'lh' | 'gpm'; pos: number; mine: number; norm: number; low: number; n: number } | { k: 'late'; by: number; rows: Key[]; n: number } | { k: 'fit'; rows: Fit[]; n: number } | { k: 'order'; o: Order } | { k: 'wards'; mine: number; norm: number; pos: number });
 /** Why they died, as far as OpenDota's record goes. `ph`: each stretch. `all`: the whole game. `n`: games it is known for. `norm`: of every hundred deaths with Black King Bar bought, the ones without using it, among players of their positions, and out of how many. */
-export interface Why { ph: [Fell, Fell, Fell]; all: Fell; n: number; norm: { p: number; n: number; medal: number } | null }
+export interface Why { ph: [Fell, Fell, Fell]; all: Fell; n: number; norm: { p: number; n: number } | null }
 /** Their hero with the worst result, not the one they play most. `gpm`: their median, and the normal one in the position they played it. `dead`: deaths a game with it, and with the others. `same`: others with the very same result. `next`: with only one game of it, the worst one with more. */
 export interface Weak { h: number; n: number; won: number; pos: number; gpm: [number, number | null]; dead: [number, number]; same: number[]; next: { h: number; n: number; won: number } | null }
 export interface Ten { games: Mine[]; won: number; rows: Row[]; why: Why | null; weak: Weak | null; dead: { mine: number[]; norm: number[] | null; /** How clear the gap of each stretch is: from SURE up they die more than normal, from -SURE down less. */ z: number[]; pro: number | null; n: number; /** Deaths a game in the ones they won and in the ones they lost. */ won: number | null; lost: number | null }; keys: Key[]; fits: Fit[]; orders: Order[]; picks: Took[]; wards: { pos: number; n: number; mine: number[]; norm: number[]; /** Fewer than normal, and not by chance. */ few: boolean[] }[]; tips: Tip[]; good: Tip | null }
 
-/** The normal numbers of a position: from players with the same medal if there are enough, else from all of them. */
-export function normOf(snap: Snapshot, pos: number, medal: number): { norm?: Norm; medal: number } {
-  const r = snap.norms?.ranked?.[pos], own = r?.[medal]; return own?.dead ? { norm: own, medal } : { norm: r?.all, medal: 0 };
-}
+/** The normal numbers of a position, only from players with that medal. Without enough of them there are none: another medal never takes their place. */
+export const normOf = (snap: Snapshot, pos: number, medal: number): Norm | undefined => { const own = snap.norms?.ranked?.[pos]?.[medal]; return own?.dead ? own : undefined; };
 function whyOf(games: Mine[], rows: Row[]): Why | null {
   const l = games.flatMap((g) => (g.how ? [{ g, f: fell(g.how, g.dead) }] : [])); if (!l.length) return null;
   const add = (v: Fell[]): Fell => v.reduce((a, x) => ({ n: a.n + x.n, out: a.out + x.out, had: a.had + x.had, no: a.no + x.no, used: a.used + x.used }), { n: 0, out: 0, had: 0, no: 0, used: 0 });
   const ph = [0, 1, 2].map((i) => add(l.map((x) => x.f[i]))) as Why['ph'], had = l.map((x) => ({ k: add(x.f).had, r: rows.find((r) => r.pos === x.g.pos) })).filter((x) => x.k), use = [...new Set(had.map((x) => x.r))], all = add(ph);
-  return { ph, all, n: l.length, norm: use.length && use.every((r) => r?.norm?.bkb) ? { p: sum(had.map((x) => x.k * x.r!.norm!.bkb![1])) / all.had, n: sum(use.map((r) => r!.norm!.bkb![0])), medal: Math.min(...use.map((r) => r!.medal)) } : null };
+  return { ph, all, n: l.length, norm: use.length && use.every((r) => r?.norm?.bkb) ? { p: sum(had.map((x) => x.k * x.r!.norm!.bkb![1])) / all.had, n: sum(use.map((r) => r!.norm!.bkb![0])) } : null };
 }
 function weakOf(games: Mine[], rows: Row[]): Weak | null {
   const by = new Map<number, Mine[]>(); for (const g of games) by.set(g.h, [...(by.get(g.h) ?? []), g]); if (by.size < 2) return null;
@@ -76,7 +75,7 @@ function fitsOf(g: Mine, d: HeroData | undefined, snap: Snapshot, facts: Facts):
 export function ten(list: Mine[], snap: Snapshot, facts: Facts, medal: number): Ten | null {
   const games = [...list].sort((a, b) => b.t - a.t).slice(0, TEN); if (!games.length) return null;
   const data = (g: Mine) => snap.heroes[g.h], at = new Map<number, Mine[]>(); for (const g of games) if (g.pos) at.set(g.pos, [...(at.get(g.pos) ?? []), g]);
-  const rows = [...at].sort((a, b) => b[1].length - a[1].length).map(([pos, l]): Row => ({ pos, n: l.length, lh10: Math.round(mid(l.flatMap((g) => g.lh10 ?? []))), gpm: Math.round(mid(l.map((g) => g.gpm))), ...normOf(snap, pos, medal), pro: snap.norms?.pro[pos] }));
+  const rows = [...at].sort((a, b) => b[1].length - a[1].length).map(([pos, l]): Row => ({ pos, n: l.length, lh10: Math.round(mid(l.flatMap((g) => g.lh10 ?? []))), gpm: Math.round(mid(l.map((g) => g.gpm))), norm: normOf(snap, pos, medal), pro: snap.norms?.pro[pos] }));
   const norm = (g: Mine) => rows.find((r) => r.pos === g.pos)?.norm, tips: Tip[] = [], known = games.filter((g) => norm(g)?.dead), root = Math.sqrt;
 
   const mine = [0, 1, 2].map((ph) => sum(games.map((g) => g.dead.filter((s) => phaseOf(s) === ph).length)) / games.length), usual = known.length === games.length ? [0, 1, 2].map((ph) => sum(known.map((g) => norm(g)!.dead![ph + 1])) / known.length) : null, falls = games.flatMap((g) => snap.norms?.pro[g.pos]?.falls ?? []);
@@ -88,14 +87,15 @@ export function ten(list: Mine[], snap: Snapshot, facts: Facts, medal: number): 
     if (r.pos < 4) tips.push({ k: 'gpm', pos: r.pos, mine: r.gpm, norm: r.norm.gpm[1], low: low(l.map((g) => g.gpm), r.norm.gpm[1]), n: l.length, z: z(l.map((g) => g.gpm), r.norm.gpm) });
     if (r.pos > 3) { const x = sum(l.map((g) => g.obs + g.sen)) / l.length, u = sum(r.norm.wards); if (u > 0) tips.push({ k: 'wards', pos: r.pos, mine: x, norm: u, z: ((u - x) * root(l.length)) / root(u) }); }
   }
-  /** The first expensive item of each game, next to the closest group with enough games. */
+  /** The first expensive item of each game, next to the closest group of their medal with enough games. */
   const keys = games.flatMap((g): Key[] => {
-    const it = [...g.buy].filter(([k]) => facts.items[k]?.c >= BIG && facts.items[k].k !== 'c').sort((x, y) => x[1] - y[1])[0], first = snap.norms?.first?.[g.pos]; if (!it) return [];
-    const [id, at] = it, find = (l?: [string, number, number, number, number][]) => l?.find((x) => x[0] === id), own = find(data(g)?.rk?.big?.[g.pos]?.l), item = find(first?.l), best = find(data(g)?.big?.[g.pos]?.l), key = (e: number[], by: Key['by']): Key[] => [{ g, id, at, usual: [e[1], e[2], e[3]], n: e[0], by, ...(best && by !== 'pro' ? { pro: best[3] } : {}) }];
-    return own ? key(own.slice(1) as number[], 'hero') : item ? key(item.slice(1) as number[], 'item') : first ? key([first.n, ...first.at], 'any') : best ? key(best.slice(1) as number[], 'pro') : [];
+    const it = [...g.buy].filter(([k]) => facts.items[k]?.c >= BIG && facts.items[k].k !== 'c').sort((x, y) => x[1] - y[1])[0], first = medal === 8 ? snap.norms?.first?.[g.pos] : snap.norms?.own?.[medal]?.[g.pos]; if (!it) return [];
+    const [id, at] = it, find = (l?: [string, number, number, number, number][]) => l?.find((x) => x[0] === id), high = find(data(g)?.rk?.big?.[g.pos]?.l), item = find(first?.l), best = find(data(g)?.big?.[g.pos]?.l), own = medal === 8 ? high : undefined;
+    const e = own ?? item, key: Key = { g, id, at, by: own ? 'hero' : item ? 'item' : first ? 'any' : 'none', n: e ? e[1] : first?.n ?? 0, ...(e ? { usual: [e[2], e[3], e[4]] } : first ? { usual: first.at } : {}), ...(high && !own ? { guide: [high[3], high[1]] } : {}), ...(best ? { pro: best[3] } : {}) };
+    return key.usual || key.guide || key.pro ? [key] : [];
   });
-  // Another hero with another item is a reference, not a reason to say that they are late.
-  const same = keys.filter((x) => x.by !== 'any'), slow = same.filter((x) => x.at > x.usual[1]); if (same.length >= 3) tips.push({ k: 'late', by: mid(same.map((x) => x.at - x.usual[1])), rows: slow, n: same.length, z: (sum(same.map((x) => far(x.at, x.usual))) / same.length) * root(same.length) });
+  // Another item is a reference, not a reason to say that they are late.
+  const same = keys.flatMap((x) => (x.usual && x.by !== 'any' ? [{ x, at: x.at, usual: x.usual }] : [])), slow = same.filter((y) => y.at > y.usual[1]).map((y) => y.x); if (same.length >= 3) tips.push({ k: 'late', by: mid(same.map((y) => y.at - y.usual[1])), rows: slow, n: same.length, z: (sum(same.map((y) => far(y.at, y.usual))) / same.length) * root(same.length) });
   const fits = games.flatMap((g) => fitsOf(g, data(g), snap, facts)), missed = fits.filter((x) => !x.had);
   if (missed.length) tips.push({ k: 'fit', rows: missed, n: fits.length, z: (missed.length - sum(fits.map((x) => 1 - (x.w ? x.w[2] / x.w[1] : x.share ?? 0)))) / root(Math.max(1, sum(fits.map((x) => { const p = x.w ? x.w[2] / x.w[1] : x.share ?? 0; return p * (1 - p); })))) });
   const orders = games.flatMap((g): Order[] => {

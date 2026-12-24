@@ -2,12 +2,15 @@
  * What pipeline/gather.ts leaves in cache/parsed:
  *   <patch>-<day>-<number>.gz   ranked matches of 7,000 MMR or more, read whole: the ranked side of the guide
  *   norm-<patch>-<day>.gz       ranked matches of any medal, read whole: only for what is normal at each medal
+ *   rates.json                  how often each hero is picked at each medal
+ *   asked.json                  matches of each medal that OpenDota was asked to read whole and are still waited for
  *   high.pack                   every match of 7,000 MMR or more it knows: heroes and winner, for win rates and counters
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import type { RankedMatch } from './fetch';
 import { path } from './files';
 import type { High } from './high';
+import type { Rates } from './medals';
 import { unpack, type Parsed } from './parsed';
 
 export const DIR = path('cache/parsed');
@@ -18,6 +21,8 @@ export function pile(patch: string, from = 0, dir = DIR, kind = ''): Parsed[] | 
   return out.size ? [...out.values()] : null;
 }
 export const normal = (patch: string, from = 0, dir = DIR) => pile(patch, from, dir, 'norm-');
+/** Null without the file: then every game of the same medal weighs the same. */
+export const rates = (dir = DIR): Rates | null => { const f = `${dir}/rates.json`; return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null; };
 /** The average medal every one of them is stored with: Immortal. */
 export const IMMORTAL = 80;
 /** Heroes and winner of every match of 7,000 MMR or more from `from` on and before `until`, newest first. Null without the file. */

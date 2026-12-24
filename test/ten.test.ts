@@ -27,35 +27,38 @@ test('reads one game of theirs, and nothing of the other nine players', () => {
   for (const x of [{ lobby_type: 0 }, { game_mode: 23 }, { duration: 600 }]) assert.equal(readMine(raw(1, NOW, {}, x), ME, facts), 'other');
   assert.equal(readMine(raw(1, NOW, { leaver_status: 3 }), ME, facts), 'other'); assert.equal(readMine(raw(1, NOW), 99, facts), 'other');
 });
-test('compares with their own medal when there is enough of it, else with everybody, and says which', () => {
-  const own = ten(games(10), snap({ all: norm(), 7: norm({ gpm: [550, 650, 750] }) } as any), facts, 7)!, any = ten(games(10), snap({ all: norm() } as any), facts, 7)!;
-  assert.deepEqual([own.rows[0].medal, own.rows[0].norm!.gpm[1]], [7, 650]); assert.deepEqual([any.rows[0].medal, any.rows[0].norm!.gpm[1]], [0, 600]); assert.equal(any.rows[0].pro!.lh10[1], 75);
+test('each person is compared with their own medal, whoever connects, and never with another one', () => {
+  for (const k of [1, 2, 3, 4, 5, 6, 7, 8]) { const d = ten(games(10), snap({ [k]: norm({ gpm: [550, 650, 750] }), [k === 8 ? 7 : k + 1]: norm() } as any), facts, k)!; assert.equal(d.rows[0].norm!.gpm[1], 650); assert.equal(d.rows[0].pro!.lh10[1], 75); }
+  for (const k of [0, 2, 6]) { const d = ten(games(10), snap({ all: norm(), 7: norm() } as any), facts, k)!; assert.equal(d.rows[0].norm, undefined, 'without enough of that medal nothing takes its place'); assert.equal(d.dead.norm, null); assert.ok(!d.tips.some((x) => ['dead', 'lh', 'gpm', 'bkb', 'wards'].includes(x.k))); }
+  for (const w of [es, en]) { assert.ok(w.noMedal('X').includes('X') && w.sample('9', 'X').includes('X') && w.bkbNorm('X', '9').includes('X')); assert.match(w.twoBases, /7k\+/); }
 });
 test('what is far from normal is said first, with their number, the normal one and a goal', () => {
-  const d = ten(games(10, { lh10: 30, dead: [700, 710, 720, 730, 740, 750] }), snap({ all: norm() } as any), facts, 7)!;
+  const d = ten(games(10, { lh10: 30, dead: [700, 710, 720, 730, 740, 750] }), snap({ 7: norm() } as any), facts, 7)!;
   assert.ok(d.tips.length >= 2 && d.tips.length <= 3); assert.ok(d.tips.every((x) => x.z >= SURE)); assert.deepEqual(new Set(d.tips.map((x) => x.k)), new Set(['dead', 'lh']));
   assert.deepEqual(d.dead.mine, [0, 6, 0]); assert.deepEqual(d.dead.norm, [1, 2, 2]);
 });
 test('ordinary games never become a clear warning: at most two small ones, marked as possible chance', () => {
-  const d = ten(games(10, { gpm: 595 }), snap({ all: norm() } as any), facts, 7)!; assert.ok(d.tips.length <= 2); assert.ok(d.tips.every((x) => x.z < SURE)); assert.ok(es.maybe.includes('casualidad') && en.maybe.includes('chance'));
+  const d = ten(games(10, { gpm: 595 }), snap({ 7: norm() } as any), facts, 7)!; assert.ok(d.tips.length <= 2); assert.ok(d.tips.every((x) => x.z < SURE)); assert.ok(es.maybe.includes('casualidad') && en.maybe.includes('chance'));
 });
 test('a small gap in deaths is not painted as a clear one', () => {
-  const small = ten(games(10, { dead: [300, 700, 800, 1600, 1700] }), snap({ all: norm({ dead: [500, 1, 1.8, 2] }) } as any), facts, 7)!.dead, big = ten(games(10, { dead: [700, 710, 720, 730] }), snap({ all: norm() } as any), facts, 7)!.dead;
+  const small = ten(games(10, { dead: [300, 700, 800, 1600, 1700] }), snap({ 7: norm({ dead: [500, 1, 1.8, 2] }) } as any), facts, 7)!.dead, big = ten(games(10, { dead: [700, 710, 720, 730] }), snap({ 7: norm() } as any), facts, 7)!.dead;
   assert.ok(small.mine[1] > small.norm![1] && small.z[1] > 0 && small.z[1] < SURE); assert.ok(big.z[1] >= SURE); assert.ok(big.z[0] <= -SURE);
 });
 test('without enough data behind, there is no comparison instead of an invented one', () => {
   const d = ten(games(10), { ...snap({} as any), norms: undefined }, facts, 7)!; assert.equal(d.tips.length, 0); assert.equal(d.dead.norm, null); assert.equal(d.rows[0].norm, undefined); assert.deepEqual([d.keys, d.fits, d.orders, d.picks], [[], [], [], []]);
 });
-test('the first expensive item is timed against the closest group with enough games, and says which', () => {
-  const big = (at: number) => ({ 1: { n: 60, l: [['bfury', 40, at - 60, at, at + 60]] } }), d = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { rk: { big: big(900) }, big: big(700) } } as any), facts, 7)!;
-  assert.equal(d.keys.length, 10); assert.deepEqual([d.keys[0].usual[1], d.keys[0].by, d.keys[0].pro], [900, 'hero', 700]); const late = d.tips.find((x) => x.k === 'late')!; assert.equal(late.k === 'late' && late.by, 300);
-  const pro = ten(games(10, { buy: [['bfury', 1200]] }), snap({ all: norm() } as any, { [am]: { big: big(700) } } as any), facts, 7)!; assert.deepEqual([pro.keys[0].by, pro.keys[0].usual[1]], ['pro', 700]);
-  // Without 20 games of the hero: the same item with any hero, then any item. The last one never says that they are late.
-  const first = { 1: { n: 900, at: [780, 880, 1000], l: [['bfury', 600, 840, 920, 1010]] } }, wide = (buy: [string, number][]) => { const s = snap({ all: norm() } as any); return ten(games(10, { buy }), { ...s, norms: { ...s.norms!, first: first as any } }, facts, 7)!; };
-  const item = wide([['tango', -60], ['blades_of_attack', 300], ['bfury', 1200], ['black_king_bar', 1500]]).keys[0]; assert.deepEqual([item.id, item.by, item.usual, item.n], ['bfury', 'item', [840, 920, 1010], 600]);
-  const any = wide([['radiance', 1300], ['bfury', 1700]]); assert.deepEqual([any.keys.length, any.keys[0].id, any.keys[0].by, any.keys[0].usual[1], any.keys[0].n], [10, 'radiance', 'any', 880, 900]); assert.ok(!any.tips.some((x) => x.k === 'late')); assert.ok(any.good?.k !== 'late');
-  assert.equal(wide([['boots', 200], ['relic', 900]]).keys.length, 0, 'a piece of an item is not an item');
-  for (const w of [es, en]) assert.notEqual(w.keyBy.item('Kez', 'x'), w.keyBy.hero('Kez', 'x')); assert.match(es.keyBy.item('Kez', 'Carry'), /Todos los héroes/); assert.match(en.keyBy.any('Kez', 'Carry'), /All heroes and items/);
+test('the first expensive item is timed against their medal, and the hero of the guide goes apart as a reference', () => {
+  const big = (at: number) => ({ 1: { n: 60, l: [['bfury', 40, at - 60, at, at + 60]] } }), hero = { [am]: { rk: { big: big(900) }, big: big(700) } } as any, first = { 1: { n: 900, at: [780, 880, 1000], l: [['bfury', 600, 840, 920, 1010]] } } as any;
+  const of = (buy: [string, number][], medal: number, norms: object, heroes = hero) => { const s = snap({ 7: norm(), 8: norm() } as any, heroes); return ten(games(10, { buy }), { ...s, norms: { ...s.norms!, ...norms } }, facts, medal)!; };
+  const mine = of([['tango', -60], ['blades_of_attack', 300], ['bfury', 1200], ['black_king_bar', 1500]], 7, { own: { 7: first }, first: { 1: { ...first[1], l: [['bfury', 600, 1, 2, 3]] } } }), x = mine.keys[0];
+  assert.deepEqual([mine.keys.length, x.id, x.by, x.usual, x.n, x.guide, x.pro], [10, 'bfury', 'item', [840, 920, 1010], 600, [900, 40], 700]); const late = mine.tips.find((y) => y.k === 'late')!; assert.equal(late.k === 'late' && late.by, 280);
+  // Immortal is the guide itself: the hero, when it has enough games.
+  assert.deepEqual([8].map((k) => { const y = of([['bfury', 1200]], k, { first }).keys[0]; return [y.by, y.usual![1], y.guide]; }), [['hero', 900, undefined]]);
+  // Any item of their medal never says that they are late, and without their medal there is only the reference.
+  const any = of([['radiance', 1300], ['bfury', 1700]], 7, { own: { 7: first } }, {}); assert.deepEqual([any.keys[0].id, any.keys[0].by, any.keys[0].usual![1], any.keys[0].n], ['radiance', 'any', 880, 900]); assert.ok(!any.tips.some((y) => y.k === 'late')); assert.ok(any.good?.k !== 'late');
+  const none = of([['bfury', 1200]], 7, { own: { 6: first }, first }); assert.deepEqual([none.keys[0].by, none.keys[0].usual, none.keys[0].guide], ['none', undefined, [900, 40]]); assert.ok(!none.tips.some((y) => y.k === 'late'));
+  assert.equal(of([['boots', 200], ['relic', 900]], 7, { own: { 7: first } }).keys.length, 0, 'a piece of an item is not an item');
+  assert.match(es.keyBy.item('Kez', 'Carry', 'Divino'), /Divino/); assert.match(es.keyGuide('Kez', '15', '40', null), /15 en 7k\+ \(40 partidas\)\.$/); assert.match(en.keyGuide('Kez', null, '', '12'), /at min 12 in pro games\.$/);
 });
 /** A team fight, and how many times player 0 used Black King Bar in it. */
 const fight = (start: number, end: number, used = 0): Fight => ({ start, end, players: [{ item_uses: used ? { black_king_bar: used } : {} as Record<string, number> }] });
@@ -70,15 +73,15 @@ test('only the deaths where it is certain count as Black King Bar unused', () =>
   assert.equal(howDied(0, [2500], 1500, 2, [fight(1600, 1700, 1), fight(1690, 1750, 1)]), 'o|1'); assert.equal(howDied(0, [2500], undefined, 0, []), '-|0');
 });
 test('the summary says in which stretch they died with Black King Bar unused, next to the normal of their medal', () => {
-  const how = '-f-no|0', n7 = norm({ bkb: [400, 20] }), d = ten(games(10, { how }), snap({ all: norm(), 7: n7 } as any), facts, 7)!;
-  assert.deepEqual(d.why!.ph.map((x) => [x.n, x.had, x.no]), [[10, 0, 0], [20, 0, 0], [20, 20, 20]]); assert.deepEqual(d.why!.norm, { p: 20, n: 400, medal: 7 }); const tip = d.tips[0]; assert.ok(tip.k === 'bkb' && tip.no === 20 && tip.had === 20);
-  const bare = ten(games(10, { how }), snap({ all: norm() } as any), facts, 7)!; assert.equal(bare.why!.norm, null); assert.ok(!bare.tips.some((x) => x.k === 'bkb'), 'without a normal number it is not called a mistake');
-  assert.equal(ten(games(10, { how: null }), snap({ all: norm() } as any), facts, 7)!.why, null); for (const w of [es, en]) assert.match(w.noTp, /OpenDota/);
+  const how = '-f-no|0', n7 = norm({ bkb: [400, 20] }), d = ten(games(10, { how }), snap({ 6: norm(), 7: n7 } as any), facts, 7)!;
+  assert.deepEqual(d.why!.ph.map((x) => [x.n, x.had, x.no]), [[10, 0, 0], [20, 0, 0], [20, 20, 20]]); assert.deepEqual(d.why!.norm, { p: 20, n: 400 }); const tip = d.tips[0]; assert.ok(tip.k === 'bkb' && tip.no === 20 && tip.had === 20);
+  const bare = ten(games(10, { how }), snap({ 7: norm() } as any), facts, 7)!; assert.equal(bare.why!.norm, null); assert.ok(!bare.tips.some((x) => x.k === 'bkb'), 'without a normal number it is not called a mistake');
+  assert.equal(ten(games(10, { how: null }), snap({ 7: norm() } as any), facts, 7)!.why, null); for (const w of [es, en]) assert.match(w.noTp, /OpenDota/);
   const g = readMine(raw(1, NOW, { item_uses: { black_king_bar: 1 }, purchase_log: [{ key: 'black_king_bar', time: 1500 }] }, { teamfights: [{ start: 1580, end: 1640, players: Array.from({ length: 10 }, () => ({ item_uses: {} })) }] }), ME, facts) as Mine; assert.equal(g.how, '--n|1');
   assert.equal((readMine(raw(1, NOW), ME, facts) as Mine).how, null, 'without the fights nobody knows');
 });
 test('the weakest hero is the one with the worst result, not the most played', () => {
-  const [a, b, x] = ['axe', 'lina', 'zuus'].map(id), l = (rows: [number, boolean, number?][]) => rows.map(([h, won, gpm = 600], i) => game(i + 1, { h, won, gpm })), of = (rows: [number, boolean, number?][]) => ten(l(rows), snap({ all: norm() } as any), facts, 7)!.weak;
+  const [a, b, x] = ['axe', 'lina', 'zuus'].map(id), l = (rows: [number, boolean, number?][]) => rows.map(([h, won, gpm = 600], i) => game(i + 1, { h, won, gpm })), of = (rows: [number, boolean, number?][]) => ten(l(rows), snap({ 7: norm() } as any), facts, 7)!.weak;
   const w = of([[a, true], [a, false], [a, false], [a, true], [a, false], [b, false], [b, false], [x, true]])!; assert.deepEqual([w.h, w.won, w.n, w.next, w.same], [b, 0, 2, null, []]);
   const one = of([[a, true], [a, false], [a, false], [b, false, 500], [x, false, 550]])!; assert.deepEqual([one.h, one.n, one.same, one.next], [b, 1, [x], { h: a, n: 3, won: 1 }]); assert.deepEqual(one.gpm, [500, 600]);
   assert.equal(of([[a, true], [b, true]]), null, 'nobody is weak without a defeat'); assert.equal(of([[a, false], [a, true]]), null, 'with one hero there is nothing to choose');

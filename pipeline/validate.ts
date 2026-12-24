@@ -1,7 +1,7 @@
 import { fitsLevels, lettersOf, STATS } from '../src/creators';
 import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
-import type { HeroData, Snapshot, StaticData, Tally } from '../src/types';
+import type { First, HeroData, Snapshot, StaticData, Tally } from '../src/types';
 
 /** How many things were checked so far. */
 export let checks = 0;
@@ -86,8 +86,8 @@ export function check(s: Snapshot, facts: StaticData): string[] {
   const read = s.sources.parsed; if (read) {
     must((read.full ?? 0) <= read.matches && read.matches <= s.sources.ranked.matches * 1.02 + 5, 'the matches read whole do not add up');
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
-    const n = Object.values(s.norms?.ranked ?? {}), sum = (k: string) => n.reduce((a, x) => a + (x[k]?.n ?? 0), 0); must(sum('8') <= 10 * (read.full ?? 0) && sum('all') <= 10 * (s.sources.normal?.matches ?? 0), 'what is normal counts more ranked games than were read');
-    const f = Object.values(s.norms?.first ?? {}); must(f.reduce((a, x) => a + x.n, 0) <= 10 * read.matches && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
+    const n = Object.values(s.norms?.ranked ?? {}), sum = (k: string) => n.reduce((a, x) => a + (x[k]?.n ?? 0), 0); must(sum('8') <= 10 * (read.full ?? 0) && ['1', '2', '3', '4', '5', '6', '7'].reduce((a, k) => a + sum(k), 0) <= 10 * (s.sources.normal?.matches ?? 0), 'what is normal counts more ranked games than were read');
+    for (const [f, most] of [[s.norms?.first ?? {}, 10 * read.matches], ...Object.values(s.norms?.own ?? {}).map((x) => [x, 10 * (s.sources.normal?.matches ?? 0)])].map(([x, n]) => [Object.values(x as Record<string, First>), n] as [First[], number])) must(f.reduce((a, x) => a + x.n, 0) <= most && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
   return bad;

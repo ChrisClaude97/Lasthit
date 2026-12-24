@@ -42,13 +42,14 @@ function TipCard({ x, d, n }: { x: Tip; d: Ten; n?: number }) {
   );
 }
 const Line = ({ hero, children }: { hero: Hero; children: ReactNode }) => <View style={[s.line, { alignItems: 'flex-start' }]}><Portrait hero={hero} w={56} /><View style={{ flex: 1, gap: 3 }}>{children}</View></View>;
-function KeyRow({ x }: { x: Key }) {
-  const { t, lang } = useStore(), w = t.ten, hero = heroById.get(x.g.h)!, pos = t.posName[x.g.pos], wide = x.by === 'item' || x.by === 'any', [at, low, high] = [x.at, x.usual[0], x.usual[2]].map((v) => Math.round(v / 60));
+function KeyRow({ x, medal }: { x: Key; medal: string }) {
+  const { t, lang } = useStore(), w = t.ten, hero = heroById.get(x.g.h)!, pos = t.posName[x.g.pos], u = x.usual, [at, low, high] = [x.at, u?.[0] ?? x.at, u?.[2] ?? x.at].map((v) => Math.round(v / 60));
   return (
     <Line hero={hero}>
       <View style={s.between}><View style={{ flex: 1 }}><ItemName k={x.id} bold /></View><Head size={24} accessibilityRole="none" color={x.by === 'any' ? c.ink : at > high ? c.bad : at < low ? c.good : c.ink}>{w.at(clock(x.at))}</Head></View>
-      <Tx testID={`key-${x.by}`} size={13} bold color={wide ? c.all : c.dim}>{w.keyBy[x.by](hero.name, pos)}</Tx>
-      <Tx size={13} color={c.dim}>{`${w.usual(clock(x.usual[1]), clock(x.usual[0]), clock(x.usual[2]), num(x.n, lang))}${x.pro ? ` ${w.keyPro(clock(x.pro))}` : ''}`}</Tx>
+      <Tx testID={`key-${x.by}`} size={13} bold color={x.by === 'any' ? c.all : c.dim}>{w.keyBy[x.by](hero.name, pos, medal)}</Tx>
+      {u ? <Tx size={13} color={c.dim}>{w.usual(clock(u[1]), clock(u[0]), clock(u[2]), num(x.n, lang))}</Tx> : null}
+      {x.guide || x.pro ? <Tx testID="key-guide" size={13} color={c.dim}>{w.keyGuide(hero.name, x.guide ? clock(x.guide[0]) : null, x.guide ? num(x.guide[1], lang) : '', x.pro ? clock(x.pro) : null)}</Tx> : null}
     </Line>
   );
 }
@@ -57,12 +58,12 @@ const Pair = ({ mine, normal, top, z }: { mine: number; normal: number; top: num
   <View style={{ gap: 4 }}>{[[mine, z >= SURE ? c.bad : z <= -SURE ? c.good : c.ink], [normal, c.dim]].map(([v, color], i) => <View key={i} style={{ height: 8, borderRadius: 4, backgroundColor: c.raised }}><View testID={i ? 'bar-normal' : 'bar-mine'} style={{ height: 8, borderRadius: 4, width: `${(100 * Number(v)) / top}%`, backgroundColor: String(color) }} /></View>)}</View>
 );
 /** Black King Bar at each death, and what nobody can know about the teleport scroll. */
-function Bar({ x, total }: { x: Why; total: number }) {
+function Bar({ x, total, medal }: { x: Why; total: number; medal: string }) {
   const { t, lang } = useStore(), w = t.ten, a = x.all;
   return (
     <View testID="bkb" style={{ gap: 6, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k="black_king_bar" w={34} /><Tx bold style={{ flex: 1 }}>{w.bkb}</Tx></View>
-      {a.had ? <><Three mine={pct(a.no / a.had, lang, 0)} normal={x.norm ? pct(x.norm.p / 100, lang, 0) : '?'} /><Tx>{w.bkbAll(a.had, a.no, a.used)}</Tx><Tx size={13} color={c.dim}>{`${x.norm ? w.bkbNorm(x.norm.medal ? w.medals[x.norm.medal] : null, num(x.norm.n, lang)) : w.bkbNo} ${w.bkbHow}`}</Tx></> : <Tx>{w.bkbNone}</Tx>}
+      {a.had ? <><Three mine={pct(a.no / a.had, lang, 0)} normal={x.norm ? pct(x.norm.p / 100, lang, 0) : '?'} /><Tx>{w.bkbAll(a.had, a.no, a.used)}</Tx><Tx size={13} color={c.dim}>{`${x.norm ? w.bkbNorm(medal, num(x.norm.n, lang)) : w.bkbNo} ${w.bkbHow}`}</Tx></> : <Tx>{w.bkbNone}</Tx>}
       <Tx testID="no-tp" size={13} color={c.dim}>{w.noTp}</Tx>
       {x.n < total ? <Tx size={13} color={c.dim}>{w.whyN(x.n, total)}</Tx> : null}
     </View>
@@ -80,7 +81,7 @@ function Weakest({ x }: { x: Weak }) {
   );
 }
 export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: number }) {
-  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, ranked = d.rows.filter((r) => r.norm), own = ranked.length > 0 && ranked.every((r) => r.medal > 0), read: (Source & { full?: number }) | undefined = own && medal === 8 ? snap.sources.parsed : snap.sources.normal, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
+  const { t, lang, snap } = useStore(), w = t.ten, one = (v: number) => dec(v, lang), when = useWhen(), g = d.games, ranked = d.rows.filter((r) => r.norm), name = w.medals[medal] ?? '', read: Source | undefined = medal === 8 ? snap.sources.parsed : snap.sources.normal, none = medal ? w.noMedal(name) : w.unranked, high = Math.max(...d.dead.mine, 2 * Math.max(...(d.dead.norm ?? [0]))), list = (ids: number[]) => [...new Set(ids)].map((id) => heroById.get(id)!.name).join(', ');
   const heroesOf = (l: { g: { h: number } }[]) => [...new Set(l.map((x) => x.g.h))], noKey = g.filter((x) => !x.buy.some(([k]) => items[k]?.c >= BIG && items[k].k !== 'c')).map((x) => x.h), orders = heroesOf(d.orders).map((h) => d.orders.filter((o) => o.g.h === h));
   return (
     <View style={{ gap: 28 }}>
@@ -89,7 +90,8 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
         <Head size={34}>{w.record(d.won, g.length - d.won)}</Head>
         <Tx>{w.span(g.length, day(g[g.length - 1].t, lang), day(g[0].t, lang))}</Tx>
         <View testID="trend" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, paddingVertical: 2 }}><Tx bold>{w.trend}</Tx></View>
-        {read ? <Tx testID="against-whom" size={13} color={c.dim}>{own ? `${w.againstOwn(snap.patch.id, w.medals[medal], num(ranked.reduce((a, r) => a + r.norm!.n, 0), lang), day(read.from, lang), day(read.to, lang))} ${w.medal(w.medals[medal])}` : `${w.against(snap.patch.id, num(read.full ?? read.matches, lang), day(read.from, lang), day(read.to, lang))} ${w.anyMedal}`}</Tx> : null}
+        <Tx testID="against-whom" size={14} color={ranked.length ? c.ink : c.bad}>{ranked.length && read ? `${w.againstOwn(snap.patch.id, name, num(ranked.reduce((a, r) => a + r.norm!.n, 0), lang), day(read.from, lang), day(read.to, lang))} ${w.medal(name)}` : none}</Tx>
+        <Tx testID="guide-base" size={14} color={c.dim}>{w.twoBases}</Tx>
       </View>
       <Section title={w.better} note={d.tips.length ? w.betterNote : undefined}>{d.tips.length ? <View style={{ gap: 12 }}>{d.tips.map((x, i) => <TipCard key={i} x={x} d={d} n={i + 1} />)}</View> : <NoData title={w.noTips} />}</Section>
       {d.good ? <Section title={w.good}><TipCard x={d.good} d={d} /></Section> : null}
@@ -97,8 +99,8 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
       <Section title={w.farm} note={w.few}>
         <View style={{ gap: 12 }}>{d.rows.map((r) => (
           <Card key={r.pos} testID="farm-row"><Tx bold>{w.as(t.posName[r.pos], r.n)}</Tx>
-            {r.norm ? ([[w.lh10, r.lh10, r.norm.lh10, r.pro?.lh10], [w.gpmShort, r.gpm, r.norm.gpm, r.pro?.gpm]] as const).map(([label, mine, q, pro]) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={num(mine, lang)} normal={num(q[1], lang)} pro={pro && num(pro[1], lang)} bad={mine < q[0]} /><Tx size={13} color={c.dim}>{`${w.range(num(q[0], lang), num(q[2], lang))}.`}</Tx></View>) : <NoData title={t.noData} />}
-            {r.norm ? <Tx size={13} color={c.dim}>{w.sample(num(r.norm.n, lang), r.medal ? w.medals[r.medal] : null)}</Tx> : null}
+            {r.norm ? ([[w.lh10, r.lh10, r.norm.lh10, r.pro?.lh10], [w.gpmShort, r.gpm, r.norm.gpm, r.pro?.gpm]] as const).map(([label, mine, q, pro]) => <View key={label} style={{ gap: 4 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Three mine={num(mine, lang)} normal={num(q[1], lang)} pro={pro && num(pro[1], lang)} bad={mine < q[0]} /><Tx size={13} color={c.dim}>{`${w.range(num(q[0], lang), num(q[2], lang))}.`}</Tx></View>) : <NoData title={none} />}
+            {r.norm ? <Tx size={13} color={c.dim}>{w.sample(num(r.norm.n, lang), name)}</Tx> : null}
           </Card>
         ))}</View>
       </Section>
@@ -107,10 +109,10 @@ export default function TenView({ d, medal }: { d: Ten; /** 1 to 8. */ medal: nu
           {w.phaseShort.map((label, i) => <View key={label} style={{ gap: 6 }}><View style={s.between}><Tx bold style={{ flex: 1 }}>{label}</Tx><Tx><Tx bold>{`${w.you} ${one(d.dead.mine[i])}`}</Tx>{d.dead.norm ? <Tx color={c.dim}>{`   ${w.normal} ${one(d.dead.norm[i])}`}</Tx> : null}</Tx></View>{d.dead.norm ? <Pair mine={d.dead.mine[i]} normal={d.dead.norm[i]} top={high} z={d.dead.z[i]} /> : null}{d.why?.ph[i].n ? <Tx testID={`why-${i}`} size={14} color={c.dim}>{w.phaseWhy(d.why.ph[i].n, d.why.ph[i].out)}{d.why.ph[i].had ? <Tx size={14} color={d.why.ph[i].no ? c.bad : c.dim}>{` ${w.phaseBkb(d.why.ph[i].no, d.why.ph[i].had)}`}</Tx> : null}</Tx> : null}</View>)}
           {d.dead.won !== null && d.dead.lost !== null ? <Tx>{w.wonLost(one(d.dead.won), one(d.dead.lost))}</Tx> : null}
           {d.dead.pro !== null ? <Tx size={13} color={c.dim}>{w.proDead(one(d.dead.pro))}</Tx> : null}
-          {d.why ? <Bar x={d.why} total={g.length} /> : null}
+          {d.why ? <Bar x={d.why} total={g.length} medal={name} /> : null}
         </Card>
       </Section>
-      <Section title={w.key} note={w.keyNote}><Card style={{ gap: 10 }}>{d.keys.map((x) => <KeyRow key={x.g.m} x={x} />)}{noKey.length ? <Tx testID="no-key" size={14} color={c.dim}>{w.noKey(list(noKey))}</Tx> : null}{d.keys.length + noKey.length < g.length ? <Tx size={14} color={c.dim}>{w.noKeyData}</Tx> : null}</Card></Section>
+      <Section title={w.key} note={w.keyNote}><Card style={{ gap: 10 }}>{d.keys.map((x) => <KeyRow key={x.g.m} x={x} medal={name} />)}{noKey.length ? <Tx testID="no-key" size={14} color={c.dim}>{w.noKey(list(noKey))}</Tx> : null}{d.keys.length + noKey.length < g.length ? <Tx size={14} color={c.dim}>{w.noKeyData}</Tx> : null}</Card></Section>
       <Section title={w.rival} note={w.rivalNote}>
         {d.fits.length ? <Card style={{ gap: 10 }}>{d.fits.map((x, i) => (
           <Line key={i} hero={heroById.get(x.g.h)!}>

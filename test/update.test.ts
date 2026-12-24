@@ -54,7 +54,7 @@ const start = async (): Promise<Files> => {
 };
 const put = (o: Partial<World> & { files: Files; now: number }): World => ({
   least: 1000, dc: dc(world0), valve: async () => say(OLD), patches: async () => [{ patch: OLD, n: 40, first: PLAYED }], pro: async (p) => (p === OLD ? pros(40, PLAYED) : pros(5, REL + 9 * HOUR)),
-  ...of(many(2000, REL - 40 * HOUR, o.now)), normal: () => null, missing: async () => [], ...o,
+  ...of(many(2000, REL - 40 * HOUR, o.now)), normal: () => null, rates: () => null, missing: async () => [], ...o,
 });
 const inbox = () => { const list: { n: number; title: string; label: string; open: boolean; body: string[] }[] = []; const hub: Hub = { list: async (l) => list.filter((x) => x.open && x.label === l).map((x) => ({ number: x.n, title: x.title })), open: async (title, body, label) => { list.push({ n: list.length + 1, title, label, open: true, body: [body] }); return list.length; }, comment: async (n, b) => { list[n - 1].body.push(b); }, close: async (n) => { list[n - 1].open = false; } }; return { list, hub }; };
 

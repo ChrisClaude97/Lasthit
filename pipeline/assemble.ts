@@ -2,6 +2,7 @@ import { FLOOR, MIN } from '../src/config';
 import type { HeroData, RankedHero, Snapshot, Source, StaticData } from '../src/types';
 import { norms, openers, perHero, pros, ranked, rows, usable } from './aggregate';
 import type { Pro, RankedMatch } from './fetch';
+import type { Rates } from './medals';
 import { fair, players, whole, type Parsed } from './parsed';
 import { every, fromParsed, fromPro, kinds } from './variants';
 
@@ -31,21 +32,23 @@ export function rankedBlocks(list: Parsed[], facts: StaticData, abilityIds: Reco
 /**
  * `matches`: every ranked match of 7,000 MMR or more the reader knows, for win rates, counters and allies. `pile`: the ones of them read whole, for every
  * other ranked block. `normal`: matches of any medal read whole, only for what is normal at each medal in the personal summary: they never touch a hero's page.
+ * `rates`: how often each hero is picked at each medal.
  * All of them, and the pro ones, are of this patch and of the last WINDOW days. A hero without enough of them has no numbers, and the page says so.
  */
-export function assemble(o: { pile: Parsed[]; normal?: Parsed[] | null; pro: Pro; matches: RankedMatch[]; facts: StaticData; abilityIds: Record<string, string>; patch: Snapshot['patch']; now: number }): Snapshot {
+export function assemble(o: { pile: Parsed[]; normal?: Parsed[] | null; rates?: Rates | null; pro: Pro; matches: RankedMatch[]; facts: StaticData; abilityIds: Record<string, string>; patch: Snapshot['patch']; now: number }): Snapshot {
   const ids = o.facts.heroes.map((h) => h.id), known = new Set(ids), good = o.matches.filter((m) => usable(m, known));
   const r = ranked(good, ids), p = pros(o.pro, o.facts, o.abilityIds), days = Object.entries(r.days).filter(([, h]) => games(h) >= FULL_DAY).map(([day, h]) => ({ day, patch: o.patch.id, h }));
   const all = [...o.pile].sort((a, b) => b[1] - a[1]).slice(0, PILE), pile = all.filter((m) => fair(m)), full = pile.filter(whole), low = (o.normal ?? []).filter((m) => fair(m) && whole(m));
   const plays = fromParsed(pile, o.facts), seen = pile.length ? every(plays, o.facts, o.abilityIds) : {}, sort = [...kinds(plays)].sort((a, b) => a[0] - b[0]), best = every(fromPro(o.pro, o.facts), o.facts, o.abilityIds);
   const rk = full.length ? rankedBlocks(full, o.facts, o.abilityIds) : {}, picks = Object.fromEntries(ids.map((id) => [id, Object.values(r.heroes[id].br).reduce((a, t) => a + t[0], 0)]));
-  const any = norms(low.flatMap(players), picks), top = norms(full.flatMap(players), picks), first = openers(pile.flatMap((m) => m[5].map((x) => ({ h: x[0], pos: x[1], buy: x[4] }))), o.facts.items, picks);
-  const normal = Object.fromEntries(Object.keys(top).map((k) => { const { '8': _, ...rest } = any[k] ?? {}; return [k, { ...rest, ...(top[k].all ? { 8: top[k].all } : {}) }]; }));
+  // Each medal on its own, and only with players of that medal. Immortal is the guide's own matches.
+  const some = low.flatMap(players), by = Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((k) => { const g = some.filter((p) => p.medal === k); return [k, { norm: norms(g, o.rates?.[k]), first: openers(g, o.facts.items, o.rates?.[k]) }]; })), top = norms(full.flatMap(players), picks), first = openers(pile.flatMap((m) => m[5].map((x) => ({ h: x[0], pos: x[1], buy: x[4] }))), o.facts.items, picks);
+  const normal = Object.fromEntries([1, 2, 3, 4, 5].map((pos) => [pos, Object.fromEntries([...Object.entries(by).map(([k, x]) => [k, x.norm[pos]] as const), ['8', top[pos]] as const].filter(([, x]) => x))])), own = Object.fromEntries(Object.entries(by).flatMap(([k, x]) => (Object.keys(x.first).length ? [[k, x.first]] : [])));
   return {
     schema: 2, base: FLOOR, patch: o.patch, generatedAt: o.now,
     sources: { ranked: span(good.map((m) => m.t), good.length), pro: span(o.pro.matches.map((m) => m.t), o.pro.matches.length), parsed: { ...span(pile.map((m) => m[1]), pile.length), full: full.length, ...(all.length > pile.length ? { odd: all.length - pile.length } : {}) }, ...(low.length ? { normal: span(low.map((m) => m[1]), low.length) } : {}) },
     history: days.sort((a, b) => a.day.localeCompare(b.day)),
     heroes: Object.fromEntries(ids.map((id) => { const v = seen[id], b = best[id]; return [id, { ...r.heroes[id], ...p.heroes[id], ...(rk[id] ? { rk: rk[id] } : {}), ...(v ? { var: v } : {}), ...(b && b.n >= PRO_VARIANTS ? { pvar: b } : {}) } as HeroData]; })),
-    game: p.game, kinds: [0, 1].map((k) => sort.filter((x) => x[1] === k).map((x) => x[0])) as [number[], number[]], norms: { first, ranked: normal, pro: Object.fromEntries(Object.entries(norms(rows(o.pro))).flatMap(([k, x]) => (x.all ? [[k, x.all]] : []))) },
+    game: p.game, kinds: [0, 1].map((k) => sort.filter((x) => x[1] === k).map((x) => x[0])) as [number[], number[]], norms: { first, own, ranked: normal, pro: norms(rows(o.pro)) },
   };
 }

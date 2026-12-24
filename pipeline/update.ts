@@ -19,6 +19,7 @@ import { main, newest, noted, order, patchNotes } from './notes';
 import { pictures } from './pictures';
 import { facts as makeFacts, versionOf } from './static';
 import { check, checks, COMPLETE, LEAST, minimums } from './validate';
+import type { Rates } from './medals';
 import type { Parsed } from './parsed';
 import type { Valve } from './valve';
 
@@ -35,7 +36,7 @@ export interface World {
   pro(patch: string): Promise<Pro>;
   /** What pipeline/gather.ts left, or null if it isn't at hand: every ranked match of 7,000 MMR or more from a second on and before another, the ones of a
    * patch read whole, and the ones of any medal that only say what is normal at each one. */
-  high(from: number, until?: number): RankedMatch[] | null; pile(patch: string, from: number): Parsed[] | null; normal(patch: string, from: number): Parsed[] | null;
+  high(from: number, until?: number): RankedMatch[] | null; pile(patch: string, from: number): Parsed[] | null; normal(patch: string, from: number): Parsed[] | null; rates(): Rates | null;
   /** Which of these official pictures don't exist. Throws if Valve's server doesn't answer. */ missing(paths: string[]): Promise<string[]>;
 }
 export interface Result {
@@ -118,7 +119,7 @@ export async function update(w: World): Promise<Result> {
     /** The three piles of a patch, whole matches of it only and none older than the window. Without them nothing new is published. */
     const read = (patch: string, since: number, until = Infinity) => {
       const from = Math.max(since, now - WINDOW * 86400), mine = (m: Parsed) => m[1] < until, list = w.high(from, until), pile = w.pile(patch, from)?.filter(mine), normal = w.normal(patch, from)?.filter(mine);
-      if (!list) throw new Error('The ranked matches of 7,000 MMR or more are not at hand'); return { from, matches: list, pile: pile ?? [], normal };
+      if (!list) throw new Error('The ranked matches of 7,000 MMR or more are not at hand'); return { from, matches: list, pile: pile ?? [], normal, rates: w.rates() };
     };
     /** Choices that need the numbers just published. */
     const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); };

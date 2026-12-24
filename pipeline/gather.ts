@@ -12,11 +12,12 @@ import { readJson } from './files';
 import { crawl, forget, habits, line, proof, readPeople, savePeople, watch, type High, type World } from './high';
 import { bringKey, site } from './key';
 import { calls } from './opendota';
-import { collect, fair, given, GOAL, later, level, look, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { medals, rates, type Asked } from './medals';
+import { collect, fair, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
 /** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
-const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches of every medal read each day for what is normal at each one. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
@@ -28,7 +29,7 @@ async function asked(): Promise<number[]> {
 async function main() {
   mkdirSync(DIR, { recursive: true }); if (!(await bringKey())) return console.log('Nothing is read without the key');
   const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), start = Date.now(), now = Math.floor(start / 1000), today = new Date(start).toISOString().slice(0, 10), month = today.slice(0, 7);
-  const kept: Reach | null = JSON.parse(get('reach.json')?.toString() ?? 'null'), same = kept?.patch === patch.id, reach: Reach = kept && same ? kept : { patch: patch.id, since: patch.since, seen: [], n: 0, out: 0, day: '', asked: 0, month: kept?.month, spent: kept?.spent };
+  const kept: Reach | null = JSON.parse(get('reach.json')?.toString() ?? 'null'), same = kept?.patch === patch.id, reach: Reach = kept && same ? kept : { patch: patch.id, since: patch.since, n: 0, out: 0, day: '', asked: 0, month: kept?.month, spent: kept?.spent };
   // Until December 23 the pile had matches of every medal. They only say what is normal at each one.
   if (!reach.bad) { reach.bad = []; for (const f of readdirSync(DIR)) if (f.startsWith(`${patch.id}-`) && f.endsWith('.gz')) renameSync(`${DIR}/${f}`, `${DIR}/norm-${f}`); }
   if (reach.day !== today) { reach.day = today; reach.asked = 0; reach.looked = 0; reach.sought = 0; } if (reach.month !== month) { reach.month = month; reach.spent = 0; }
@@ -59,14 +60,14 @@ async function main() {
   if (more - got0 >= 2000) { habits(w, times, (more - got0) / known); keep(); } note();
 
   // 3. A few of every medal, the same of each, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
-  const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], other: Waiting[] = same && get('waiting.pack') ? unpack<Waiting>(get('waiting.pack')!) : [], todo = arg('normal', NORMAL - (reach.looked ?? 0)), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
-  if (todo > 0 && room() > 0) {
-    const had = (normal(patch.id) ?? []).filter((m) => m[1] >= from), seen = new Set([...had.map((m) => m[0]), ...read]), medals: Record<number, number> = {}; for (const m of had) if (whole(m)) { const k = Math.floor(m[4] / 10); medals[k] = (medals[k] ?? 0) + 1; }
+  const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], asked0: Asked[] = same && get('asked.json') ? JSON.parse(get('asked.json')!.toString()) : [], todo = arg('normal', NORMAL - (reach.looked ?? 0)), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
+  if ((todo > 0 || asked0.length) && room() > 0) {
+    const had = (normal(patch.id) ?? []).filter((m) => m[1] >= from), seen = new Set([...had.map((m) => m[0]), ...read]);
     await asked().then((l) => given(l, seen, aside, facts, from, Math.min(GIVEN, room()))).then((l) => { few.push(...l); if (l.length) put(mine, pack(few)); }).catch(stopped);
-    await look(aside, other, 12).catch(stopped); reach.seen = aside.seen;
-    const next = level(other.filter((m) => m[1] >= from && !seen.has(m[0]) && !w.high.has(m[0])), medals, todo); console.log(`Read for each medal, by the average of the match: ${JSON.stringify(medals)}. Now ${next.length} more: ${JSON.stringify(next.reduce<Record<number, number>>((a, m) => { const k = Math.floor(m[2] / 10); a[k] = (a[k] ?? 0) + 1; return a; }, {}))}`);
-    await collect(aside, next, facts, todo, (list) => { if (list.length) { few.push(...list); put(mine, pack(few)); } }).catch(stopped);
-    reach.looked = NORMAL; put('waiting.pack', pack(later(other)));
+    await rates().then((x) => put('rates.json', JSON.stringify(x)), stopped); rmSync(`${DIR}/waiting.pack`, { force: true });
+    const until = Date.now() + arg('wait', 12) * MINUTE, x = await medals({ had: had.filter(fair), asked: asked0, facts, most: Math.max(0, Math.min(todo, room())), until, save: (list, wait) => { few.push(...list); if (list.length) put(mine, pack(few)); put('asked.json', JSON.stringify(wait)); note(); } }).catch(stopped);
+    const n = (normal(patch.id) ?? []).filter((m) => whole(m) && fair(m)).reduce<Record<number, number>>((a, m) => { const k = Math.floor(m[4] / 10); a[k] = (a[k] ?? 0) + 1; return a; }, {});
+    if (x) console.log(`For each medal: ${x.sent} matches asked for, ${x.got} read, ${x.out} left out, ${x.wait} still waited for. Matches of each one, by their average: ${JSON.stringify(n)}`); reach.looked = NORMAL;
   }
   note(); const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);
   console.log(`Patch ${patch.id}: ${more} matches of 7k or more read, ${reach.n} in all, ${reach.bad!.length} left out. Requests: ${calls} now, ${reach.asked} today, ${reach.spent} this month, ${(reach.spent! / 10_000).toFixed(2)} dollars`);

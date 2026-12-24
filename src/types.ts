@@ -71,8 +71,10 @@ export type RankedHero = HeroBlocks & { /** Its ranked games read whole. */ n: n
 /** What is normal in one position: 25th, middle and 75th of every hundred. `dead`: [games, deaths a game until 10:00, until 25:00, later]. `falls`: deaths a game in all, the only thing pro games say. `wards`: observers and sentries a game. */
 export interface Norm { n: number; lh10: [number, number, number]; gpm: [number, number, number]; dead?: [number, number, number, number]; falls?: number; wards: [number, number]; /** Deaths with Black King Bar already bought, and of every hundred of them the ones where it is certain that it was not used. */ bkb?: [number, number] }
 /** Position 1 to 5; for ranked games also the medal, 1 to 8, or `all`. 8 comes from matches of 7,000 MMR or more. */
-export interface Norms { /** The first expensive item in each position, with all heroes together, from matches of 7,000 MMR or more: games with one, second it came (25th of every hundred, middle, 75th), and the same for the ones that started with each item. */ first?: Record<string, { n: number; at: [number, number, number]; l: [string, number, number, number, number][] }>;
-  ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
+/** The first expensive item, with all heroes together: games with one, second it came (25th of every hundred, middle, 75th), and the same for the ones that started with each item. */
+export interface First { n: number; at: [number, number, number]; l: [string, number, number, number, number][] }
+export interface Norms { /** By position, from matches of 7,000 MMR or more. */ first?: Record<string, First>; /** By medal, 1 to 7, and position: only from players of that medal. */ own?: Record<string, Record<string, First>>;
+  /** By position and medal, 1 to 8. The eighth, Immortal, is the matches of 7,000 MMR or more. */ ranked?: Record<string, Record<string, Norm>>; pro: Record<string, Norm> }
 /** [phase 0-2, x 0-100, y 0-100 from Radiant corner, wards] */
 export type Spot = [number, number, number, number];
 export interface GameData {

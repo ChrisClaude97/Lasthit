@@ -43,7 +43,7 @@ jobs:
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: bash scripts/pile.sh bring
       - id: gather
-        run: if [[ "$NORMAL" =~ ^[0-9]{1,4}$ ]]; then npm run gather -- --find 0 --look 0 --read 0 --normal "$NORMAL"; else npm run gather; fi
+        run: if [[ "$NORMAL" =~ ^[0-9]{1,4}$ ]]; then npm run gather -- --find 0 --look 0 --read 0 --normal "$NORMAL" --wait 45; else npm run gather; fi
         timeout-minutes: 90
         env: { NODE_OPTIONS: '--max-old-space-size=8000', NORMAL: '${{ inputs.normal }}' }
       - if: ${{ !cancelled() }}
