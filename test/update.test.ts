@@ -146,7 +146,7 @@ test('one incomplete pro match in a hundred is left out and noted, without stopp
   assert.equal(r.files.snapshot!.sources.pro.matches, 199); assert.ok(r.review.some((x) => x.startsWith('1 de 200 partidas profesionales')));
 });
 test('undoing a round keeps the last good data and says why', () => {
-  const s = { ...(readJson(FILES.status) as Status) }, r = fail({ ...s, checkedAt: 5 }, s, 5, 'The tests failed', { files: {}, news: [], review: [], rows: [] });
+  const s = { ...(readJson(FILES.status) as Status), fail: undefined }, r = fail({ ...s, checkedAt: 5 }, s, 5, 'The tests failed', { files: {}, news: [], review: [], rows: [] });
   assert.deepEqual([r.files.status!.ok, r.files.status!.fail, r.files.status!.at, r.news.length], [false, { since: 5, what: 'The tests failed', told: true }, s.at, 1]);
 });
 test('patch notes: longest names first, so one hero never gets the notes of another', () => {

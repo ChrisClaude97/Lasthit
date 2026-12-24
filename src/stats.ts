@@ -169,12 +169,10 @@ export const shrink = (e: Edge) => e.lift * (e.n / (e.n + 600));
  * takes the leftover tenths, so whoever adds up what they see gets the total they see.
  */
 export function addUp(total: number, base: number, parts: number[]): { total: number; base: number; parts: number[] } {
-  const T = Math.round(1000 * total), B = Math.round(1000 * base), low = parts.map((p) => Math.floor(1000 * p)), left = T - B - low.reduce((a, x) => a + x, 0);
+  const T = Math.round(1000 * total) + 0, B = Math.round(1000 * base) + 0, low = parts.map((p) => Math.floor(1000 * p)), left = T - B - low.reduce((a, x) => a + x, 0);
   // A pairing without data never gets a tenth.
   const by = parts.map((p, i) => [i, 1000 * p - low[i]] as const).filter(([i]) => parts[i] !== 0).sort((a, b) => b[1] - a[1]);
   if (by.length) for (let k = 0; k < left; k++) low[by[k % by.length][0]]++;
-  // The total and the first part are rounded each on its own, so sometimes a tenth is too many: the pairing closest to losing it gives it back.
-  if (by.length) for (let k = 0; k < -left; k++) low[by[by.length - 1 - (k % by.length)][0]]--;
   return { total: T, base: B, parts: low };
 }
 /** So few games per pairing that the result can still change a lot. */
