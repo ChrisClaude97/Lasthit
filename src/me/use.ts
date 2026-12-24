@@ -4,11 +4,11 @@ import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { useServer } from '../creators/api';
 import { heroes, items, purposes, useStore } from '../store';
 import { ten } from '../ten';
-import { Busy, empty, openDota, stateOf, visit, type Kept } from './games';
+import { Busy, empty, openDota, pause, stateOf, visit, type Kept } from './games';
 
 const KEY = 'lh.games', HOUR = 3_600_000;
 interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null }
-let now: Now = { kept: null, busy: false, fail: null }, last = 0, run = 0; const ears = new Set<() => void>();
+let now: Now = { kept: null, busy: false, fail: null }, last = 0, run = 0, tries = 0; const ears = new Set<() => void>();
 const set = (x: Partial<Now>) => { now = { ...now, ...x }; ears.forEach((f) => f()); }, hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
 const save = (k: Kept) => { set({ kept: k }); AsyncStorage.setItem(KEY, JSON.stringify(k)).catch(() => {}); };
 async function open(id: number) {
@@ -18,7 +18,7 @@ async function open(id: number) {
 /** Looks for new games. `soon`: they asked, so it doesn't wait for its hour. */
 export async function look(id: number, since: number, soon = false) {
   const mine = ++run, k = await open(id).catch(() => empty(id)); if (now.busy || mine !== run) return;
-  if (!soon && (Date.now() - last < 60_000 || Date.now() / 1000 - k.at < (k.set.length ? 3 : 0.25) * 3600)) return;
+  if (!soon && (Date.now() - last < 60_000 || Date.now() / 1000 - k.at < pause(k, Date.now() / 1000, since))) return;
   last = Date.now(); set({ busy: true, fail: null });
   try { await visit(k, openDota(fetch), { heroes, items, purposes }, Math.floor(Date.now() / 1000), since, (x) => { if (now.kept?.id === id) save(x); }); set({ busy: false }); }
   catch (e) { set({ busy: false, fail: e instanceof Busy ? 'busy' : 'net' }); }
@@ -30,6 +30,9 @@ export function useGames() {
   const { me, call } = useServer(), { full, needAll, snap } = useStore(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null, gift = !!me?.gift, kept = id && x.kept?.id === id ? x.kept : null, since = snap.patch.since;
   useEffect(() => { if (id && !full) needAll(); }, [id, full, needAll]);
   useEffect(() => { if (!id || !full) return; look(id, since); const t = setInterval(() => look(id, since), HOUR); return () => clearInterval(t); }, [id, full, since]);
+  // While OpenDota reads their games, the page looks again by itself for half an hour: nobody has to come back or press anything.
+  const wait = kept && !x.busy && x.fail !== 'busy' && stateOf(kept, Math.floor(Date.now() / 1000), since).wait > 0 ? kept.at : 0;
+  useEffect(() => { if (!id || !full || !wait || tries >= 12) return; const t = setTimeout(() => { tries++; look(id, since); }, Math.max(5000, (wait + 152) * 1000 - Date.now())); return () => clearTimeout(t); }, [id, full, since, wait]);
   // With their permission, only the numbers of the matches go, once each.
   const give = gift && kept ? kept.set.filter((m) => !(kept.given ?? []).includes(m)).join() : '';
   useEffect(() => { if (!give) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-50) }); }).catch(() => {}); }, [give, call]);

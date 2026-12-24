@@ -37,6 +37,8 @@ function plan(k: Kept, now: number, since: number) {
 export function stateOf(k: Kept, now: number, since: number): State {
   const p = plan(k, now, since); return { set: p.set, have: p.target.length, fresh: p.set.length ? p.fresh.length : 0, wait: p.unread.length + (p.due ? p.missing.length : 0), lost: p.lost, none: k.at > 0 && !k.list.some(fair) };
 }
+/** How long until it is worth looking again: a few minutes while OpenDota reads, a quarter of an hour before the first summary, three hours after it. */
+export const pause = (k: Kept, now: number, since: number) => (k.at && stateOf(k, now, since).wait > 0 ? 150 : k.set.length ? 3 * HOUR : HOUR / 4);
 /** One visit. It gives back what to keep, also when something failed half way: nothing read is read twice. `save` runs after each step. */
 export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since: number, save: (k: Kept) => void): Promise<Kept> {
   let next = { ...k }; const put = (x: Partial<Kept>) => { next = { ...next, ...x }; save(next); };

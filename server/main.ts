@@ -9,6 +9,7 @@ import { createApp, Refused } from './app';
 import { postgres, type Db } from './db';
 import { resend } from './mail';
 import { live } from './live';
+import { dropTester } from './once';
 import { json } from './net';
 import { createPush } from './push';
 import { reader } from './reader';
@@ -75,5 +76,6 @@ const quiet = (what: string, fn: () => Promise<unknown>) => () => void fn().catc
 if (url) quiet('start', async () => { await people.crown(); const n = await db.q("select (select count(*) from users)::int users, (select count(*) from guides)::int guides, current_setting('statement_timeout') most"); console.log(`Database ready. Longest question: ${n[0].most}. Accounts: ${n[0].users}. Guides: ${n[0].guides}. Sign-ups: ${(await app.isOpen()) ? 'open' : 'closed'}.`); })();
 quiet('round', round)(); setInterval(quiet('round', round), 5 * 60_000);
 if (url) quiet('contact', async () => { if (await people.contact(tidyEmail(env.CONTACT_EMAIL))) console.log('Test email sent to the contact address.'); })();
+if (url) quiet('test account', async () => { const said = await dropTester(db, 'musetester'); if (said) console.log(said); })();
 setTimeout(quiet('tidy up', tidy), 60_000); setInterval(quiet('tidy up', tidy), 6 * 3_600_000);
 process.on('SIGTERM', () => { server.close(() => people.settled().then(db.close).then(() => process.exit(0))); setTimeout(() => process.exit(0), 8000).unref(); });

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { ASKS, Busy, empty, LEAST, openDota, stateOf, visit, type Ask, type Kept } from '../src/me/games';
+import { ASKS, Busy, empty, LEAST, openDota, pause, stateOf, visit, type Ask, type Kept } from '../src/me/games';
 import { en, es } from '../src/tenText';
 import { readMine, SURE, TEN, ten, type Mine, type RawMatch } from '../src/ten';
 import type { Norm, Snapshot, StaticData } from '../src/types';
@@ -70,6 +70,10 @@ test('games nobody has read are asked for, a few at a time and not again at once
   const posts = () => w.asked.filter((x) => x.startsWith('POST')).length; assert.equal(posts(), 7 > ASKS ? ASKS : 7); assert.equal(k.set.length, 0); assert.ok(stateOf(k, NOW, SINCE).wait > 0);
   k = await go(k, w, NOW + 600); assert.equal(posts(), 7); k = await go(k, w, NOW + 1200); assert.equal(posts(), 7);
   w.list.forEach((x) => { x.read = true; }); k = await go(k, w, NOW + 1800); assert.equal(k.set.length, TEN);
+});
+test('while their games are being read the page looks again within minutes, and after the summary every three hours', async () => {
+  const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: i >= 7 }))); let k = await go(empty(ME), w); assert.ok(pause(k, NOW, SINCE) <= 180);
+  w.list.forEach((x) => { x.read = true; }); k = await go(k, w, NOW + 160); assert.equal(k.set.length, TEN); assert.equal(pause(k, NOW + 160, SINCE), 3 * H); assert.equal(pause(empty(ME), NOW, SINCE), H / 4);
 });
 test('the next summary comes with ten new games, not before', async () => {
   const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let k = await go(empty(ME), w); const old = [...k.set];
