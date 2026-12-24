@@ -82,7 +82,23 @@ export interface GameData {
   /** [games where it happened, 25th, median, 75th percentile second, games won by the team that got it] */
   first: Record<string, [number, number, number, number, number]>;
   wards: { r: Spot[]; d: Spot[]; n: number };
+  /** Where pros put observers and sentries: by side, five moments and three parts of the map. */ vision?: Vision;
+  /** Sentries in camps before the first creeps of 1:00. */ blocks?: Blocks;
+  /** Where the three top farmers of each team are until 10:00. OpenDota keeps no positions after that. */ walks?: Walks;
 }
+/** [cell x, cell y, how many, middle second it is placed, middle seconds it stays up or null] */
+export type Post = [number, number, number, number, number | null];
+/** One part of the map at one moment: all the wards there, and the busiest spots. */
+export interface Zone { n: number; l: Post[] }
+/** [Before 0:00, until 10:00, until 20:00, until 35:00, later] of [own half, river, enemy half]. */
+export type Moments = Zone[][];
+export interface Vision { n: number; r: { obs: Moments; sen: Moments }; d: { obs: Moments; sen: Moments } }
+/** [whose camp, which camp, matches with a sentry in it, the busiest spots] */
+export type Block = ['r' | 'd', string, number, Post[]];
+export interface Blocks { n: number; r: Block[]; d: Block[] }
+/** `n`: games won and lost. `sec`: seconds measured a game. `won`, `lost`: share of the time on the own half, the river and the enemy half. `camps`: seconds a game beside a camp. `heat`: [cell x, cell y, share]. */
+export interface Walk { n: [number, number]; sec: number; won: [number, number, number]; lost: [number, number, number]; camps: ['r' | 'd', string, number][]; heat: [number, number, number][] }
+export interface Walks { r: Record<string, Walk>; d: Record<string, Walk> }
 export interface Source { matches: number; from: number; to: number }
 /** One line of Valve's patch notes. `on`: which skill, the talents, the base values or something else. */
 export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string }; /** Its picture: a skill's code, or `innate`. */ icon?: string }

@@ -79,7 +79,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'learn': return <Learn card={p.card} />;
     case 'panel': return <Panel />;
     case 'news': return <News />;
-    case 'map': return <MapPage />;
+    case 'map': return <MapPage tab={p.tab} plan={p.plan} />;
     case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
     case 'legal': return <Legal doc={p.doc} />;
     case 'invite': return <Invite />;

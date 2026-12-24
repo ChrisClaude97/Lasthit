@@ -6,7 +6,7 @@ import { cardOfDay, CARDS, TOPICS, type Topic } from '../learn';
 import { useNav } from '../nav';
 import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, Chip, Head, Row, Tx } from '../ui';
-import MapScreen from './MapScreen';
+import MapScreen, { type MapView } from './MapScreen';
 import { OldTimes } from '../panel/Game';
 
 const TONE: Record<Topic, string> = { lane: c.agi, map: c.int, fight: c.str, data: c.all };
@@ -44,4 +44,4 @@ export function LearnCard() {
     </Pressable>
   );
 }
-export const MapPage = () => { const { t } = useStore(); return <Page wide="own" title={t.map}><View style={{ margin: -16 }}><MapScreen inside /></View></Page>; };
+export const MapPage = (at: MapView) => { const { t } = useStore(); return <Page wide="own" title={t.map}><View style={{ margin: -16 }}><MapScreen inside {...at} /></View></Page>; };

@@ -167,7 +167,7 @@ const es = {
 
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
-    wardNote: 'Mapa esquemático. Cuanto más grande el punto, más observadores se pusieron ahí.', phases: ['0 a 10 min', '10 a 25 min', '25 min o más'], radiant: 'Radiant', dire: 'Dire', wards: 'observadores',
+    wardNote: 'Cuanto más fuerte el color, más observadores se pusieron ahí. Los números son los puntos más usados.', phases: ['0 a 10 min', '10 a 25 min', '25 min o más'], radiant: 'Radiant', dire: 'Dire', wards: 'observadores',
     clockTitle: 'Reloj de objetivos', clockNote: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales.`, first: { tower: 'Primera torre', roshan: 'Primer Roshan', roshan2: 'Segundo Roshan', tormentor: 'Primer Tormentor', barracks: 'Primer cuartel' },
     clockRow: (a: string, b: string) => `La mitad de las veces, entre el ${a} y el ${b}`, winsAfter: (p: string) => `Quien lo consigue gana el ${p}`, minute: (m: string) => `Minuto ${m}`, cause: 'Ganar más después de un objetivo no prueba que sea por el objetivo: quien va ganando lo consigue más fácil.',
 
@@ -341,7 +341,7 @@ const en: Strings = {
 
     objTitle: 'Objectives', objNote: (w: string) => `Average per game, in ${w}.`, towerDmg: 'Tower damage', towers: 'Towers destroyed', roshans: 'Roshan (last hit)', fightsIn: 'Joins fights',
     sightTitle: 'Vision', obsAvg: 'Observers per game', senAvg: 'Sentries per game', firstObs: 'First observer', wardMap: 'Where it places observers', wardMapAll: 'Where pros place vision',
-    wardNote: 'Schematic map. The bigger the dot, the more observers were placed there.', phases: ['0 to 10 min', '10 to 25 min', '25 min or later'], radiant: 'Radiant', dire: 'Dire', wards: 'observers',
+    wardNote: 'The stronger the color, the more observers were placed there. The numbers are the most used spots.', phases: ['0 to 10 min', '10 to 25 min', '25 min or later'], radiant: 'Radiant', dire: 'Dire', wards: 'observers',
     clockTitle: 'Objective clock', clockNote: (n: string, p: string) => `Patch ${p}. Sample: ${n} pro games.`, first: { tower: 'First tower', roshan: 'First Roshan', roshan2: 'Second Roshan', tormentor: 'First Tormentor', barracks: 'First barracks' },
     clockRow: (a: string, b: string) => `Half the time, between ${a} and ${b}`, winsAfter: (p: string) => `The team that gets it wins ${p}`, minute: (m: string) => `Minute ${m}`, cause: 'Winning more after an objective does not prove the objective caused it: the team already ahead takes it more easily.',
 

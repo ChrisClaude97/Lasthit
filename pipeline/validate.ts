@@ -1,7 +1,8 @@
+import { CAMPS, LIFE, place } from '../src/map/places';
 import { fitsLevels, lettersOf, STATS } from '../src/creators';
 import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
-import type { First, HeroData, Snapshot, StaticData, Tally } from '../src/types';
+import type { First, HeroData, Snapshot, StaticData, Tally, Post } from '../src/types';
 
 /** How many things were checked so far. */
 export let checks = 0;
@@ -88,6 +89,15 @@ export function check(s: Snapshot, facts: StaticData): string[] {
     must(Object.values(s.heroes).reduce((a, h) => a + (h.rk?.n ?? 0), 0) === 10 * (read.full ?? 0), 'the ranked games of all heroes are not ten per match read');
     const n = Object.values(s.norms?.ranked ?? {}), sum = (k: string) => n.reduce((a, x) => a + (x[k]?.n ?? 0), 0); must(sum('8') <= 10 * (read.full ?? 0) && ['1', '2', '3', '4', '5', '6', '7'].reduce((a, k) => a + sum(k), 0) <= 10 * (s.sources.normal?.matches ?? 0), 'what is normal counts more ranked games than were read');
     for (const [f, most] of [[s.norms?.first ?? {}, 10 * read.matches], ...Object.values(s.norms?.own ?? {}).map((x) => [x, 10 * (s.sources.normal?.matches ?? 0)])].map(([x, n]) => [Object.values(x as Record<string, First>), n] as [First[], number])) must(f.reduce((a, x) => a + x.n, 0) <= most && f.every((x) => x.at[0] <= x.at[1] && x.at[1] <= x.at[2] && x.l.reduce((a, y) => a + y[1], 0) <= x.n && x.l.every((y) => facts.items[y[0]] && y[1] >= MIN.item && y[2] <= y[3] && y[3] <= y[4])), 'the first expensive items do not add up');
+  }
+  const map = s.game; if (map?.vision && map.blocks) {
+    const off = (p: Post) => { const [x, y] = place(p[0], p[1]); return !(x >= -1 && x <= 101 && y >= -1 && y <= 101); };
+    for (const side of ['r', 'd'] as const) {
+      for (const [k, life] of [['obs', LIFE.obs], ['sen', LIFE.sen]] as const) for (const z of map.vision[side][k].flat()) must(z.l.reduce((a, p) => a + p[2], 0) <= z.n && z.l.every((p) => !off(p) && (p[4] === null || (p[4] >= 0 && p[4] <= life + 2))), `map: ${side} ${k} does not add up`);
+      for (const b of map.blocks[side]) must(b[2] <= map.blocks.n && b[3].length > 0 && !b[3].some(off) && b[1] in CAMPS[b[0]], `map: block ${side} ${b[0]} ${b[1]} does not add up`);
+      for (const w of Object.values(map.walks?.[side] ?? {})) must([w.won, w.lost].every((v) => Math.abs(v[0] + v[1] + v[2] - 1) < 0.001) && w.sec <= 780 && w.n[0] + w.n[1] <= map.n * 1.05 + 5, `map: walks of ${side} do not add up`);
+    }
+    must(map.vision.n === map.n && map.blocks.n === map.n, 'map: not the same pro matches');
   }
   for (const [k, f] of Object.entries(s.game?.first ?? {})) must(f[1] <= f[2] && f[2] <= f[3] && f[4] <= f[0], `${k}: objective does not add up`);
   return bad;

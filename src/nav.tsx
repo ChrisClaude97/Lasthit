@@ -4,7 +4,7 @@ import { DOCS, type Doc } from './legal';
 export type Page =
   | { k: 'hero'; id: number } | { k: 'guides'; hero: number } | { k: 'guide'; id: number } | { k: 'user'; name: string }
   | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number }
-  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'panel' } | { k: 'news' } | { k: 'map' } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc };
+  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'panel' } | { k: 'news' } | { k: 'map'; tab?: number; plan?: 0 | 2 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc };
 export interface Nav { go: (p: Page) => void; back: () => void; replace: (p: Page) => void; /** Leaves this page for that one, without opening it twice when it is right underneath. */ settle: (p: Page) => void }
 export const NavContext = createContext<Nav>({ go: () => {}, back: () => {}, replace: () => {}, settle: () => {} });
 export const useNav = () => useContext(NavContext);

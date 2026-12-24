@@ -1,0 +1,58 @@
+/**
+ * Where things are on the real map of patch 7.42.
+ * OpenDota writes positions in cells of 128 units. The two pictures (the overhead photo and the minimap) are cut to the same square,
+ * so one conversion serves both: percent from the left and from the top.
+ */
+const STEP = 0.73712;
+export type Dot = [x: number, y: number];
+export const place = (cx: number, cy: number): Dot => [50 + (cx - 128) * STEP, 50 - (cy - 127.75) * STEP];
+/** Older spots came in percent of 140 cells, from the Radiant corner. */
+export const fromSpot = (x: number, y: number): Dot => place(128 + (x - 50) * 1.4, 128 + (y - 50) * 1.4);
+/** The middle of the river and of the two lane crossings, from left to right, as the official minimap draws them: a slope only in the center. */
+const BORDER: Dot[] = [[-5, 31.5], [20, 31.5], [28, 33], [34, 38], [42, 45], [50, 53], [58, 60], [66, 66.5], [74, 67.5], [80, 68], [105, 68]];
+/** How far from that line it still counts as the river, in percent of the map. */
+export const RIVER = 3.8;
+/** Whose ground a spot is on: null in the river. */
+export function groundOf([x, y]: Dot): 'r' | 'd' | null {
+  let far = Infinity, line = 0;
+  for (let i = 1; i < BORDER.length; i++) {
+    const [ax, ay] = BORDER[i - 1], [bx, by] = BORDER[i], dx = bx - ax, dy = by - ay, k = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)));
+    far = Math.min(far, Math.hypot(x - ax - k * dx, y - ay - k * dy)); if (x >= ax && x <= bx) line = ay + ((x - ax) / dx) * dy;
+  }
+  return far <= RIVER ? null : y > line ? 'r' : 'd';
+}
+/** 0 on your half, 1 around the river, 2 on the enemy half. */
+export const zoneOf = (cx: number, cy: number, radiant: boolean) => { const g = groundOf(place(cx, cy)); return g === null ? 1 : (g === 'r') === radiant ? 0 : 2; };
+
+export type Side = 'r' | 'd';
+/** Seconds an observer and a sentry stay up when nobody breaks them. */
+export const LIFE = { obs: 360, sen: 420 };
+/** What each camp is called on screen. `small` and `large` are the two beside the safe lane, the ones that get blocked. */
+export type Camp = 'small' | 'large' | 'ledge' | 'stream' | 'upper' | 'mid' | 'ancient' | 'triangle' | 'rim' | 'rim2' | 'far' | 'gate' | 'high';
+/** Neutral camps, read one by one from the marks on the ground in the photo of 7.42. */
+export const CAMPS: Record<Side, Record<Camp, Dot>> = {
+  r: { small: [73.7, 79.7], large: [77.3, 71.9], ledge: [60.7, 73.8], stream: [51.5, 80.1], upper: [38.2, 77.8], mid: [41.4, 69.3], ancient: [21.1, 50.6], triangle: [26.6, 44.3], rim: [1.8, 53.4], rim2: [3.4, 60.4], far: [45.7, 95], gate: [35.9, 98], high: [89.3, 94.3] },
+  d: { small: [26.9, 21.2], large: [21.5, 26.7], ledge: [34.7, 27.5], stream: [44.9, 21.7], upper: [57.7, 25.2], mid: [56.3, 34.9], ancient: [74.6, 49.6], triangle: [69.8, 57.8], rim: [98.5, 42.1], rim2: [96, 50.7], far: [52.4, 5.2], gate: [61.8, 4.1], high: [12.6, 4.2] },
+};
+export type Mark = 'roshan' | 'power' | 'lotus' | 'tormentor' | 'wisdom' | 'bounty' | 'twin';
+/** Other places everybody knows, from the same photo. */
+export const MARKS: [Mark, Dot][] = [
+  ['roshan', [31.5, 36.5]], ['roshan', [67.5, 65]], ['power', [40.5, 43.3]], ['power', [56.8, 57.2]], ['bounty', [44.1, 24.1]], ['bounty', [53.4, 77.2]],
+  ['lotus', [6, 25.4]], ['lotus', [93.8, 75.8]], ['tormentor', [5.2, 13]], ['tormentor', [95.2, 86.6]], ['wisdom', [2.8, 45.4]], ['wisdom', [97.7, 56.7]], ['twin', [32.7, 1]], ['twin', [66, 99]],
+];
+export const away = (a: Dot, b: Dot) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+/** The camp a spot belongs to, or null when none is near. */
+export function campAt(at: Dot, far = 5): { side: Side; camp: Camp; d: number } | null {
+  let best: { side: Side; camp: Camp; d: number } | null = null;
+  for (const side of ['r', 'd'] as const) for (const [camp, p] of Object.entries(CAMPS[side]) as [Camp, Dot][]) { const d = away(at, p); if (d <= far && (!best || d < best.d)) best = { side, camp, d }; }
+  return best;
+}
+export type Near = { mark: Mark } | { side: Side; camp: Camp } | { lane: 'top' | 'mid' | 'bottom'; side: Side | null };
+/** What a spot is next to, for the list under the map. Far from everything known, only its part of the map. */
+export function near(at: Dot): Near {
+  const camp = campAt(at, 8.5), mark = MARKS.map(([m, p]) => [m, away(at, p)] as const).sort((a, b) => a[1] - b[1])[0];
+  if (mark[1] <= 8.5 && (!camp || mark[1] <= camp.d)) return { mark: mark[0] };
+  if (camp) return { side: camp.side, camp: camp.camp };
+  const across = at[0] - (100 - at[1]); // Along the river, from the top left corner to the bottom right one.
+  return { lane: across < -26 ? 'top' : across > 26 ? 'bottom' : 'mid', side: groundOf(at) };
+}

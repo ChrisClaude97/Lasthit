@@ -184,7 +184,7 @@ export function fail(next: Status, before: Status, now: number, what: string, r:
 }
 const only = (p: Pro, ok: (t: number) => boolean): Pro => {
   const matches = p.matches.filter((m) => ok(m.t)), ids = new Set(matches.map((m) => m.m));
-  return matches.length === p.matches.length ? p : { matches, players: p.players.filter((x) => ids.has(x.m)) };
+  return matches.length === p.matches.length ? p : { ...p, matches, players: p.players.filter((x) => ids.has(x.m)) };
 };
 /** Daily lines are many and alike: two months of them are enough. The rest stays. */
 const trim = (log: Entry[]) => { let n = 0; return log.filter((e) => e.k !== 'data' || ++n <= 60).slice(0, 400); };

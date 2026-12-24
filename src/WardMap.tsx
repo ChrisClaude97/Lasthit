@@ -1,42 +1,30 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { MIN } from './config';
+import { fromSpot } from './map/places';
+import { Row, where } from './map/parts';
+import { RealMap } from './map/RealMap';
+import { maps } from './map/text';
 import { useStore } from './store';
 import type { Spot } from './types';
-import { c, Chip, NoData, num, Tx } from './ui';
+import { c, Card, Chip, NoData, num, Tx } from './ui';
 
-/**
- * A schematic square, not Valve's minimap: Radiant bottom left, Dire top right, river between, three lanes.
- * Dots are real ward positions, grouped into cells.
- */
+/** One hero's observers on the real map of the patch. Soft circles are all of them, bigger and stronger where there are more; the numbers are the busiest spots. */
 export type Phase = { n: number; spots: Spot[] };
 export const phasesOf = (spots: Spot[]): Phase[] => [0, 1, 2].map((ph) => { const s = spots.filter((p) => p[0] === ph); return { n: s.reduce((a, r) => a + r[3], 0), spots: s }; });
+const BEST = 5, APART = 6;
 export function WardMap({ phases, label }: { phases: Phase[]; label: string }) {
-  const { t, lang, snap } = useStore(), [phase, setPhase] = useState(0);
-  const { n, spots } = phases[phase], rows = [...spots].sort((a, b) => b[3] - a[3]);
-  const top = rows[0]?.[3] ?? 1;
+  const { t, lang, snap } = useStore(), w = maps[lang], [phase, setPhase] = useState(0), [on, setOn] = useState<number | null>(null);
+  const { n, spots } = phases[phase], rows = [...spots].sort((a, b) => b[3] - a[3]).map((s) => ({ at: fromSpot(s[1], s[2]), k: s[3] })), top = rows[0]?.k ?? 1;
+  const best = rows.reduce<typeof rows>((l, r) => (l.length < BEST && r.k > 1 && l.every((x) => Math.hypot(x.at[0] - r.at[0], x.at[1] - r.at[1]) >= APART) ? [...l, r] : l), []);
   return (
-    <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {t.phases.map((p, i) => <Chip key={p} label={p} on={i === phase} onPress={() => setPhase(i)} />)}
-      </View>
+    <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{t.phases.map((p, i) => <Chip key={p} label={p} on={i === phase} onPress={() => { setOn(null); setPhase(i); }} />)}</View>
       {n < MIN.wards ? <NoData title={t.noData} /> : (
         <>
-          <View accessibilityRole="image" accessibilityLabel={`${label}, ${t.phases[phase]}`} style={{ aspectRatio: 1, width: '100%', borderRadius: 16, overflow: 'hidden', backgroundColor: c.card }}>
-            <Svg width="100%" height="100%" viewBox="0 0 100 100">
-              <Path d="M0 0L100 100" stroke={c.int} strokeWidth={7} opacity={0.22} />
-              <Path d="M12 88V12H88M12 88L88 12M12 88H88V12" stroke={c.line} strokeWidth={1.6} fill="none" />
-              <Rect x={2} y={86} width={12} height={12} rx={3} fill={c.agi} opacity={0.55} />
-              <Rect x={86} y={2} width={12} height={12} rx={3} fill={c.str} opacity={0.55} />
-              {rows.slice(0, 60).map(([, x, y, k]) => (
-                <Circle key={`${x}-${y}`} cx={x} cy={100 - y} r={0.9 + 3.2 * Math.sqrt(k / top)} fill={c.all} opacity={0.35 + 0.6 * (k / top)} />
-              ))}
-            </Svg>
-            <Tx size={13} bold style={{ position: 'absolute', left: '16%', bottom: 6 }}>{t.radiant}</Tx>
-            <Tx size={13} bold style={{ position: 'absolute', right: '16%', top: 6 }}>{t.dire}</Tx>
-          </View>
-          <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.id}. ${num(n, lang)} ${t.wards}. ${t.wardNote}`}</Tx>
+          <RealMap label={`${label}, ${t.phases[phase]}`} heat={rows.slice(0, 60).map((r) => [r.at, r.k / top, c.all])} pins={best.map((r, i) => ({ at: r.at, label: String(i + 1), color: c.all, say: `${i + 1}. ${where(r.at, lang)}` }))} on={on} pick={setOn} />
+          <Card style={{ gap: 2 }}>{best.map((r, i) => <Row key={i} i={i + 1} tone={c.all} title={where(r.at, lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[w.n(num(r.k, lang), r.k === 1)]} />)}</Card>
+          <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.id}. ${num(n, lang)} ${t.wards}. ${t.wardNote} ${w.credit}`}</Tx>
         </>
       )}
     </View>

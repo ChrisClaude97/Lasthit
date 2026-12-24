@@ -28,7 +28,7 @@ export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
         <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head size={36} color={c.hot}>{w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
         <View style={[{ gap: 14 }, two && { flex: 1 }]}><View style={{ gap: 14 }}><Tx bold color={c.dim}>{w.steps}</Tx>{g.todo.map((x, i) => <Step key={x.k} n={i + 1} x={x} />)}</View>
         <Tx size={13} color={c.dim}>{`${w.reading} ${t.patch} ${snap.patch.id}.`}</Tx>
-        <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.map} onPress={() => go({ k: 'map' })} /></View></View>
+        <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.map} onPress={() => go({ k: 'map', plan: g.goal === 'early' ? 2 : 0 })} /></View></View>
       </Card>
     </Section>
   );
