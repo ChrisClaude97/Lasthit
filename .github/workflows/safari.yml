@@ -1,5 +1,5 @@
 name: Look with Safari
-# By hand only: opens the live site with the engine of iPhones and types in every search box. It changes nothing.
+# By hand only: opens the live site on a simulated iPhone, with its own Safari and keyboard, and types in the search boxes. It changes nothing.
 on:
   workflow_dispatch:
 permissions:
@@ -7,10 +7,10 @@ permissions:
 jobs:
   look:
     runs-on: macos-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with: { node-version: 22 }
-      - run: mkdir -p /tmp/look && cd /tmp/look && npm init -y >/dev/null && npm i playwright@latest --no-audit --no-fund && npx playwright install webkit
-      - run: cp scripts/safari.cjs /tmp/look/ && cd /tmp/look && node safari.cjs
+      - run: sudo safaridriver --enable
+      - run: node scripts/safari.cjs
