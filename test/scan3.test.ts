@@ -46,6 +46,9 @@ test('the points of a pick are a sum that adds up to what is on the screen', () 
   assert.ok(Object.is(addUp(-0.0002, 0.001, [-0.0012]).total, 0));
 });
 
+test('the games with a skill order are never more than the games read whole', () => {
+  for (const h of facts.heroes) { const r = snap.heroes[h.id].rk; if (r?.skills?.length) assert.ok(r.skills[0].tot <= r.n, `${h.name}: ${r.skills[0].tot} of ${r.n}`); }
+});
 test('a matchup is clear only outside its margin, and the minimum is still 300 games', () => {
   for (const h of facts.heroes) for (const k of ['vs', 'al'] as const) for (const e of edges(snap, h.id, k)) { assert.ok(e.n >= 300); assert.equal(e.solid, Math.abs(e.lift) > margin(e.n)); }
 });
