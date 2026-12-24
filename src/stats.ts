@@ -173,6 +173,8 @@ export function addUp(total: number, base: number, parts: number[]): { total: nu
   // A pairing without data never gets a tenth.
   const by = parts.map((p, i) => [i, 1000 * p - low[i]] as const).filter(([i]) => parts[i] !== 0).sort((a, b) => b[1] - a[1]);
   if (by.length) for (let k = 0; k < left; k++) low[by[k % by.length][0]]++;
+  // The total and the first part are rounded each on its own, so sometimes a tenth is too many: the pairing closest to losing it gives it back.
+  if (by.length) for (let k = 0; k < -left; k++) low[by[by.length - 1 - (k % by.length)][0]]--;
   return { total: T, base: B, parts: low };
 }
 /** So few games per pairing that the result can still change a lot. */

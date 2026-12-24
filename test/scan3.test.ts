@@ -35,6 +35,15 @@ test('the points of a pick are a sum that adds up to what is on the screen', () 
   }
   assert.ok(seen > 100, String(seen));
   assert.deepEqual(addUp(0.048, 0.058, [-0.0104]), { total: 48, base: 58, parts: [-10] });
+  // Any numbers, not only the ones of today: the data changes every day.
+  let r = 7; const next = () => (r = (r * 48271) % 2147483647) / 2147483647; let back = 0;
+  for (let i = 0; i < 20_000; i++) {
+    const base = (next() - 0.5) * 0.2, parts = Array.from({ length: 1 + Math.floor(next() * 9) }, () => (next() < 0.2 ? 0 : (next() - 0.5) * 0.1)); if (!parts.some((p) => p !== 0)) continue;
+    const total = base + parts.reduce((a, b) => a + b, 0), x = addUp(total, base, parts); assert.equal(x.base + x.parts.reduce((a, b) => a + b, 0), x.total); assert.equal(x.total + 0, Math.round(1000 * total) + 0); assert.equal(x.base + 0, Math.round(1000 * base) + 0);
+    if (Math.round(1000 * total) - Math.round(1000 * base) < parts.reduce((a, p) => a + Math.floor(1000 * p), 0)) back++;
+    parts.forEach((p, k) => { if (p === 0) assert.equal(x.parts[k], 0); else assert.ok(Math.abs(x.parts[k] - 1000 * p) < 2.01, `${x.parts[k]} ${1000 * p}`); });
+  }
+  assert.ok(back > 100, 'the case with a tenth too many is tried');
 });
 
 test('a matchup is clear only outside its margin, and the minimum is still 300 games', () => {

@@ -32,7 +32,8 @@ async function ask<T>(url: string, name: string, read: (text: string) => { ok: T
       if (res.ok) { const got = read(text); if ('ok' in got) { say('ok'); return got.ok; } why = got.why; } else why = `HTTP ${res.status} ${text.slice(0, 200)}`;
       // The limit is one for all: requests that meet it together wait together, and that is one wait.
       if (res.status === 429 && /minute/.test(text) && (Date.now() < until || waits < MAX_WAITS)) { if (Date.now() >= until) { waits++; until = Date.now() + MINUTE; last = Math.max(last, until - gap()); } say('waiting for the limit'); await sleep(until - Date.now()); continue; }
-      if (res.status === 400 || res.status === 404 || res.status === 429) break;
+      // Its database running out of time comes as a 400 too, and that one is worth another try.
+      if ((res.status === 400 && !/timeout/i.test(text)) || res.status === 404 || res.status === 429) break;
     } catch (e) { why = String(e instanceof Error && e.cause ? e.cause : e); }
     say((KEY ? why.replaceAll(KEY, '(key)') : why).slice(0, 80)); if (++i < TRIES) await sleep(2500 * 2 ** i);
   }
