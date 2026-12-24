@@ -62,6 +62,7 @@ function Lengths({ g }: { g: GamePlan }) {
           <Tx size={14} bold style={{ width: 52, textAlign: 'right' }}>{pts(v, lang)}</Tx>
         </View>
       ))}
+      {g.why === 'length' ? null : <Tx size={14} testID="unsure">{w.unsure}</Tx>}
       <Tx size={13} color={c.dim}>{w.chartNote(g.reach!.heroes)}</Tx>
     </View>
   );

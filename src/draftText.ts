@@ -13,6 +13,7 @@ const es = {
   },
   chart: 'Puntos de victoria a favor de tu equipo según cuánto dura la partida', cuts: ['Menos de 25 min', '25 a 35', '35 a 45', '45 a 55', '55 o más'],
   chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7.000 MMR o más. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
+  unsure: 'Con estos héroes las diferencias son pequeñas y pueden ser casualidad. Por eso aquí el largo de la partida no decide el plan.',
   steps: 'Qué hacer', reading: 'Los números son reales. Los pasos son la lectura que LastHit hace de ellos, no una estadística.',
   todo: {
     block: (h: string) => `Bloquea la jungla de ${h}`, blockWhy: (p: string) => `Saca ${p} de su oro de campamentos. Pon centinelas en ellos antes del minuto 1:00 y repón cuando caduquen, a los 7 minutos.`,
@@ -45,6 +46,7 @@ const en: Strings = {
   },
   chart: 'Win points in favor of your team by match length', cuts: ['Under 25 min', '25 to 35', '35 to 45', '45 to 55', '55 or more'],
   chartNote: (n) => `${n} heroes added up, each with its games of 7,000 MMR or more. Nobody has enough games with these two exact teams, so this is a guide and not a probability.`,
+  unsure: 'With these heroes the differences are small and can be chance. That is why the length of the game does not decide the plan here.',
   steps: 'What to do', reading: 'The numbers are real. The steps are how LastHit reads them, not a statistic.',
   todo: {
     block: (h) => `Block the jungle of ${h}`, blockWhy: (p) => `${p} of its gold comes from camps. Put sentries in them before 1:00 and again when they run out, after 7 minutes.`,
