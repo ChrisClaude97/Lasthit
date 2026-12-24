@@ -37,7 +37,8 @@ export const es = {
     reading: 'Buscando tus partidas...', first: 'Preparando tu primer resumen', again: 'Buscar partidas nuevas', busy: 'OpenDota llegó a su límite gratis para tu conexión. Seguimos solos más tarde.', net: 'No pudimos leer tus partidas ahora. Lo intentamos otra vez más tarde.',
     wait: (n: number) => `${n === 1 ? 'Falta analizar 1 partida' : `Falta analizar ${n} partidas`}. Ya lo pedimos a OpenDota: suele tardar unos minutos. No hace falta que juegues más: esta página se actualiza sola.`, lost: (n: number) => `${n === 1 ? '1 partida no entra' : `${n} partidas no entran`}: nadie la analizó a tiempo y Valve ya borró la repetición.`,
     next: (n: number) => (n === 1 ? 'Falta 1 clasificatoria para tu próximo resumen.' : `Faltan ${n} clasificatorias para tu próximo resumen.`), making: 'Ya tienes 10 clasificatorias nuevas. Tu próximo resumen se está preparando.',
-    few: (n: number, min: number, p: string) => `Hacen falta al menos ${min} clasificatorias del Parche ${p} que se puedan leer enteras. ${n === 0 ? 'Todavía no hay ninguna' : n === 1 ? 'Hay 1' : `Hay ${n}`}.`,
+    short: 'A esta cuenta le faltan partidas', few: (n: number, min: number, p: string) => `${n === 0 ? 'No tiene ninguna clasificatoria' : n === 1 ? 'Tiene 1 clasificatoria' : `Tiene ${n} clasificatorias`} del Parche ${p} que ${n ? 'podemos' : 'podamos'} leer. Hacen falta al menos ${min} para tu primer resumen.`,
+    is: (name: string, medal: string) => `Conectaste: ${name}${medal ? `, ${medal}` : ''}`, change: 'Conectar otra cuenta', other: '¿No es la cuenta con la que juegas? Steam conecta la que esté abierta en ese navegador. Mira el nombre antes de aceptar y, si es otra, cierra esa sesión en Steam y entra con la tuya.',
     none: 'OpenDota no ve tus partidas', noneText: 'En los ajustes de Dota 2 activa la opción de mostrar tus partidas públicas (en inglés, "Expose Public Match Data"). Luego juega una clasificatoria y vuelve.', card: 'Tu resumen de 10 partidas', open: 'Ver mi resumen',
   },
 };
@@ -80,7 +81,8 @@ export const en: TenText = {
     reading: 'Looking for your games...', first: 'Preparing your first summary', again: 'Look for new games', busy: 'OpenDota reached its free limit for your connection. We will go on by ourselves later.', net: 'We could not read your games now. We will try again later.',
     wait: (n) => `${n === 1 ? '1 game is' : `${n} games are`} still to be analysed. We already asked OpenDota: it usually takes a few minutes. You do not need to play more: this page updates by itself.`, lost: (n) => `${n === 1 ? '1 game is' : `${n} games are`} left out: nobody analysed it in time and Valve already deleted the replay.`,
     next: (n) => (n === 1 ? '1 ranked game to go for your next summary.' : `${n} ranked games to go for your next summary.`), making: 'You have 10 new ranked games. Your next summary is being prepared.',
-    few: (n, min, p) => `It takes at least ${min} ranked games of patch ${p} that can be read whole. ${n === 0 ? 'There are none yet' : n === 1 ? 'There is 1' : `There are ${n}`}.`,
+    short: 'This account needs more games', few: (n, min, p) => `It has ${n === 0 ? 'no ranked games' : n === 1 ? '1 ranked game' : `${n} ranked games`} of patch ${p} that we can read. It takes at least ${min} for your first summary.`,
+    is: (name, medal) => `Connected: ${name}${medal ? `, ${medal}` : ''}`, change: 'Connect another account', other: 'Not the account you play on? Steam connects the one that is open in that browser. Check the name before you accept and, if it is another one, sign out of Steam there and sign in with yours.',
     none: 'OpenDota can not see your games', noneText: 'In the Dota 2 settings turn on "Expose Public Match Data". Then play a ranked game and come back.', card: 'Your summary of 10 games', open: 'See my summary',
   },
 };

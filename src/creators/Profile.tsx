@@ -4,8 +4,9 @@ import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { forget, useGames } from '../me/use';
 import { titleOf } from '../me/TenView';
+import WhyNot from '../me/WhyNot';
 import { useNav } from '../nav';
-import { Connect, Yours } from '../screens/Summary';
+import { Connect, Whose, Yours } from '../screens/Summary';
 import { heroById, useStore } from '../store';
 import { TEN } from '../ten';
 import { say } from '../toast';
@@ -25,7 +26,7 @@ function Dota({ me }: { me: Me }) {
         {g.id ? (
           <Card testID="steam-on" style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Icon d="m5 12.5 4.5 4.5L19 7.5" size={24} color={c.good} /><Tx bold size={18}>{t.cr.steamOn}</Tx></View>
-            <Tx testID="dota-id">{w.id(g.id)}</Tx><View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={t.cr.steamMore} onPress={() => go({ k: 'manage' })} /></View>
+            <Whose id={g.id} /><View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={t.cr.steamMore} onPress={() => go({ k: 'manage' })} /></View>
           </Card>
         ) : <Card testID="steam-off" style={{ gap: 14 }}><Connect short /></Card>}
       </Section>
@@ -37,7 +38,7 @@ function Dota({ me }: { me: Me }) {
               {g.sum.tips.length ? <View style={{ gap: 6 }}><Tx bold color={c.dim}>{t.ten.better}</Tx>{g.sum.tips.map((x, i) => <Tx key={i} testID="my-tip" size={17}>{`${i + 1}. ${titleOf(x, t)}`}</Tx>)}</View> : <Tx>{t.ten.noTips}</Tx>}
               <Tx size={14} color={c.dim}>{left > 0 ? w.next(left) : w.making}</Tx>
             </>
-          ) : <><Tx bold>{st?.none ? w.none : w.first}</Tx><Tx color={c.dim}>{st?.none ? w.noneText : st && st.wait > 0 ? w.wait(st.wait) : g.fail ? w[g.fail] : w.reading}</Tx></>}
+          ) : <WhyNot g={g} />}
           {g.id ? <Button label={w.open} onPress={() => go({ k: 'summary' })} /> : null}
         </Card>
       </Section>

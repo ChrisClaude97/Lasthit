@@ -7,17 +7,18 @@ import { came } from './liveRead';
 import { Button, Fail, Field, Status, Twice, useSend } from './parts';
 
 type Side = 'own' | 'rival' | 'none';
-export interface Sent { map: string; from: number; to: number; sends: number; bytes: number; gap: number; gaps: number; fields: Record<string, [number, number]>; heroes: { own: string[]; rival: string[]; five: number | null }; wards: [string, number, number, number, number][]; events: Record<string, number[]>; back: [number, Side][]; mine: number[] }
+export interface Sent { map: string; from: number; to: number; sends: number; bytes: number; gap: number; gaps: number; fields: Record<string, [number, number]>; heroes: { own: string[]; rival: string[]; five: number | null }; wards: [string, number, number, number, number][]; events: Record<string, number[]>; back: [number, Side][]; mine: number[]; bag?: [number, string, number][]; dead?: [number, number, number][] }
 interface State { on: boolean; until: number | null; last: number | null; bad: number; fps: [number | null, number | null]; list: Sent[]; file?: { name: string; text: string } }
 export const mmss = (t: number) => `${t < 0 ? '-' : ''}${Math.floor(Math.abs(t) / 60)}:${String(Math.abs(t) % 60).padStart(2, '0')}`;
 const keep = (f: { name: string; text: string }) => { const a = document.createElement('a'), url = URL.createObjectURL(new Blob([f.text], { type: 'application/octet-stream' })); a.href = url; a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10_000); };
 
 function Match({ m }: { m: Sent }) {
   const { t, lang } = useStore(), l = t.live, n = (v: number, d = 0) => (d ? v.toFixed(d).replace('.', lang === 'es' ? ',' : '.') : num(v, lang)), said = (k: 'yes' | 'empty' | 'no') => l[k], names = (keys: string[]) => keys.map((k) => heroes.find((h) => h.key === k)?.name ?? k).join(', ');
-  const wards = m.wards.map(([k, a, b]) => l.ward(/sentry|true/.test(k) ? l.wards.sen : l.wards.obs, mmss(a), mmss(b))), back = [...m.back.map(([at, who]) => `${mmss(at)} (${l.sides[who]})`)], rosh = Object.entries(m.events).filter(([k]) => /roshan/i.test(k));
+  const dead = m.dead ?? [], bag = m.bag ?? [], wards = m.wards.filter(([k]) => !/fountain/.test(k)).map(([k, a, b]) => l.ward(/sentry|true/.test(k) ? l.wards.sen : l.wards.obs, mmss(a), mmss(b))), back = [...m.back.map(([at, who]) => `${mmss(at)} (${l.sides[who]})`)], rosh = Object.entries(m.events).filter(([k]) => /roshan/i.test(k));
   const rows: [string, string, boolean][] = [
     [l.rows.me, said(came(m, /^player\.(gold|last_hits)$/)), came(m, /^player\.(gold|last_hits)$/) === 'yes'], [l.rows.items, said(came(m, /^items\.slot#\.name$/)), came(m, /^items\.slot#\.name$/) === 'yes'], [l.rows.draft, said(came(m, /^draft/)), came(m, /^draft/) === 'yes'],
-    [l.rows.wards, wards.length ? `${l.yes}. ${wards.slice(0, 6).join('. ')}` : l.notYet, !!wards.length], [l.rows.back, back.length || m.mine.length ? `${l.yes}. ${back.join('. ') || m.mine.map(mmss).join('. ')}` : l.notYet, !!(back.length || m.mine.length)],
+    [l.rows.wards, wards.length ? `${l.yes}. ${wards.slice(0, 6).join('. ')}` : l.notYet, !!wards.length], [l.rows.bag, bag.length ? `${l.yes}. ${l.bag(bag.length)}` : l.notYet, !!bag.length], [l.rows.dead, dead.length ? `${l.yes}. ${l.dead(dead.at(-1)![1], dead.slice(0, 8).map(([at]) => mmss(at)).join(', '))}` : came(m, /^player\.deaths$/) === 'yes' ? l.yes : l.notYet, came(m, /^player\.deaths$/) === 'yes'],
+    [l.rows.back, back.length || m.mine.length ? `${l.yes}. ${back.join('. ') || m.mine.map(mmss).join('. ')}` : l.notYet, !!(back.length || m.mine.length)],
     [l.rows.rivals, m.heroes.rival.length ? `${m.heroes.five !== null ? l.five(mmss(m.heroes.five)) : l.some(m.heroes.rival.length)}. ${names(m.heroes.rival)}` : l.no, !!m.heroes.rival.length], [l.rows.roshan, rosh.length ? `${l.yes}. ${mmss(rosh[0][1][1])}` : l.notYet, !!rosh.length],
     [l.rows.mates, said(came(m, /^player\.team#/)), came(m, /^player\.team#/) === 'yes'], [l.rows.theirs, said(came(m, /^items\.team#/)), came(m, /^items\.team#/) === 'yes'],
   ];
@@ -39,7 +40,7 @@ export function LiveTest() {
   return (
     <Section title={l.title} note={l.note}>
       <View testID="live-test"><Card style={{ gap: 14 }}>
-        <Tx size={14} color={c.dim}>{l.safe}</Tx>
+        <Tx size={14}>{l.light}</Tx><Tx size={14} color={c.dim}>{l.safe}</Tx>
         {on ? <Tx testID="live-state" bold color={data.last ? c.good : c.ink}>{data.last ? l.talking(moment(data.last, lang)) : l.waiting}</Tx> : null}
         {on && data.until ? <Tx size={14} color={c.dim}>{l.until(moment(data.until, lang))}</Tx> : null}
         {data.bad ? <Tx size={14} color={c.bad}>{l.wrong(num(data.bad, lang))}</Tx> : null}

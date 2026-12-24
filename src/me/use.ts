@@ -1,10 +1,10 @@
 /** Their games on this device: read once, shared by the pages that show them, and looked at again now and then while LastHit is open. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useServer } from '../creators/api';
 import { heroes, items, purposes, useStore } from '../store';
 import { ten } from '../ten';
-import { Busy, empty, openDota, pause, stateOf, visit, type Kept } from './games';
+import { Busy, empty, openDota, pause, stateOf, visit, whose, type Kept } from './games';
 
 const KEY = 'lh.games', HOUR = 3_600_000;
 interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null }
@@ -25,6 +25,13 @@ export async function look(id: number, since: number, soon = false) {
 }
 /** Disconnected: nothing of theirs stays here either. */
 export function forget() { run++; now = { kept: null, busy: false, fail: null }; set({}); AsyncStorage.removeItem(KEY).catch(() => {}); }
+let who: { id: number; is: Promise<{ name: string; medal: number } | null> } | null = null;
+/** The Steam name of the connected account, asked again each time the app opens: we don't keep it. */
+export function useWhose(id: number) {
+  const [is, setIs] = useState<{ id: number; name: string; medal: number } | null>(null);
+  useEffect(() => { let on = true; if (who?.id !== id) who = { id, is: whose(openDota(fetch), id).catch(() => { who = null; return null; }) }; who.is.then((x) => { if (on) setIs(x && { id, ...x }); }); return () => { on = false; }; }, [id]);
+  return is?.id === id ? is : null;
+}
 /** What this device knows about the games of whoever is signed in. It keeps itself up to date while a page that uses it is open. */
 export function useGames() {
   const { me, call } = useServer(), { full, needAll, snap } = useStore(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null, gift = !!me?.gift, kept = id && x.kept?.id === id ? x.kept : null, since = snap.patch.since;

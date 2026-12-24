@@ -11,7 +11,7 @@ interface Listed { match_id: number; start_time: number; duration: number; game_
 export interface Kept { id: number; medal: number; at: number; list: Listed[]; games: Mine[]; bad: number[]; asked: Record<string, number>; set: number[]; /** Matches they already gave for the numbers. */ given?: number[] }
 export const empty = (id: number): Kept => ({ id, medal: 0, at: 0, list: [], games: [], bad: [], asked: {}, set: [] });
 /** What the page says while there is something missing. `fresh`: ranked games since the last summary. `wait`: still being read. `lost`: the replay is gone, so nobody can read them. */
-export interface State { set: Mine[]; fresh: number; /** Ranked games of this patch that can be read, up to ten. */ have: number; wait: number; lost: number; /** Their games are not public, or there are none. */ none: boolean }
+export interface State { set: Mine[]; fresh: number; /** Ranked games of this patch that can be read, up to ten. */ have: number; wait: number; lost: number; /** Their games are not public, or there are none. */ none: boolean; /** OpenDota has answered at least once. */ seen: boolean }
 
 const HOUR = 3600, /** Valve keeps replays about two weeks. */ REPLAY = 13 * 24 * HOUR, AGAIN = 6 * HOUR, LOOK = 40;
 /** Fewer readable games than this are not worth a summary. */
@@ -35,7 +35,13 @@ function plan(k: Kept, now: number, since: number) {
   const due = !set.length || fresh.length >= TEN, target = fresh.filter((x) => !gone(x)).slice(0, TEN); return { set, fresh, due, target, unread: target.filter((x) => !ready(x)), missing: target.filter((x) => ready(x) && !have.has(x.match_id)), lost: fresh.slice(0, TEN).filter(gone).length };
 }
 export function stateOf(k: Kept, now: number, since: number): State {
-  const p = plan(k, now, since); return { set: p.set, have: p.target.length, fresh: p.set.length ? p.fresh.length : 0, wait: p.unread.length + (p.due ? p.missing.length : 0), lost: p.lost, none: k.at > 0 && !k.list.some(fair) };
+  const p = plan(k, now, since); return { set: p.set, have: p.target.length, fresh: p.set.length ? p.fresh.length : 0, wait: p.unread.length + (p.due ? p.missing.length : 0), lost: p.lost, none: k.at > 0 && !k.list.some(fair), seen: k.at > 0 };
+}
+/** Why there is no summary yet. `few`: this account has fewer readable ranked games of the patch than it takes. */
+export const whyNot = (s: State | null, busy: boolean): 'none' | 'wait' | 'few' | 'reading' => (s?.none ? 'none' : !s?.seen || busy ? 'reading' : s.wait > 0 ? 'wait' : s.have < LEAST ? 'few' : 'reading');
+/** The Steam name and medal of an account, as OpenDota shows them to anybody. Only to be put on the screen: it is not kept anywhere. */
+export async function whose(ask: Ask, id: number): Promise<{ name: string; medal: number } | null> {
+  const x = await ask<{ rank_tier?: number | null; profile?: { personaname?: unknown } }>(`/players/${id}`), name = x.profile?.personaname; return typeof name === 'string' && name.trim() ? { name: name.trim().slice(0, 40), medal: Math.floor((x.rank_tier ?? 0) / 10) } : null;
 }
 /** How long until it is worth looking again: a few minutes while OpenDota reads, a quarter of an hour before the first summary, three hours after it. */
 export const pause = (k: Kept, now: number, since: number) => (k.at && stateOf(k, now, since).wait > 0 ? 150 : k.set.length ? 3 * HOUR : HOUR / 4);

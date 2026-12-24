@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { ASKS, Busy, empty, LEAST, openDota, pause, stateOf, visit, type Ask, type Kept } from '../src/me/games';
+import { ASKS, Busy, empty, LEAST, openDota, pause, stateOf, visit, whose, whyNot, type Ask, type Kept } from '../src/me/games';
 import { en, es } from '../src/tenText';
 import { readMine, SURE, TEN, ten, type Mine, type RawMatch } from '../src/ten';
 import type { Norm, Snapshot, StaticData } from '../src/types';
@@ -74,6 +74,12 @@ test('games nobody has read are asked for, a few at a time and not again at once
 test('while their games are being read the page looks again within minutes, and after the summary every three hours', async () => {
   const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: i >= 7 }))); let k = await go(empty(ME), w); assert.ok(pause(k, NOW, SINCE) <= 180);
   w.list.forEach((x) => { x.read = true; }); k = await go(k, w, NOW + 160); assert.equal(k.set.length, TEN); assert.equal(pause(k, NOW + 160, SINCE), 3 * H); assert.equal(pause(empty(ME), NOW, SINCE), H / 4);
+});
+test('without a summary it says why: which account it is, and how many games it has', async () => {
+  const w = world(Array.from({ length: 4 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))), none = stateOf(empty(ME), NOW, SINCE); assert.equal(whyNot(none, false), 'reading', 'nobody has asked yet: that is not zero games');
+  const st = stateOf(await go(empty(ME), w), NOW, SINCE); assert.equal(st.have, 4); assert.equal(whyNot(st, false), 'few'); assert.equal(whyNot(st, true), 'reading'); assert.match(es.acc.few(4, 5, '7.42'), /Tiene 4 clasificatorias.*al menos 5/); assert.match(en.acc.few(0, 5, '7.42'), /no ranked games/);
+  assert.equal(whyNot(stateOf({ ...empty(ME), at: NOW }, NOW, SINCE), false), 'none');
+  assert.deepEqual(await whose(w.ask, ME), { name: 'nobody', medal: 7 }); assert.equal(await whose(async () => ({ rank_tier: null, profile: {} }) as any, ME), null);
 });
 test('the next summary comes with ten new games, not before', async () => {
   const w = world(Array.from({ length: 10 }, (_, i) => ({ m: i + 1, at: NOW - (i + 1) * H, read: true }))); let k = await go(empty(ME), w); const old = [...k.set];
