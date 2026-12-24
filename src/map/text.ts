@@ -12,7 +12,7 @@ const es = {
   sum: (games: string, patch: string, n: string) => `${games} partidas profesionales del Parche ${patch}. ${n} wards en esta zona y este momento.`,
   few: 'En este momento casi no se ponen wards en esta zona.', noMap: 'El mapa de los profesionales llega con la próxima actualización.',
   photo: 'Foto', mini: 'Minimapa', credit: 'Mapa del Parche 7.42, de Valve. Imagen: Liquipedia.', out: 'Ver todo el mapa', near: 'Acercado',
-  blockTitle: 'Bloqueo de campamentos', blockNote: 'Un centinela dentro del campamento impide que salgan sus criaturas. Los primeros salen en el 1:00.',
+  blockTitle: 'Bloqueo de campamentos', blockNote: 'Un centinela dentro del campamento impide que salgan sus creeps. Los primeros salen en el 1:00.',
   blockHow: ['Agresivo: bloquea el suyo', 'Defensivo: libera el tuyo'],
   blockWhy: ['Le quitas a su carry el oro y la experiencia de la jungla, y su soporte no puede atraer la oleada.', 'Tu centinela ve el suyo. Rómpelo antes del 1:00 y tu campamento sale a tiempo.'],
   inGames: (a: string, b: string, p: string) => `En ${a} de ${b} partidas (${p})`, putAt: (m: string) => (/^\d+:/.test(m) ? `Los pros lo ponen sobre el ${m}` : `Los pros lo ponen ${m}`),

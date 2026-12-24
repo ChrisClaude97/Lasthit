@@ -31,7 +31,7 @@ export function AskCard() {
 }
 /** What they want to get is the same everywhere and can always be chosen. Whether it arrives is up to each device, and that is said apart, on top. */
 export function AlertsSettings() {
-  const { t } = useStore(), a = useAlerts(), { me } = useServer(), { go } = useNav(), p = t.push, q = a.choice.quiet;
+  const { t, lang } = useStore(), a = useAlerts(), { me } = useServer(), { go } = useNav(), p = t.push, q = a.choice.quiet;
   const Step = ({ i, w }: { i: 0 | 1; w: string }) => {
     const move = (d: number) => { const next: [number, number] = [...q!]; next[i] = (next[i] + d + 24) % 24; if (next[0] !== next[1]) a.set({ quiet: next }); };
     const Key = ({ d, label }: { d: number; label: string }) => <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={() => move(d)} style={({ pressed }) => ({ width: 46, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={22} bold style={{ lineHeight: 28 }}>{d < 0 ? '−' : '+'}</Tx></Pressable>;
@@ -49,7 +49,7 @@ export function AlertsSettings() {
         <Tx bold size={18}>{p.what}</Tx>
         {KINDS.map((k) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, gap: 2 }}><Tx bold>{p.kinds[k].name}</Tx><Tx size={14} color={c.dim}>{p.kinds[k].what}</Tx><Tx size={14} color={c.dim}>{`${p.example}: «${p.kinds[k].ex}»`}</Tx></View>
+            <View style={{ flex: 1, gap: 2 }}><Tx bold>{p.kinds[k].name}</Tx><Tx size={14} color={c.dim}>{p.kinds[k].what}</Tx><Tx size={14} color={c.dim}>{`${p.example}: ${lang === 'es' ? `«${p.kinds[k].ex}»` : `“${p.kinds[k].ex}”`}`}</Tx></View>
             <Toggle label={p.kinds[k].name} on={a.choice[k]} onChange={(v) => a.set({ [k]: v })} />
           </View>
         ))}

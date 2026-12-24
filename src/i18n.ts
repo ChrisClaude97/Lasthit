@@ -162,7 +162,7 @@ const es = {
 
     farmTitle: 'Ritmo de farmeo', farmNote: (w: string) => `Medianas en ${w}, por minuto de juego.`, lastHits: 'Últimos golpes', netGold: 'Oro total',
     gpm: 'Oro por minuto', xpm: 'Experiencia por minuto', stacks: 'Campamentos apilados', neutrals: 'Neutrales eliminados',
-    goldFrom: 'De dónde sale el oro', goldSrc: { hero: 'Héroes', lane: 'Súbditos', neutral: 'Neutrales', building: 'Edificios', roshan: 'Roshan', bounty: 'Runas de recompensa', ward: 'Guardianes', passive: 'Oro pasivo', other: 'Otros' },
+    goldFrom: 'De dónde sale el oro', goldSrc: { hero: 'Héroes', lane: 'Creeps de línea', neutral: 'Neutrales', building: 'Edificios', roshan: 'Roshan', bounty: 'Runas de recompensa', ward: 'Wards', passive: 'Oro pasivo', other: 'Otros' },
     itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de compra en ${w}.`, byLen: 'Victorias según la duración', byLenNote: 'Partidas de 7k+. La línea marca el 50 %.', minutes: 'min',
 
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',

@@ -12,13 +12,15 @@ export interface News { heroes: number[]; items: string[]; gone: string[]; engli
 const KEYS = ['Q', 'W', 'E', 'R'] as const, SLOTS = [0, 1, 2, 5], TIP = 'dota_tooltip_ability_';
 const tidy = (s: unknown) => clean(String(s ?? ''));
 /** Fills Valve's Spanish sentence with the numbers the English one shows today: "+{s:x} de fuerza" + "+15 Strength" = "+15 de fuerza". */
+/** Numbers as the rest of the Spanish app writes them: 4,5 and 30 %. */
+export const spanish = (x: string) => x.replace(/(\d)\.(\d)/g, '$1,$2').replace(/(\d)%/g, '$1 %');
 export function translate(enNow: string, enLine?: string, esLine?: string): string | null {
   if (!enLine || !esLine) return null;
   const names: string[] = [], hole = /\{s:([^}]+)\}/g;
   const shape = tidy(enLine).split(hole).map((x, i) => (i % 2 ? (names.push(x), '([+-]?[\\d./]+?)') : x.replace(/%%/g, '%').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))).join('');
   const hit = new RegExp(`^${shape}$`, 'i').exec(tidy(enNow)); if (!hit) return null;
   const v = new Map(names.map((n, i) => [n, hit[i + 1]])), out = tidy(esLine).replace(/%%/g, '%').replace(hole, (_, n) => v.get(n) ?? '\0');
-  return out.includes('\0') ? null : out;
+  return out.includes('\0') ? null : spanish(out);
 }
 export function removedItems(notes: Record<string, any>) {
   const removed = new Map<string, string>(), added = new Map<string, string>();

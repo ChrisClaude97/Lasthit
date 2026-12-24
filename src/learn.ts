@@ -37,15 +37,15 @@ const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${CHECKED.ga
 export const CARDS: Card[] = [
   {
     id: 'lasthit', topic: 'lane',
-    es: ['Último golpe', 'El oro de un súbdito se lo lleva quien da el golpe que lo mata. Espera a que le quede poca vida y pega una sola vez.'],
+    es: ['Último golpe', 'El oro de un creep se lo lleva quien da el golpe que lo mata. Espera a que le quede poca vida y pega una sola vez.'],
     en: ['Last hit', "A creep's gold goes to whoever lands the killing blow. Wait until it is almost dead and hit it once."],
     example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) suele llevar ${dec(r.v[1].lh[1], 'es')} últimos golpes al minuto 10. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) usually has ${dec(r.v[1].lh[1], 'en')} last hits at minute 10. ${from(x, r.v[1].n, r.side)}`) }; },
   },
   {
     id: 'deny', topic: 'lane',
-    es: ['Denegar', 'Cuando a un súbdito de tu equipo le queda poca vida, puedes matarlo tú. El rival recibe menos experiencia y pierde ese último golpe.'],
+    es: ['Denegar', 'Cuando a un creep de tu equipo le queda poca vida, puedes matarlo tú. El rival recibe menos experiencia y pierde ese último golpe.'],
     en: ['Deny', "When one of your own creeps is low, you can kill it yourself. The enemy gets less experience and loses that last hit."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) suele denegar ${dec(r.v[1].dn[1], 'es')} súbditos hasta el minuto 10. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) usually denies ${dec(r.v[1].dn[1], 'en')} creeps by minute 10. ${from(x, r.v[1].n, r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[Number(r.v[0])]}) suele denegar ${dec(r.v[1].dn[1], 'es')} creeps hasta el minuto 10. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[Number(r.v[0])]}) usually denies ${dec(r.v[1].dn[1], 'en')} creeps by minute 10. ${from(x, r.v[1].n, r.side)}`) }; },
   },
   {
     id: 'positions', topic: 'lane',
@@ -66,7 +66,7 @@ export const CARDS: Card[] = [
   },
   {
     id: 'aggro', topic: 'lane',
-    es: ['Atraer a los súbditos', 'Si ordenas atacar a un héroe rival con sus súbditos cerca, ellos van por ti. Sirve para acercar la línea a tu lado y dar últimos golpes con menos riesgo.'],
+    es: ['Atraer a los creeps', 'Si ordenas atacar a un héroe rival con sus creeps cerca, ellos van por ti. Sirve para acercar la línea a tu lado y dar últimos golpes con menos riesgo.'],
     en: ['Drawing creeps', 'If you order an attack on an enemy hero with their creeps nearby, the creeps come for you. Use it to bring the lane closer to your side and last hit with less risk.'],
   },
   {

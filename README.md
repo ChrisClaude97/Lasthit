@@ -24,6 +24,9 @@ npm test           # checks the data, the math, the server, patch changes and bo
 | Skill builds, talents, items, positions, lane, farm, objectives, vision, damage, what changes with the enemy | OpenDota, the same matches read whole |
 | The same, apart, on the Pro side, and bans | OpenDota, every pro match on the patch |
 | What is normal at each medal, only in the personal summary | OpenDota, about 150 ranked matches of any medal a day |
+| Map: observers, sentries and early camp blocks by moment and side, and where the top farmers stand up to minute 10 | OpenDota, every pro match on the patch (`pipeline/sights.ts`) |
+| The map itself: photo and minimap of Patch 7.42 (`assets/map-photo.webp`, `assets/map-mini.webp`) | Valve, through Liquipedia. Camps and landmarks are measured on that photo (`src/map/places.ts`); a patch that moves them needs a new photo |
+| Farm routes after minute 10 | LastHit's own advice (`src/map/routes.ts`), and the screen says so: OpenDota keeps no positions after minute 10 |
 | Durations, ranges, damage types, dispels, names in both languages | Valve's game files (through dotaconstants) |
 
 The app shows how many matches there are and from which days, under every block and in Data.
