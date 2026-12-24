@@ -13,11 +13,11 @@ const usage = () => Number(ps("$s=(Get-Process LastHit,msedgewebview2 -ErrorActi
 (async () => {
   const site = createServer((q, r) => { const p = decodeURIComponent(q.url.split('?')[0]), f = join(dist, p); const file = extname(p) && existsSync(f) ? f : extname(p) ? null : join(dist, 'index.html'); if (!file) { r.writeHead(404).end(); return; } r.writeHead(200, { 'content-type': KIND[extname(file)] ?? 'application/octet-stream' }).end(readFileSync(file)); }).listen(8123);
   writeFileSync('game.log', ''); const game = spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', join(__dirname, 'game.ps1'), '-picture', picture, '-log', 'game.log'], { stdio: 'inherit' }); await wait(6000);
-  const app = spawn(exe, ['--test-page', 'http://localhost:8123/panel', '--test-log', 'app.log'], { env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--remote-debugging-port=9333' }, stdio: 'inherit' });
-  let b; for (let i = 0; i < 40 && !b; i++) { await wait(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null); if (app.exitCode !== null) break; }
+  const app = spawn(exe, ['--test-page', 'http://localhost:8123/panel', '--test-log', 'app.log'], { stdio: 'inherit' });
+  let b, last; for (let i = 0; i < 40 && !b; i++) { await wait(1000); b = await chromium.connectOverCDP('http://127.0.0.1:9333').catch((e) => { last = e.message.split('\n')[0]; return null; }); if (app.exitCode !== null) break; }
   const say = (x) => console.log('LOOK', x); let ok = true; const must = (x, what) => { say(`${x ? 'OK ' : 'NO '} ${what}`); if (!x) ok = false; };
   try {
-    if (!b) throw new Error('the program did not open its page'); const p = b.contexts()[0].pages()[0]; p.on('pageerror', (e) => say(`page error ${e.message}`)); await wait(4000);
+    if (!b) throw new Error(`the program did not open its page: ${last}`); const p = b.contexts()[0].pages()[0]; p.on('pageerror', (e) => say(`page error ${e.message}`)); await wait(4000);
     const skip = p.getByRole('button', { name: /Seguir sin cuenta|Continue without an account/ }); if (await skip.count()) { await skip.first().click(); await p.goto('http://localhost:8123/panel'); await wait(4000); }
     const text = async (id) => (await p.getByTestId(id).allInnerTexts()).join(' / ').replace(/\n+/g, ' | '); say(await p.evaluate(() => navigator.userAgent.split(' ').pop()));
     say(`in front: ${front()}`); for (let i = 0; i < 20 && !(await p.getByTestId('enemy').count()); i++) await wait(1000); await wait(6000); say(`auto: ${await text('auto')}`); say(`clock: ${await text('clock')}`); const n = await p.getByTestId('enemy').count(); must(n >= 4, `${n} rivals found alone`);
