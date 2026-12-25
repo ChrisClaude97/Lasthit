@@ -67,7 +67,13 @@ export interface RoleBlocks {
   /** Share of hero damage by ability or item code, and by plain attacks. */
   dmg?: { n: number; by: [string, number][] };
   /** What changes with the enemy, from these same games. */ var?: Variants;
+  /** Neutral items, tier by tier. */ neu?: Neu;
 }
+/**
+ * Neutral items of one position. `n`: games where it is known what was crafted; it is fewer than the ones of the page, because it is only read since December 25 2026.
+ * Each tier: games that crafted in it, the ones that kept the item from before and only changed the enchantment, [item, games, wins] and [enchantment, games]. Without `l` there are too few.
+ */
+export interface Neu { n: number; t: { n: number; kept?: number; l?: [string, number, number][]; e?: [string, number][] }[] }
 export interface HeroData {
   br: Record<string, Tally>; pos?: [number, number, number][]; ban?: [number, number]; vs?: Record<string, Tally>; al?: Record<string, Tally>;
   lane?: Record<string, Lane>; farm?: Record<string, Farm>;

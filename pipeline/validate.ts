@@ -30,6 +30,7 @@ function proParts(hero: StaticData['heroes'][number], h: HeroBlocks, facts: Stat
     for (const e of d.items?.list ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${name}: item ${e[0]} does not add up`);
     for (const pair of hero.tal) must(pair.reduce((a, t) => a + (d.tal?.[t.id]?.[0] ?? 0), 0) <= d.n, `${name}: more talents chosen than games`);
     for (const sp of d.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${name}: ward off the map`);
+    if (d.neu) must(d.neu.n <= d.n && d.neu.t.every((t) => t.n <= d.neu!.n && !!t.l === t.n >= MIN.neutral && (t.kept ?? 0) + (t.l ?? []).reduce((a, x) => a + x[1], 0) <= t.n && (t.l ?? []).every((x) => x[2] <= x[1]) && (t.e ?? []).every((x) => x[1] <= t.n)), `${name}: neutral items do not add up`);
     const v = d.var; if (v) {
       const skills = new Set([STATS, ...hero.ab.map((a) => a.id)]), fine = (n: number, x: { k: number; w: number; vs?: [unknown, number, number, number][] }) => x.k <= n && x.w <= x.k && (x.vs ?? []).every((w) => w[1] <= n && w[2] <= Math.min(w[1], x.k) && w[3] >= 0 && w[3] <= 1);
       must([v.first, v.order, v.items, ...v.tal].every((b) => b.n <= v.n && b.l.every((x) => fine(b.n, x))), `${name}: a variant has more games than were played`);

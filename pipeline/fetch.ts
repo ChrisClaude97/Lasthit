@@ -10,6 +10,7 @@ export interface ProPlayer {
   dmg: Record<string, number> | null; ab: number[] | null;
   /** item:second,... in order of purchase */ buy: string | null;
   /** second:x:y:second it went away,... The last one is missing when the match ended first. */ wards: string | null; /** The same, of sentries. */ sens?: string | null;
+  /** The neutral items they crafted: pipeline/neutral.ts. */ neu?: string | null;
 }
 export interface ProMatch {
   m: number; rw: boolean; t: number; d: number; tower: null;
@@ -48,7 +49,8 @@ export async function fetchPro(patch: string, store?: { get(i: number): Pro | nu
         tower_damage::int td, towers_killed tk, roshans_killed rk, teamfight_participation tp, observers_placed obs, sen_placed sen, deaths dt,
         damage_inflictor dmg, ability_upgrades_arr ab,
         (select string_agg((p->>'key') || ':' || (p->>'time'), ',') from unnest(purchase_log) p) buy,
-        ${log('obs')} wards, ${log('sen')} sens
+        ${log('obs')} wards, ${log('sen')} sens,
+        (select string_agg((c->>'time') || ':' || coalesce(c->>'item_neutral', '') || ':' || replace(coalesce(c->>'item_neutral_enhancement', ''), 'enhancement_', ''), ',') from unnest(neutral_item_history) c) neu
       from player_matches join match_patch using (match_id) where ${where} and patch = '${patch}'`);
     const got = { matches: matches.map((x) => ({ ...x, m: Number(x.m) })).filter((x) => known.has(x.m)), players: players.map((x) => ({ ...x, m: Number(x.m) })).filter((x) => known.has(x.m)) };
     // The database gives no order of its own. The same matches must always give the same file.

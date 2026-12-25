@@ -13,11 +13,11 @@ import { crawl, forget, habits, line, proof, readPeople, savePeople, watch, type
 import { bringKey, site } from './key';
 import { calls } from './opendota';
 import { medals, rates, type Asked } from './medals';
-import { collect, fair, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { collect, crafted, fair, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
 /** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
-const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** Matches read before December 25 2026 that may be read once more, in all, for their neutral items: 50 cents. The new ones bring them already, and in 30 days the old ones are gone. */ AGAIN = 5000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
@@ -59,6 +59,14 @@ async function main() {
   // With enough of them it is known who plays most, and tomorrow's search starts there.
   if (more - got0 >= 2000) { habits(w, times, (more - got0) / known); keep(); } note();
 
+  // The neutral items of matches that were read before anybody kept them, for the heroes with the fewest first. Each one takes the place of what was read of it (pipeline/pile.ts).
+  let anew = 0; const again0 = reach.again ?? 0, back = Math.max(0, Math.min(AGAIN - again0, room(), arg('again', AGAIN)));
+  if (back) {
+    if (part.length) { part = []; number++; } const good = (pile(patch.id, from) ?? []).filter((m) => whole(m) && fair(m)), done: Record<string, number> = {}; for (const m of good) if (crafted(m)) for (const x of m[5]) done[x[0]] = (done[x[0]] ?? 0) + 1;
+    const old: Waiting[] = good.filter((m) => !crafted(m)).map((m) => [m[0], m[1], m[4], m[5].map((x) => x[0])]), aside: Reach = { ...reach, have: done, bad: undefined, asked: 0 };
+    await collect(aside, old, facts, back, (list) => { if (list.length) { part.push(...list); anew += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } reach.again = again0 + aside.asked; note(); }, undefined, start + arg('read', 75) * MINUTE).then((x) => console.log(`Read ${x.got} matches once more for their neutral items with ${x.used} requests, ${old.length} still without them`), stopped); note();
+  }
+
   // 3. A few of every medal, the same of each, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
   const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], asked0: Asked[] = same && get('asked.json') ? JSON.parse(get('asked.json')!.toString()) : [], todo = arg('normal', NORMAL - (reach.looked ?? 0)), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
   if ((todo > 0 || asked0.length) && room() > 0) {
@@ -71,7 +79,7 @@ async function main() {
   }
   note(); const rows = facts.heroes.map((h) => [have[h.id] ?? 0, h.name] as const).sort((a, b) => a[0] - b[0]);
   console.log(`Patch ${patch.id}: ${more} matches of 7k or more read, ${reach.n} in all, ${reach.bad!.length} left out. Requests: ${calls} now, ${reach.asked} today, ${reach.spent} this month, ${(reach.spent! / 10_000).toFixed(2)} dollars`);
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `more=${more + Math.max(0, w.high.size - had)}\n`);
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `more=${more + anew + Math.max(0, w.high.size - had)}\n`);
   console.log(`Games of each hero, the fewest first: ${rows.slice(0, 20).map(([n, x]) => `${x} ${n}`).join(', ')}. Below 100: ${rows.filter(([n]) => n < 100).length}. Below ${GOAL}: ${rows.filter(([n]) => n < GOAL).length}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

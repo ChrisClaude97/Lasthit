@@ -15,6 +15,7 @@ import { assemble } from './assemble';
 import { renew, type Base, type Dc, type News } from './base';
 import { whole, type Pro, type RankedMatch } from './fetch';
 import { stamp } from './files';
+import { tierOf, unlisted } from './neutral';
 import { main, newest, noted, order, patchNotes } from './notes';
 import { pictures } from './pictures';
 import { facts as makeFacts, versionOf } from './static';
@@ -123,14 +124,16 @@ export async function update(w: World): Promise<Result> {
       const from = Math.max(since, now - WINDOW * 86400), mine = (m: Parsed) => m[1] < until, list = w.high(from, until), pile = w.pile(patch, from)?.filter(mine), normal = w.normal(patch, from)?.filter(mine);
       if (!list) throw new Error('The ranked matches of 7,000 MMR or more are not at hand'); return { from, matches: list, pile: pile ?? [], normal, rates: w.rates() };
     };
+    /** The tiers of neutral items of one patch, never of another. */
+    const tiers = (patch: string) => { const n = files.notes ?? w.files.notes; return main(n.patch) === patch ? n.neutral : undefined; };
     /** Choices that need the numbers just published. */
-    const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); };
+    const after = (pro: Pro) => { const e = heroOfTheWeek(files.snapshot!, before.log, now); if (e) say(e); review.push(...broken(pro.matches)); const n = tiers(id); if (n) { const of = tierOf(n.tiers), odd = new Set(pro.players.flatMap((p) => unlisted(p.neu ?? '', of))); if (odd.size) review.push(`Objetos neutrales que salen en las partidas y no están en los archivos del juego: ${[...odd].join(', ')}. No se cuentan.`); } };
 
     if (!hold) {
       if (stop.length) review.push(...stop, 'Se mantienen los datos del juego que ya teníamos.');
       const f = good?.facts ?? facts, { from, ...mine } = read(id, snap.patch.since), pro = only(await pros(id), (t) => t >= from);
       strange(mine.matches, f);
-      publish(assemble({ ...mine, pro, facts: f, abilityIds, patch: { id, latest: f.patch, since: snap.patch.since }, now }), f);
+      publish(assemble({ ...mine, pro, facts: f, abilityIds, patch: { id, latest: f.patch, since: snap.patch.since }, now, neutral: tiers(id) }), f);
       if (known && good) tell(known.news);
       live.pro = pro.matches.length; live.ranked = files.snapshot!.sources.ranked.matches; next.ok = true;
       after(pro);
@@ -151,13 +154,13 @@ export async function update(w: World): Promise<Result> {
       // The job may have run in the hours between Valve's release and the day we saw it. Take those matches out again.
       if (snap.sources.ranked.to >= release || snap.sources.pro.to >= release) {
         const { from, ...before } = read(had, snap.patch.since, release);
-        publish(assemble({ ...before, pro: only(await pros(had), (t) => t >= from && t < release), facts, abilityIds, patch: snap.patch, now }), facts, true);
+        publish(assemble({ ...before, pro: only(await pros(had), (t) => t >= from && t < release), facts, abilityIds, patch: snap.patch, now, neutral: w.files.notes.patch === had ? w.files.notes.neutral : undefined }), facts, true);
         rows.push([`Patch ${had} rebuilt without matches of ${id}`, 'yes']);
       }
       return done();
     }
     const { from, ...piles } = mine, pro = only(await pros(id), (t) => t >= from);
-    publish(assemble({ ...piles, pro, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, now }), good.facts);
+    publish(assemble({ ...piles, pro, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, now, neutral: tiers(id) }), good.facts);
     tell(known!.news);
     if (known!.news.later.length) next.soon = known!.news.later;
     live.pro = pro.matches.length; next.ok = true;
