@@ -97,3 +97,8 @@ test('with an own domain, pages at the old address move there with their path, a
     assert.equal((await go('/', { 'sec-fetch-mode': 'cors' })).status, 200, 'the service worker still updates itself');
   } finally { server.close(); }
 });
+test('Selection asks for the games of every pair with the program, not after it, and no other page does', async () => {
+  const other = mkdtempSync(at(tmpdir(), 'lasthit-')), FILE = '/data/pairs-0a1b2c.json'; writeFileSync(at(other, 'index.html'), `<!DOCTYPE html><html lang="es"><head><title>LastHit</title><meta name="lasthit-data" content="/data/core-1.json ${FILE}"></head><body></body></html>`);
+  const s = await start(), server = web({ app: s.app, dist: other, origin: ORIGIN, share: shares(s.app, () => facts), file: files(s.app, () => facts, ORIGIN), salt: 'x', ipHeader: 'x-real' }); await new Promise<void>((ok) => server.listen(0, () => ok())); const url = `http://localhost:${(server.address() as AddressInfo).port}`, first = `<link rel="preload" href="${FILE}" as="fetch" crossorigin="anonymous">`;
+  try { for (const [path, has] of [['/draft?foes=axe,pudge', true], ['/draft?lang=en', true], ['/', false], ['/h/axe', false], ['/heroes', false]] as const) { const page = await (await fetch(url + path)).text(); assert.equal(page.includes(first), has, path); assert.ok(page.includes('</head>')); } } finally { server.close(); }
+});

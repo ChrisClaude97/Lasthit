@@ -4,17 +4,22 @@
  * 2. Makes a small copy (.br) of every heavy file, once. The server only has to send it.
  */
 import { createHash } from 'node:crypto';
-import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { brotliCompress, constants } from 'node:zlib';
+import { pairsOf } from '../src/quick.ts';
 import { BIG, lighten } from '../src/whole.ts';
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url)), small = promisify(brotliCompress);
 const data = Object.fromEntries(['snapshot', 'static', 'notes', 'status'].map((n) => [n, JSON.parse(readFileSync(new URL(`../src/data/${n}.json`, import.meta.url), 'utf8'))]));
 mkdirSync(`${dist}data`, { recursive: true });
 const put = (name, x) => { const text = JSON.stringify(x), f = `data/${name}-${createHash('sha256').update(text).digest('hex').slice(0, 16)}.json`; writeFileSync(dist + f, text); return `/${f}`; };
-const names = [put('core', lighten(data)), ...BIG.map((n) => put(n, data[n]))], marks = put('marks', JSON.parse(readFileSync(new URL('../src/data/marks.json', import.meta.url), 'utf8'))), page = readFileSync(`${dist}index.html`, 'utf8'), head = `<meta name="lasthit-marks" content="${marks}"><meta name="lasthit-data" content="${names.join(' ')}"><link rel="preload" href="${names[0]}" as="fetch" crossorigin="anonymous">`;
+// One small file per hero for what goes below its first screen. All of them share one version, the name of their folder.
+const deepDir = new URL('../src/data/deep/', import.meta.url), deeps = existsSync(deepDir) ? readdirSync(deepDir).filter((f) => f.endsWith('.json')).sort().map((f) => [f, readFileSync(new URL(f, deepDir), 'utf8')]) : [];
+const deep = deeps.length ? `/data/deep-${createHash('sha256').update(deeps.map((x) => x[1]).join('')).digest('hex').slice(0, 16)}` : '';
+if (deep) { mkdirSync(dist + deep.slice(1), { recursive: true }); for (const [f, text] of deeps) writeFileSync(`${dist}${deep.slice(1)}/${f}`, text); }
+const names = [put('core', lighten(data)), put('pairs', pairsOf(data.snapshot)), ...BIG.map((n) => put(n, data[n]))], marks = put('marks', JSON.parse(readFileSync(new URL('../src/data/marks.json', import.meta.url), 'utf8'))), page = readFileSync(`${dist}index.html`, 'utf8'), head = `<meta name="lasthit-marks" content="${marks}">${deep ? `<meta name="lasthit-deep" content="${deep} ${JSON.parse(deeps[0][1]).at}">` : ''}<meta name="lasthit-data" content="${names.join(' ')}"><link rel="preload" href="${names[0]}" as="fetch" crossorigin="anonymous">`;
 if (!page.includes('</head>')) throw new Error('the page has no head');
 writeFileSync(`${dist}index.html`, page.replace(/<meta name="lasthit-data".*?crossorigin="anonymous">/, '').replace('</head>', `${head}</head>`));
 
@@ -25,4 +30,4 @@ await Promise.all(files.map(async (f) => {
   if (z.length < raw.length) { writeFileSync(`${f}.br`, z); before += raw.length; after += z.length; if (/\.js$|[\\/]data[\\/]/.test(f)) sent[f.slice(dist.length)] = z.length; }
 }));
 console.log(`Packed ${files.length} files: ${Math.round(before / 1000)} kB to ${Math.round(after / 1000)} kB`);
-for (const [f, n] of Object.entries(sent).sort((a, b) => b[1] - a[1])) console.log(`  ${Math.round(n / 1000)} kB ${f}`);
+for (const [f, n] of Object.entries(sent).filter(([f]) => !f.includes('/deep-')).sort((a, b) => b[1] - a[1])) console.log(`  ${Math.round(n / 1000)} kB ${f}`);

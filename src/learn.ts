@@ -131,7 +131,7 @@ export const CARDS: Card[] = [
     en: ['Think about your lane', 'See which position your team is missing and who you will face in the first ten minutes. The same hero can win the lane against one enemy and lose it against another.'],
     example: (x) => { const r = find(x, (h, b) => { const l = foesAt(x.snap, h.id, 'ranked', b.role).filter((y) => y.n >= MIN.against).sort((p, q) => q.won - p.won); return l.length > 1 && l[0].won > l[l.length - 1].won && { pos: b.role, up: l[0], down: l[l.length - 1] }; }); if (!r) return null;
       const line = (e: { id: number; n: number; won: number }) => { const n = x.heroes.find((h) => h.id === e.id)?.name ?? ''; return say(x, `el ${pct(e.won, 'es', 0)} contra ${n} (${num(e.n, 'es')} partidas)`, `${pct(e.won, 'en', 0)} against ${n} (${num(e.n, 'en')} games)`); };
-      return { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) gana la línea ${line(r.v.up)} y ${line(r.v.down)}. ${ranked(x)}`, `${r.hero.name} (${x.pos[r.v.pos]}) wins the lane ${line(r.v.up)} and ${line(r.v.down)}. ${ranked(x)}`) }; },
+      return { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) va por delante en oro ${line(r.v.up)} y ${line(r.v.down)}. ${ranked(x)}`, `${r.hero.name} (${x.pos[r.v.pos]}) is ahead in gold ${line(r.v.up)} and ${line(r.v.down)}. ${ranked(x)}`) }; },
   },
   {
     id: 'stop', topic: 'pick',
@@ -176,9 +176,9 @@ export const CARDS: Card[] = [
   },
   {
     id: 'lanewin', topic: 'lane',
-    es: ['Ganar la línea', 'En esta app, una línea está ganada si al minuto 10 tienes más oro que tu rival de línea. No cuenta quién mató más.'],
-    en: ['Winning the lane', 'In this app, a lane is won if you have more gold than your lane rival at minute 10. Kills are not what counts.'],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) ganó ${num(r.v[1].won, 'es')} de ${num(r.v[1].n, 'es')} líneas. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) won ${num(r.v[1].won, 'en')} of ${num(r.v[1].n, 'en')} lanes. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
+    es: ['Ganar la línea', 'En esta app, una línea está ganada si al minuto 10 le sacas más de 150 de oro a tu rival de línea. Con menos diferencia, empatada. No cuenta quién mató más.'],
+    en: ['Winning the lane', 'In this app, a lane is won if you are more than 150 gold ahead of your lane rival at minute 10. With less than that it is even. Kills are not what counts.'],
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) acabó por delante, aunque fuera por poco, en ${num(r.v[1].won, 'es')} de ${num(r.v[1].n, 'es')} líneas. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) ended ahead, even by a little, in ${num(r.v[1].won, 'en')} of ${num(r.v[1].n, 'en')} lanes. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'aggro', topic: 'lane',

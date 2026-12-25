@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLoad, useServer, type GuideCard } from '../creators/api';
 import { Button, GuideRow } from '../creators/parts';
@@ -7,7 +7,7 @@ import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
 import type { Hero, Note } from '../types';
 import { c, Card, NoData, s, Section, Tx } from '../ui';
-import { Full, useWide } from '../wide';
+import { Full } from '../wide';
 
 const DAYS = 14;
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center', flexShrink: 0 }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
@@ -53,12 +53,9 @@ export function NoNewGuides() {
 }
 /** The part of the data the list reads is still on its way. */
 const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>{stuck ? null : <View style={{ gap: 12 }}><Bones n={2} /></View>}</Section>; };
-/** The first thing on the home screen: the person's own heroes, and right with them what the patch changed on each. `shelf`: their pictures. */
-export default function Mine({ shelf }: { shelf: ReactNode }) {
-  const { t, fav, loaded, full, needAll } = useStore(), { go } = useNav(), wide = useWide();
+/** What the patch changed on each of the person's heroes, right under the first screen, where their heroes are (First.tsx). */
+export default function Mine() {
+  const { t, fav, loaded, full, needAll } = useStore();
   useEffect(() => { if (loaded && fav.length && !full) needAll(); }, [loaded, fav.length, full, needAll]);
-  if (!loaded) return null;
-  if (!fav.length) return <Full testID="my-heroes"><Section title={t.me.yourHeroes}><Card style={{ gap: 10 }}><Tx>{t.me.chooseCard}</Tx><View style={{ alignItems: 'flex-start' }}><Button label={t.me.editHeroes} onPress={() => go({ k: 'picks' })} /></View></Card></Section></Full>;
-  const half = wide ? { flex: 1, minWidth: 0 } : null;
-  return <Full testID="my-heroes" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 24 }}><View style={half}>{shelf}</View><View style={half}>{full ? <MyChanges /> : <Wait title={t.me.changes} />}</View></Full>;
+  return !loaded || !fav.length ? null : <Full testID="my-changes">{full ? <MyChanges /> : <Wait title={t.me.changes} />}</Full>;
 }

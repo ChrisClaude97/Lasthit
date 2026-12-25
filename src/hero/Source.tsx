@@ -43,7 +43,6 @@ export function From({ hero, tab }: { hero: Hero; tab: number }) {
         </View>
       ) : null}
       {open ? <View testID="counted" style={{ gap: 8, paddingBottom: 4 }}>{more.map((l, i) => <Tx key={i} size={14}>{l}</Tx>)}</View> : null}
-      {enough && !low && n < SMALL ? <Small n={n} /> : null}
     </View>
   );
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
-import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
+import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
 import { GuideRow } from '../creators/parts';
 import { Who } from '../Menu';
 import LangSwitch from '../LangSwitch';
-import { Nothing, playsOf, search, Results, SearchBox, useQuery } from '../heroList';
+import { Nothing, search, Results, SearchBox, useQuery } from '../heroList';
 import { findParts } from '../sections';
 import { GoodLine, useGoods } from '../goodFacts';
 import { findGoods } from '../goods';
@@ -15,18 +15,18 @@ import { useTitle } from '../address';
 import { useNav } from '../nav';
 import { InstallButton, InstallCard } from './Install';
 import { Cols, Full, useWide } from '../wide';
-import { Portrait, Positions } from '../art';
-import { pickPos } from '../pick';
+import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
 import { LearnCard } from './Learn';
 import Kept from './Kept';
+import { PickButton, Top, Week } from './First';
 import Mine, { NewGuides, NoNewGuides, useNewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
-import { c, Card, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
-import { Stamp, useLast } from '../Stamp';
+import { c, Card, Chip, Head, Row, s, Section, Tx, Unseen } from '../ui';
+import { useLast } from '../Stamp';
 import { useSaid } from '../say';
 
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
@@ -35,36 +35,17 @@ function Featured() {
   return data?.featured ? <Section title={t.cr.featured} note={t.cr.featuredNote}><GuideRow g={data.featured} /></Section> : null;
 }
 /** Heroes in a row. `why`: where the list comes from, so nobody wonders who chose them. */
-function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; why: string; open: (id: number) => void; edit?: () => void }) {
+function Shelf({ title, ids, why, open }: { title: string; ids: number[]; why: string; open: (id: number) => void }) {
   const { t } = useStore(), wide = useWide(), most = wide ? 16 : 9, [all, setAll] = useState(false), list = ids.flatMap((id) => heroById.get(id) ?? []); if (!list.length) return null;
   return (
     <Section title={title} note={why}>
-      <View testID="shelf" style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: wide ? 10 : '3.5%' }}>{(all ? list : list.slice(0, most)).map((h) => (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 14, columnGap: wide ? 10 : '3.5%' }}>{(all ? list : list.slice(0, most)).map((h) => (
         <Pressable key={h.id} accessibilityRole="button" onPress={() => open(h.id)} style={{ width: wide ? 104 : '31%', alignItems: 'center', gap: 6 }}>
           <Portrait hero={h} w={wide ? 104 : 88} /><Tx size={13} style={{ textAlign: 'center' }}>{h.name}</Tx>
         </Pressable>
       ))}</View>
       {list.length > most && !all ? <Row><Chip label={t.cl.seeN(list.length)} onPress={() => setAll(true)} /></Row> : null}
-      {edit ? <Pressable accessibilityRole="button" onPress={edit} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{t.me.editHeroes}</Tx></Pressable> : null}
     </Section>
-  );
-}
-/** The three that win the most: the first three of the list in Heroes, where the whole meta lives. */
-function Top({ rows, open }: { rows: ReturnType<typeof meta>['winners']; open: (id: number) => void }) {
-  const { t, lang, snap } = useStore();
-  return (
-    <View testID="top" style={[s.card, { gap: 4 }]}>
-      {rows.slice(0, 3).map((r) => {
-        const h = heroById.get(r.id)!, plays = playsOf(t, snap, r.id), pos = pickPos(snap, r.id);
-        return (
-          <Pressable key={r.id} testID="top-hero" accessibilityRole="button" accessibilityLabel={t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang), plays)} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
-            <Portrait hero={h} w={60} />
-            <View style={{ flex: 1, gap: 3 }}><Tx bold numberOfLines={2}>{h.name}</Tx>{pos ? <Positions list={pos.v.map((p) => p.pos)} size={13} /> : <Tx testID="no-role" size={13} color={c.dim}>{t.pv.noPos}</Tx>}<Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx></View>
-            <Head size={24} color={wrColor(r.wr!)}>{pct(r.wr!, lang)}</Head>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 /** What somebody typed on the front page: heroes and items. A name written right wins over the closest names of the other list, so "blink" is the dagger and never Clinkz. */
@@ -83,37 +64,32 @@ function Found({ q, onOpen, clear }: { q: string; onOpen: (id: number) => void; 
     </View>
   );
 }
-export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
+export default function Home({ open, seeAll }: { open: (id: number, pos?: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
         <Unseen>{t.ct.homeTitle}</Unseen>
-        {wide ? null : <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><InstallButton /><Who /></View>}
-        <View style={{ gap: 4 }}>
-          <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
-          <View style={[s.between, { gap: 14 }]}>
-            <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
-            {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><LangSwitch /></>}
-          </View>
-        </View>
+        {wide ? null : <View style={[s.between, { gap: 8 }]}><Head size={32} style={{ flex: 1 }}>{APP_NAME}</Head><LangSwitch /><Who small /></View>}
+        {/* The owner's first screen: their heroes with the change of the week, the three that win the most in their position and the way to Selection. Nothing above it. */}
+        {q ? null : <View testID="first" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 12 }}><View style={wide ? { flex: 1 } : null}><Week open={open} /></View><View style={wide ? { flex: 1, gap: 14 } : { gap: 12 }}><Top open={open} seeAll={seeAll} /><PickButton /></View></View>}
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.searchAll} />
       </Full>
       {q ? <Found q={q} onOpen={open} clear={() => setQ('')} /> : (
         <>
-          {/* The owner's order: their heroes with what changed on them, new guides of who they follow, the hero of the week and the three that win the most. Everything else comes after.
-              Without new guides that place is of the hero of the week, and one line below the main blocks says there are none. */}
-          <Mine shelf={<Shelf title={t.me.yourHeroes} ids={fav} why={me ? t.cl.favWhy : t.cl.favGuest} open={open} edit={() => go({ k: 'picks' })} />} />
+          <Full style={{ gap: 4 }}>
+            <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
+            <View style={[s.between, { gap: 14 }]}>
+              <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
+              {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><InstallButton /></>}
+            </View>
+          </Full>
+          {/* What the patch changed on their heroes, new guides of who they follow and the hero of the week. Without new guides, one line below the main blocks says there are none. */}
+          <Mine />
           {guides.length ? <NewGuides list={guides} /> : null}
           <HeroOfTheWeek open={open} />
-          <Section title={t.best} note={t.bestNote} stamp={<Stamp />}>
-            {m.winners.length ? <Top rows={m.winners} open={open} /> : <NoData title={`${t.best}: ${t.noData}`} />}
-            <Pressable testID="see-meta" accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
-            </Pressable>
-          </Section>
           <LearnCard />
           <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx><Tx testID="not-live" size={13} color={c.dim} {...panel.lines}>{t.ck.panel(last)}</Tx></Pressable>
           {CONNECTED && !guides.length ? <NoNewGuides /> : null}

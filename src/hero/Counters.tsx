@@ -18,6 +18,10 @@ export default function Counters({ hero, open, to }: TabProps) {
   const { hits, line } = useHits(q, 4, (h) => h.id !== hero.id);
   return (
     <>
+      <Fewer hero={hero} kind="vs" known={vs.length} open={open} />
+      {vs.length ? <EdgeList title={t.worst} known={vs.length} stamp={stamp} {...leaning(vs, false)} onOpen={open} /> : null}
+      {vs.length ? <EdgeList title={t.good} known={vs.length} stamp={stamp} {...leaning(vs, true)} onOpen={open} /> : null}
+      {vs.length ? <Tx testID="edge-legend" size={14} color={c.dim}>{`${w.legend} ${w.luck}`}</Tx> : null}
       <Section title={t.anyVs} note={t.vsNote} stamp={stamp}>
         <General id={hero.id} size={15} />
         <Missing hero={hero} kind="vs" known={vs.length} />
@@ -30,11 +34,7 @@ export default function Counters({ hero, open, to }: TabProps) {
           ) : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.pairFew(num(met(snap, hero.id, h.id, 'vs'), lang), MIN.matchup)} />;
         })}
       </Section>
-      {vs.length ? <Tx testID="edge-legend" size={14} color={c.dim}>{`${w.legend} ${w.luck}`}</Tx> : null}
-      <Fewer hero={hero} kind="vs" known={vs.length} open={open} />
-      {vs.length ? <EdgeList title={t.worst} known={vs.length} stamp={stamp} {...leaning(vs, false)} onOpen={open} /> : null}
       <Rising hero={hero} open={open} />
-      {vs.length ? <EdgeList title={t.good} known={vs.length} stamp={stamp} {...leaning(vs, true)} onOpen={open} /> : null}
       {vs.length > 12 ? every ? <Section title={w.allTitle} note={w.allNote} stamp={stamp}><Card testID="edges-all" style={{ gap: 2, paddingVertical: 8 }}>{vs.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} />)}</Card></Section> : <View style={{ flexDirection: 'row' }}><Chip label={w.all(vs.length)} onPress={() => setEvery(true)} /></View> : null}
       {to ? <Section title={w.more} note={w.moreNote}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={w.lane} onPress={() => to(LANE)} /><Chip label={w.change} onPress={() => to(CHANGE)} /></View></Section> : null}
       <Missing hero={hero} kind="al" known={al.length} />

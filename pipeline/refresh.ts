@@ -13,6 +13,7 @@ import { path, readJson, writeJson } from './files';
 import { bringKey } from './key';
 import { calls, sql, waits } from './opendota';
 import { high, normal, pile, rates } from './pile';
+import { DEEP_DIR, saveDeep } from './deep';
 import { missing } from './pictures';
 import { disk } from './static';
 import { fail, FILES, update, type Files, type Result } from './update';
@@ -30,6 +31,7 @@ const parts = (patch: string) => {
 function finish(r: Result) {
   for (const k of names) if (r.files[k]) writeJson(FILES[k], r.files[k]);
   const changed = names.filter((k) => r.files[k]).map((k) => FILES[k] as string);
+  if (r.deep) { saveDeep(r.deep); changed.push(DEEP_DIR); }
   // The game files are pinned to the version the facts were made with.
   if (changed.length) changed.push(...PACKAGES);
   mkdirSync(path('cache'), { recursive: true });

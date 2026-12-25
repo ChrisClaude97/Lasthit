@@ -22,6 +22,7 @@ export function sameSkills(abilityIds: Record<string, string>) {
 }
 /** Lone Druid's bear has talents of its own. The log mixes them with his, but they cost him no point. */
 const BEAR = /^special_bonus_(unique_lone_druid_spirit_bear_|(movement_speed_15|magic_resistance_10|hp_500|attack_damage_30)$)/;
+export const bearOf = (abilityIds: Record<string, string>) => new Set(Object.entries(abilityIds).filter(([, k]) => BEAR.test(k)).map(([id]) => Number(id)));
 /** An order shorter than this says too little to be called a build. */
 export const SHORTEST = 9;
 /** Position 1 meets 3 in the lane, 2 meets 2, 4 meets 5. */
@@ -113,7 +114,7 @@ export function rows(pro: Pro): Row[] {
 
 interface Learned { p: Row; won: boolean; ab: number[] }
 /** The skill points of each game, without talents, of the games that got to nine. */
-function learned(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, extra: Set<number>): Learned[] {
+export function learned(list: Row[], hero: StaticData['heroes'][number], same: Map<number, number>, extra: Set<number>): Learned[] {
   const legal = new Set([...hero.ab.map((a) => a.id), STATS]), tal = new Set([0, ...hero.tal.flat().map((t) => t.id)]);
   const own = (ab: number[]) => (hero.key === 'lone_druid' ? ab.filter((a) => legal.has(a) || !extra.has(a)) : ab).filter((a) => !tal.has(a));
   return list.filter((p) => p.ab).map((p) => ({ p, won: p.won, ab: own(p.ab!).map((a) => same.get(a) ?? a) })).filter((g) => g.ab.length >= 9);
@@ -129,13 +130,13 @@ function orders(games: Learned[], hero: StaticData['heroes'][number], builds: No
   games.forEach((g, i) => { for (const q of match.get(g.p.m)!) if (q.s < 128 !== g.p.s < 128) { let v = vs.get(q.h); if (!v) vs.set(q.h, (v = Array(builds.length + 1).fill(0))); v[0]++; const k = ends.get(sum(of[i])); if (k) v[k]++; } });
   return builds.length ? { n: games.length, l, vs: Object.fromEntries([...vs].filter(([, v]) => v[0] >= FACED)) } : undefined;
 }
-function skills(games: Learned[], hero: StaticData['heroes'][number]) {
+export function skills(games: Learned[], hero: StaticData['heroes'][number], keep = BUILDS) {
   const slots = pointsOf(hero).length, main = hero.ab.map((a) => a.id), letter = lettersOf(hero), legal = new Set([...main, STATS]);
   const points = (ab: number[], id: number) => ab.reduce((a, x) => a + (x === id ? 1 : 0), 0);
   const most = new Map(main.map((id) => [id, Math.max(0, ...games.map((g) => points(g.ab, id)))]));
   /** A build is how many points each basic skill has at level 9. */
   const builds = [...group(games, (g) => main.slice(0, 3).map((id) => points(g.ab.slice(0, 9), id)).join('/')).values()].sort((a, b) => b.length - a.length);
-  return builds.slice(0, BUILDS).filter((g) => g.length >= KEEP.min).map((g) => {
+  return builds.slice(0, keep).filter((g) => g.length >= KEEP.min).map((g) => {
     const aligned = g.filter((x) => fitsLevels(hero, x.ab.slice(0, slots).map(letter).join('')));
     const seen = Array.from({ length: slots }, (_, i) => {
       const c = new Map<number, number>();
@@ -163,7 +164,7 @@ function skills(games: Learned[], hero: StaticData['heroes'][number]) {
   }).filter((b) => b !== null);
 }
 
-const firsts = (buy: string) => { const first = new Map<string, number>(); for (const x of buy.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); } return first; };
+export const firsts = (buy: string) => { const first = new Map<string, number>(); for (const x of buy.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); } return first; };
 function bought(list: Row[], { items, purposes }: StaticData) {
   const games = list.filter((p) => p.buy), out: Record<string, { n: number; w: number; at: number[]; start: number }> = {};
   for (const p of games) {
@@ -200,13 +201,14 @@ export function openers(list: { h: number; pos: number; buy: string | null }[], 
   return Object.fromEntries([...group(got, (x) => x.pos)].filter(([, g]) => g.length >= MIN.norm).map(([pos, g]) => [pos, { n: g.length, at: at(g), l: [...group(g, (x) => x.k)].filter(([, v]) => v.length >= MIN.item).sort((a, b) => b[1].length - a[1].length).map(([k, v]) => [k, v.length, ...at(v)] as [string, number, number, number, number]) }]));
 }
 
-function lanes(list: Row[], match: Map<number, Row[]>): Record<string, Lane> {
-  const duels = list.flatMap((p) => {
+/** Each game with one clear rival in the lane at minute 10, and how much more gold and experience than them it had. */
+export const duels = (list: Row[], match: Map<number, Row[]>) => list.flatMap((p) => {
     if (!p.pos || p.g?.[10] == null || p.xp?.[10] == null) return [];
     const met = match.get(p.m)!.filter((q) => q.s < 128 !== p.s < 128 && q.pos === RIVAL[p.pos] && q.lane === p.lane && q.g?.[10] != null && q.xp?.[10] != null);
     return met.length === 1 ? [{ p, q: met[0], gold: p.g[10] - met[0].g![10], xp: p.xp[10] - met[0].xp![10] }] : [];
-  });
-  return Object.fromEntries([...group(duels, (d) => d.p.pos)].filter(([, g]) => g.length >= KEEP.min).map(([pos, g]) => [pos, {
+});
+function lanes(list: Row[], match: Map<number, Row[]>): Record<string, Lane> {
+  return Object.fromEntries([...group(duels(list, match), (d) => d.p.pos)].filter(([, g]) => g.length >= KEEP.min).map(([pos, g]) => [pos, {
     n: g.length, won: g.filter((d) => d.gold > 0).length,
     lh: [median(has(g.map((d) => d.p.lh?.[5]))), median(has(g.map((d) => d.p.lh?.[10])))],
     dn: [median(has(g.map((d) => d.p.dn?.[5]))), median(has(g.map((d) => d.p.dn?.[10])))],
@@ -305,7 +307,7 @@ function role(list: Row[], hero: StaticData['heroes'][number], facts: StaticData
 export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>, tiers?: Tiers) {
   const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = sameSkills(abilityIds);
-  const bear = new Set([...code].filter(([k]) => BEAR.test(k)).map(([, id]) => id));
+  const bear = bearOf(abilityIds);
   const byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m);
   const heroes: Record<number, Partial<HeroData>> = {};
   for (const hero of facts.heroes) {

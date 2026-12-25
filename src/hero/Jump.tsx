@@ -1,7 +1,7 @@
 import { useMemo, useRef, type RefObject } from 'react';
 import { Platform, View } from 'react-native';
 import { useStore } from '../store';
-import { Chip, Tx } from '../ui';
+import { c, Chip, Tx } from '../ui';
 
 const PLACES = ['aims', 'aghs', 'neutral', 'talents', 'situ', 'plan', 'base'] as const;
 type Place = (typeof PLACES)[number];
@@ -16,7 +16,7 @@ export function Jump({ role, at }: { role: number; at: Places }) {
   const { t } = useStore(), w = t.pl.jump;
   return (
     <View testID="in-summary" style={{ gap: 8 }}>
-      <Tx>{w.note(role ? t.posName[role] : '')}</Tx>
+      <Tx size={14} color={c.dim}>{w.note(role ? t.posName[role] : '')}</Tx>
       <Shortcuts list={PLACES.map((k) => [w[k], at[k]])} />
     </View>
   );

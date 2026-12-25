@@ -33,8 +33,8 @@ self.addEventListener('notificationclick', (e) => {
     return self.clients.openWindow(to.href);
   })());
 });
-/** Old versions of the app's files go once the new page has been saved. */
-async function tidy(c, page) { for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (((p.startsWith('/_expo/') && p.endsWith('.js')) || p.startsWith('/data/')) && !page.includes(p)) await c.delete(k); } }
+/** Old versions of the app's files go once the new page has been saved. The page names the folder of the small files of the heroes, not each one. */
+async function tidy(c, page) { for (const k of await c.keys()) { const p = new URL(k.url).pathname; if (((p.startsWith('/_expo/') && p.endsWith('.js')) || p.startsWith('/data/')) && !page.includes(p.split('/').slice(0, p.startsWith('/data/') ? 3 : undefined).join('/'))) await c.delete(k); } }
 async function trim(c) { const k = await c.keys(); for (let i = 0; i < k.length - MOST; i++) await c.delete(k[i]); }
 
 self.addEventListener('fetch', (e) => {

@@ -12,6 +12,8 @@ import type { Entry, Notes, Snapshot, StaticData, Status } from '../src/types';
 import { broken } from '../src/timings';
 import { heroOfTheWeek } from '../src/weekly';
 import { assemble } from './assemble';
+import { deeps } from './deep';
+import type { Deep } from '../src/deep';
 import { renew, type Base, type Dc, type News } from './base';
 import { whole, type Pro, type RankedMatch } from './fetch';
 import { stamp } from './files';
@@ -42,14 +44,14 @@ export interface World {
   /** Which of these official pictures don't exist. Throws if Valve's server doesn't answer. */ missing(paths: string[]): Promise<string[]>;
 }
 export interface Result {
-  /** Only what changed. Empty = nothing to publish. */ files: Partial<Files>;
+  /** Only what changed. Empty = nothing to publish. */ files: Partial<Files>; /** What each hero's page shows below its first screen, with every new snapshot (pipeline/deep.ts). */ deep?: Record<string, Deep>;
   /** What the owner should hear about. */ news: Entry[]; review: string[]; rows: [string, string | number][];
 }
 
 export async function update(w: World): Promise<Result> {
   const { snapshot: snap, status: before, base, static: facts } = w.files, now = w.now, had = snap.patch.id;
   const news: Entry[] = [], review: string[] = [], rows: Result['rows'] = [], files: Partial<Files> = {};
-  const say = (e: Entry) => { news.push(e); };
+  let deep: Result['deep']; const say = (e: Entry) => { news.push(e); };
   const live = { ...before.live }, start = checks, next: Status = { ...before, checkedAt: now, live };
   delete next.wait; delete next.soon;
   const hold0 = before.live.id !== had, wanted = !!w.force || hold0 || !!before.fail || due(snap.generatedAt, now);
@@ -57,7 +59,7 @@ export async function update(w: World): Promise<Result> {
     if (next.ok && before.fail) { if (before.fail.told) say({ at: now, k: 'fixed', since: before.fail.since }); delete next.fail; }
     next.log = trim([...[...news].reverse(), ...before.log]);
     files.status = next;
-    return { files, news, review, rows };
+    return { files, news, review, rows, ...(deep && files.snapshot ? { deep } : {}) };
   };
   try {
     // 1. Which patch is out? Valve's files usually know first, then OpenDota's matches.
@@ -95,6 +97,8 @@ export async function update(w: World): Promise<Result> {
     };
     const release = Math.floor(Date.parse(w.dc('patch').find((p: { name: string }) => p.name === id)?.date ?? '') / 1000) || 0;
     const abilityIds = w.dc('ability_ids'), notes = w.dc('patchnotes');
+    /** The snapshot and, from the same matches, what goes below each hero's first screen. */
+    const build = (o: Parameters<typeof assemble>[0]) => { const s = assemble(o); deep = deeps({ pile: o.pile, pro: o.pro, facts: o.facts, abilityIds, itemIds: w.dc('item_ids'), patch: o.patch.id, now: o.now }); return s; };
     /** `cut`: the same patch on purpose with fewer matches, without the ones of the next patch. */
     const publish = (s: Snapshot, f: StaticData, cut = false) => {
       const problems = [...minimums(s, cut ? null : snap, w.least ?? LEAST), ...check(s, f)];
@@ -133,7 +137,7 @@ export async function update(w: World): Promise<Result> {
       if (stop.length) review.push(...stop, 'Se mantienen los datos del juego que ya teníamos.');
       const f = good?.facts ?? facts, { from, ...mine } = read(id, snap.patch.since), pro = only(await pros(id), (t) => t >= from);
       strange(mine.matches, f);
-      publish(assemble({ ...mine, pro, facts: f, abilityIds, patch: { id, latest: f.patch, since: snap.patch.since }, now, neutral: tiers(id) }), f);
+      publish(build({ ...mine, pro, facts: f, abilityIds, patch: { id, latest: f.patch, since: snap.patch.since }, now, neutral: tiers(id) }), f);
       if (known && good) tell(known.news);
       live.pro = pro.matches.length; live.ranked = files.snapshot!.sources.ranked.matches; next.ok = true;
       after(pro);
@@ -154,13 +158,13 @@ export async function update(w: World): Promise<Result> {
       // The job may have run in the hours between Valve's release and the day we saw it. Take those matches out again.
       if (snap.sources.ranked.to >= release || snap.sources.pro.to >= release) {
         const { from, ...before } = read(had, snap.patch.since, release);
-        publish(assemble({ ...before, pro: only(await pros(had), (t) => t >= from && t < release), facts, abilityIds, patch: snap.patch, now, neutral: w.files.notes.patch === had ? w.files.notes.neutral : undefined }), facts, true);
+        publish(build({ ...before, pro: only(await pros(had), (t) => t >= from && t < release), facts, abilityIds, patch: snap.patch, now, neutral: w.files.notes.patch === had ? w.files.notes.neutral : undefined }), facts, true);
         rows.push([`Patch ${had} rebuilt without matches of ${id}`, 'yes']);
       }
       return done();
     }
     const { from, ...piles } = mine, pro = only(await pros(id), (t) => t >= from);
-    publish(assemble({ ...piles, pro, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, now, neutral: tiers(id) }), good.facts);
+    publish(build({ ...piles, pro, facts: good.facts, abilityIds, patch: { id, latest: good.facts.patch, since: release }, now, neutral: tiers(id) }), good.facts);
     tell(known!.news);
     if (known!.news.later.length) next.soon = known!.news.later;
     live.pro = pro.matches.length; next.ok = true;

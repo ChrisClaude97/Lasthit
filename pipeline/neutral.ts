@@ -32,15 +32,15 @@ export function chosen(text: string, tiers: Tiers, of = tierOf(tiers)): ([item: 
   return out;
 }
 /** Items of a tier a page can show, and enchantments. The rest are only counted. */
-const MOST = 5, EXTRAS = 2;
+const MOST = 5, EXTRAS = 4;
 /** One position of a hero. Below `min` games a tier says how many there were and nothing else. */
 export function neutralsIn(list: { neu?: string | null; won: boolean }[], tiers: Tiers, min: number): Neu | undefined {
   const of = tierOf(tiers), games = list.filter((p) => p.neu != null); if (!games.length) return undefined;
   const all = games.map((p) => ({ won: p.won, got: chosen(p.neu!, tiers, of) }));
-  return { n: games.length, t: tiers.map((_, i) => {
+  return { n: games.length, t: tiers.map((t, i) => {
     const made = all.flatMap((p) => (p.got[i] ? [{ won: p.won, k: p.got[i]![0], e: p.got[i]![1] }] : [])), n = made.length; if (n < min) return { n };
     const items = new Map<string, [number, number]>(), extra = new Map<string, number>(); for (const x of made) { const e = items.get(x.k) ?? [0, 0]; e[0]++; if (x.won) e[1]++; items.set(x.k, e); if (x.e) extra.set(x.e, (extra.get(x.e) ?? 0) + 1); }
     const kept = items.get('')?.[0] ?? 0; items.delete('');
-    return { n, ...(kept ? { kept } : {}), l: [...items].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).slice(0, MOST).map(([k, [m, w]]) => [k, m, w] as [string, number, number]), e: [...extra].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, EXTRAS).map(([k, m]) => [EXTRA + k, m] as [string, number]) };
+    return { n, ...(kept ? { kept } : {}), l: [...items].sort((a, b) => b[1][0] - a[1][0] || a[0].localeCompare(b[0])).slice(0, MOST).map(([k, [m, w]]) => [k, m, w] as [string, number, number]), /* The log has a few of another tier: they stay in the count, but Valve's list has no words for them here. */ e: [...extra].filter(([k]) => t.extra.some((x) => x.k === EXTRA + k)).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, EXTRAS).map(([k, m]) => [EXTRA + k, m] as [string, number]) };
   }) };
 }

@@ -4,6 +4,7 @@ import { MIN } from '../config';
 import { blocks, gamesAt, gamesOf, mainRole, rolesIn, type Side } from '../pick';
 import { margin, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
+import { nameOf } from '../goods';
 import type { Hero } from '../types';
 import { Portrait, Role } from '../art';
 import { c, Card, Chip, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
@@ -21,21 +22,33 @@ export function useHero(hero: Hero) {
   const few = (min: number) => (b.n >= min ? st.t.ro.split(num(b.n, st.lang), p, who) : st.t.ro.few(num(b.n, st.lang), min, p, who));
   /** The sample line under every block: which patch, and how many of the hero's games. */
   const sample = (n: number) => `${st.t.sampleOf(num(n, st.lang), p, who, n < b.n ? num(b.n, st.lang) : undefined)}${st.late ? `, ${st.t.maybe}` : ''}.`;
-  return { ...st, d, b, side, role, who, whoAll, few, sample, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
+  return { ...st, d, b, side, role, who, whoAll, few, sample, iname: (k: string) => nameOf(k, items, st.notes)?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
 /** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
 export function Sides({ hero, side, set, role = 0, children }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number; /** What the tap did, right under the two buttons. */ children?: ReactNode }) {
   const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name, whole = (s: Side) => gamesOf(snap, hero.id, s), part = (s: Side, x: number) => (role && whole(s) > x ? t.ex.of(num(x, lang), num(whole(s), lang)) : num(x, lang)), told = !!role && !rolesIn(snap, hero.id, side).some((r) => r.pos === role);
-  /** Where its pro games were played, one position after another. They add up to all of them. */
-  const rows = [1, 2, 3, 4, 5].map((p) => [t.posName[p], gamesAt(snap, hero.id, 'pro', p)] as const).filter((r) => r[1]).sort((a, b) => b[1] - a[1]), lost = whole('pro') - rows.reduce((a, r) => a + r[1], 0), where = [...rows.map(([p, k]) => `${p} (${num(k, lang)})`), ...(lost > 0 ? [t.pl.count.unseen(num(lost, lang))] : [])].join(', ');
   return (
     <View style={{ gap: 9 }}>
-      <SideChips side={side} set={set} n={part('ranked', n)} pro={part('pro', pro)} />
+      <SideChips side={side} set={set} n={part('ranked', n)} pro={part('pro', pro)} brief />
       {children}
-      {role ? <Tx testID="side-count" size={13} color={c.dim}>{`${t.ex.counted(hero.name, t.posName[role], num(total(snap.heroes[hero.id]?.br)[0], lang))} ${t.ex.pros(num(whole('pro'), lang), where)}`}</Tx> : null}
       {/* With nothing to show in that position, the card below already says it, with the way out. */}
       {low && !told ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
-      {side === 'ranked' && !low && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
+    </View>
+  );
+}
+/** Under the numbers of the page: what the positions and the two buttons of the top count. It used to stand between the name of the hero and its first number. */
+export function SideNotes({ hero, side, role, note, sides }: { hero: Hero; side: Side; role: number; note: string; /** The page has the two buttons. */ sides: boolean }) {
+  const { t, lang, snap } = useStore(), whole = gamesOf(snap, hero.id, 'pro'), n = gamesAt(snap, hero.id, side, role), list = useRoles(hero, side), all = gamesOf(snap, hero.id, side);
+  /** Where its pro games were played, one position after another. They add up to all of them. */
+  const rows = [1, 2, 3, 4, 5].map((p) => [t.posName[p], gamesAt(snap, hero.id, 'pro', p)] as const).filter((r) => r[1]).sort((a, b) => b[1] - a[1]), lost = whole - rows.reduce((a, r) => a + r[1], 0), where = [...rows.map(([p, k]) => `${p} (${num(k, lang)})`), ...(lost > 0 ? [t.pl.count.unseen(num(lost, lang))] : [])].join(', ');
+  const out = [1, 2, 3, 4, 5].flatMap((p) => { const k = gamesAt(snap, hero.id, side, p); return k && !list.includes(p) && p !== role ? [{ p, n: k }] : []; }).sort((a, b) => b.n - a.n);
+  return (
+    <View testID="side-notes" style={{ gap: 7 }}>
+      {list.length ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
+      {out.length ? <Tx testID="roles-out" size={13} color={c.dim}>{t.ls.hero.noGuide(out.map((x) => `${t.posName[x.p]} ${num(x.n, lang)} (${pct(x.n / all, lang)})`).join(', '), side === 'pro')}</Tx> : null}
+      {role && sides ? <Tx testID="side-count" size={13} color={c.dim}>{`${t.ex.counted(hero.name, t.posName[role], num(total(snap.heroes[hero.id]?.br)[0], lang))} ${t.ex.pros(num(whole, lang), where)}`}</Tx> : null}
+      {sides ? <Tx testID="seven-k" size={13} color={c.dim}>{t.au.sevenK}</Tx> : null}
+      {sides && side === 'ranked' && n >= MIN.proGames && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
     </View>
   );
 }
@@ -59,26 +72,23 @@ export function OneSide({ guides, back }: { /** The guides of creators. */ guide
     </View>
   );
 }
-export function SideChips({ side, set, n, pro }: { side: Side; set: (s: Side) => void; n: string; pro: string }) {
+export function SideChips({ side, set, n, pro, brief }: { side: Side; set: (s: Side) => void; n: string; pro: string; /** What 7k+ means goes further down. */ brief?: boolean }) {
   const { t, snap } = useStore();
-  return <View style={{ gap: 6 }}><View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View><Tx testID="seven-k" size={13} color={c.dim}>{t.au.sevenK}</Tx></View>;
+  return <View style={{ gap: 6 }}><View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={brief ? `7k+: ${n}` : t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={brief ? `Pro: ${pro}` : t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View>{brief ? null : <Tx testID="seven-k" size={13} color={c.dim}>{t.au.sevenK}</Tx>}</View>;
 }
 /** The positions a hero is really played in on this side, and the ones that have a guide on the other. One that qualifies there with a handful of games has no guide anywhere, so it isn't offered as if it did. The one chosen stays in the list even when nobody plays it, so it is clear where the page is. */
 export function useRoles(hero: Hero, side: Side) {
   const { snap } = useStore(); return useMemo(() => [...new Set([...rolesIn(snap, hero.id, side), ...rolesIn(snap, hero.id, side === 'pro' ? 'ranked' : 'pro').filter((r) => r.n >= MIN.role)].map((r) => r.pos))], [snap, hero, side]);
 }
 /** The switch of the position, on top of every tab: each one with its games on this side. */
-export function Roles({ hero, side, role, set, note }: { hero: Hero; side: Side; role: number; set: (p: number) => void; note?: string }) {
+export function Roles({ hero, side, role, set }: { hero: Hero; side: Side; role: number; set: (p: number) => void }) {
   const { t, lang, snap } = useStore(), list = useRoles(hero, side); if (!list.length) return null;
-  const out = [1, 2, 3, 4, 5].flatMap((p) => { const n = gamesAt(snap, hero.id, side, p); return n && !list.includes(p) && p !== role ? [{ p, n }] : []; }).sort((a, b) => b.n - a.n), all = gamesOf(snap, hero.id, side);
   return (
     <View testID="roles" style={{ gap: 7 }}>
       <View accessibilityLabel={t.ro.ask} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <Tx bold size={15} style={{ paddingRight: 2 }}>{t.ro.ask}</Tx>
         {(role && !list.includes(role) ? [...list, role] : list).map((p) => { const on = p === role; return <View key={p} testID={`role-${p}`}><Chip label={t.ro.chip(t.posName[p], num(gamesAt(snap, hero.id, side, p), lang))} icon={<Role of={p} size={17} color={on ? c.bg : c.dim} />} on={on} onPress={() => set(p)} /></View>; })}
       </View>
-      {note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
-      {out.length ? <Tx testID="roles-out" size={13} color={c.dim}>{t.ls.hero.noGuide(out.map((x) => `${t.posName[x.p]} ${num(x.n, lang)} (${pct(x.n / all, lang)})`).join(', '), side === 'pro')}</Tx> : null}
     </View>
   );
 }

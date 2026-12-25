@@ -70,9 +70,8 @@ export default function Situational({ hero, open, to }: TabProps) {
   ];
   return (
     <>
-      {two}
-      <Tx testID="usual-is" size={14} color={c.dim}>{t.va.usualIs}</Tx>
       {list.filter((x) => x.on).slice(0, 1).map((x) => x.at)}
+      <View style={{ gap: 8 }}><Tx testID="usual-is" size={14} color={c.dim}>{t.va.usualIs}</Tx>{two}</View>
       {aghs}
       {[...list.filter((x) => x.on).slice(1), ...list.filter((x) => !x.on)].map((x) => x.at)}
       {no.length ? <Section title={t.va.free} note={t.va.freeNote}><Card style={{ gap: 10 }}>{no.slice(0, 14).map((y) => <View key={y.id} style={s.between}><View style={{ flex: 1 }}><ItemName k={y.id} w={40} size={16} sub={both && items[y.id].en !== items[y.id].es ? items[y.id].en : undefined} /></View><View style={{ alignItems: 'flex-end' }}><Tx bold>{pct(y.k / v.items.n, lang, 0)}</Tx><Tx size={13} color={c.dim}>{y.at >= 30 ? `${num(y.k, lang)}, ${t.min} ${clock(y.at)}` : `${num(y.k, lang)}, ${t.va.first0}`}</Tx></View></View>)}<Under n={v.items.n} /></Card></Section> : null}

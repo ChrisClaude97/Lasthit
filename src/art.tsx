@@ -146,7 +146,7 @@ export const PosPick = ({ value, any, onPick, real }: { value: number; any: stri
   const { t } = useStore();
   return (
     <View style={{ flexDirection: 'row', gap: 5 }}>{[0, 1, 2, 3, 4, 5].map((p) => { const on = value === p, name = p ? t.posName[p] : any, off = !!real && !!p && !real.includes(p); return (
-      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
+      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
         {p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : null}<Tx size={12} bold color={on ? c.bg : off ? c.dim : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>{off ? <Tx size={11} color={c.dim} style={{ textAlign: 'center' }}>{t.ro.draft.off}</Tx> : null}
       </Pressable>); })}</View>
   );

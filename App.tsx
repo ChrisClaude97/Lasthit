@@ -2,10 +2,10 @@ import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
 import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
 import './src/press';
-import { useFonts } from 'expo-font';
+import { FontDisplay, useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { BackHandler, Linking, Pressable, View } from 'react-native';
+import { BackHandler, Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { first, goBack, READS, useAddress, type Spot } from './src/address';
 import Account, { Following, MyGuides, Reset, Verify } from './src/creators/Account';
@@ -57,7 +57,7 @@ import { warmMap } from './src/map/RealMap';
 import { heroById, heroes, items, StoreProvider, useStore } from './src/store';
 import LateNote from './src/LateNote';
 import { Toasts } from './src/toast';
-import { c, day, Tx } from './src/ui';
+import { AnswerFirst, c, day, Tx } from './src/ui';
 
 const Screen = ({ p }: { p: Page }) => {
   const { go, back } = useNav(), { me } = useServer();
@@ -94,6 +94,8 @@ const Screen = ({ p }: { p: Page }) => {
   }
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
+/** Pages of numbers: a long text never goes before them. */
+const NUMBERS: Page['k'][] = ['hero', 'compare', 'patch', 'items', 'map', 'summary'];
 const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'items', 'map', 'summary'];
 /** The part of the screen the phone's keyboard leaves free. It is apart from the pages so that the keyboard coming up or going away never draws them again: a button drawn again in the middle of a tap loses it. */
 function Above({ children }: { children: ReactNode }) {
@@ -136,7 +138,7 @@ function Shell() {
   useEffect(() => { if (loaded) here(); }, [loaded]);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = litOf(stack, tab), compare = useCompare(), small = useWidth((w) => (w < 345 ? 11 : w < 375 ? 12 : 13));
-  const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
+  const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, /* It chooses with the light part of the data and the pairs. Its plan waits for the rest on its own. */ <Draft key="r" open={open} />, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
   const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
   // A link to a section opens that section first, like a shared guide does. The way in comes when they move on.
@@ -159,9 +161,9 @@ function Shell() {
           ) : null}
           {/* It stays as it was while they read the terms, so nothing they wrote is lost. */}
           {gate ? <View style={{ flex: 1, display: deep ? 'none' : 'flex' }}><Safe page="front"><FrontContext.Provider value={way}><Account /></FrontContext.Provider></Safe></View> : null}
-          {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}>{p}</Safe></View></ShownContext.Provider> : null))}
+          {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}><AnswerFirst.Provider value={i !== 2}>{p}</AnswerFirst.Provider></Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
-          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
+          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}><AnswerFirst.Provider value={NUMBERS.includes(p.k)}>{DEEP.includes(p.k) && p.k !== 'hero' ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</AnswerFirst.Provider></Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
           {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).map(([label, i]) => (
@@ -179,7 +181,11 @@ function Shell() {
   );
 }
 watchErrors();
+/** On a slow connection the website answers first with the letters the device has and puts ours when they arrive. After the first visit they are always here. */
+const PATIENCE = 250, web = (x: number) => (Platform.OS === 'web' ? { uri: x as unknown as string, display: FontDisplay.SWAP } : x);
+const LETTERS = { SofiaSans_400Regular: web(SofiaSans_400Regular), SofiaSans_700Bold: web(SofiaSans_700Bold), SofiaSansExtraCondensed_800ExtraBold: web(SofiaSansExtraCondensed_800ExtraBold) };
 export default function App() {
-  const [ready, failed] = useFonts({ SofiaSans_400Regular, SofiaSans_700Bold, SofiaSansExtraCondensed_800ExtraBold });
-  return ready || failed ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><ScanProvider><StatusBar style="light" /><Shell /></ScanProvider></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  const [ready, failed] = useFonts(LETTERS), [late, setLate] = useState(false);
+  useEffect(() => { if (Platform.OS !== 'web') return; const id = setTimeout(() => setLate(true), PATIENCE); return () => clearTimeout(id); }, []);
+  return ready || failed || late ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><ScanProvider><StatusBar style="light" /><Shell /></ScanProvider></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

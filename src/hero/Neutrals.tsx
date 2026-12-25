@@ -7,6 +7,7 @@ import { mmss } from '../goodFacts';
 import { useNav } from '../nav';
 import { craftedBy, flat, neutralOf, tiersOf, type Crafted, type Tier } from '../neutral';
 import { neutralText } from '../neutralText';
+import { deepText } from '../deepText';
 import { items, useStore } from '../store';
 import type { Hero } from '../types';
 import { Bar, c, Card, Chip, NoData, num, pct, s, Section, Tx } from '../ui';
@@ -35,7 +36,7 @@ function Chosen({ x, most = 5, pro }: { x: Crafted; most?: number; /** What the 
     <>
       {x.l.slice(0, most).map((g) => <NeutralLine key={g.k} k={g.k}><Bar v={g.n / x.n} /><Tx size={14} bold>{w.share(pct(g.n / x.n, lang, 0), n(g.n), n(x.n))}</Tx>{g.n >= MIN.item ? <Tx size={13} color={c.dim}>{w.won(pct(g.w / g.n, lang, 0), n(g.w), n(g.n))}</Tx> : null}</NeutralLine>)}
       {x.kept ? <Tx size={14} color={c.dim}>{w.kept(n(x.kept), n(x.n))}</Tx> : null}
-      {x.e[0] ? (() => { const e = tier.extra.find((y) => y.k === x.e[0].k)!; return <Tx size={14}><Tx size={14} bold>{`${w.extra} `}</Tx>{`${e.n[lang]} (${flat(e.d[lang]).trim()}). ${w.share(pct(x.e[0].n / x.n, lang, 0), n(x.e[0].n), n(x.n))}.`}</Tx>; })() : null}
+      {x.e.length ? <View testID={`enchants-${x.tier}`} style={{ gap: 8 }}><Tx size={14} bold>{w.extra}</Tx>{x.e.map((g) => { const e = tier.extra.find((y) => y.k === g.k)!; return <View key={g.k} style={{ gap: 3 }}><View style={s.between}><Tx size={14} bold style={{ flex: 1 }}>{e.n[lang]}</Tx><Tx size={14}>{deepText[lang].enchOf(pct(g.n / x.n, lang, 0), n(g.n), n(x.n))}</Tx></View><Bar v={g.n / x.n} /><Tx size={13} color={c.dim}>{flat(e.d[lang]).trim()}</Tx></View>; })}</View> : null}
     </>
   );
 }

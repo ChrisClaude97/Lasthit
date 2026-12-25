@@ -6,7 +6,8 @@ import { winners } from '../draft/options';
 import { meta, rate, total } from '../stats';
 import { MIN, THIN } from '../config';
 import type { Hero } from '../types';
-import { Attribute, PosChip, Portrait } from '../art';
+import { Attribute, PosPick, Portrait } from '../art';
+import { fastText } from '../fastText';
 import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery, useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
@@ -18,8 +19,8 @@ const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number, pos?: number) => void }) {
-  const { snap, t, lang, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
-  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), cols = useCount();
+  const { snap, t, lang, status, fav, roles } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, /** The position they tapped or the one of the address. Until then, the one of their profile. */ [picked, setPos] = useState<number | null>(() => one('pos', 5) || null), usual = roles[0] ?? 0, pos = picked ?? usual, [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
+  const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), [how, setHow] = useState(false), cols = useCount();
   useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
   /** Every filter that takes heroes off the list, the position too. The order isn't one: it takes nobody off. */
   const active = (pos ? 1 : 0) + (attr ? 1 : 0) + (cx ? 1 : 0), clear = () => { setPos(0); setAttr(''); setCx(0); };
@@ -54,7 +55,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
             </Pressable>
           </View>
           <SearchBox id="list-search" value={q} onChange={setQ} placeholder={t.search} />
-          <Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setPos(p)} />)}</Row>
+          <PosPick value={pos} any={t.all} onPick={setPos} />
           {more ? (
             <View style={s.card}>
               <Group label={t.attribute}>{(['', 'str', 'agi', 'int', 'all'] as const).map((x) => <Chip key={x} label={x ? t.attr[x] : t.all} icon={x ? <Attribute attr={x} /> : undefined} on={attr === x} onPress={() => setAttr(x)} />)}</Group>
@@ -63,9 +64,12 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           ) : null}
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
           {/* The whole meta lives here: the order is always in sight, not behind the filters. */}
-          <View testID="meta" style={{ gap: 8, paddingTop: 6 }}><Head h={2} size={25}>{t.meta}</Head><Row>{(['wr', 'pick', 'name'] as const).map((x) => <Chip key={x} label={x === 'wr' ? t.best : x === 'pick' ? t.picked : t.byName} on={sort === x} onPress={() => setSort(x)} />)}</Row><Tx testID="order" size={14}>{sort === 'wr' ? w.order.wr(pos ? num(THIN.draft, lang) : '') : sort === 'pick' ? w.order.pick(pos ? t.posName[pos] : '') : w.order.name()}</Tx></View>
-          <View style={{ gap: 2 }}>{pos ? <RoleStamp pos={pos} list left={left} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{w.only(t.posName[pos])}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View>
-          <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}</View>
+          <View testID="meta" style={{ gap: 8 }}><Row>{(['wr', 'pick', 'name'] as const).map((x) => <Chip key={x} label={x === 'wr' ? t.best : x === 'pick' ? t.picked : t.byName} on={sort === x} onPress={() => setSort(x)} />)}</Row></View>
+          {/* Every hero has its own number and its games on its line. What the list counts and how it goes opens with a tap: before, a page of text stood between the filters and the first hero. */}
+          <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}
+            <Pressable testID="how-list" accessibilityRole="button" aria-expanded={how} onPress={() => setHow(!how)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, marginLeft: 'auto' }}><Tx bold color={c.hot}>{`${fastText[lang].how} ${how ? '\u25B4' : '\u25BE'}`}</Tx></Pressable></View>
+          {left ? <Tx testID="left" size={14}>{left}</Tx> : null}
+          {how ? <View testID="list-how" style={{ gap: 2 }}><Tx testID="order" size={14}>{sort === 'wr' ? w.order.wr(pos ? num(THIN.draft, lang) : '') : sort === 'pick' ? w.order.pick(pos ? t.posName[pos] : '') : w.order.name()}</Tx>{pos ? <RoleStamp pos={pos} list left={left} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{w.only(t.posName[pos])}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View> : null}
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>

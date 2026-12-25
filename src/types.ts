@@ -82,6 +82,7 @@ export interface HeroData {
   /** Ranked wins by match length: [from minute, games, wins] */ len?: [number, number, number][];
   /** The same blocks from ranked matches read whole. Never added to the pro ones above. */ rk?: RankedHero;
   /** By enemy, from the matches of `parsed`. */ turn?: Record<string, Turn>;
+  /** Only in the first part the website brings: what its page answers first (quick.ts). */ q?: import('./quick').Quick;
 }
 /** What the data has of a hero, whoever played the games. */
 export type HeroBlocks = Pick<HeroData, 'pos' | 'lane' | 'farm' | 'big' | 'by'>;
@@ -178,6 +179,6 @@ export interface Snapshot {
   /** `ranked`: matches of 7,000 MMR or more, for win rates, counters and allies. `parsed`: the ones of them read whole, with purchases, skill points and gold by
    * the minute. `normal`: of any medal, only for what is normal at each one in the personal summary. */
   sources: { ranked: Source; pro: Source; parsed?: Source & { /** The ones with everything in them, which `rk` is made of. */ full?: number; /** Left out: somebody had more gold by minute 5 than a normal game gives. */ odd?: number }; normal?: Source };
-  history: { day: string; patch: string; h: Record<string, Tally> }[];
+  history: { day: string; patch: string; h: Record<string, Tally> }[]; /** The first part of the data, already with the games of every pair of heroes. */ pairs?: boolean;
   heroes: Record<string, HeroData>; /** By position and enemy, from the matches of `parsed`. */ swaps?: Record<string, Record<string, Swap>>; game?: GameData; norms?: Norms; /** Heroes whose damage in the ranked matches read is mostly physical, and mostly magical. */ kinds?: [number[], number[]];
 }

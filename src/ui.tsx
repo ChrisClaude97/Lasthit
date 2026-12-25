@@ -10,7 +10,9 @@ export const c = {
   bg: '#082226', card: '#0F3238', raised: '#17434A', line: '#235159', ink: '#F0F4EC', dim: '#A3BDB9',
   hot: '#FF6B4A', good: '#B4DC72', bad: '#FF9A85', str: '#E2674B', agi: '#7DBE6B', int: '#5BA7E0', all: '#D9B45B', old: '#C9B3FF',
 };
-export const f = { body: 'SofiaSans_400Regular', bold: 'SofiaSans_700Bold', head: 'SofiaSansExtraCondensed_800ExtraBold' };
+/** On the website each one says what to use until it arrives: letters as narrow as ours, so nothing moves much. */
+const or = (name: string, others: string) => (Platform.OS === 'web' ? `${name}, ${others}` : name);
+export const f = { body: or('SofiaSans_400Regular', 'system-ui, sans-serif'), bold: or('SofiaSans_700Bold', 'system-ui, sans-serif'), head: or('SofiaSansExtraCondensed_800ExtraBold', '"HelveticaNeue-CondensedBold", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif') };
 export const KEYS: Record<string, string> = { Q: '#8FD0DA', W: '#B4DC72', E: '#E9C46A', R: '#FF8A6E' };
 
 type Tone = { size?: number; color?: string; bold?: boolean };
@@ -38,16 +40,21 @@ export function Head({ size = 26, color = c.ink, h, style, ...p }: TextProps & T
 /** The page's title for who listens to the page or jumps by titles, where the screen already says it with something that is not a title. */
 export const Unseen = ({ children }: { children: string }) => <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', /** Without it, its one pixel showed as a loose dot over the logo. */ opacity: 0 }}><Head h={1} size={1}>{children}</Head></View>;
 export const Card = ({ style, ...p }: ViewProps) => <View {...p} style={[s.card, style]} />;
-export const Section = ({ title, note, stamp, children }: { title: string; note?: string; /** Which patch and how many games the numbers below come from. */ stamp?: ReactNode; children?: ReactNode }) => (
-  <View style={{ gap: 10 }}>
+/** Pages of numbers: the ones where the answer goes before any long text. In forms the note is the instruction, and stays on top. */
+export const AnswerFirst = createContext(false);
+const LONG = 75;
+export const Section = ({ title, note, stamp, children }: { title: string; note?: string; /** Which patch and how many games the numbers below come from. */ stamp?: ReactNode; children?: ReactNode }) => {
+  const after = useContext(AnswerFirst) && !!note && note.length > LONG && !!children;
+  return <View style={{ gap: 10 }}>
     <View style={{ gap: 2 }}>
       <Head h={2} size={25}>{title}</Head>
-      {note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
+      {note && !after ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
       {stamp}
     </View>
     {children}
-  </View>
-);
+    {after ? <Tx testID="note-after" size={14} color={c.dim}>{note}</Tx> : null}
+  </View>;
+};
 export const NoData = ({ title, why }: { title: string; why?: string }) => (
   <View style={s.none}>
     <Tx bold color={c.dim}>{title}</Tx>

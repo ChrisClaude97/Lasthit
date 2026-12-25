@@ -37,7 +37,7 @@ test('2. a side without data says how many games there are, in which positions, 
 test('3. matchups say out loud that Pro does not change them, and the reason is true', () => {
   // No two heroes can reach the least sample in pro games while the rarer of the two has been in fewer than that.
   const top = Math.max(...heroes.map((h) => gamesOf(snap, h.id, 'pro'))), pro = snap.sources.pro.matches; assert.ok(top <= pro);
-  assert.match(read('src/screens/Hero.tsx'), /side === 'pro' \? <OneSide guides=\{tab > BOTH\}/); for (const l of LANGS) { const w = strings[l].pv.only; assert.match(w.why(MIN.matchup, String(pro)), l === 'es' ? /300 partidas.*SIN DATO/ : /300 games.*NO DATA/); assert.match(w.title, /7k\+/); }
+  assert.match(read('src/screens/Hero.tsx'), /side === 'pro' \? <OneSide guides=\{tab === BOTH \+ 1\}/); for (const l of LANGS) { const w = strings[l].pv.only; assert.match(w.why(MIN.matchup, String(pro)), l === 'es' ? /300 partidas.*SIN DATO/ : /300 games.*NO DATA/); assert.match(w.title, /7k\+/); }
 });
 test('4. the draft starts from the 128 heroes and says how many it takes out', () => {
   for (const l of LANGS) for (let i = 0; i + 1 < heroes.length; i += 9) for (const pos of [0, 2, 5]) {
@@ -75,7 +75,7 @@ test('9. the website shows light copies of the pictures from its own address, an
 });
 test('10. every list of heroes shows the positions of the 128, or says there is no data', () => {
   for (const h of heroes) assert.ok(pickPos(snap, h.id)?.v.length, `${h.name} has no position`);
-  assert.match(read('src/screens/Home.tsx'), /<Positions list=.*testID="no-role"/); assert.match(read('src/heroList.tsx'), /<Positions list=.*testID="no-role"/); assert.match(read('src/screens/Draft.tsx'), /<Positions list=.*t\.me\.noRole/);
+  assert.match(read('src/heroList.tsx'), /<Positions list=.*testID="no-role"/); assert.match(read('src/screens/Draft.tsx'), /<Positions list=.*t\.me\.noRole/);
   for (const [l, w] of [['es', /^SIN DATO/], ['en', /^NO DATA/]] as const) { const t = strings[l]; for (const x of [t.roleFew(0), t.roleFew(3), t.me.noRole, t.pv.noPos]) assert.match(x, w); assert.match(t.pl.name.hero('Chen', '', '55 %', '900', t.pv.plays('A, B')), /A, B/); }
 });
 test('11. the patch page shows ten heroes and the rest on demand, and the one a link asks for goes first', () => {

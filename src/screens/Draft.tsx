@@ -5,6 +5,8 @@ import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { MOST, options, shown, strong } from '../draft/options';
 import { Crosses, Higher, Rest, Sum, Why } from '../draft/Sum';
+import { TopPick } from '../draft/Top';
+import { fastText } from '../fastText';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
@@ -13,7 +15,7 @@ import { against, answers, goldOff, margin, perHero, readTeam, spread, thin, typ
 import { General } from '../General';
 import { HeroLine } from '../heroList';
 import { useTitle, useView, viewAt } from '../address';
-import { asQuery, fromQuery } from '../nav';
+import { asQuery, fromQuery, useShown } from '../nav';
 import { heroAt, slugOf } from '../routes';
 import { draftIsNew, heroById, heroes, inDraft, items, NOBODY, purposes, useStore, type Picks } from '../store';
 import { useMatch } from '../timer';
@@ -64,12 +66,14 @@ function CutNote({ cut, seen }: { cut: Cut; seen: () => void }) {
   );
 }
 function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | null; seen: () => void }) {
-  const { was, snap, t, lang, both: names, foes, mates, me, rival, seat, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+  const { full: whole, paired, needAll, was, snap, t, lang, both: names, foes, mates, me, rival, seat, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+  // The heroes to pick only need the games of every pair. The plan, further down, waits for the rest.
+  const here = useShown(); useEffect(() => { if (here && !whole) needAll(); }, [here, whole, needAll]);
   /** Emptying asks first, and what was here stays one tap away. */
   const [asking, setAsking] = useState(false), [cleared, setCleared] = useState(false), empty = () => { setAsking(false); setCleared(true); setDraft({ ...NOBODY, was: { foes, mates, pos, me, rival, seat, ...(was ? { was: { ...was, was: undefined } } : {}) } }); pickFor('foes'); };
   const my = me ? heroById.get(me) : undefined, real = useMemo(() => (my ? rolesIn(snap, my.id).map((r) => r.pos) : undefined), [snap, my]);
   const wide = useWide(), lists = useMemo(() => ({ foes, mates, me: me ? [me] : [] }), [foes, mates, me]), taken = useMemo(() => [...foes, ...mates, ...(me ? [me] : [])], [foes, mates, me]);
-  const pool = only && fav.length > 0, best = useMemo(() => options(snap, foes, mates, pos, pool ? fav : undefined), [snap, foes, mates, pos, pool, fav]), usual = useMemo(() => strong(snap, pos, taken), [snap, pos, taken]), usualAll = useMemo(() => strong(snap, pos, taken, heroes.length).length, [snap, pos, taken]);
+  const pool = only && fav.length > 0, best = useMemo(() => (paired ? options(snap, foes, mates, pos, pool ? fav : undefined) : { list: [], small: false, all: [] }), [paired, snap, foes, mates, pos, pool, fav]), usual = useMemo(() => strong(snap, pos, taken), [snap, pos, taken]), usualAll = useMemo(() => strong(snap, pos, taken, heroes.length).length, [snap, pos, taken]);
   // The list of heroes is open to start with. After each pick it closes, so the suggestions are right there.
   const /* Closed as soon as there is somebody, also when the draft came with a link or from another day: the heroes to pick go first. */ [asked, setAdding] = useState(false), adding = asked || !taken.length, pickFor = (x: Side) => { setSide(x); setAdding(true); };
   // The address says who is in the draft, so the link opens the same one.
@@ -82,7 +86,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
   }, [side, lists, setDraft]);
   const out = (x: Side, id: number) => { setDraft(x === 'me' ? { me: undefined } : x === 'foes' ? { foes: foes.filter((y) => y !== id), rival: (rival ?? []).filter((y) => y !== id) } : { mates: mates.filter((y) => y !== id) }); setSide(x); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
-  const full = best.all.filter((r) => !thin(r)), rows = useMemo(() => shown(best.list, (id) => heroById.get(id)!.name), [best]), big = rows.filter((r) => !thin(r)), small = rows.filter(thin), counts = pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote;
+  const enough = best.all.filter((r) => !thin(r)), rows = useMemo(() => shown(best.list, (id) => heroById.get(id)!.name), [best]), big = rows.filter((r) => !thin(r)), small = rows.filter(thin), counts = pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote;
 
   const slot = (x: Side, i: number) => {
     const h = heroById.get(lists[x][i]), on = side === x && i === lists[x].length;
@@ -117,7 +121,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
         {few ? <Tx testID="thin" size={13} bold color={c.hot}>{p.thin(num(perHero(r), lang), r.known === 1, num(THIN.draft, lang))}</Tx> : null}
         <General id={r.id} />
         {here ? <Tx testID="here" size={13}>{t.ro.won(t.posName[pos], num(here[1], lang), num(here[0], lang), pct(here[1] / here[0], lang))}</Tx> : null}
-        {on ? <View style={{ gap: 8 }}><Crosses r={r} />{foes.length && (pos || role) ? <LaneOf hero={h} pos={pos || role!.v[0].pos} foes={foes} /> : null}</View> : null}
+        {on ? <View style={{ gap: 8 }}><Crosses r={r} />{whole && foes.length && (pos || role) ? <LaneOf hero={h} pos={pos || role!.v[0].pos} foes={foes} /> : null}</View> : null}
         <Pressable accessibilityRole="button" aria-expanded={on} onPress={() => setMore(on ? 0 : r.id)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{on ? t.me.less : t.me.detail}</Tx></Pressable>
       </View>
     );
@@ -150,9 +154,8 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
     <ScrollView ref={page} keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols whole>
       <Full style={{ gap: 14 }}>
         <View style={{ gap: 2 }}>
-          <Head h={1} size={wide ? 36 : 33}>{w.title}</Head>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Tx size={14} color={c.dim} style={{ flex: 1 }}>{taken.length ? t.cl.draftHere : w.note}</Tx>
+            <Head h={1} size={wide ? 36 : 30} style={{ flex: 1 }}>{taken.length && !wide ? fastText[lang].pick : w.title}</Head>
             {taken.length && CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareDraft, `${site()}/draft${view}`)} /> : null}
             {taken.length ? <Pressable accessibilityRole="button" aria-expanded={asking} onPress={() => setAsking(!asking)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.reset}</Tx></Pressable> : null}
           </View>
@@ -160,6 +163,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
         </View>
         {asking && taken.length ? <View testID="empty-ask" style={{ backgroundColor: c.raised, borderRadius: 14, padding: 14, gap: 10, maxWidth: 900 }}><Tx bold>{t.cs.draft.ask(taken.length)}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button label={t.cs.draft.yes} onPress={empty} /><Button tone="plain" label={t.cs.draft.no} onPress={() => setAsking(false)} /></View></View> : null}
         {cut ? <CutNote cut={cut} seen={seen} /> : null}
+        {picks ? <TopPick rows={[...big, ...small]} foes={foes} pos={pos} ready={paired} open={open} /> : null}
         {was && !taken.length ? (
           <Card testID="was" style={{ gap: 10, maxWidth: 900 }}>
             {/* The one just emptied goes first. One from before it isn't lost either: it goes below. */}
@@ -185,28 +189,29 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
           </View>
           {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[next]}`} onPress={() => pickFor(next)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
         </View>
+        <Tx size={14} color={c.dim}>{taken.length ? t.cl.draftHere : w.note}</Tx>
         {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} pos={side === 'me' ? pos : 0} /></View> : null}
       </Full>
-      {!picks ? null : <Full style={{ gap: 14 }}>
+      {!picks || !paired ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
         {rows.length ? null : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
         {/* Two lists with their own titles: one goes by points, the other by name. Under one title, the names read like an order that isn't there. */}
-        {big.length ? <Section title={`${t.pl.pick.bestTitle} (${big.length})`} note={`${t.pv.draft.order} ${counts} ${t.au.near}`} stamp={<View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Higher big={big} small={small} /><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{big.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
+        {big.length ? <Section title={`${t.pl.pick.bestTitle} (${big.length})`} stamp={<Stamp />}><Higher big={big} small={small} /><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{big.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card><Tx size={14} color={c.dim}>{`${t.pv.draft.order} ${counts} ${t.au.near} ${t.au.total}`}</Tx></Section> : null}
         {small.length ? <Section title={`${t.pv.draft.small} (${small.length})`} note={`${big.length ? '' : `${t.pv.draft.smallOnly} `}${t.pv.draft.smallNote(offOf(small.reduce((a, r) => (spread(snap, r) > spread(snap, a) ? r : a))))}${big.length ? '' : ` ${counts}`}`} stamp={big.length ? null : <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="few-from" style={{ gap: 0, paddingVertical: 6 }}>{small.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
         {rows.length ? <Rest all={pool ? best.all.filter((r) => fav.includes(r.id)) : best.all} shown={rows} most={MOST} /> : null}
       </Full>}
       {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={`${pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll}${usualAll > usual.length ? ` ${t.cs.draft.top(usual.length, usualAll, pos ? t.posName[pos] : '')}` : ''}`} stamp={pos ? <RoleStamp pos={pos} /> : <Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
       <Full><View ref={results} style={{ gap: 24 }}>
         {left === 0 ? <Head testID="draft-full" size={26} color={c.good}>{w.full}</Head> : ready ? <Tx testID="draft-left" bold>{w.missing(left)}</Tx> : <Tx testID="plan-need" color={c.dim}>{taken.length ? w.planNeed(foes.length > 0, picks && best.list.length > 0) : t.draftStart}</Tx>}
-        {ready ? <><Goal {...both} /><Builds {...both} /></> : null}
+        {!ready ? null : whole ? <><Goal {...both} /><Builds {...both} /></> : <Tx testID="plan-wait" color={c.dim}>{t.say.loadingAll}</Tx>}
       </View></Full>
-      {!picks || !best.all.length ? null : (
+      {!picks || !paired || !best.all.length ? null : (
         <>
           <Full><Section title={t.tc.draft.how}><Card testID="how-points" style={{ gap: 8, maxWidth: 900 }}>
             {[...t.ct.sumHow, t.pl.pick.thinHow(num(THIN.draft, lang), taken.length, num(THIN.draft * taken.length, lang)), ...(foes.length ? [t.me.teamNote] : []), t.tc.draft.lane].map((x) => <Tx key={x} size={14}>{x}</Tx>)}
             <Tx testID="who-is-out" size={14}>{t.pv.draft.out(heroes.length, taken.length, best.all.length, best.list.length, MIN.matchup, pos ? t.posName[pos] : '', best.all[0].known, best.list.some((r) => r.score <= 0))}</Tx>
           </Card></Section></Full>
-          {full.length > 16 ? <Section title={t.pl.pick.worstTitle} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
+          {enough.length > 16 ? <Section title={t.pl.pick.worstTitle} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{enough.slice(-4).reverse().map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
         </>
       )}
       {foes.length ? <Read title={t.readFoe} ids={foes} /> : null}

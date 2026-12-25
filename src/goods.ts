@@ -22,6 +22,8 @@ export function goods(items: StaticData['items'], notes: Notes): Good[] {
   for (const [k, x] of Object.entries(notes.world?.drops ?? {})) out.push({ k, n: x.n, kind: 'drop', d: x.d, of: [] });
   return out;
 }
+/** The name of anything a hero can carry: from the shop, a piece of another item or what Roshan drops. Undefined when Valve's files that we read don't have it. */
+export const nameOf = (k: string, items: StaticData['items'], notes: Notes): Say | undefined => items[k] ?? (notes.parts?.[k] ?? notes.sold?.[k] ?? notes.world?.drops[k])?.n;
 /** What an item is made of, each piece with its price, and what is left for the recipe. */
 export function made(x: Good, all: Map<string, Good>, notes: Notes): { l: { k: string; n: Say; c: number; go: boolean }[]; recipe: number } {
   const l = x.of.map((k) => { const g = all.get(k), p = notes.parts?.[k]; return { k, n: g?.n ?? p?.n ?? { en: k, es: k }, c: g?.c ?? p?.c ?? 0, go: !!g }; });

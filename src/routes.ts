@@ -86,8 +86,10 @@ export function addressOf(p: Page | undefined, heroes: Named[]): string {
 }
 /** The whole link of a page: its address, and the position when it is a hero's guide or a comparison in one of them. */
 export const linkOf = (p: Page, heroes: Named[]) => `${addressOf(p, heroes)}${(p.k === 'hero' || p.k === 'compare') && p.pos ? `?pos=${p.pos}` : ''}`;
-/** The tabs of a hero as they are written in its address, in the order of the screen. */
-export const SLUGS = ['', 'skills', 'items', 'situational', 'combos', 'lane', 'farm', 'map', 'counters', 'guides'];
+/** The tabs of a hero as they are written in its address. Their numbers never change: reports sent before keep the tab they talked about. */
+export const SLUGS = ['', 'skills', 'items', 'situational', 'combos', 'lane', 'farm', 'map', 'counters', 'guides', 'matches'];
+/** The order they have on the screen. */
+export const TAB_ORDER = [0, 1, 2, 10, 3, 4, 5, 6, 7, 8, 9];
 /** "?foes=axe,pudge&pos=2", leaving out what is empty. */
 export const asQuery = (x: Record<string, string | number | undefined | null | false>) => { const l = Object.entries(x).filter(([, v]) => v !== undefined && v !== null && v !== false && v !== ''); return l.length ? `?${l.map(([k, v]) => `${k}=${encodeURIComponent(String(v)).replace(/%2C/g, ',')}`).join('&')}` : ''; };
 export const fromQuery = (view: string) => { const q = new URLSearchParams(view.split('?')[1] ?? ''); return (k: string) => q.get(k) ?? ''; };

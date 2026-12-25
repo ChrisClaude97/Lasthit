@@ -1,4 +1,4 @@
-/** The order the owner gave to the front page and to Learn on December 25, 2026, so that nothing moves back. */
+/** The order the owner gave to the front page and to Learn on December 25, 2026, so that nothing moves back. Its first screen is the one of their speed request of that same day. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -13,11 +13,11 @@ const read = (f: string) => readFileSync(f, 'utf8'), snap: Snapshot = readJson('
 const home = read('src/screens/Home.tsx'), page = home.slice(home.indexOf('export default function Home'));
 const inOrder = (text: string, list: string[]) => { let at = -1; for (const k of list) { const next = text.indexOf(k, at + 1); assert.ok(next > at, `${k} is not after the one before`); at = next; } };
 
-test('the front page: my heroes with their changes, new guides, hero of the week, the three that win the most, and then the rest', () => {
-  inOrder(page, ['<Mine shelf=', '<NewGuides list=', '<HeroOfTheWeek', 'title={t.best}', '{t.seeAll}', '<LearnCard />', 'testID="panel-card"', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
-  assert.ok(page.indexOf('<Mine shelf=') < page.indexOf('<Chip '), 'nothing goes before their heroes');
-  const mine = read('src/screens/Mine.tsx'), box = mine.slice(mine.indexOf('export default function Mine')); inOrder(box, ['{shelf}', '<MyChanges />']);
-  assert.match(home, /rows\.slice\(0, 3\)/); assert.doesNotMatch(home, /t\.picked/, 'the most picked are in Heroes');
+test('the front page: my heroes with the change of the week, the three that win the most in my position, the way to Selection, and then the rest', () => {
+  const first = read('src/screens/First.tsx'); inOrder(page, ['testID="first"', '<Week open=', '<Top open=', '<PickButton />', '<SearchBox', 't.madeOf', '<Mine />', '<NewGuides list=', '<HeroOfTheWeek', '<LearnCard />', 'testID="panel-card"', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
+  for (const x of ['<Chip ', '<Tx ', '<Section ', '<Card ']) { const at = page.slice(0, page.indexOf('testID="first"')); assert.ok(!at.includes(x), `${x} goes before their heroes`); }
+  const mine = read('src/screens/Mine.tsx'); assert.match(mine.slice(mine.indexOf('export default function Mine')), /<MyChanges \/>/); inOrder(first, ['testID="my-hero"', 'testID="my-week"', 'testID="top-hero"', 'testID="go-draft"']);
+  assert.match(first, /strong\(snap, pos, \[\], 3\)/); assert.match(first, /winners\.slice\(0, 3\)/); assert.match(first, /pos = roles\[0\]/); assert.doesNotMatch(home + first, /t\.picked/, 'the most picked are in Heroes');
   assert.doesNotMatch(home + mine, /rising\(|t\.me\.rose/, 'the enemies are inside each hero');
   assert.equal(strings.es.seeAll, 'Ver el meta completo');
 });

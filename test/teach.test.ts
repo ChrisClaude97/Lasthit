@@ -40,7 +40,7 @@ test('every page that can be shared has an address, and the address opens it aga
   for (const p of [{ k: 'hero', id: axe }, { k: 'guides', hero: axe }, { k: 'write', hero: axe }, { k: 'write' }, { k: 'feedback', kind: 'idea' }, { k: 'panel' }] as Parameters<typeof addressOf>[0][]) {
     const at = addressOf(p, heroes); assert.notEqual(at, '/', p!.k); assert.deepEqual(pageOf(at, heroes), p, at);
   }
-  assert.equal(SLUGS.length, 10); assert.equal(new Set(SLUGS).size, 10);
+  assert.equal(SLUGS.length, 11); assert.equal(new Set(SLUGS).size, 11);
   const q = asQuery({ foes: 'axe,pudge', pos: 2, me: '', side: false }); assert.equal(fromQuery(q)('foes'), 'axe,pudge'); assert.equal(fromQuery(q)('pos'), '2'); assert.ok(!q.includes('me=') && !q.includes('side'));
 });
 

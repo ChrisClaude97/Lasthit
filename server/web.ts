@@ -28,6 +28,8 @@ const head = (page: string, s: Share, url: string) => page.replace(/<title>.*?<\
 export interface WebOptions { app: App; dist: string; origin: string; /** The site has its own domain: pages asked for at any other address go there. */ moved?: boolean; /** Only for tests: a header that says who asks. */ ipHeader?: string; share: (path: string, lang?: Lang | null) => Promise<Share | null>; file: (id: number) => Promise<{ name: string; body: string } | null>; salt: string; /** Somebody coming back from Steam's sign-in page. */ steam?: (query: URLSearchParams, token?: string) => Promise<string> }
 export function web(o: WebOptions) {
   const index = existsSync(join(o.dist, 'index.html')) ? readFileSync(join(o.dist, 'index.html'), 'utf8') : '<!doctype html><html><head><title>LastHit</title></head><body>LastHit</body></html>';
+  /** Picking a hero needs the games of every pair of heroes. The browser asks for them with the program, not after it. */
+  const pairs = /\/data\/pairs-[\w-]+\.json/.exec(index)?.[0], ahead = (path: string, page: string) => (pairs && /^\/draft\/?$/.test(path) ? page.replace('</head>', `<link rel="preload" href="${pairs}" as="fetch" crossorigin="anonymous"></head>`) : page);
   const send = (r: ServerResponse, status: number, type: string, body: string, more: Record<string, string> = {}) => { r.writeHead(status, { 'content-type': type, 'cache-control': 'no-store', ...more }); r.end(body); };
   /** Browsers stay signed in with a cookie that no script can read. The installed app keeps its own key. */
   const COOKIE = o.origin.startsWith('https:') ? '__Host-lh' : 'lh', cookie = (v: string, days: number) => `${COOKIE}=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${days * 86_400}${o.origin.startsWith('https:') ? '; Secure' : ''}`;
@@ -86,7 +88,7 @@ export function web(o: WebOptions) {
       if (o.moved && q.headers.host !== home && (q.headers['sec-fetch-mode'] ?? 'navigate') === 'navigate') { r.writeHead(302, { location: o.origin + path.replace(/^\/+/, '/') + url.search, 'cache-control': 'no-store' }); return void r.end(); }
       // A shared link says its language: the preview, the page and its title come in that one from the first moment.
       const lang = askedIn(url.search), s = (await o.share(path, lang)) ?? { ...HOME, about: only(HOME.about, lang) };
-      send(r, s.gone ? 404 : 200, TYPES['.html'], head(lang === 'en' ? index.replace('<html lang="es"', '<html lang="en"') : index, s, o.origin + path + (lang ? `?lang=${lang}` : '')));
+      send(r, s.gone ? 404 : 200, TYPES['.html'], head(ahead(path, lang === 'en' ? index.replace('<html lang="es"', '<html lang="en"') : index), s, o.origin + path + (lang ? `?lang=${lang}` : '')));
     } catch (e) { console.error('web:', e); if (!r.headersSent) send(r, 500, 'application/json', '{"error":"server"}'); else r.end(); }
   });
 }

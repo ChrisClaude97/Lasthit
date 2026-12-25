@@ -21,7 +21,7 @@ const es = {
   },
   small: 'Muestra pequeña', big: 'Primer objeto grande',
   picked: (n: string) => `Elección: en cuántas de las ${n} partidas de 7k+ alguien jugó con ese héroe. Las dos cuentan todas sus posiciones.`, pickedShort: 'Elección: en cuántas partidas de 7k+ alguien lo jugó.',
-  jump: { note: (p: string) => `Aquí están ${p ? `los objetivos de ${p}` : 'sus objetivos'}, qué mejoran el Fragmento y el Cetro de Aghanim, los objetos neutrales que más fabrica, los talentos, lo que cambia según el rival, el plan por minuto y con qué empieza.`, aims: 'Objetivos', aghs: 'Aghanim', neutral: 'Neutrales', talents: 'Talentos', situ: 'Según el rival', plan: 'Plan por minuto', base: 'Con qué empieza' },
+  jump: { note: (p: string) => `Aquí debajo: ${p ? `los objetivos de ${p}` : 'sus objetivos'} y más.`, aims: 'Objetivos', aghs: 'Aghanim', neutral: 'Neutrales', talents: 'Talentos', situ: 'Según el rival', plan: 'Plan por minuto', base: 'Con qué empieza' },
   /** What a button is called for whoever hears the page instead of seeing it: whole, and short. */
   name: { hero: (h: string, p: string, w: string, n: string, plays = '') => `${h}${p ? ` de ${p}` : ''}${plays ? `, ${plays}` : ''}${w ? `, gana el ${w}` : ''}, ${n} ${n === '1' ? 'partida' : 'partidas'}`, pick: (h: string, w: string, n: string, plays = '') => `${h}${plays ? `, ${plays}` : ''}, elección ${w}, ${n} partidas`, points: (h: string, p: string, m = '') => `${h}, ${p} puntos${m ? `, margen ±${m}` : ''}`, spot: (i: number, p: string) => `Zona ${i}: ${p}`, learn: (x: string) => `Aprende: ${x}`, changes: (h: string, n: number) => `${h}: ${n === 1 ? '1 cambio' : `${n} cambios`}` },
   /** The buttons of the example guide. */
@@ -48,7 +48,7 @@ const en: Strings = {
   },
   small: 'Small sample', big: 'First big item',
   picked: (n) => `Pick rate: in how many of the ${n} 7k+ games somebody played that hero. Both count all their positions.`, pickedShort: 'Pick rate: in how many 7k+ games somebody played it.',
-  jump: { note: (p) => `Here are ${p ? `the goals as ${p}` : 'its goals'}, what Aghanim's Shard and Scepter upgrade, the neutral items it crafts most, the talents, what changes with the enemy, the plan by minute and what it starts with.`, aims: 'Goals', aghs: "Aghanim's", neutral: 'Neutral items', talents: 'Talents', situ: 'By opponent', plan: 'Plan by minute', base: 'What it starts with' },
+  jump: { note: (p) => `Here below: ${p ? `the goals as ${p}` : 'its goals'} and more.`, aims: 'Goals', aghs: "Aghanim's", neutral: 'Neutral items', talents: 'Talents', situ: 'By opponent', plan: 'Plan by minute', base: 'What it starts with' },
   name: { hero: (h, p, w, n, plays = '') => `${h}${p ? ` as ${p}` : ''}${plays ? `, ${plays}` : ''}${w ? `, wins ${w}` : ''}, ${n} ${n === '1' ? 'game' : 'games'}`, pick: (h, w, n, plays = '') => `${h}${plays ? `, ${plays}` : ''}, pick rate ${w}, ${n} games`, points: (h, p, m = '') => `${h}, ${p} points${m ? `, margin ±${m}` : ''}`, spot: (i, p) => `Spot ${i}: ${p}`, learn: (x) => `Learn: ${x}`, changes: (h, n) => `${h}: ${n === 1 ? '1 change' : `${n} changes`}` },
   ex: { note: 'It is an example: here the buttons only show how they work. Nothing is saved or counted.', off: '(example)', reported: 'On a real guide your report reaches a person who decides. This is an example, so it is not sent.', needs: 'On a real guide, these two buttons ask for a free account before they count.' },
 };

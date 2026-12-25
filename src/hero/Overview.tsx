@@ -2,7 +2,7 @@ import { mainRole } from '../pick';
 import { View } from 'react-native';
 import { MIN } from '../config';
 import { rate, total, trend } from '../stats';
-import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
+import { Attribute, Banner, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
 import { useNav } from '../nav';
 import { useAims } from './Aims';
@@ -126,6 +126,7 @@ export default function Overview({ hero, to }: TabProps) {
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id, ...(role && role !== mainRole(snap, hero.id, side) ? { pos: role } : {}) })} /></View>
       <ChangesCard hero={hero} />
       <View ref={at.base}><BaseStats hero={hero} /></View>
+      <Banner hero={hero}><View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Head size={34} numberOfLines={2}>{hero.name}</Head></View></Banner>
       <Section title={t.profile} note={t.profileNote}>
         <View style={{ gap: 8 }}>
           <Fact label={t.attribute} value={t.attr[hero.attr]} icon={<Attribute attr={hero.attr} size={22} />} />

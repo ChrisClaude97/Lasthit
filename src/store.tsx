@@ -2,14 +2,15 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { DATA_URL } from './config';
-import { bundled, rest } from './data/bundle';
+import { bundled, pairs, rest } from './data/bundle';
+import { withPairs } from './quick';
 import { download, due, keep, kept, newer, oneLabel } from './download';
 import { strings } from './i18n';
 import type { Keys } from './scan/keys';
 import { say } from './toast';
 import { askedIn, setLanguage } from './language';
 import type { Data, Hero, Lang, StaticData } from './types';
-import { blend, fill, whole, type Big } from './whole';
+import { blend, fill, isLight, whole, type Big } from './whole';
 
 export let heroes: Hero[] = [], items: StaticData['items'] = {}, purposes: StaticData['purposes'] = bundled.static.purposes, heroById = new Map<number, Hero>();
 /** A new patch can bring new heroes and items, so these change with the numbers, never apart from them. */
@@ -67,6 +68,8 @@ function useApp() {
   const needAll = useCallback(() => {
     if (whole(held.current) || coming.current) return;
     setStuck(false);
+    // Which heroes win against which comes first and on its own: picking a hero needs nothing else, and it weighs a tenth of the rest.
+    if (!held.current.snapshot.pairs) pairs().then((p) => { const d = held.current; if (p && isLight(d.snapshot)) put({ ...d, snapshot: withPairs(d.snapshot, p) }, null, false); }).catch(() => {});
     coming.current = (async () => {
       // If newer numbers are out, those are the ones to bring. Its answer is one small file, so nobody waits long for it.
       await Promise.race([refresh(), new Promise((ok) => setTimeout(ok, 2500))]);
@@ -105,7 +108,7 @@ function useApp() {
   const status = useMemo(() => oneLabel(data.status, snap), [data.status, snap]);
   return useMemo(() => ({
     ...prefs, lang, /** The one they chose, also while a link shows another. */ ownLang: prefs.lang, loaded, snap, status, notes, origin, offline, oldApp, t: strings[lang],
-    /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
+    /** Every number is here, not only the first part. */ full: whole(data), /** The games of every pair of heroes are here. */ paired: whole(data) || !!data.snapshot.pairs, stuck, needAll,
     /** A newer patch is out, and these numbers are from the one before. */
     late: newer(status.live.id, snap.patch.id),
     /** One name for the patch everywhere: the current one always carries its letter (7.42 is written 7.42a). */
