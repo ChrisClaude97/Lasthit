@@ -29,14 +29,14 @@ export function Sides({ hero, side, set, role = 0 }: { hero: Hero; side: Side; s
   return (
     <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={num(n, lang)} pro={num(pro, lang)} />
-      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{t.va.lowWhy(MIN.proGames)}</Tx></View> : null}
+      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
       {side === 'ranked' && !low && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
     </View>
   );
 }
 export function SideChips({ side, set, n, pro }: { side: Side; set: (s: Side) => void; n: string; pro: string }) {
   const { t, snap } = useStore();
-  return <View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View>;
+  return <View style={{ gap: 6 }}><View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View><Tx testID="seven-k" size={13} color={c.dim}>{t.au.sevenK}</Tx></View>;
 }
 /** The positions a hero is really played in, in 7k+ or in pro games. The one chosen stays in the list even when nobody plays it, so it is clear where the page is. */
 export function useRoles(hero: Hero, side: Side) {
@@ -104,7 +104,7 @@ export function HalfBars({ rows }: { rows: { label: string; wr: number | null; n
         const w = wr === null ? 0 : (Math.min(0.08, Math.abs(wr - 0.5)) / 0.08) * 50;
         return (
           <View key={label} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <View style={{ width: 108 }}><Tx size={14}>{label}</Tx><Tx size={13} color={c.dim}>{`${num(n, lang)} ${t.games}`}</Tx></View>
+            <View style={{ width: 108 }}><Tx size={14}>{label}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(n, lang))}</Tx></View>
             <View style={{ flex: 1, height: 18, borderRadius: 4, backgroundColor: c.card, overflow: 'hidden' }}>
               {wr !== null ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${wr >= 0.5 ? 50 : 50 - w}%`, width: `${w}%`, backgroundColor: wr >= 0.5 ? c.good : c.bad }} /> : null}
               <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: c.dim }} />

@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { View } from 'react-native';
+import { wonAt } from './pick';
 import { useStore } from './store';
 import { c, day, moment, num, Tx } from './ui';
 
@@ -14,3 +17,8 @@ export const Stamp = ({ n, of, read = false }: { n?: number; of?: string; read?:
   // One piece of text. In two pieces, what reads the page out loud or copies it can lose the space between them.
   return <Tx testID="stamp" size={13} color={c.dim}>{useStamp(read)(n, of ?? (read ? t.ct.whole : undefined))}</Tx>;
 };
+/** Under a list of one position: the games of that position. The matches read whole are of everybody, so on their own they would say more than what the list counts. */
+export function RoleStamp({ pos }: { pos: number }) {
+  const { t, lang, snap } = useStore(), plays = useMemo(() => Object.keys(snap.heroes).reduce((a, id) => a + (wonAt(snap, Number(id), pos)?.[0] ?? 0), 0), [snap, pos]);
+  return <View style={{ gap: 2 }}><Stamp read /><Tx testID="role-stamp" size={13} color={c.dim}>{t.au.role(t.posName[pos], num(plays, lang), num((snap.sources.parsed ?? snap.sources.ranked).matches, lang))}</Tx></View>;
+}

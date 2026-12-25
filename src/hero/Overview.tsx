@@ -13,6 +13,7 @@ import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
 import { Pending, useHero, type TabProps } from './shared';
 import Talents from './Talents';
+import { Aghs, BaseStats } from './Teach';
 
 export default function Overview({ hero, to }: TabProps) {
   const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav();
@@ -20,7 +21,11 @@ export default function Overview({ hero, to }: TabProps) {
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
   const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.all - known, here = pos?.find((p) => p.pos === role), row = b.now?.pos?.find((r) => r[0] === role);
-  const goals = useAims(hero, side, role), at = usePlaces(), first = b.big, others = (b.now?.pos ?? []).filter((r) => r[1] && !pos?.some((p) => p.pos === r[0])).sort((x, y) => y[1] - x[1]), rest = others.reduce((a, r) => a + r[1], 0);
+  const on = (d: string) => day(Date.parse(`${d}T12:00:00`) / 1000, lang), goals = useAims(hero, side, role), at = usePlaces(), first = b.big, others = (b.now?.pos ?? []).filter((r) => r[1] && !pos?.some((p) => p.pos === r[0])).sort((x, y) => y[1] - x[1]), rest = others.reduce((a, r) => a + r[1], 0);
+  /** Pro games and wins, in all its positions. */
+  const proOf = side === 'pro' ? (b.now?.pos ?? []).reduce((a, r) => [a[0] + r[1], a[1] + r[2]], [0, 0]) : [0, 0];
+  /** What the percentages on the screen add up to: each one is rounded, so it can be 99 or 101. */
+  const sum = (pos ?? []).reduce((a, p) => a + Math.round(100 * p.share), 0) + (rest ? Math.round((100 * rest) / known) : 0);
   return (
     <>
       <Jump role={role} at={at} />
@@ -49,11 +54,25 @@ export default function Overview({ hero, to }: TabProps) {
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>
-      {role ? <View ref={at.aims}><Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /></View> : null}
+      {role ? <View ref={at.aims}>{goals.length ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : <Section title={t.ro.aims(t.posName[role])}><NoData title={t.noData} why={t.au.aimsFew(num(b.n, lang), t.posName[role])} /></Section>}</View> : null}
       <Kit hero={hero} />
+      <View ref={at.aghs}><Aghs hero={hero} brief onSee={to ? () => to(1) : undefined} /></View>
       <View ref={at.talents}><Talents hero={hero} /></View>
       <View ref={at.situ}><SituationalCard hero={hero} to={to} /></View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
+      {side === 'pro' ? (
+        <View testID="pro-wins" style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <Card style={{ flex: 1, gap: 2 }}>
+              <Tx size={14} color={c.dim}>{t.au.pro.title}</Tx>
+              {proOf[0] >= MIN.proGames ? <Head size={36} color={wrColor(proOf[1] / proOf[0])}>{pct(proOf[1] / proOf[0], lang)}</Head> : <Tx bold color={c.dim}>{t.noData}</Tx>}
+              <Tx size={13} color={c.dim}>{proOf[0] >= MIN.proGames ? t.au.pro.won(num(proOf[1], lang), num(proOf[0], lang), snap.patch.latest) : t.au.pro.few(num(b.all, lang), MIN.proGames)}</Tx>
+              <Tx size={13} color={c.dim}>{`(${t.ro.everywhere})`}</Tx>
+            </Card>
+            {d?.ban && pro ? <Card style={{ flex: 1, gap: 2 }}><Tx size={14} color={c.dim}>{t.au.pro.pick}</Tx><Head size={36}>{pct(d.ban[1] / pro, lang)}</Head><Tx size={13} color={c.dim}>{t.au.pro.picked(num(d.ban[1], lang), num(pro, lang), snap.patch.latest)}</Tx></Card> : null}
+          </View>
+          {wr !== null ? <Tx size={14} color={c.dim}>{t.au.pro.ranked(pct(wr, lang), num(all[0], lang))}</Tx> : null}
+        </View>
+      ) : <View style={{ flexDirection: 'row', gap: 12 }}>
         {([[t.wr, wr, true, t.stamp(snap.patch.latest, num(all[0], lang), ` ${t.ct.withResult}`)], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.latest, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (
           <Card key={label} style={{ flex: 1, gap: 2 }}>
             <Tx size={14} color={c.dim}>{label}</Tx>
@@ -62,7 +81,7 @@ export default function Overview({ hero, to }: TabProps) {
             <Tx size={13} color={c.dim}>{`(${t.ro.everywhere})`}</Tx>
           </Card>
         ))}
-      </View>
+      </View>}
       {here && here.wr !== null && row ? <Tx testID="role-won">{t.ro.won(t.posName[role], num(row[2], lang), num(row[1], lang), pct(here.wr, lang))}</Tx> : null}
       {steps?.length ? (
         <View ref={at.plan}><Section title={t.plan} note={t.planNote}>
@@ -88,19 +107,20 @@ export default function Overview({ hero, to }: TabProps) {
               <View key={p.pos} style={{ gap: 4 }}>
                 <View style={s.between}>
                   <Role of={p.pos} size={18} color={c.ink} /><Tx bold>{t.posName[p.pos]}</Tx>
-                  <Tx size={14} color={c.dim} style={{ flex: 1, textAlign: 'right' }}>{`${pct(p.share, lang, 0)}, ${num(p.n, lang)} ${t.games}${p.wr === null ? '' : `, ${t.wr.toLowerCase()} ${pct(p.wr, lang)}`}`}</Tx>
+                  <Tx size={14} color={c.dim} style={{ flex: 1, textAlign: 'right' }}>{`${pct(p.share, lang, 0)}, ${t.ro.games(num(p.n, lang))}${p.wr === null ? '' : `, ${t.wr.toLowerCase()} ${pct(p.wr, lang)}`}`}</Tx>
                 </View>
                 <Bar v={p.share} back={c.card} />
               </View>
             ))}
-            {rest ? <View testID="pos-others" style={{ gap: 2 }}><View style={s.between}><Tx bold>{t.pl.count.others}</Tx><Tx size={14} color={c.dim}>{`${pct(rest / known, lang, 0)}, ${num(rest, lang)} ${t.games}`}</Tx></View><Tx size={14} color={c.dim}>{t.pl.count.othersWhy(others.map((r) => `${t.posName[r[0]]} ${num(r[1], lang)}`).join(', '))}</Tx></View> : null}
-            <Tx size={13} color={c.dim}>{`${t.sampleOf(num(known, lang), snap.patch.latest, whoAll)}.${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
+            {rest ? <View testID="pos-others" style={{ gap: 2 }}><View style={s.between}><Tx bold>{t.pl.count.others}</Tx><Tx size={14} color={c.dim}>{`${pct(rest / known, lang, 0)}, ${t.ro.games(num(rest, lang))}`}</Tx></View><Tx size={14} color={c.dim}>{t.pl.count.othersWhy(others.map((r) => `${t.posName[r[0]]} ${num(r[1], lang)}`).join(', '))}</Tx></View> : null}
+            <Tx testID="pos-sum" size={13} color={c.dim}>{`${sum === 100 ? '' : `${t.au.round(sum)} `}${t.sampleOf(num(known, lang), snap.patch.latest, whoAll)}.${lost > 0 ? ` ${t.posLost(lost)}` : ''}`}</Tx>
           </View>
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
       <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
       <ChangesCard hero={hero} />
+      <View ref={at.base}><BaseStats hero={hero} /></View>
       <Section title={t.profile} note={t.profileNote}>
         <View style={{ gap: 8 }}>
           <Fact label={t.attribute} value={t.attr[hero.attr]} icon={<Attribute attr={hero.attr} size={22} />} />
@@ -118,8 +138,10 @@ export default function Overview({ hero, to }: TabProps) {
       <Section title={t.trend}>
         {tr ? (
           <View style={{ gap: 2 }}>
-            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${day(Date.parse(`${tr.cut}T12:00:00`) / 1000, lang)}`}</Head>
-            <Tx size={14} color={c.dim}>{`${tr.solid ? '' : `${t.noise}. `}${t.trendDays(snap.patch.latest)} ${t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(Date.parse(`${tr.cut}T12:00:00`) / 1000, lang))}`}</Tx>
+            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${on(tr.cut)}`}</Head>
+            <Tx testID="trend" size={14}>{`${tr.solid ? '' : `${t.noise}. `}${t.au.was(pct(tr.a[1] / tr.a[0], lang), t.ro.games(num(tr.a[0], lang)))} ${t.au.now(pct(tr.b[1] / tr.b[0], lang), t.ro.games(num(tr.b[0], lang)))}`}</Tx>
+            <Tx size={14} color={c.dim}>{t.au.lately(snap.patch.latest, on(tr.cut), on(tr.to), on(tr.from), on(tr.end))}</Tx>
+            {all[0] > tr.a[0] + tr.b[0] ? <Tx testID="trend-days" size={14} color={c.dim}>{t.au.whole(num(tr.a[0] + tr.b[0], lang), num(all[0], lang), num(all[0] - tr.a[0] - tr.b[0], lang))}</Tx> : null}
           </View>
         ) : <NoData title={t.noData} why={t.trendNo} />}
       </Section>

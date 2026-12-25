@@ -1,7 +1,8 @@
 /** Numbers and dates in words, for screens and for everything that has no screen. */
 import type { Lang } from './types';
 
-export const pct = (v: number, lang: Lang, d = 1) => { const n = (100 * v).toFixed(d); return lang === 'es' ? `${n.replace('.', ',')} %` : `${n}%`; };
+/** The sign never goes to the next line alone. */
+export const pct = (v: number, lang: Lang, d = 1) => { const n = (100 * v).toFixed(d); return lang === 'es' ? `${n.replace('.', ',')}\u00a0%` : `${n}%`; };
 export const dec = (v: number, lang: Lang, d = 1) => { const n = String(Number(v.toFixed(d))); return lang === 'es' ? n.replace('.', ',') : n; };
 export const pts = (v: number, lang: Lang) => {
   const n = Math.round(1000 * v) / 10, text = Math.abs(n).toFixed(1).replace('.', lang === 'es' ? ',' : '.');

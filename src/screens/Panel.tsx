@@ -24,7 +24,7 @@ type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'alerts';
 const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
-  const { t } = useStore(), { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
+  const { t, foes, me } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
@@ -36,19 +36,19 @@ function Clock({ wide }: { wide: boolean }) {
             <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : next)}</Tx>
             <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: 54, height: 54, borderRadius: 27, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
           </>
-        ) : <><Head h={1} size={26} numberOfLines={1} style={{ flex: 1 }}>{t.pn.title}</Head><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', backgroundColor: c.hot, opacity: pressed ? 0.7 : 1 })}><Tx bold color="#2A0B04">{g.start}</Tx></Pressable></>}
+        ) : <><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable></>}
       </View>
       {match && steps ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 640 }}>{[-10, -1, 1, 10].map((d) => <Pressable key={d} testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: sound ? '#2A0B04' : c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={sound ? '#2A0B04' : c.ink}>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)} s`}</Tx></Pressable>)}</View> : null}
     </View>
   );
 }
-/** The way out, always in sight: back, and the sections of the app. The match keeps running while they look at something else. On a phone, the two they need most. */
+/** The way out, always in sight: back, and the sections of the app. The match keeps running while they look at something else. On a phone all six fit, each one as wide as its word. */
 function Way({ wide }: { wide: boolean }) {
   const { t } = useStore(), { back, section } = useNav(), all = [t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data];
   return (
-    <View testID="panel-nav" accessibilityRole={'navigation' as 'none'} accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', alignItems: 'center', paddingRight: 12, backgroundColor: c.bg }}>
+    <View testID="panel-nav" accessibilityRole={'navigation' as 'none'} accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', alignItems: 'center', paddingRight: wide ? 12 : 4, backgroundColor: c.bg }}>
       <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 46, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
-      {(wide ? all : all.slice(0, 2)).map((label, i) => <Pressable key={label} testID={`way-${i}`} accessibilityRole="button" onPress={() => section(i)} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: 12, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={16} color={c.hot}>{label}</Tx></Pressable>)}
+      {all.map((label, i) => <Pressable key={label} testID={`way-${i}`} accessibilityRole="button" onPress={() => section(i)} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: wide ? 12 : 2, flexGrow: wide ? 0 : 1, flexShrink: 1, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={wide ? 16 : 13} numberOfLines={1} color={c.hot}>{label}</Tx></Pressable>)}
     </View>
   );
 }

@@ -18,6 +18,7 @@ import { stamp } from './files';
 import { main, newest, noted, order, patchNotes } from './notes';
 import { pictures } from './pictures';
 import { facts as makeFacts, versionOf } from './static';
+import { teach } from './teach';
 import { check, checks, COMPLETE, LEAST, minimums } from './validate';
 import type { Rates } from './medals';
 import type { Parsed } from './parsed';
@@ -77,6 +78,7 @@ export async function update(w: World): Promise<Result> {
     const codes = Object.keys(w.dc('abilities'));
     if (v) {
       const f = good?.facts ?? facts, raw = patchNotes(id, f, good?.base ?? base, codes, v, w.dc('items'));
+      Object.assign(raw, await teach(f, v, noted(v), w.dc('items'), w.files.notes, raw.about, (x) => { if (!review.includes(x)) review.push(x); }));
       // Pictures never stop an update. If Valve's server doesn't answer, the notes we have stay, unless they are from the patch before.
       const art = await pictures(f, raw, w.dc, (list) => w.missing(list)).catch(() => null), n = stamp(raw);
       if (art) review.push(...art); else rows.push(['Pictures', "not checked, Valve's server did not answer"]);

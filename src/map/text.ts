@@ -39,7 +39,7 @@ const es = {
   earlySum: (n: string, patch: string) => `${n} partidas profesionales del Parche ${patch}, hasta el minuto 10.`,
   camps: { small: 'Campamento pequeño', large: 'Campamento grande', ledge: 'Campamento sobre el río', stream: 'Campamento del arroyo', upper: 'Campamento junto a la base', mid: 'Campamento junto al medio', ancient: 'Campamento de ancestrales', triangle: 'Triángulo', rim: 'Campamento del borde', rim2: 'Campamento del borde, junto al santuario', far: 'Campamento del fondo', gate: 'Campamento junto a la puerta', high: 'Campamento junto al Torturador' } as Record<Camp, string>,
   marks: { roshan: 'Junto a Roshan', power: 'Runa de poder', lotus: 'Estanque de lotos', tormentor: 'Torturador', wisdom: 'Santuario de sabiduría', bounty: 'Runa de recompensa', twin: 'Portal gemelo' } as Record<Mark, string>,
-  lanes: { top: 'Zona de arriba', mid: 'Zona del medio', bottom: 'Zona de abajo' }, sides: { r: 'Radiant', d: 'Dire' } as Record<Side, string>, river: 'río',
+  lanes: { top: 'Zona de arriba', mid: 'Zona del medio', bottom: 'Zona de abajo' }, sides: { r: 'Radiant', d: 'Dire' } as Record<Side, string>, sidesNote: 'Los dos bandos: Radiant sale abajo a la izquierda y Dire arriba a la derecha. El juego en español los llama igual.', river: 'río',
 };
 export type MapText = typeof es;
 const en: MapText = {
@@ -80,6 +80,6 @@ const en: MapText = {
   earlySum: (n, patch) => `${n} pro matches of Patch ${patch}, up to minute 10.`,
   camps: { small: 'Small camp', large: 'Large camp', ledge: 'Camp above the river', stream: 'Stream camp', upper: 'Camp by the base', mid: 'Camp by mid', ancient: 'Ancients', triangle: 'Triangle', rim: 'Camp on the edge', rim2: 'Camp on the edge, by the shrine', far: 'Far camp', gate: 'Camp by the gate', high: 'Camp by the Tormentor' },
   marks: { roshan: 'By Roshan', power: 'Power rune', lotus: 'Lotus pool', tormentor: 'Tormentor', wisdom: 'Shrine of Wisdom', bounty: 'Bounty rune', twin: 'Twin Gate' },
-  lanes: { top: 'Top area', mid: 'Mid area', bottom: 'Bottom area' }, sides: { r: 'Radiant', d: 'Dire' }, river: 'river',
+  lanes: { top: 'Top area', mid: 'Mid area', bottom: 'Bottom area' }, sides: { r: 'Radiant', d: 'Dire' }, sidesNote: 'The two teams: Radiant starts at the bottom left and Dire at the top right.', river: 'river',
 };
 export const maps: Record<Lang, MapText> = { es, en };

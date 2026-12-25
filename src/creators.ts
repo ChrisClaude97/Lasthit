@@ -22,11 +22,15 @@ export type Scene = (typeof SCENES)[number];
 export const SWAPS = ['first', 'max', 'item', 'tal'] as const;
 /** One situational choice: what changes, against whom and why. `x`: a skill letter, an item, or the talent as level place and side ("01"). */
 export interface Swap { k: (typeof SWAPS)[number]; x: string; vs: (number | Scene)[]; why: string }
+/** Aghanim's Shard and Scepter: does the author buy it, and why. */
+export const AGHS = ['shard', 'scepter'] as const, BUYS = ['yes', 'some', 'no'] as const;
+export type AghsSay = Partial<Record<(typeof AGHS)[number], { buy: (typeof BUYS)[number]; why: string }>>;
 export const MAX_SWAPS = 8, MAX_VS = 5, MAX_WHY = 160;
 /** `order`: one letter per point (Q W E R, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
 export interface Build {
   order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]>;
   /** What changes with the enemy. */ swaps?: Swap[];
+  /** What the author says of Aghanim's two upgrades. */ aghs?: AghsSay;
   /** The author started from what LastHit's data shows, not from a blank page. The guide says so. */ base?: true;
   /** What the picks were called when the author chose them. A later patch must not change what a guide says. */
   names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }>; swaps?: ({ en: string; es: string } | null)[] };
@@ -113,6 +117,12 @@ export const readSwaps = (v: unknown): Swap[] => (Array.isArray(v) ? v : []).fil
   vs: [...new Set((Array.isArray(s.vs) ? s.vs : []).slice(0, MAX_VS + 1))].filter((w): w is Swap['vs'][number] => Number.isInteger(w) || (SCENES as readonly unknown[]).includes(w)),
 }));
 
+/** Whatever arrives about Aghanim's two, with the right shape. Without an answer there is nothing to keep. */
+export function readAghs(v: unknown): AghsSay | undefined {
+  const x = (v && typeof v === 'object' ? v : {}) as Record<string, { buy?: unknown; why?: unknown } | undefined>, out: AghsSay = {};
+  for (const k of AGHS) { const y = x[k]; if (y && typeof y === 'object' && (BUYS as readonly unknown[]).includes(y.buy)) out[k] = { buy: y.buy as (typeof BUYS)[number], why: typeof y.why === 'string' ? y.why.slice(0, MAX_WHY) : '' }; }
+  return Object.keys(out).length ? out : undefined;
+}
 /** Which text lost the spaces between its words, if any. */
 export const glued = (title: string, body: string): 'title' | 'body' | null => (/^\S{16,}$/.test(title.trim()) ? 'title' : /\S{40,}/.test(body) ? 'body' : null);
 

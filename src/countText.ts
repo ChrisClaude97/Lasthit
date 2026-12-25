@@ -3,7 +3,7 @@ const es = {
   /** The first page's title, for who listens to it. */ homeTitle: 'LastHit, guía de Dota 2 con datos reales',
   /** The same sentence on the first page, on every block that counts all the games and on the data page. */
   cut: (m: string) => `Corte: ${m}`, clock: 'hora de tu reloj',
-  cuts: 'Por qué cambia el total', cutsWhy: (days: number) => `Los números se rehacen cada día. Entran las partidas nuevas y salen las de hace más de ${days} días, así que el total sube y baja. Mientras el corte sea el mismo, el total es el mismo en toda la web.`, cutsList: 'Los últimos cortes', cutsRow: (n: string, pro: string) => `${n} de 7k+ y ${pro} profesionales`, now: 'el que ves ahora',
+  cuts: 'Por qué cambia el total', cutsList: 'Los últimos cortes', cutsRow: (n: string, pro: string) => `${n} de 7k+ y ${pro} profesionales`, now: 'el que ves ahora',
   /** Two different counts of the same hero side by side: what each one is. */
   whole: 'leídas enteras', withResult: 'con resultado',
   tal: (l: number, n: string, of: string) => `Nivel ${l}: en ${n} de ${of} partidas eligieron uno de estos dos.`, talRest: 'Los porcentajes de cada nivel salen solo de esas. En las demás, la partida acabó antes o no lo cogieron.',
@@ -37,7 +37,7 @@ export type Strings = typeof es;
 const en: Strings = {
   homeTitle: 'LastHit, a Dota 2 guide with real data',
   cut: (m) => `Cut: ${m}`, clock: 'your clock',
-  cuts: 'Why the total changes', cutsWhy: (days) => `The numbers are made again every day. New games come in and the ones older than ${days} days go out, so the total goes up and down. While the cut is the same, the total is the same on the whole site.`, cutsList: 'The latest cuts', cutsRow: (n, pro) => `${n} of 7k+ and ${pro} pro`, now: 'the one you see now',
+  cuts: 'Why the total changes', cutsList: 'The latest cuts', cutsRow: (n, pro) => `${n} of 7k+ and ${pro} pro`, now: 'the one you see now',
   whole: 'read whole', withResult: 'with a result',
   tal: (l, n, of) => `Level ${l}: in ${n} of ${of} games they took one of these two.`, talRest: 'The percentages of each level come only from those. In the others the game ended before, or nobody took it.',
   talFew: (l, n, of, min) => `Level ${l}: ${n === 0 ? 'in none' : `only in ${n}`} of ${of} games they got to choose here. We need ${min} to say which one does better, so there are no percentages.`,

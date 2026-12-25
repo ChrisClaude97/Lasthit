@@ -3,10 +3,12 @@ import { Pressable, View } from 'react-native';
 import { Page } from '../creators/parts';
 import { Changes, Newcomer, ToGuide } from '../hero/Changes';
 import { Portrait } from '../art';
-import { match, SearchBox, useQuery } from '../heroList';
+import { SearchBox, useHits, useQuery } from '../heroList';
 import { blocks, variantsOf } from '../pick';
 import { heroes, items, useStore } from '../store';
-import { c, Card, day, Head, moment, num, s, Section, Tx } from '../ui';
+import { c, Card, Chip, day, Head, moment, num, Row, s, Section, Tx } from '../ui';
+import { goodText } from '../goodText';
+import { useNav } from '../nav';
 import { ENOUGH_RANKED } from '../config';
 import type { Hero } from '../types';
 
@@ -28,15 +30,18 @@ function Line({ hero: h, n, on, press }: { hero: Hero; n: number; on: boolean; p
 }
 /** What the newest patch is, what already uses its games, and what Valve changed on each hero. The person's own heroes go first. */
 export default function PatchPage({ hero }: { hero?: number }) {
-  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status;
+  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status, { go } = useNav();
   const table = useMemo(() => {
     const [rk, pro] = (['ranked', 'pro'] as const).map((side) => { const all = heroes.map((h) => ({ ...blocks(h, snap, items, side), change: variantsOf(snap, h.id, side) })); return (k: Part) => all.filter((b) => b[k]).length; });
     return PARTS.map((k, i) => ({ name: t.partNames[i], rk: rk(k), pro: pro(k) }));
   }, [snap, t]);
-  const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => (q ? match(h, q) : !fav.includes(h.id)));
+  const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => !fav.includes(h.id)), { hits, line: close } = useHits(q, heroes.length);
   const line = (h: Hero) => <Line key={h.id} hero={h} n={count(h.id)} on={open === h.id} press={() => setOpen(open === h.id ? 0 : h.id)} />;
   return (
     <Page title={`${t.patch} ${live.latest}`}>
+      {known ? <SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} /> : null}
+      {/* While somebody searches there is one list, with their own heroes in it: the same hero never comes twice. */}
+      {known && q.trim() ? <Section title={t.allChanges} note={t.valveText}><View testID="patch-hits" style={{ gap: 8 }}>{close}{hits.length ? <><Tx testID="count" size={14} color={c.dim}>{t.au.results(hits.length, heroes.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{hits.map(line)}</Card></> : <Tx color={c.dim}>{t.none}</Tx>}</View></Section> : <>
       {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map(line)}</Card></Section> : null}
       <Card style={{ gap: 10 }}>
         {live.seen ? <Tx>{t.seenAt(moment(live.seen, lang))}</Tx> : null}
@@ -53,10 +58,12 @@ export default function PatchPage({ hero }: { hero?: number }) {
         </Card>
         <Tx size={14} color={c.dim}>{t.partsWhy}</Tx>
       </Section>
-      <Section title={mine.length ? t.otherChanges : t.allChanges} note={known ? `${told}${mine.length ? '' : ` ${t.valveText}`}` : undefined}>
-        {known ? <><SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} />
-          {rest.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map(line)}</Card> : <Tx color={c.dim}>{t.none}</Tx>}</> : <Tx color={c.dim}>{t.noNotes}</Tx>}
+      <Section title={t.fx.inPatch}>
+        <Card testID="patch-innate" style={{ gap: 10 }}><Tx>{t.fx.inPatchNote}</Tx><Tx>{t.fx.facets}</Tx><Row><Chip label={goodText[lang].nt.see} onPress={() => go({ k: 'items', of: 'neutral' })} /><Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.fx.seeGoals} onPress={() => go({ k: 'map', tab: 3 })} /></Row></Card>
       </Section>
+      <Section title={mine.length ? t.otherChanges : t.allChanges} note={known ? `${told}${mine.length ? '' : ` ${t.valveText}`}` : undefined}>
+        {known ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map(line)}</Card> : <Tx color={c.dim}>{t.noNotes}</Tx>}
+      </Section></>}
     </Page>
   );
 }

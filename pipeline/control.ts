@@ -176,12 +176,24 @@ export const INVISIBLE = [
 ];
 /** Abilities whose Valve text or fields give evasion. */
 export const EVASION = ['windrunner_windrun', 'phantom_assassin_immaterial', 'phantom_lancer_phantom_edge', 'brewmaster_drunken_brawler', 'arc_warden_magnetic_field'];
+/**
+ * Skills aimed at a unit that Linken's Sphere and Lotus Orb do something about. Valve's own words, patch 7.37, "Ability blocking and
+ * reflection": the ones applied with an attack can't be blocked or reflected, and neither can those aimed at a unit or at the ground
+ * (Shockwave, Earth Spike), because they don't follow their target. So: aimed at a unit and at nothing else. One that also takes a tree
+ * as its target (Dead Shot) reaches you without aiming at you, so it doesn't count either.
+ */
+export const aimed = (code: string, behavior: string[], team: string[], type: string[]) =>
+  behavior.includes('Unit Target') && !['Point Target', 'Attack Modifier', 'Passive'].some((x) => behavior.includes(x)) && !type.includes('Tree') && (team.some((x) => x === 'Enemy' || x === 'Both') || ANYONE.includes(code));
+/** The file gives no team for these; their text says they are thrown at an enemy too. The build checks the text. */
+export const ANYONE = ['vengefulspirit_nether_swap', 'pugna_decrepify'];
+/** Barriers that stay there for everybody. What debuff immunity stops is their damage: Valve's text calls Ice Shards "an impassable barrier", and says of Kinetic Field that whoever is immune walks through it. */
+export const WALL = ['tusk_ice_shards', 'mars_arena_of_blood'];
 /** Situational purposes and the items whose Valve text states that effect. `test` is checked against it. */
 export const PURPOSE: Record<string, { items: string[]; test: RegExp }> = {
   immune: { items: ['black_king_bar'], test: /negative effect from enemy spells has no effect/i },
   dispel: { items: ['cyclone', 'wind_waker', 'manta', 'lotus_orb', 'guardian_greaves', 'disperser'], test: /dispel|removes most negative/i },
   strongDispel: { items: ['aeon_disk'], test: /strong dispel/i },
-  reflect: { items: ['lotus_orb', 'sphere'], test: /targeted spell|re-casts|spellblock|blocks most targeted/i },
+  reflect: { items: ['sphere', 'lotus_orb'], test: /targeted spell|re-casts|spellblock|blocks most targeted/i },
   sight: { items: ['dust', 'ward_sentry', 'gem'], test: /true sight|invisible/i },
   magicShield: { items: ['pipe', 'glimmer_cape'], test: /magic (damage barrier|resistance)/i },
   physImmune: { items: ['ghost', 'ethereal_blade'], test: /immune to physical/i },

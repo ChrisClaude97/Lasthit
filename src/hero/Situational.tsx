@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { doing } from '../addText';
 import { MIN } from '../config';
 import { cues, power, split, variantsOf, type Cue } from '../pick';
 import { heroById, items, purposes, useStore } from '../store';
@@ -7,21 +8,11 @@ import { ItemArt, Portrait, Role, Skill, Talent, Wrap, ItemName } from '../art';
 import type { Hero, Purpose, Variant, When } from '../types';
 import { Bar, c, Card, Chip, clock, day, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { useHero, type TabProps } from './shared';
+import { AghsFoes } from './Teach';
+import { Against, useWhen } from './Versus';
 
 /** The place of this tab, for the buttons that lead to it. */
 export const SITUATIONAL = 3;
-export function useWhen() { const { t } = useStore(); return (w: When[0]) => (typeof w === 'number' ? heroById.get(w)?.name ?? '' : t.va.when[w]); }
-const What = ({ w }: { w: When[0] }) => (typeof w === 'number' ? <Portrait hero={heroById.get(w)!} w={50} /> : <View style={{ width: 50, alignItems: 'center' }}><Role of={w === 'magic' ? 'Nuker' : w === 'phys' ? 'Carry' : 'Initiator'} size={24} color={c.ink} /></View>);
-/** One enemy: how often against it, with its games and the usual share next to it. */
-function Line({ w, open }: { w: When; open: (id: number) => void }) {
-  const { t, lang } = useStore(), name = useWhen()(w[0]), id = w[0];
-  const row = <><What w={id} /><View style={{ flex: 1 }}><Tx bold>{name}</Tx><Tx size={13} color={c.dim}>{t.va.of(num(w[2], lang), num(w[1], lang))}</Tx></View><View style={{ alignItems: 'flex-end' }}><Head size={24}>{pct(w[2] / w[1], lang, 0)}</Head><Tx size={13} color={c.dim}>{t.va.usual(pct(w[3], lang, 0))}</Tx></View></>;
-  return typeof id === 'number' ? <Pressable testID="against" accessibilityRole="button" onPress={() => open(id)} style={({ pressed }) => [s.line, { minHeight: 50 }, pressed && { opacity: 0.6 }]}>{row}</Pressable> : <View testID="against" style={[s.line, { minHeight: 50 }]}>{row}</View>;
-}
-function Against({ x, open, less }: { x: Variant; open: (id: number) => void; less?: boolean }) {
-  const { t } = useStore(), up = (x.vs ?? []).filter((w) => power(w) > 0), down = less ? (x.vs ?? []).filter((w) => power(w) < 0) : [];
-  return <>{([[t.va.more, up], [t.va.less, down]] as const).map(([label, l]) => (l.length ? <View key={label} style={{ gap: 2 }}><Tx size={14} bold color={c.dim}>{label}</Tx>{l.map((w) => <Line key={w[0]} w={w} open={open} />)}</View> : null))}</>;
-}
 /** One choice with its share, its games and its wins. */
 function Choice({ icon, name, tag, x, n, open }: { icon: ReactNode; name: ReactNode; tag?: string; x: Variant; n: number; open: (id: number) => void }) {
   const { t, lang } = useStore();
@@ -48,9 +39,10 @@ export function useFew(hero: Hero) {
   const n = b.now?.var?.n ?? b.n; return n >= MIN.variants ? t.ro.split(num(n, lang), snap.patch.latest, who) : t.ro.few(num(n, lang), MIN.variants, snap.patch.latest, who);
 }
 /** What changes comes first, the items before the rest. What stays the same against everybody goes after it, and the explanations are one tap away, on top. */
-export default function Situational({ hero, open }: TabProps) {
+export default function Situational({ hero, open, to }: TabProps) {
   const { notes, named } = useStore(), { t, lang, both, snap, side, role, who } = useHero(hero), v = variantsOf(snap, hero.id, side, role), few = useFew(hero);
-  if (!v) return <NoData title={t.noData} why={few} />;
+  const aghs = <AghsFoes key="aghs" hero={hero} open={open} onSee={to ? () => to(1) : undefined} />;
+  if (!v) return <><NoData title={t.noData} why={few} />{aghs}</>;
   const skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), moves = (l: Variant[]) => l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => moves(r.l));
   /** The games of a block, and where the rest went: `why` says what those lack. */
   const Under = ({ n, l, why }: { n: number; l?: Variant[]; why?: (x: string) => string }) => { const rest = l ? n - l.reduce((a, y) => a + y.k, 0) : 0; return <View style={{ gap: 2 }}>{rest > 0 ? <Tx testID="rest" size={13} color={c.dim}>{t.va.rest(num(rest, lang), rest === 1)}</Tx> : null}<Tx testID="stamp" size={13} color={c.dim}>{`${t.sampleOf(num(n, lang), snap.patch.latest, who, n < v.n ? num(v.n, lang) : undefined)}.${why && n < v.n ? ` ${why(num(v.n - n, lang))}` : ''}`}</Tx></View>; };
@@ -59,9 +51,9 @@ export default function Situational({ hero, open }: TabProps) {
     { on: yes.length > 0, at: <Section key="items" title={t.va.items}>
       {yes.length ? <>{yes.map((y) => { const does = (Object.keys(purposes) as Purpose[]).filter((p) => purposes[p].includes(y.id)); return (
         <Card key={y.id} testID="situational-item" style={{ gap: 8 }}>
-          <View style={s.between}><ItemArt k={y.id} w={52} /><View style={{ flex: 1 }}><Tx bold>{items[y.id][lang]}</Tx>{both && items[y.id].en !== items[y.id].es ? <Tx size={13} color={c.dim}>{items[y.id].en}</Tx> : null}{does.length ? <Tx size={13} color={c.dim}>{does.map((p) => t.does[p]).join('. ')}</Tx> : null}</View><Head size={26}>{pct(y.k / v.items.n, lang, 0)}</Head></View>
+          <View style={s.between}><ItemArt k={y.id} w={52} /><View style={{ flex: 1 }}><Tx bold>{items[y.id][lang]}</Tx>{both && items[y.id].en !== items[y.id].es ? <Tx size={13} color={c.dim}>{items[y.id].en}</Tx> : null}{does.length ? <Tx size={13} color={c.dim}>{does.map((p) => doing(t, p, y.id)).join('. ')}</Tx> : null}</View><Head size={26}>{pct(y.k / v.items.n, lang, 0)}</Head></View>
           <Against x={y} open={open} less />
-          <Tx size={13} color={c.dim}>{`${t.va.bought(num(y.k, lang), num(v.items.n, lang), clock(y.at))}.`}</Tx>
+          <Tx size={13} color={c.dim}>{`${t.va.bought(num(y.k, lang), num(v.items.n, lang), y.at >= 30 ? clock(y.at) : '')}.`}</Tx>
           {notes.about?.[y.id] ? <Tx testID="about" size={14} color={c.dim}>{notes.about[y.id][lang]}</Tx> : null}
         </Card>); })}<Under n={v.items.n} />{notes.about?.[yes[0].id] ? <Tx size={13} color={c.dim}>{t.va.words(named(notes.patch))}</Tx> : null}</> : <NoData title={t.va.none} />}
     </Section> },
@@ -77,8 +69,11 @@ export default function Situational({ hero, open }: TabProps) {
   ];
   return (
     <>
-      {[...list.filter((x) => x.on), ...list.filter((x) => !x.on)].map((x) => x.at)}
-      {no.length ? <Section title={t.va.free} note={t.va.freeNote}><Card style={{ gap: 10 }}>{no.slice(0, 14).map((y) => <View key={y.id} style={s.between}><View style={{ flex: 1 }}><ItemName k={y.id} w={40} size={16} sub={both && items[y.id].en !== items[y.id].es ? items[y.id].en : undefined} /></View><View style={{ alignItems: 'flex-end' }}><Tx bold>{pct(y.k / v.items.n, lang, 0)}</Tx><Tx size={13} color={c.dim}>{`${num(y.k, lang)}, ${t.min} ${clock(y.at)}`}</Tx></View></View>)}<Under n={v.items.n} /></Card></Section> : null}
+      <Tx testID="usual-is" size={14} color={c.dim}>{t.va.usualIs}</Tx>
+      {list.filter((x) => x.on).slice(0, 1).map((x) => x.at)}
+      {aghs}
+      {[...list.filter((x) => x.on).slice(1), ...list.filter((x) => !x.on)].map((x) => x.at)}
+      {no.length ? <Section title={t.va.free} note={t.va.freeNote}><Card style={{ gap: 10 }}>{no.slice(0, 14).map((y) => <View key={y.id} style={s.between}><View style={{ flex: 1 }}><ItemName k={y.id} w={40} size={16} sub={both && items[y.id].en !== items[y.id].es ? items[y.id].en : undefined} /></View><View style={{ alignItems: 'flex-end' }}><Tx bold>{pct(y.k / v.items.n, lang, 0)}</Tx><Tx size={13} color={c.dim}>{y.at >= 30 ? `${num(y.k, lang)}, ${t.min} ${clock(y.at)}` : `${num(y.k, lang)}, ${t.va.first0}`}</Tx></View></View>)}<Under n={v.items.n} /></Card></Section> : null}
     </>
   );
 }
@@ -102,6 +97,7 @@ export function SituationalCard({ hero, to }: { hero: Hero; to?: (tab: number) =
     <Section title={t.va.card}>
       {v ? <Card style={{ gap: 14 }}>
         {l.length ? l.map((y, i) => <CueLine key={i} hero={hero} x={y} />) : <Tx color={c.dim}>{t.va.none}</Tx>}
+        {l.length ? <Tx size={13} color={c.dim}>{t.va.usualIs}</Tx> : null}
         <Tx testID="stamp" size={13} color={c.dim}>{line(v.n, v.n)}</Tx>
         {to ? <Wrap><Chip label={t.va.all} onPress={() => to(SITUATIONAL)} /></Wrap> : null}
       </Card> : <NoData title={t.noData} why={few} />}

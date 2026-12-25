@@ -1,7 +1,8 @@
 /** The build of a hero as the 7k+ or pro games of LastHit show it, to start a guide from it instead of from a blank page. The author looks at it, changes it and signs it. */
 import { MIN } from '../config';
-import { emptyBuild, lettersOf, levelsFor, MAX_ITEMS, PHASES, type Build } from '../creators';
+import { AGHS, emptyBuild, lettersOf, levelsFor, MAX_ITEMS, PHASES, type AghsSay, type Build } from '../creators';
 import { blocks, mainRole, opens, rolesIn, type Side } from '../pick';
+import { bought, UPS } from '../teach';
 import type { Hero, Item, Snapshot } from '../types';
 
 /** `pos`: the position of the guide. 0, nobody chose yet: the one the hero is played in most. A position without enough games has nothing to bring, and nothing from another one comes instead. */
@@ -12,6 +13,8 @@ export function dataBuild(snap: Snapshot, hero: Hero, items: Record<string, Item
   // Only a talent that more than half took, among enough games.
   build.tal = hero.tal.map((pair, i) => { const l = b.tal.find((x) => x.level === 10 + 5 * i); if (!l || l.n < MIN.talentTier) return null; const x = l.sides.find((y) => (y.share ?? 0) > 0.5), at = x ? pair.findIndex((y) => y.id === x.t.id) : -1; return at === 0 || at === 1 ? at : null; });
   if (b.plan) for (const p of PHASES) build.items[p] = (p === 'early' ? withKit(b.plan, build.items.start) : b.plan[p]).map((x) => x.k).filter((k) => items[k]).slice(0, p === 'late' ? 6 : MAX_ITEMS);
+  // Half of the games or more is "almost always". The author says why, or changes it.
+  const aghs: AghsSay = {}; for (const k of AGHS) { const x = bought(b, UPS.find((u) => u[0] === k)![1]); if (x.kind !== 'none') aghs[k] = { buy: x.kind === 'rare' ? 'no' : x.k * 2 >= x.n ? 'yes' : 'some', why: '' }; } if (Object.keys(aghs).length) build.aghs = aghs;
   if (!build.order && !b.plan) return null;
   return { build: { ...build, base: true }, n: b.n, side, pos: role };
 }

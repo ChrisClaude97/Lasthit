@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { View } from 'react-native';
 import { HeroName, ItemArt, ItemName, Portrait, Skill, Talent } from '../art';
-import { useWhen } from '../hero/Situational';
+import { useWhen } from '../hero/Versus';
 import { BIG } from '../config';
 import { heroById, items, useStore } from '../store';
 import type { Strings } from '../i18n';

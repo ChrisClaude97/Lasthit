@@ -10,6 +10,8 @@ import * as tenth from './tenText';
 import * as clear from './clearText';
 import { counts } from './countText';
 import { teach } from './teachText';
+import { facts } from './factText';
+import { adds } from './addText';
 import { roleTexts } from './roleText';
 import { plain } from './plainText';
 
@@ -18,7 +20,7 @@ const es = {
     home: 'Inicio',
     heroes: 'Héroes',
     data: 'Datos',
-    search: 'Busca un héroe',
+    search: 'Busca un héroe', searchAll: 'Busca un héroe o un objeto',
     clear: 'Borrar',
     none: 'Ningún héroe coincide.', didYouMean: (l: string[]) => (l.length > 3 ? '¿Quisiste decir uno de estos?' : `¿Quisiste decir ${l.length > 1 ? `${l.slice(0, -1).join(', ')} o ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `Ningún héroe se llama «${q}». Tócalo aquí abajo.`,
     patch: 'Parche',
@@ -58,7 +60,7 @@ const es = {
     ultAt: (o: string | number) => `Definitiva al nivel ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, hacia el minuto ${t}`,
     roleFew: (n: number) => (n ? `Sin rol claro: ${n} ${n === 1 ? 'partida leída' : 'partidas leídas'}` : 'Sin partidas leídas aún'), noData: 'No hay datos suficientes',
-    stamp: (p: string, n: string, more: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+${more}`, stampDays: (a: string, b: string) => (a === b ? `, del ${a}` : `, del ${a} al ${b}`), stampOf: (h: string) => `de ${h}`, stampDuel: (a: string, b: string) => `de ${a} contra ${b}`, stampTwo: (a: string, n: string, b: string) => `de ${a} y ${n} de ${b}`, stampPick: (p: string, a: string, b: string) => `Parche ${p}. ${a} de ${b} partidas de 7k+`, posFrom: (p: string) => `Posiciones: partidas de 7k+ del Parche ${p}. Si vienen de partidas profesionales, lo dice en el héroe.`,
+    stamp: (p: string, n: string, more: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+ (7.000 de MMR o más)${more}`, stampDays: (a: string, b: string) => (a === b ? `, del ${a}` : `, del ${a} al ${b}`), stampOf: (h: string) => `de ${h}`, stampDuel: (a: string, b: string) => `de ${a} contra ${b}`, stampTwo: (a: string, n: string, b: string) => `de ${a} y ${n} de ${b}`, stampPick: (p: string, a: string, b: string) => `Parche ${p}. ${a} de ${b} partidas de 7k+`, posFrom: (p: string) => `Posiciones: partidas de 7k+ del Parche ${p}. Si vienen de partidas profesionales, lo dice en el héroe.`,
     sample: (o: string | number) => `Muestra: ${o} partidas`, of: (a: string, b: string) => `${a} de ${b} partidas`,
     who: { ranked: 'partidas de 7k+', pro: 'partidas profesionales' }, byPos: (w: string) => `Posición en ${w}`,
     position: 'Posición', posNote: 'Posición estimada por línea y oro del héroe en su equipo.',
@@ -70,7 +72,6 @@ const es = {
     trend: 'Tendencia en el parche',
     trendNo: 'Hacen falta dos semanas de datos y 200 partidas de este héroe en cada parte: los últimos 7 días y los de antes.',
     since: 'desde el',
-    trendDays: (p: string) => `Parche ${p}, partidas de 7k+: los últimos 7 días contra los de antes.`,
     points: 'puntos',
     roles: {Carry: 'Juego tardío',Support: 'Soporte',Nuker: 'Daño explosivo',Disabler: 'Control',Durable: 'Resistencia',Escape: 'Escape',Pusher: 'Empuje',Initiator: 'Iniciación'},
     build: 'Orden de habilidades',
@@ -83,7 +84,7 @@ const es = {
     buildNote: 'Lo que eligieron en cada nivel las partidas que siguieron este orden. El porcentaje dice cuántas hicieron justo eso en ese nivel.',
     level: 'Nivel',
     levels: 'Niveles', notSkilled: 'No se sube en este orden.', innate: 'La tiene desde el principio. No lleva puntos.', pointsAt: (l: number, n: number) => `${l} (${n} puntos)`,
-    invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, enfriamiento y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `enfriamiento ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
+    invoked: 'Hechizos que invoca', invokedNote: (p: string) => `Los tres últimos orbes activos deciden el hechizo, sin importar el orden. Alcance, tiempo de recarga y maná según los archivos de Valve del parche ${p}.`, cooldown: (s: string) => `tiempo de recarga ${s} s`, mana: (n: string) => `${n} de maná`, stats: 'Atributos', statsNote: 'El signo + es un punto en atributos en lugar de una habilidad.',
     talents: 'Talentos', talTree: 'Árbol de talentos', talNote: 'Como en el juego: a cada lado, un talento. En dorado, el que eligió más de la mitad.', whenUp: 'Cuándo sube cada habilidad',
     itemsStart: 'Inicio',
     itemsEarly: 'Primeros 12 minutos',
@@ -139,14 +140,14 @@ const es = {
     legal: 'Guía no oficial hecha por fans. No está afiliada a Valve ni cuenta con su respaldo. Dota 2 es una marca de Valve Corporation.',
     credit: 'Estadísticas: OpenDota. Imágenes, nombres y textos cortos del juego: Valve.',
     tabs: ['Resumen', 'Habilidades', 'Objetos', 'Situacional', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Rivales', 'Creadores'],
-    draft: 'Selección', map: 'Mapa', sampleOf: (n: string, p: string, w: string, of?: string) => `Parche ${p}. Muestra: ${of ? `${n} de ${of}` : n} ${w}`, posLost: (n: number) => (n === 1 ? 'En 1 partida los datos no dejan saber su posición.' : `En ${n} partidas los datos no dejan saber su posición.`),
+    draft: 'Selección', map: 'Mapa', sampleOf: (n: string, p: string, w: string, of?: string) => `Parche ${p}. Muestra: ${of ? `${n} de ${of}` : n} ${(of ?? n) === '1' ? w.replace('partidas profesionales', 'partida profesional').replace('partidas', 'partida') : w}`, posLost: (n: number) => (n === 1 ? 'En 1 partida los datos no dejan saber su posición.' : `En ${n} partidas los datos no dejan saber su posición.`),
     fewRanked: (n: number, min: number, p: string) => `${n === 0 ? 'No hay partidas' : n === 1 ? 'Solo hay 1 partida' : `Solo hay ${n} partidas`} de 7k+ con este héroe en el Parche ${p}. Hacen falta al menos ${min}.`,
     fewPro: (n: number, min: number, p: string) => `Los profesionales lo eligieron ${n} ${n === 1 ? 'vez' : 'veces'} en el Parche ${p}. Hacen falta al menos ${min} partidas.`,
     talFew: (n: number, all: string, min: number) => `${n === 0 ? 'En ninguna' : n === 1 ? 'Solo en 1' : `Solo en ${n}`} de ${all} partidas eligieron un talento de este nivel. Hacen falta ${min}.`,
     fewSplit: (n: string, p: string, w: string) => `Hay ${n} ${w} de este héroe en el Parche ${p}, repartidas entre varias opciones. Ninguna llega a la muestra mínima.`,
     notYet: 'Se llena con la actualización diaria.', otherDmg: 'Otras fuentes',
     srcPro: 'Llenan solo el lado «Pro» de cada héroe y los mapas de visión. Nunca se suman a las de 7k+.',
-    excluded: 'No contamos Turbo, bots ni el evento cooperativo Dark Carnival. Las profesionales van siempre aparte.',
+    excluded: 'No contamos Turbo, bots ni los eventos especiales del juego. Las profesionales van siempre aparte.',
     factsSrc: 'Datos del juego', factsNote: (p: string) => `Duraciones, alcances y tipos de daño: archivos de Valve del parche ${p}.`,
     free: 'Gratis y sin anuncios',
 
@@ -158,7 +159,7 @@ const es = {
     effect: { stun: 'Aturde', root: 'Inmoviliza', hex: 'Convierte', silence: 'Silencia', sleep: 'Duerme', fear: 'Asusta', taunt: 'Provoca', leash: 'Ata', disarm: 'Desarma', banish: 'Destierra', hold: 'Incapacita', trap: 'Encierra', pull: 'Arrastra', push: 'Empuja' },
     upTo: 'hasta', passive: 'Pasiva', channel: 'Se canaliza', rangeOf: 'Alcance', castTime: 'Lanzamiento',
     dmgType: { Magical: 'Daño mágico', Physical: 'Daño físico', Pure: 'Daño puro' },
-    bkbYes: 'Atraviesa BKB', bkbNo: 'BKB lo bloquea', dis: { y: 'Se puede disipar', n: 'No se disipa', s: 'Solo disipación fuerte' },
+    bkbYes: 'Atraviesa la Vara del Rey Negro (BKB)', bkbNo: 'La Vara del Rey Negro (BKB) lo bloquea', dis: { y: 'Se puede disipar', n: 'No se disipa', s: 'Solo disipación fuerte' },
     comboAllies: 'Con quién combina', comboAlliesNote: 'Aliados con los que gana más de lo esperado, y el control que aportan.', noControl: 'Sin control directo',
     dmgFrom: 'De dónde sale su daño', dmgFromNote: (w: string) => `Parte del daño a héroes en ${w}.`, attacks: 'Ataques normales',
 
@@ -170,7 +171,7 @@ const es = {
     farmTitle: 'Ritmo de farmeo', farmNote: (w: string) => `Medianas en ${w}, por minuto de juego.`, lastHits: 'Últimos golpes', netGold: 'Oro total',
     gpm: 'Oro por minuto', xpm: 'Experiencia por minuto', stacks: 'Campamentos apilados', neutrals: 'Neutrales eliminados',
     goldFrom: 'De dónde sale el oro', goldSrc: { hero: 'Héroes', lane: 'Oleadas de línea', neutral: 'Neutrales', building: 'Edificios', roshan: 'Roshan', bounty: 'Runas de recompensa', ward: 'Guardianes rotos', passive: 'Oro pasivo', other: 'Otros' },
-    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de cada compra en ${w}, haya sido la primera o no.`, byLen: 'Victorias según la duración', byLenNote: 'Partidas de 7k+. La línea marca el 50 %.', minutes: 'min',
+    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de cada compra en ${w}, haya sido la primera o no.`, minutes: 'min',
 
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
@@ -180,20 +181,20 @@ const es = {
 
     situ: 'Según el rival', situNote: (w: string) => `Solo objetos comprados con este héroe en ${w}. El efecto sale del texto de Valve.`,
     purpose: { immune: 'Contra mucho control', dispel: 'Para quitarte efectos', strongDispel: 'Contra aturdimientos largos', reflect: 'Contra hechizos dirigidos', sight: 'Contra invisibles', magicShield: 'Contra daño mágico', physImmune: 'Contra daño físico', antiHeal: 'Contra curación', pierce: 'Contra evasión', noPassives: 'Contra pasivas', silence: 'Para silenciar', lock: 'Para sujetar al rival', purge: 'Para quitarle mejoras al rival' },
-    does: { immune: 'Inmunidad a efectos negativos', dispel: 'Disipación básica', strongDispel: 'Disipación fuerte', reflect: 'Bloquea o refleja hechizos dirigidos', sight: 'Visión verdadera', magicShield: 'Barrera o resistencia mágica', physImmune: 'Inmunidad física', antiHeal: 'Reduce la curación', pierce: 'Ignora la evasión', noPassives: 'Desactiva pasivas', silence: 'Silencio', lock: 'Control dirigido', purge: 'Disipa al enemigo' },
+    does: { immune: 'Inmunidad a efectos negativos', dispel: 'Disipación básica', strongDispel: 'Disipación fuerte', reflect: 'Bloquea o devuelve hechizos que te apuntan', sight: 'Visión verdadera', magicShield: 'Barrera o resistencia mágica', physImmune: 'Inmunidad física', antiHeal: 'Reduce la curación', pierce: 'Ignora la evasión', noPassives: 'Desactiva pasivas', silence: 'Silencio', lock: 'Control dirigido', purge: 'Disipa al enemigo' },
 
     enemies: 'Rivales', mates: 'Tu equipo', add: 'Añadir', remove: (n: string) => `Quitar ${n}`, reset: 'Vaciar', addTo: (n: string) => `Añadir a ${n}`,
     
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
-    readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'BKB bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, ro: roleTexts.es, pl: plain.es,
+    readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'La Vara del Rey Negro (BKB) bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, au: adds.es, ro: roleTexts.es, pl: plain.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
     home: 'Home',
     heroes: 'Heroes',
     data: 'Data',
-    search: 'Find a hero',
+    search: 'Find a hero', searchAll: 'Find a hero or an item',
     clear: 'Clear',
     none: 'No hero matches.', didYouMean: (l: string[]) => (l.length > 3 ? 'Did you mean one of these?' : `Did you mean ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `No hero is called “${q}”. Tap it below.`,
     patch: 'Patch',
@@ -233,7 +234,7 @@ const en: Strings = {
     ultAt: (o: string | number) => `Ultimate at level ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, around minute ${t}`,
     roleFew: (n: number) => (n ? `No clear role: ${n} ${n === 1 ? 'game' : 'games'} read` : 'No games read yet'), noData: 'Not enough data',
-    stamp: (p: string, n: string, more: string) => `Patch ${p}. Sample: ${n} 7k+ games${more}`, stampDays: (a: string, b: string) => (a === b ? `, from ${a}` : `, from ${a} to ${b}`), stampOf: (h: string) => `of ${h}`, stampDuel: (a: string, b: string) => `of ${a} against ${b}`, stampTwo: (a: string, n: string, b: string) => `of ${a} and ${n} of ${b}`, stampPick: (p: string, a: string, b: string) => `Patch ${p}. ${a} of ${b} 7k+ games`, posFrom: (p: string) => `Positions: 7k+ games of Patch ${p}. When they come from pro games, the hero says so.`,
+    stamp: (p: string, n: string, more: string) => `Patch ${p}. Sample: ${n} 7k+ games (7,000 MMR or more)${more}`, stampDays: (a: string, b: string) => (a === b ? `, from ${a}` : `, from ${a} to ${b}`), stampOf: (h: string) => `of ${h}`, stampDuel: (a: string, b: string) => `of ${a} against ${b}`, stampTwo: (a: string, n: string, b: string) => `of ${a} and ${n} of ${b}`, stampPick: (p: string, a: string, b: string) => `Patch ${p}. ${a} of ${b} 7k+ games`, posFrom: (p: string) => `Positions: 7k+ games of Patch ${p}. When they come from pro games, the hero says so.`,
     sample: (o: string | number) => `Sample: ${o} games`, of: (a: string, b: string) => `${a} of ${b} games`,
     who: { ranked: '7k+ games', pro: 'pro games' }, byPos: (w: string) => `Position in ${w}`,
     position: 'Position', posNote: 'Position estimated from lane and gold rank within the team.',
@@ -245,7 +246,6 @@ const en: Strings = {
     trend: 'Trend this patch',
     trendNo: 'It takes two weeks of data and 200 games of this hero in each part: the last 7 days and the days before.',
     since: 'since',
-    trendDays: (p: string) => `Patch ${p}, 7k+ games: the last 7 days against the ones before.`,
     points: 'points',
     roles: {Carry: 'Carry',Support: 'Support',Nuker: 'Burst damage',Disabler: 'Control',Durable: 'Durability',Escape: 'Escape',Pusher: 'Push',Initiator: 'Initiation'},
     build: 'Skill order',
@@ -314,14 +314,14 @@ const en: Strings = {
     legal: 'Unofficial fan guide. Not affiliated with or endorsed by Valve. Dota 2 is a trademark of Valve Corporation.',
     credit: 'Statistics: OpenDota. Pictures, names and short in-game text: Valve.',
     tabs: ['Overview', 'Skills', 'Items', 'Situational', 'Combos', 'Lane', 'Farm', 'Map', 'Counters', 'Creators'],
-    draft: 'Draft', map: 'Map', sampleOf: (n: string, p: string, w: string, of?: string) => `Patch ${p}. Sample: ${of ? `${n} of ${of}` : n} ${w}`, posLost: (n: number) => (n === 1 ? 'In 1 game the data does not say the position.' : `In ${n} games the data does not say the position.`),
+    draft: 'Draft', map: 'Map', sampleOf: (n: string, p: string, w: string, of?: string) => `Patch ${p}. Sample: ${of ? `${n} of ${of}` : n} ${(of ?? n) === '1' ? w.replace('games', 'game') : w}`, posLost: (n: number) => (n === 1 ? 'In 1 game the data does not say the position.' : `In ${n} games the data does not say the position.`),
     fewRanked: (n: number, min: number, p: string) => `${n === 0 ? 'There are no 7k+ games' : n === 1 ? 'There is only 1 7k+ game' : `There are only ${n} 7k+ games`} with this hero on Patch ${p}. We need at least ${min}.`,
     fewPro: (n: number, min: number, p: string) => `Pros picked it ${n} ${n === 1 ? 'time' : 'times'} on Patch ${p}. We need at least ${min} games.`,
     talFew: (n: number, all: string, min: number) => `${n === 0 ? 'None' : `Only ${n}`} of ${all} games took a talent at this level. We need ${min}.`,
     fewSplit: (n: string, p: string, w: string) => `There are ${n} ${w} of this hero on Patch ${p}, split between several options. None reaches the minimum sample.`,
     notYet: 'The daily refresh fills this in.', otherDmg: 'Other sources',
     srcPro: 'They fill only the “Pro” side of each hero and the ward maps. They are never added to the 7k+ ones.',
-    excluded: 'Turbo, bots and the co-op Dark Carnival event are not counted. Pro matches are always kept apart.',
+    excluded: 'Turbo, bots and the special events of the game are not counted. Pro matches are always kept apart.',
     factsSrc: 'Game facts', factsNote: (p: string) => `Durations, ranges and damage types: Valve's files for patch ${p}.`,
     free: 'Free, with no ads',
 
@@ -333,7 +333,7 @@ const en: Strings = {
     effect: { stun: 'Stuns', root: 'Roots', hex: 'Hexes', silence: 'Silences', sleep: 'Sleeps', fear: 'Fears', taunt: 'Taunts', leash: 'Leashes', disarm: 'Disarms', banish: 'Banishes', hold: 'Disables', trap: 'Traps', pull: 'Pulls', push: 'Pushes back' },
     upTo: 'up to', passive: 'Passive', channel: 'Channeled', rangeOf: 'Range', castTime: 'Cast time',
     dmgType: { Magical: 'Magical damage', Physical: 'Physical damage', Pure: 'Pure damage' },
-    bkbYes: 'Goes through BKB', bkbNo: 'BKB blocks it', dis: { y: 'Can be dispelled', n: 'Can\'t be dispelled', s: 'Strong dispel only' },
+    bkbYes: 'Goes through Black King Bar (BKB)', bkbNo: 'Black King Bar (BKB) blocks it', dis: { y: 'Can be dispelled', n: 'Can\'t be dispelled', s: 'Strong dispel only' },
     comboAllies: 'Who it combines with', comboAlliesNote: 'Allies it wins more than expected with, and the control they bring.', noControl: 'No direct control',
     dmgFrom: 'Where its damage comes from', dmgFromNote: (w: string) => `Share of hero damage in ${w}.`, attacks: 'Plain attacks',
 
@@ -345,7 +345,7 @@ const en: Strings = {
     farmTitle: 'Farming pace', farmNote: (w: string) => `Medians from ${w}, by game minute.`, lastHits: 'Last hits', netGold: 'Total gold',
     gpm: 'Gold per minute', xpm: 'Experience per minute', stacks: 'Camps stacked', neutrals: 'Neutrals killed',
     goldFrom: 'Where the gold comes from', goldSrc: { hero: 'Heroes', lane: 'Lane creeps', neutral: 'Neutrals', building: 'Buildings', roshan: 'Roshan', bounty: 'Bounty runes', ward: 'Wards', passive: 'Passive gold', other: 'Other' },
-    itemClock: 'Item clock', itemClockNote: (w: string) => `Median minute of each purchase in ${w}, whether it came first or not.`, byLen: 'Win rate by match length', byLenNote: '7k+ games. The line marks 50%.', minutes: 'min',
+    itemClock: 'Item clock', itemClockNote: (w: string) => `Median minute of each purchase in ${w}, whether it came first or not.`, minutes: 'min',
 
     objTitle: 'Objectives', objNote: (w: string) => `Average per game, in ${w}.`, towerDmg: 'Tower damage', towers: 'Towers destroyed', roshans: 'Roshan (last hit)', fightsIn: 'Joins fights',
     sightTitle: 'Vision', obsAvg: 'Observers per game', senAvg: 'Sentries per game', firstObs: 'First observer', wardMap: 'Where it places observers', wardMapAll: 'Where pros place vision',
@@ -355,12 +355,12 @@ const en: Strings = {
 
     situ: 'By opponent', situNote: (w: string) => `Only items bought on this hero in ${w}. The effect comes from Valve\'s text.`,
     purpose: { immune: 'Against heavy control', dispel: 'To clear effects off you', strongDispel: 'Against long stuns', reflect: 'Against targeted spells', sight: 'Against invisibility', magicShield: 'Against magical damage', physImmune: 'Against physical damage', antiHeal: 'Against healing', pierce: 'Against evasion', noPassives: 'Against passives', silence: 'To silence', lock: 'To hold an enemy', purge: 'To strip enemy buffs' },
-    does: { immune: 'Debuff immunity', dispel: 'Basic dispel', strongDispel: 'Strong dispel', reflect: 'Blocks or reflects targeted spells', sight: 'True Sight', magicShield: 'Magic barrier or resistance', physImmune: 'Physical immunity', antiHeal: 'Reduces healing', pierce: 'Ignores evasion', noPassives: 'Disables passives', silence: 'Silence', lock: 'Targeted control', purge: 'Dispels the enemy' },
+    does: { immune: 'Debuff immunity', dispel: 'Basic dispel', strongDispel: 'Strong dispel', reflect: 'Blocks or sends back spells aimed at you', sight: 'True Sight', magicShield: 'Magic barrier or resistance', physImmune: 'Physical immunity', antiHeal: 'Reduces healing', pierce: 'Ignores evasion', noPassives: 'Disables passives', silence: 'Silence', lock: 'Targeted control', purge: 'Dispels the enemy' },
 
     enemies: 'Enemies', mates: 'Your team', add: 'Add', remove: (n: string) => `Remove ${n}`, reset: 'Clear', addTo: (n: string) => `Add to ${n}`,
     
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
-    readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'BKB blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, ro: roleTexts.en, pl: plain.en,
+    readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'Black King Bar (BKB) blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, au: adds.en, ro: roleTexts.en, pl: plain.en,
 };
 export const strings = { es, en };

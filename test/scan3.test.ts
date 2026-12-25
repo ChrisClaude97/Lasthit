@@ -90,7 +90,7 @@ test('texts say the same things in both languages, without a word left in Englis
 test('a lower number above a higher one is explained: the small samples start under a line', () => {
   let seen = 0; const ids = facts.heroes.map((h) => h.id);
   for (let i = 0; i < ids.length; i += 5) { const { list, small } = options(snap, [ids[i]], [], 0), at = fewFrom(list); if (at < 0) { assert.ok(small || list.every((r) => !thin(r)) || !list.length || list.slice(list.findIndex(thin)).some((r) => !thin(r))); continue; } seen++; assert.ok(list.slice(0, at).every((r) => !thin(r)) && list.slice(at).every(thin)); }
-  for (const f of ['src/screens/Draft.tsx', 'src/panel/Pick.tsx']) assert.match(readFileSync(f, 'utf8'), /testID="few-from"/, f); assert.ok(seen > 0);
+  for (const f of ['src/screens/Draft.tsx', 'src/panel/Pick.tsx']) assert.match(readFileSync(f, 'utf8'), /testID=("few-from"|\{i \? 'few-from')/, f); assert.ok(seen > 0);
 });
 test('a page has one main title: components never make another one, and a hero card is not a title', () => {
   for (const f of ['src/art.tsx', 'src/hero/Overview.tsx', 'src/creators/BuildView.tsx']) assert.doesNotMatch(readFileSync(f, 'utf8'), /h=\{1\}/, f);
@@ -98,5 +98,5 @@ test('a page has one main title: components never make another one, and a hero c
 });
 test('every copied link of a page says its language; the .build file for Dota 2 has none', () => {
   for (const f of ['src/creators/People.tsx', 'src/creators/GuidePage.tsx', 'src/screens/Install.tsx', 'src/screens/Invite.tsx']) for (const [, text] of readFileSync(f, 'utf8').matchAll(/<CopyButton label=\{[^}]*\} text=\{(.*?)\} \/>/g))
-    assert.ok(/^withLang\(/.test(text) || /\.build`$/.test(text) || (f.endsWith('Invite.tsx') && text === 'url'), `${f}: ${text}`);
+    assert.ok(/^withLang\(/.test(text) || /\.build`$/.test(text) || (f.endsWith('Invite.tsx') && text === 'url') || (f.endsWith('GuidePage.tsx') && text === 'text' && /<Keep g=\{g\} url=\{withLang\(url\)\}/.test(readFileSync(f, 'utf8'))), `${f}: ${text}`);
 });

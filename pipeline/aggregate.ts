@@ -30,7 +30,7 @@ const GOLD: Record<string, string> = { 11: 'building', 12: 'hero', 13: 'lane', 1
 const NOT_INCOME = new Set(['0', '1', '2', '5', '6']);
 const HIDDEN_ITEMS = new Set(['ward_dispenser', 'tpscroll']);
 export const LENGTHS = [0, 25, 35, 45, 55];
-const KEEP = { min: 5, itemShare: 0.05, laneVs: 4 };
+const KEEP = { min: 5, itemShare: MIN.itemShare, laneVs: 4 };
 
 export const quantile = (v: number[], p: number) => {
   const a = [...v].sort((x, y) => x - y), k = (a.length - 1) * p, i = Math.floor(k);

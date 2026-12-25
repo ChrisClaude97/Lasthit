@@ -1,5 +1,5 @@
 import { MIN, THIN } from './config';
-import type { Ability, Hero, HeroView, Item, Purpose, Snapshot, Tally } from './types';
+import type { Ability, Effect, Hero, HeroView, Item, Purpose, Snapshot, Tally } from './types';
 
 export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
 export const total = (br?: Record<string, Tally>): Tally =>
@@ -123,7 +123,7 @@ export function skillInTalent(hero: Hero, en: string) {
 }
 export const talents = (hero: Hero, h?: HeroView) => hero.tal.map((side, i) => {
   const t = side.map((x) => h?.tal?.[x.id] ?? ([0, 0] as Tally)), n = t[0][0] + t[1][0];
-  return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };
+  return { level: 10 + 5 * i, n, sides: side.map((x, j) => ({ t: x, n: t[j][0], w: t[j][1], share: n >= MIN.talentTier ? t[j][0] / n : null, wr: rate(t[j], MIN.talentTier) })) };
 });
 
 /** Days that make "lately". They are compared with the ones before them, which must be as many at least. */
@@ -133,7 +133,7 @@ export function trend(s: Snapshot, id: number) {
   const days = s.history.filter((d) => d.patch === s.patch.id), sum = (l: typeof days) => l.reduce<Tally>(([n, w], d) => [n + (d.h[id]?.[0] ?? 0), w + (d.h[id]?.[1] ?? 0)], [0, 0]);
   if (days.length < 2 * LATELY) return null;
   const old = days.slice(0, -LATELY), late = days.slice(-LATELY), a = sum(old), b = sum(late); if (a[0] < MIN.bracket || b[0] < MIN.bracket) return null;
-  const delta = b[1] / b[0] - a[1] / a[0], off = Math.sqrt(0.25 / a[0] + 0.25 / b[0]); return { from: old[0].day, cut: late[0].day, to: late[LATELY - 1].day, a, b, delta, solid: Math.abs(delta) > 1.96 * off, sure: Math.abs(delta) > 3 * off };
+  const delta = b[1] / b[0] - a[1] / a[0], off = Math.sqrt(0.25 / a[0] + 0.25 / b[0]); return { from: old[0].day, /** The last day before `cut`. */ end: old[old.length - 1].day, cut: late[0].day, to: late[LATELY - 1].day, a, b, delta, solid: Math.abs(delta) > 1.96 * off, sure: Math.abs(delta) > 3 * off };
 }
 export function meta(s: Snapshot) {
   const matches = s.sources.ranked.matches, rows = Object.entries(s.heroes).map(([id, h]) => { const t = total(h.br); return { id: Number(id), n: t[0], pick: matches ? t[0] / matches : 0, wr: rate(t, MIN.bracket) }; });
@@ -147,17 +147,24 @@ export const skillsOf = (hero: Hero) => [...hero.ab, ...(hero.more ?? [])];
 export const controls = (hero: Hero) => skillsOf(hero).filter((a) => a.ctl && a.t !== 'passive')
   .map((a) => ({ a, secs: a.ctl!.s.at(-1) ?? 0 })).sort((x, y) => y.secs - x.secs);
 
+/** Effects that leave your items in your hands. */
+const FREE: Effect[] = ['silence', 'root', 'disarm'];
+/** At least a second at max level: less than that is over before anybody reacts. */
+const lasts = (a: Ability) => (a.ctl!.s.at(-1) ?? 0) >= 1;
 /** What Valve's data says about a group of heroes. Counts only, no opinion. */
 export function readTeam(team: Hero[]) {
   const all = team.flatMap((h) => skillsOf(h).map((a) => ({ h, a })));
   const ctl = all.filter((x) => x.a.ctl && x.a.t !== 'passive');
-  const dmg = (kind: Ability['dt']) => all.filter((x) => x.a.dt === kind).length;
+  const dmg = (kind: Ability['dt']) => all.filter((x) => x.a.dt === kind);
   return {
-    ctl, blocked: ctl.filter((x) => x.a.bkb === false), pierce: ctl.filter((x) => x.a.bkb === true),
-    basic: ctl.filter((x) => x.a.dis === 'y'), strong: ctl.filter((x) => x.a.dis === 's'),
-    targeted: all.filter((x) => x.a.t === 'unit' && x.a.foe && x.a.ctl),
+    ctl, blocked: ctl.filter((x) => x.a.bkb === false && !x.a.ctl!.wall), pierce: ctl.filter((x) => x.a.bkb === true),
+    /** You can still use an item with it on, and a basic dispel takes it off. Stunned, asleep or hexed you can't use anything. */
+    basic: ctl.filter((x) => x.a.dis === 'y' && FREE.includes(x.a.ctl!.e) && lasts(x.a)),
+    /** What holds you, and only a strong dispel ends. A pull or a push of a moment is over before anything can take it off. */
+    strong: ctl.filter((x) => x.a.dis === 's' && x.a.ctl!.e !== 'push' && x.a.ctl!.e !== 'trap' && lasts(x.a)),
+    targeted: ctl.filter((x) => x.a.aim),
     inv: all.filter((x) => x.a.inv), eva: all.filter((x) => x.a.eva),
-    magical: dmg('Magical'), physical: dmg('Physical'), pure: dmg('Pure'),
+    /** Which skills deal each type. Plain attacks aren't skills: they are always physical. */ by: { Magical: dmg('Magical'), Physical: dmg('Physical'), Pure: dmg('Pure') },
   };
 }
 /** Which item purposes answer that team, each tied to the abilities that call for it. */
@@ -166,7 +173,8 @@ export function answers(team: Hero[]): { purpose: Purpose; why: { h: Hero; a: Ab
   const list: [Purpose, { h: Hero; a: Ability }[]][] = [
     ['immune', r.blocked], ['dispel', r.basic], ['strongDispel', r.strong], ['reflect', r.targeted], ['sight', r.inv], ['pierce', r.eva],
   ];
-  return list.filter(([, why]) => why.length).map(([purpose, why]) => ({ purpose, why }));
+  // The one that holds you the longest is the best reason, so it goes first.
+  return list.filter(([, why]) => why.length).map(([purpose, why]) => ({ purpose, why: [...why].sort((a, b) => (b.a.ctl?.s.at(-1) ?? 0) - (a.a.ctl?.s.at(-1) ?? 0)) }));
 }
 
 /** Small samples pull towards zero: a 300-game gap counts about a third, a 6,000-game gap almost whole. */
@@ -190,6 +198,8 @@ export const thin = (r: Pick<Suggestion, 'parts'>) => perHero(r) < THIN.draft;
 export const thinRate = (n: number) => n < THIN.draft;
 /** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */
 export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
+/** How far the points of a suggestion can be from the true ones: every pairing counts for as much as it weighs in the sum. */
+export const spread = (s: Snapshot, r: Pick<Suggestion, 'id' | 'parts'>) => 1.96 * Math.sqrt(0.25 / Math.max(1, total(s.heroes[r.id]?.br)[0]) + r.parts.reduce((a, p) => a + (p.e ? (p.e.n / (p.e.n + 600)) ** 2 * (0.25 / p.e.n) : 0), 0));
 export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
 export function suggest(s: Snapshot, foes: number[], mates: number[], pos: number, roles = (id: number) => positions(s.heroes[id])): Suggestion[] {
   const taken = new Set([...foes, ...mates]), asked = foes.length + mates.length;

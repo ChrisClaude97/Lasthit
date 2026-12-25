@@ -43,7 +43,7 @@ function First() {
     <Full><Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
       <Card testID="first-guide" style={{ gap: wide ? 22 : 16, padding: wide ? 24 : 16 }}>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
-        <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>
+        <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}
       </Card>
     </Section></Full>
   );
@@ -65,7 +65,7 @@ export default function CreatorsTab() {
         <>
           {empty ? <><First /><DataGuides /><Full><Example /></Full><Deal /></> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
-          {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
+          {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <><Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}</>}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
           {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
             <Row>{(['top', 'week', 'fresh'] as const).map((k) => <Chip key={k} label={t.cr[k]} on={by === k} onPress={() => setBy(k)} />)}</Row>
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>

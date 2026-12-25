@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { hasBuild, hasSwaps } from '../creators';
+import { AghsView } from './Aghs';
 import { useAlerts } from '../alerts';
 import { withLang } from '../language';
 import { linkOut } from '../link';
 import { useNav } from '../nav';
 import { Banner, Role } from '../art';
-import { heroById, useStore } from '../store';
+import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, day, Head, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { site, useLoad, useServer, type Comment, type Guide } from './api';
 import BuildView from './BuildView';
+import { guideText } from './copy';
 import Own from './Own';
 import { TikTok } from './Player';
 import { SwapsView } from './Swaps';
@@ -59,7 +61,7 @@ export default function GuidePage({ id }: { id: number }) {
         <Fail text={like.fail?.text} />
         {g.mine ? <View style={{ flexDirection: 'row', gap: 10 }}><Button tone="plain" label={t.cr.edit} onPress={() => go({ k: 'write', id })} /><Twice label={t.cr.del} onPress={async () => { if (await like.run(() => call('DELETE', `/api/guides/${id}`, {}))) { say(t.say.deleted); back(); } }} /></View> : null}
       </View>
-      {g.mine ? <Own g={g} /> : null}
+      {g.mine ? <><Own g={g} /><Keep g={g} url={withLang(url)} /></> : null}
       {g.videos.length ? (
         <Section title={t.cr.videos}>
           <View style={{ gap: 16 }}>{g.videos.map((v, i) => v.p === 'tiktok' && !v.thumb && TikTok ? (
@@ -78,6 +80,7 @@ export default function GuidePage({ id }: { id: number }) {
       {hasBuild(g.build) ? (
         <>
           <BuildView hero={hero} build={g.build!} />
+          {g.build!.aghs ? <AghsView hero={hero} build={g.build!} /> : null}
           {hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
           <Section title={t.cr.file} note={t.cr.fileNote}>
             <Card>
@@ -87,7 +90,7 @@ export default function GuidePage({ id }: { id: number }) {
             </Card>
           </Section>
         </>
-      ) : hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
+      ) : <>{g.build?.aghs ? <AghsView hero={hero} build={g.build} /> : null}{hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}</>}
       <Section title={`${t.cr.comments} (${num(g.comments, lang)})`}>
         <Field label={t.cr.commentHint} value={text} onChangeText={setText} multiline maxLength={800} style={{ minHeight: 90 }} error={talk.fail?.text} />
         <Button label={talk.busy ? t.cr.sending : t.cr.send} busy={talk.busy} disabled={text.trim().length < 2} onPress={comment} />
@@ -97,6 +100,12 @@ export default function GuidePage({ id }: { id: number }) {
       {me?.owner ? <OwnerTools id={id} name={g.by.name} verified={g.by.verified} onGone={back} /> : null}
     </Page>
   );
+}
+/** The author's own copy of what they wrote. */
+function Keep({ g, url }: { g: Guide; url: string }) {
+  const { t, lang } = useStore(), m = t.au.maker, hero = heroById.get(g.hero)!, text = guideText(g, hero, t, lang, items, heroes, url, t.cr.published(day(g.at, lang)));
+  const get = () => { const a = document.createElement('a'), at = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); a.href = at; a.download = `lasthit-${hero.key}-${g.id}.txt`; a.click(); setTimeout(() => URL.revokeObjectURL(at), 5000); };
+  return <Section title={m.copy} note={m.copyNote}><View testID="keep-copy" style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}><CopyButton label={m.copyAll} text={text} />{Platform.OS === 'web' ? <Button tone="plain" label={m.copyGet} onPress={get} /> : null}</View></Section>;
 }
 function OwnerTools({ id, name, verified, onGone }: { id: number; name: string; verified: boolean; onGone: () => void }) {
   const { t } = useStore(), { call } = useServer(), { run, fail, busy } = useSend(), [done, setDone] = useState<string | null>(null), [ok, setOk] = useState(verified);

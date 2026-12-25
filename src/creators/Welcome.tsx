@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait, Role } from '../art';
 import { linkTo } from '../link';
 import { useNav } from '../nav';
-import { heroById, heroes, useStore } from '../store';
+import { heroById, heroes, items, useStore } from '../store';
 import { gamesOf, opens } from '../pick';
-import type { Hero } from '../types';
 import { c, Card, num, s, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
+import { AghsView } from './Aghs';
 import { site } from './api';
+import BuildView from './BuildView';
+import { EXAMPLE, exampleGuide } from './example';
 import { Button, Copied, Icon, INK, Mark, PATHS, useLink } from './parts';
 import Report from './Report';
+import { SwapsView } from './Swaps';
 
 const Line = ({ icon, title, text }: { icon: string; title: string; text: string }) => (
   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}><View style={{ width: 26, alignItems: 'center', paddingTop: 1 }}><Icon d={icon} size={22} color={c.hot} /></View><View style={{ flex: 1, gap: 1 }}><Tx bold>{title}</Tx><Tx size={14} color={c.dim}>{text}</Tx></View></View>
@@ -33,17 +36,21 @@ function Try() {
     </View>
   );
 }
-/** What a published guide looks like and what can be done with it. It says it is an example, and it has no made-up author, likes or comments. */
-export function Example({ hero }: { hero?: Hero }) {
-  const { t } = useStore(), w = t.cl.ex, h = hero ?? heroById.get(2)!, pos = 3;
+/** What a published guide looks like, whole, and what can be done with it. It says it is an example, and it has no made-up author, likes or comments. */
+export function Example() {
+  const { t, lang, snap, notes } = useStore(), w = t.cl.ex, m = t.au.maker, h = heroById.get(EXAMPLE.hero)!, pos = EXAMPLE.pos, x = useMemo(() => exampleGuide(snap, notes, h, items, lang), [snap, notes, h, lang]), [all, setAll] = useState(false);
   return (
     <Section title={w.title} note={w.note}>
       <Card testID="example-guide" style={{ gap: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.all }}>
         <View style={{ flexDirection: 'row' }}><Mark warn label={w.tag} /></View>
         <View style={{ flexDirection: 'row', gap: 12 }}>
           <Portrait hero={h} w={112} />
-          <View style={{ flex: 1, gap: 2 }}><Tx bold size={17} color={c.dim}>{w.name}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={pos} size={14} /><Tx size={14} color={c.dim}>{`${h.name}, ${t.posName[pos]}`}</Tx></View><Tx size={14} color={c.dim}>{w.by}</Tx></View>
+          <View style={{ flex: 1, gap: 2 }}><Tx bold size={17} color={x ? c.ink : c.dim}>{x?.title ?? w.name}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={pos} size={14} /><Tx size={14} color={c.dim}>{`${h.name}, ${t.posName[pos]}`}</Tx></View><Tx size={14} color={c.dim}>{w.by}</Tx></View>
         </View>
+        {x ? <View testID="example-body" style={{ gap: 12 }}><Tx bold color={c.dim}>{m.text}</Tx>{x.body.split('\n\n').map((p, i) => <Tx key={i} size={16} style={{ lineHeight: 25 }}>{p}</Tx>)}<Tx size={14} color={c.dim}>{m.long(x.words)}</Tx></View> : null}
+        {x ? <Pressable testID="example-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{all ? m.less : m.more}</Tx></Pressable> : null}
+        {x && all ? <View testID="example-whole" style={{ gap: 22 }}><Tx size={14} color={c.dim}>{m.source}</Tx><BuildView hero={h} build={x.build} /><AghsView hero={h} build={x.build} /><SwapsView hero={h} build={x.build} onHero={() => {}} /></View> : null}
+        <View testID="good-guide" style={{ gap: 5 }}><Tx bold>{m.good}</Tx>{m.goodList.map((y) => <View key={y} style={{ flexDirection: 'row', gap: 9 }}><Tx size={15} color={c.dim}>{'\u2022'}</Tx><Tx size={15} style={{ flex: 1 }}>{y}</Tx></View>)}</View>
         <Try />
         <Line icon={PATHS.heart} title={t.cr.like} text={w.like} /><Line icon={PATHS.bell} title={t.cr.follow} text={w.follow} /><Line icon={PATHS.share} title={t.cr.share} text={w.share} /><Line icon={PATHS.say} title={t.cr.comments} text={w.talk} /><Line icon={PATHS.flag} title={t.cr.report.guide} text={w.report} />
       </Card>

@@ -28,12 +28,16 @@ export async function missing(paths: string[]): Promise<string[]> {
  * Anything else that is missing comes back by name, for a person to look at.
  */
 export async function pictures(facts: StaticData, notes: Notes | null, dc: (file: 'abilities') => Record<string, { is_innate?: boolean }>, ask = missing): Promise<string[]> {
-  const names = named(facts), rows = notes ? Object.values(notes.heroes).flat().filter((n) => n.icon) : [], extra = new Map(rows.map((n) => [picture.extra(n.icon!), n]));
+  const names = named(facts), rows = notes ? Object.values(notes.heroes).flat().filter((n) => n.icon) : [], extra = new Map<string, unknown>(rows.map((n) => [picture.extra(n.icon!), n]));
+  /** Skills that aren't among the hero's main ones: the innate, the ones Aghanim brings, second halves. Their picture goes by their code. */
+  const taught = Object.values(notes?.teach?.h ?? {}).flatMap((h) => [...Object.entries(h.s).map(([c, t]) => ({ c, t, innate: h.innate.includes(c) })), ...[...h.up.shard, ...h.up.scepter].map((t) => ({ c: t.c, t, innate: h.innate.includes(t.c) }))]).filter((x) => x.t.n);
+  for (const x of taught) extra.set(picture.extra(x.c), x);
   const gone = new Set(await ask([...new Set([...names.keys(), ...extra.keys(), picture.extra('innate')])])), skills = dc('abilities'), out = [...gone].filter((p) => names.has(p)).map((p) => names.get(p)!);
   for (const n of rows) {
     if (!gone.has(picture.extra(n.icon!))) continue;
     if (skills[n.icon!]?.is_innate) n.icon = 'innate'; else { out.push(n.name?.es ?? n.icon!); delete n.icon; }
   }
+  for (const x of taught) if (gone.has(picture.extra(x.c))) x.t.icon = x.innate ? 'innate' : '';
   return [...new Set(out)].map((x) => `Sin imagen oficial: ${x}. La app muestra sus iniciales.`);
 }
 async function main() {

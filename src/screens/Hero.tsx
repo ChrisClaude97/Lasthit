@@ -8,6 +8,7 @@ import Lane from '../hero/Lane';
 import MapTab from '../hero/MapTab';
 import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
+import { Always } from '../hero/Teach';
 import Skills from '../hero/Skills';
 import { From } from '../hero/Source';
 import { NoRole, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
@@ -25,7 +26,7 @@ import { c, chosen, day, Head, Tx } from '../ui';
 import { Cols, Full, useWide, useWidth } from '../wide';
 
 /** Same order as `tabs` in i18n. */
-const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero }: TabProps) => <HeroGuides hero={hero} inside />];
+const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, Counters, ({ hero, to }: TabProps) => <HeroGuides hero={hero} inside={() => to?.(0)} />];
 /** Counters come from every ranked match of 7,000 MMR or more, and guides from their authors: the switch changes nothing there. */
 const BOTH = TABS.length - 2;
 /** Control, times and allies are the hero's in any position. */
@@ -92,7 +93,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           </Banner>
         )}
         {wide ? null : sides}
-        {empty && tab < BOTH && tab !== COMBOS ? <NoRole hero={hero} side={side} role={role} set={setPicked} setSide={setSide} /> : <Body key={`${side}${role}`} hero={hero} open={open} to={go} />}
+        {empty && tab < BOTH && tab !== COMBOS ? <><NoRole hero={hero} side={side} role={role} set={setPicked} setSide={setSide} /><Always hero={hero} tab={tab} open={open} /></> : <Body key={`${side}${role}`} hero={hero} open={open} to={go} />}
         <GuideFeedback hero={id} tab={tab} />
       </Cols></RoleOf.Provider></SideOf.Provider></ScrollView>
     </View>

@@ -38,7 +38,7 @@ export function Pickers<T extends string | number>({ label, list, on, set, tones
     </View>
   );
 }
-export const Sides = ({ on, set }: { on: Side; set: (s: Side) => void }) => { const { lang } = useStore(), w = maps[lang]; return <Pickers label={w.you} list={[{ k: 'r' as const, name: w.sides.r }, { k: 'd' as const, name: w.sides.d }]} on={on} set={set} />; };
+export const Sides = ({ on, set }: { on: Side; set: (s: Side) => void }) => { const { lang } = useStore(), w = maps[lang]; return <View style={{ gap: 4, flexShrink: 1 }}><Pickers label={w.you} list={[{ k: 'r' as const, name: w.sides.r }, { k: 'd' as const, name: w.sides.d }]} on={on} set={set} /><Tx testID="sides-note" size={13} color={c.dim}>{w.sidesNote}</Tx></View>; };
 /** Two choices in one row on a phone, one under the other on a computer. */
 export const Both = ({ children }: { children: ReactNode }) => { const wide = useWide(); return <View style={wide ? { gap: 18 } : { flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' }}>{children}</View>; };
 /** Map on the left and words on the right on a computer; one under the other on a phone. */

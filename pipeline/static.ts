@@ -5,8 +5,8 @@
  */
 import type { StaticData } from '../src/types';
 import { removedItems, type Base, type Dc } from './base';
-import { CONTROL, EVASION, INVISIBLE, PURPOSE } from './control';
-import { readJson, writeJson } from './files';
+import { aimed, ANYONE, CONTROL, EVASION, INVISIBLE, PURPOSE, WALL } from './control';
+import { readJson, stamp, writeJson } from './files';
 import { shortened, written } from './words';
 /** Where the game's files say nothing, this source writes the word "undefined". */
 const known = (v: string | string[] | undefined) => (v === undefined || v === 'undefined' ? null : v);
@@ -18,6 +18,8 @@ const levels = (v: unknown): number[] | undefined => {
   if (!n.length || n.some(Number.isNaN) || n.every((x) => x === 0)) return undefined;
   return n.every((x) => x === n[0]) ? [n[0]] : n;
 };
+/** What Valve says about spell immunity of these is whether an ally with it can receive them (SPELL_IMMUNITY_ALLIES_…, with nothing about enemies). On the page it would read as going through the enemy's BKB. */
+const OF_ALLIES = new Set(['abaddon_aphotic_shield', 'invoker_alacrity', 'life_stealer_infest', 'marci_bodyguard', 'witch_doctor_voodoo_restoration']);
 export const disk: Dc = (file) => readJson(`node_modules/dotaconstants/build/${file}.json`);
 export const versionOf = (dc: Dc) => Object.keys(dc('patchnotes')).at(-1)!.replace('_', '.');
 
@@ -50,9 +52,11 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
     out.t = kind.includes('Passive') ? 'passive' : kind.includes('Unit Target') ? 'unit' : kind.includes('Point Target') ? 'point' : 'none';
     if (list(x.target_team).includes('Enemy')) out.foe = true;
     if (kind.includes('Channeled')) out.ch = true;
+    if (aimed(code, kind, list(x.target_team), list(x.target_type))) out.aim = true;
+    if (ANYONE.includes(code) && !/enem/i.test(x.desc)) { delete out.aim; dropped.push(`${code}: text no longer says it is thrown at an enemy`); }
     if (x.is_innate) out.own = true;
     if (x.dmg_type) out.dt = x.dmg_type;
-    if (x.bkbpierce) out.bkb = x.bkbpierce === 'Yes';
+    if (x.bkbpierce && !OF_ALLIES.has(code)) out.bkb = x.bkbpierce === 'Yes';
     if (x.dispellable) out.dis = x.dispellable === 'Yes' ? 'y' : x.dispellable === 'No' ? 'n' : 's';
     const range = levels(field('abilitycastrange')), point = levels(field('abilitycastpoint'));
     if (range && range[0] > 0) out.rng = range;
@@ -62,7 +66,7 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
       const own = rule[3] ? abilities[rule[3]]?.attrib?.find((t: any) => t.key === rule[1])?.value : rule[1] ? field(rule[1]) : undefined;
       // A summoned unit's skill has one level more than its ultimate: that one needs Aghanim's Scepter.
       const time = rule[1] === null ? [] : levels(own)?.slice(0, a.orbs ? ORB_LEVELS : rule[3] ? 3 : undefined);
-      if (time) out.ctl = { e: rule[0], s: time, ...(rule[2] ? { max: true } : {}) };
+      if (time) out.ctl = { e: rule[0], s: time, ...(rule[2] ? { max: true } : {}), ...(WALL.includes(code) ? { wall: true } : {}) };
       else dropped.push(`${code}: field ${rule[1]} is empty or gone`);
     }
     if (INVISIBLE.includes(code)) {
@@ -103,6 +107,7 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
 if (process.argv[1]?.endsWith('static.ts')) {
   const r = facts(readJson('pipeline/valve-base.json'), disk);
   if (r.stop.length || r.dropped.length) { console.error([...r.stop, ...r.dropped].join('\n')); process.exit(1); }
-  writeJson('src/data/static.json', r.facts);
+  // The numbers say which copy of these facts they go with, so both change together.
+  const made = stamp(r.facts); writeJson('src/data/static.json', made); writeJson('src/data/snapshot.json', { ...readJson('src/data/snapshot.json'), set: { static: made.v } });
   console.log(`static.json: patch ${r.facts.patch}, ${r.facts.heroes.length} heroes, ${Object.keys(r.facts.items).length} items, ${Object.keys(CONTROL).length} control effects`);
 }

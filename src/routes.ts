@@ -3,10 +3,13 @@ import { DOCS, type Doc } from './legal';
 
 export type Page =
   | { k: 'hero'; id: number; /** The position its guide opens in. */ pos?: number } | { k: 'guides'; hero: number } | { k: 'guide'; id: number } | { k: 'user'; name: string }
-  | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** The hero of a guide written without an account: once in, it is published. */ hero?: number; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number }
-  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'panel' } | { k: 'news' } | { k: 'map'; tab?: number; plan?: 0 | 2; /** 1: sentries. */ kind?: 0 | 1 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc }
+  | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** The hero of a guide written without an account: once in, it is published. */ hero?: number; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number; /** Who put the first hero there when they didn't choose it: their own list, or the app. */ from?: 'mine' | 'first' }
+  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'items'; /** One item by its key, or a group of them ('neutral'). */ of?: string } | { k: 'panel' } | { k: 'news' } | { k: 'map'; tab?: number; plan?: 0 | 2; /** 1: sentries. */ kind?: 0 | 1 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc }
   | { k: 'lost'; /** The address as they opened it. */ at: string; /** What it said where the name of a hero goes. */ hero?: string };
-const PLAIN = ['notices', 'mine', 'panel', 'learn', 'news', 'settings', 'account', 'install', 'patch', 'summary', 'following', 'picks', 'manage', 'owner', 'invite', 'write', 'map'] as const;
+const PLAIN = ['notices', 'mine', 'panel', 'learn', 'news', 'settings', 'account', 'install', 'patch', 'summary', 'following', 'picks', 'manage', 'owner', 'invite', 'write', 'map', 'items'] as const;
+/** The groups of the list of items. Which one is open goes after /items, written by the page itself. */
+export const GROUPS = ['all', 'use', 'one', 'up', 'part', 'neutral', 'drop'] as const;
+export const isGroup = (k?: string): k is (typeof GROUPS)[number] => GROUPS.some((x) => x === k);
 /** The address of each section of the menu, in its order. */
 export const TABS = ['/', '/heroes', '/creators', '/draft', '/map', '/data'];
 /** The section behind an address. The front page when it is none of them. */
@@ -29,6 +32,7 @@ export function pageOf(url: string | null | undefined, heroes: { id: number; key
   if (kind === 'write') { const id = hero(last); return id ? { k: 'write', hero: id } : { k: 'write' }; }
   if (kind === 'edit') return /^\d{1,9}$/.test(last) ? { k: 'write', id: Number(last) } : null;
   if (kind === 'creators') { const id = hero(last); return id ? { k: 'guides', hero: id } : null; }
+  if (kind === 'items') return isGroup(last) ? { k: 'items' } : /^[a-z0-9_@]{2,60}$/.test(last) ? { k: 'items', of: last } : null;
   if (kind === 'learn' && last === 'words') return { k: 'learn' };
   if (kind === 'feedback') return last === 'error' || last === 'idea' ? { k: 'feedback', kind: last } : null;
   const at = parts.lastIndexOf('compare');
@@ -58,6 +62,7 @@ export function addressOf(p: Page | undefined, heroes: { id: number; key: string
     case 'compare': { const [a, b] = [p.a, p.b].map((id) => heroes.find((x) => x.id === id)?.key); return a ? `/compare/${a}${b ? `/${b}` : ''}` : '/'; }
     case 'guides': { const h = heroes.find((x) => x.id === p.hero); return h ? `/creators/${h.key}` : '/creators'; }
     case 'write': { const h = heroes.find((x) => x.id === p.hero); return p.id ? `/edit/${p.id}` : h ? `/write/${h.key}` : '/write'; }
+    case 'items': return p.of && !isGroup(p.of) ? `/items/${p.of}` : '/items';
     case 'feedback': return `/feedback/${p.kind}`;
     case 'patch': return p.hero ? `/patch/${p.hero}` : '/patch';
     case 'verify': case 'reset': return `/${p.k}`; case 'lost': return p.at;

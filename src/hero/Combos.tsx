@@ -26,7 +26,7 @@ const Source = ({ hero, k }: { hero: Hero; k: string }) => {
   return <View style={{ width: 38, alignItems: 'center' }}>{a ? <Skill a={a} size={30} bare={!!a.orbs} /> : items[k] ? <ItemArt k={k} w={38} /> : k === 'attack' ? <Role of="Carry" size={20} /> : null}</View>;
 };
 /** The three orbs that make one of Invoker's spells. */
-const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }) => {
+export const Orbs = ({ hero, of, size = 26 }: { hero: Hero; of: string; size?: number }) => {
   const { lang } = useStore(), list = [...of].map((k) => hero.ab.find((a) => a.key === k)!);
   return <View testID="orbs" accessibilityLabel={list.map((a) => a[lang]).join(' + ')} style={{ flexDirection: 'row', gap: 3 }}>{list.map((a, i) => <Skill key={i} a={a} size={size} />)}</View>;
 };

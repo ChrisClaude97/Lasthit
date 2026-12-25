@@ -5,6 +5,7 @@ import { ItemArt, Portrait, Role, Talent } from '../art';
 import { Button } from '../creators/parts';
 import { drafts } from '../draftText';
 import { useAims } from '../hero/Aims';
+import { AghsNow } from '../hero/Teach';
 import { useNav } from '../nav';
 import { rolesIn } from '../pick';
 import { gamePlan, heroPlan, seats, type GamePlan, type Seat, type Todo } from '../plan';
@@ -106,8 +107,9 @@ const One = memo(function One({ seat, foes, names }: { seat: Seat; foes: Seat[];
           {goals.length ? <Block title={ro.aims(place)}>
             {goals.map((x, i) => <View key={x.what} testID="aim" style={{ flexDirection: 'row', gap: 10 }}><Head size={22} color={c.hot} style={{ width: 20 }}>{`${i + 1}`}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{x.what}</Tx><Tx size={14} color={c.dim}>{x.why}</Tx></View></View>)}
             <Tx size={13} color={c.dim}>{`${ro.aimsVs} ${ro.aimsNote}`}</Tx>
-          </Block> : null}
+          </Block> : at ? <Block title={ro.aims(place)}><Tx bold>{t.noData}</Tx><Tx size={14}>{t.au.aimsFew(num(p.b.n, lang), place)}</Tx></Block> : null}
           <GoodsList g={p.goods} who={who} names={names} pos={at} wards={at >= 4 ? p.b.sight : null} />
+          <Block title={t.fx.foesNow}><AghsNow hero={hero} side={p.side} pos={at} foes={foes.map((x) => x.id)} b={p.b} /></Block>
         </View>
         <View style={two ? { flex: 1, gap: 22 } : { gap: 22 }}>
           <Order hero={hero} x={p.learned} side={p.side} pos={at} names={names} />

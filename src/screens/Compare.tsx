@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN, SMALL } from '../config';
-import { CONNECTED, site } from '../creators/api';
+import { CONNECTED, site, useServer } from '../creators/api';
 import { Button, Copied, Icon, Page, PATHS, useLink } from '../creators/parts';
 import { SideChips } from '../hero/shared';
 import { Small } from '../hero/Source';
@@ -58,7 +58,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
   const peak = (k: 'a' | 'b') => [...len].filter((r) => r[k][0] >= MIN.length).sort((p, q) => q[k][1] / q[k][0] - p[k][1] / p[k][0])[0]?.label.replace(` ${t.minutes}`, '');
-  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang))} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(e.n, lang)} ${t.games}`}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
+  const One = ({ e, onPress }: { e: Edge; onPress: () => void }) => { const h = heroById.get(e.id)!; return <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang))} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 52, gap: 9 }, pressed && { opacity: 0.6 }]}><Portrait hero={h} w={50} /><View style={{ flex: 1 }}><Tx size={15} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(e.n, lang))}</Tx></View><Tx bold color={c.bad}>{pts(e.lift, lang)}</Tx></Pressable>; };
   return (
     <>
       <Section title={m.duel} note={m.duelNote} stamp={x.duel ? <Stamp n={x.duel.n} of={t.stampDuel(A.name, B.name)} /> : null}>
@@ -84,7 +84,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
               return (
                 <Pressable key={r.id} testID="both-bad" accessibilityRole="button" accessibilityLabel={h.name} onPress={() => go({ k: 'hero', id: r.id })} style={({ pressed }) => [{ paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
                   <Both label={<View style={{ alignItems: 'center', gap: 3 }}><Portrait hero={h} w={64} /><Tx size={14} bold numberOfLines={2}>{h.name}</Tx></View>}
-                    a={{ text: pts(r.a.lift, lang), n: `${num(r.a.n, lang)} ${t.games}` }} b={{ text: pts(r.b.lift, lang), n: `${num(r.b.n, lang)} ${t.games}` }} />
+                    a={{ text: pts(r.a.lift, lang), n: t.ro.games(num(r.a.n, lang)) }} b={{ text: pts(r.b.lift, lang), n: t.ro.games(num(r.b.n, lang)) }} />
                 </Pressable>
               );
             })}
@@ -106,6 +106,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
             <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
             {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
+            {([[A, ownA, x.a], [B, ownB, x.b]] as const).map(([h, o, y]) => (y.all > y.n || y.n > o.l.n ? <Tx key={h.id} testID="own-why" size={13} color={c.dim}>{`${t.au.own(h.name, num(y.n, lang), num(y.all, lang), t.posName[o.p], who)}${y.n > o.l.n ? t.au.ownLane(num(o.l.n, lang)) : ''}`}</Tx> : null))}
             {[[A, ownA] as const, [B, ownB] as const].map(([h, o]) => (o.l.n < SMALL ? <Small key={h.id} n={o.l.n} of={h.name} /> : null))}
           </Card>
         ) : ([[A, ownA, x.a.n], [B, ownB, x.b.n]] as const).map(([h, o, n]) => (o ? (
@@ -130,8 +131,8 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
   );
 }
 /** Two heroes side by side. Every number carries its games. The two are in the address, so it can be shared and survives a reload. */
-export default function Compare({ a, b }: { a: number; b?: number }) {
-  const { t } = useStore(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
+export default function Compare({ a, b, from }: { a: number; b?: number; /** The first hero wasn't chosen here: it came from their list, or the app started with it. */ from?: 'mine' | 'first' }) {
+  const { t } = useStore(), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
   if (!A) return null;
   const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (
     <Pressable accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
@@ -142,6 +143,7 @@ export default function Compare({ a, b }: { a: number; b?: number }) {
   return (
     <Page title={t.me.compareTitle} tabTitle={[A?.name, B?.name].filter(Boolean).join(' / ')}>
       <View style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
+      {from ? <Tx testID="whose" size={14} color={c.dim}>{from === 'first' ? t.au.firstOne(A.name) : t.au.mine(B ? `${A.name} / ${B.name}` : A.name, !me)}</Tx> : null}
       {pick !== null ? <Choose skip={(pick ? two[0] : two[1]) ?? 0} onPick={(id) => { setPick(null); replace({ k: 'compare', a: pick ? two[0] : id, b: pick ? id : two[1] }); }} /> : null}
       {A && B && CONNECTED ? (() => { const url = `${site()}/compare/${A.key}/${B.key}`; return <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), url)} />{link.done ? <Copied url={url} /> : null}</View>; })() : null}
       {B ? <Body A={A} B={B} /> : null}

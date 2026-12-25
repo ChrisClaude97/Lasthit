@@ -3,18 +3,21 @@ import { Platform, View } from 'react-native';
 import { useStore } from '../store';
 import { Chip, Tx } from '../ui';
 
-const PLACES = ['aims', 'talents', 'situ', 'plan'] as const;
+const PLACES = ['aims', 'aghs', 'talents', 'situ', 'plan', 'base'] as const;
 type Place = (typeof PLACES)[number];
 type Places = Record<Place, RefObject<any>>;
 /** Where each part of the summary is on the page. */
-export function usePlaces(): Places { const aims = useRef<any>(null), talents = useRef<any>(null), situ = useRef<any>(null), plan = useRef<any>(null); return useMemo(() => ({ aims, talents, situ, plan }), []); }
+export function usePlaces(): Places { const aims = useRef<any>(null), aghs = useRef<any>(null), base = useRef<any>(null), talents = useRef<any>(null), situ = useRef<any>(null), plan = useRef<any>(null); return useMemo(() => ({ aims, aghs, talents, situ, plan, base }), []); }
+const go = (to: RefObject<any>) => to.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+/** Buttons to each part of a long page. Only in the browser: the phone app has no way to scroll to one. */
+export const Shortcuts = ({ list }: { list: [string, RefObject<any>][] }) => (Platform.OS === 'web' ? <View testID="shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(([k, to]) => <Chip key={k} label={k} onPress={() => go(to)} />)}</View> : null);
 /** On top of the summary: the goals are in this tab, and what else is. In the browser each one goes to its part. */
 export function Jump({ role, at }: { role: number; at: Places }) {
-  const { t } = useStore(), w = t.pl.jump, to = (k: Place) => at[k].current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+  const { t } = useStore(), w = t.pl.jump;
   return (
     <View testID="in-summary" style={{ gap: 8 }}>
       <Tx>{w.note(role ? t.posName[role] : '')}</Tx>
-      {Platform.OS === 'web' ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{PLACES.map((k) => <Chip key={k} label={w[k]} onPress={() => to(k)} />)}</View> : null}
+      <Shortcuts list={PLACES.map((k) => [w[k], at[k]])} />
     </View>
   );
 }

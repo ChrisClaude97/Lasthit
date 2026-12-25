@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { doing } from '../addText';
 import { ItemArt, letterOf, Portrait, Role, Skill } from '../art';
 import { changes, clearest, moved, type Goods, type Learned, type Pick, type Piece, type Proof } from '../build';
 import { MIN } from '../config';
@@ -25,16 +26,16 @@ export function GoodsList({ g, who, names, pos, wards }: { g: Goods | null; who:
     <View key={key} testID={`goods-${key}`} style={{ gap: 8 }}>
       <Tx size={14} bold color={c.dim}>{title}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{l.map((x) => { const m = tag(x); return (
-        <View key={x.k} testID={`good-${x.k}`} accessible accessibilityLabel={[name(x.k), when ? `${t.pn.minute} ${clock(x.at)}` : '', p(x.now), m].filter(Boolean).join(', ')} style={{ alignItems: 'center', gap: 2, minWidth: 54, opacity: x.move === 'out' ? 0.6 : 1 }}>
+        <View key={x.k} testID={`good-${x.k}`} accessible accessibilityLabel={[name(x.k), when ? (x.at < 30 ? t.au.atStart : `${t.pn.minute} ${clock(x.at)}`) : '', p(x.now), m].filter(Boolean).join(', ')} style={{ alignItems: 'center', gap: 2, minWidth: 54, opacity: x.move === 'out' ? 0.6 : 1 }}>
           <View style={m ? { borderRadius: 8, borderWidth: 2, borderColor: tone(x), padding: 1 } : { padding: 3 }}><ItemArt k={x.k} w={50} /></View>
-          <Tx size={14} bold>{p(x.now)}</Tx>{when ? <Tx size={13} color={c.dim}>{`${clock(x.at)}'`}</Tx> : null}{m ? <Tx size={13} bold color={tone(x)}>{m}</Tx> : null}
+          <Tx size={14} bold>{p(x.now)}</Tx>{when ? <Tx size={13} color={c.dim}>{x.at < 30 ? t.au.start : `${clock(x.at)}'`}</Tx> : null}{m ? <Tx size={13} bold color={tone(x)}>{m}</Tx> : null}
         </View>); })}</View>
       {l.filter((x) => moved(x) || (x.move !== 'out' && x.use && key === 'vs')).map((x) => (
         <View key={x.k} testID="why" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           {x.proofs[0] ? <Face foe={x.proofs[0].foe} /> : x.use ? <Face foe={x.use.why[0].h.id} /> : null}
           <View style={{ flex: 1, gap: 1 }}><Tx size={14} bold>{moved(x) && !(x.now === x.share) ? w.line(name(x.k), p(x.share), p(x.now)) : `${name(x.k)}, ${p(x.share)}`}</Tx>
             {x.proofs[0] ? <Tx size={13} color={c.dim}>{`${said(x.proofs[0])}${x.proofs.length > 1 ? w.more(x.proofs.length - 1) : ''}`}</Tx> : null}
-            {x.use && x.move !== 'out' ? <Tx size={13} color={c.dim}>{`${t.does[x.use.purpose]}. ${w.answers(x.use.why[0].a[lang], x.use.why[0].h.name)}${x.use.why.length > 1 ? w.more(x.use.why.length - 1) : ''}`}</Tx> : null}</View>
+            {x.use && x.move !== 'out' ? <Tx size={13} color={c.dim}>{`${doing(t, x.use.purpose, x.k)}. ${w.answers(x.use.why[0].a[lang], x.use.why[0].h.name)}${x.use.why.length > 1 ? w.more(x.use.why.length - 1) : ''}`}</Tx> : null}</View>
         </View>))}
     </View>) : null);
   return (

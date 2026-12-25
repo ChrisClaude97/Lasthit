@@ -4,7 +4,10 @@ import { APP_NAME } from '../config';
 import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
 import { Avatar, GuideRow, Icon, INK, PATHS } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
-import { Results, SearchBox, useQuery } from '../heroList';
+import { search, Results, SearchBox, useQuery } from '../heroList';
+import { GoodLine, useGoods } from '../goodFacts';
+import { findGoods } from '../goods';
+import { goodText } from '../goodText';
 import { meta } from '../stats';
 import { useTitle } from '../address';
 import { useNav } from '../nav';
@@ -19,7 +22,7 @@ import Kept from './Kept';
 import Mine from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
-import { c, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
+import { c, Card, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
 import { Stamp, useCut } from '../Stamp';
 import { useSaid } from '../say';
 
@@ -63,7 +66,7 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
           <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={show === 'wr' ? t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang)) : t.pl.name.pick(h.name, pct(r.pick, lang), num(r.n, lang))} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
             <Portrait hero={h} w={60} />
             <View style={{ flex: 1, gap: 3 }}>
-              <Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{`${num(r.n, lang)} ${t.games}`}</Tx>
+              <Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx>
               {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
             </View>
             <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
@@ -72,6 +75,13 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
       })}
     </View>
   );
+}
+/** What somebody typed on the front page: heroes and items. A name written right wins over the closest names of the other list, so "blink" is the dagger and never Clinkz. */
+function Found({ q, onOpen }: { q: string; onOpen: (id: number) => void }) {
+  const { lang } = useStore(), { all } = useGoods(), w = goodText[lang], h = search(q), g = findGoods(q, all), goods = g.close && (!h.close || h.list.length) ? [] : g.list.slice(0, 8), only = goods.length && !g.close && h.close;
+  if (!goods.length) return <Results q={q} onOpen={onOpen} />;
+  const list = <Section title={w.homeItems}><Card style={{ gap: 0, paddingVertical: 4 }}>{goods.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></Section>;
+  return only || !h.list.length ? <View testID="found" style={{ gap: 12 }}><Tx color={c.dim}>{w.noHero}</Tx>{list}</View> : <View testID="found" style={{ gap: 22 }}><Section title={w.homeHeroes}><Results q={q} onOpen={onOpen} /></Section>{list}</View>;
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   useTitle('');
@@ -89,12 +99,12 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           </View>
         </View>
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
-        <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.search} />
+        <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.searchAll} />
       </Full>
-      {q ? <Results q={q} onOpen={open} /> : (
+      {q ? <Found q={q} onOpen={open} /> : (
         <>
           {wide ? null : <Row>
-            <Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1] })} />
+            <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
           <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>

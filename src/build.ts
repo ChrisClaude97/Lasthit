@@ -6,7 +6,7 @@
  * position without enough games has no build, and the page says how many games there are.
  */
 import { MIN } from './config';
-import { firstBig, opens, power, rolesIn, viewOf, type Side } from './pick';
+import { firstBig, gamesAt, opens, power, rolesIn, viewOf, type Side } from './pick';
 import { answers, coreShare, itemPlan, KIT } from './stats';
 import type { Ability, Hero, HeroView, Item, Purpose, Snapshot, When } from './types';
 
@@ -129,7 +129,7 @@ export const CAMPS = 0.17;
 /** A hero that really takes towers, in damage a game. */
 export const TOWERS = 4000;
 export function aims(snap: Snapshot, hero: Hero, side: Side, pos: number, them: Rival[], heroes: Map<number, Hero>, items: Record<string, Item>): Aim[] {
-  const d = viewOf(snap, hero.id, side, pos), at = String(pos); if (!d || !pos) return [];
+  const d = viewOf(snap, hero.id, side, pos), at = String(pos); if (!d || !pos || gamesAt(snap, hero.id, side, pos) < MIN.proGames) return [];
   const lane = d.lane?.[at], farm = d.farm?.[at], first = firstBig(d, pos, items), o = d.obj && d.obj.n >= MIN.farm ? d.obj : undefined, v = d.sight && d.sight.n >= MIN.farm ? d.sight : undefined, plan = itemPlan(d, items);
   const theirs = (id: number, p: number) => { const x = viewOf(snap, id, opens(snap, id), p), f = x?.farm?.[p]; return { camps: f && f.n >= MIN.farm ? f.src.neutral ?? 0 : 0, n: f?.n ?? 0, big: firstBig(x, p, items) }; };
   const cores = them.filter((x) => x.pos >= 1 && x.pos <= 3).map((x) => ({ ...x, ...theirs(x.id, x.pos) })), jungle = [...cores].sort((a, b) => b.camps - a.camps)[0], soonest = cores.filter((x) => x.big).sort((a, b) => a.pos - b.pos)[0];

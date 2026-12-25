@@ -4,6 +4,7 @@ import { MIN } from '../config';
 import { useStore } from '../store';
 import { c, Card, Chip, clock, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { Farm } from '../map/Farm';
+import { Goals } from '../map/Goals';
 import type { Side } from '../map/places';
 import { maps } from '../map/text';
 import { Blocks, Vision, type See } from '../map/Vision';
@@ -32,6 +33,7 @@ export default function MapScreen({ inside, tab: first = 0, plan = 0, kind: ward
       {tab === 0 ? <Vision side={side} setSide={setSide} see={see} setSee={setSee} /> : null}
       {tab === 1 ? <Blocks side={side} setSide={setSide} /> : null}
       {tab === 2 ? <Farm side={side} setSide={setSide} plan={plan ? 1 : 0} /> : null}
+      {tab === 3 ? <Goals /> : null}
       {tab === 3 ? <Cols>
         <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang), snap.patch.latest) : undefined}>
           {g && rows.length ? (

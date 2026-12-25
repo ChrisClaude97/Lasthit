@@ -4,14 +4,16 @@ import { clean, type ItemWords, type Words } from './valve';
 
 const TIP = 'dota_tooltip_ability_item_', NAME = 'dota_ability_variable_', MOST = 330, PARTS = 3;
 
-type Lang = 'en' | 'es';
+export type Lang = 'en' | 'es';
 /** Valve writes 0.5 and -40 in every language. In a sentence that already says "reduces", the minus is one too many. */
-const figure = (v: unknown, lang: Lang) => { const s = [v].flat().map((x) => String(x).replace(/^([+-]?)\./, '$10.')).join(' / '); return lang === 'es' ? s.replace(/(\d)\.(\d)/g, '$1,$2') : s; };
-const plainMinus = (s: string) => s.split(/(?<=\.) /).map((x) => (/reduc|slow|ralentiz|disminu|decreas|lower|vulnerable/i.test(x) ? x.replace(/(^|[\s(])-(?=\d)/g, '$1') : x)).join(' ');
+export const figure = (v: unknown, lang: Lang) => { const s = [v].flat().map((x) => String(x).replace(/^([+-]?)\./, '$10.')).join(' / '); return lang === 'es' ? s.replace(/(\d)\.(\d)/g, '$1,$2') : s; };
+export const plainMinus = (s: string) => s.split(/(?<=\.) /).map((x) => (/reduc|slow|ralentiz|disminu|decreas|lower|vulnerable/i.test(x) ? x.replace(/(^|[\s(])-(?=\d)/g, '$1') : x)).join(' ');
 
 /** "Active: Sacrifice. Consume 170 health..." The first paragraph of each of its skills, as many as fit. Null if a number is missing: half a sentence is never shown. */
-export function does(raw: string | undefined, item: any, lang: Lang): string | null {
-  if (!raw) return null;
+export function does(text0: string | undefined, item: any, lang: Lang): string | null {
+  if (!text0) return null;
+  // Two slips in Valve's Spanish: a word left in English, and a percentage that doesn't say of what (its English text says evasion).
+  const raw = lang === 'es' ? text0.replace(/<h1>Active:/, '<h1>Activa:').replace(/(%evasion%\s*%%) durante/, '$1 de evasión durante') : text0;
   const n = new Map<string, unknown>([...(item.attrib ?? []).map((a: any) => [String(a.key).toLowerCase(), a.value] as const), ...([['abilityhealthcost', item.hc], ['abilitymanacost', item.mc], ['abilitycooldown', item.cd], ['abilitycharges', item.charges]] as const).filter(([, v]) => v)]);
   const parts: string[] = [];
   for (const m of raw.matchAll(/(?:<h1>(.*?)<\/h1>)?((?:(?!<h1>)[\s\S])+)/gi)) {
@@ -27,7 +29,7 @@ export function does(raw: string | undefined, item: any, lang: Lang): string | n
 /** For items without a skill: "+6 Strength, +3 Armor". */
 export function gives(key: string, item: any, w: ItemWords, tips: Words, lang: Lang): string | null {
   const out = (item.attrib ?? []).filter((a: any) => a.display).map((a: any) => {
-    const m = /^(%?)([+-]?)(?:\$(\w+)|(.+))$/.exec(tips.get(`${TIP}${key}_${String(a.key).toLowerCase()}`) ?? ''), name = m && (m[3] ? w.names.get(NAME + m[3]) : m[4]);
+    const m = /^(%?)\s*([+-]?)(?:\$(\w+)|(.+))$/.exec(tips.get(`${TIP}${key}_${String(a.key).toLowerCase()}`) ?? ''), name = m && (m[3] ? w.names.get(NAME + m[3]) : m[4]);
     return name ? `${m![2]}${figure(a.value, lang).replace(/^[+-]/, '')}${m![1]} ${clean(name)}` : null;
   });
   return out.length && out.every((x: string | null) => x && !x.endsWith(':')) ? out.join(', ') : null;

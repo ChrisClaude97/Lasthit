@@ -16,7 +16,9 @@ import { damageTypes, type Parsed } from './parsed';
 export interface Play { m: number; h: number; pos: number; lane: number; won: boolean; d: number; ab: number[]; buy: Map<string, number>; dmg: number[]; foes: Play[] }
 /** `z`: how far from chance. `games`: with that enemy or lane. `took`: of those, with this choice. `more`/`less`: times the usual rate. `gap`: points of difference. */
 export const BAR = { z: 3.6, games: MIN.against, took: 8, more: 1.25, less: 0.75, gap: 0.06, share: 0.04, up: 5, down: 3 };
-const HIDDEN = /^(ward_|recipe|tpscroll|dust$|smoke_of_deceit|clarity|flask|enchanted_mango|faerie_fire|tango|blood_grenade|aghanims_shard$|madstone)/;
+const HIDDEN = /^(ward_|recipe|tpscroll|dust$|smoke_of_deceit|clarity|flask|enchanted_mango|faerie_fire|tango|blood_grenade|madstone)/;
+/** The page always has something to say of these two, so it has to know when they were compared and nothing came out. */
+const AGHS = ['aghanims_shard', 'ultimate_scepter'];
 
 const link = (all: Play[]) => { const m = new Map<number, Play[]>(); for (const p of all) { const g = m.get(p.m); if (g) g.push(p); else m.set(p.m, [p]); } return m; };
 const buys = (s: string, items: StaticData['items']) => { const o = new Map<string, number>(); for (const x of s.split(',')) { const i = x.lastIndexOf(':'), k = x.slice(0, i), t = Number(x.slice(i + 1)); if (items[k]) o.set(k, Math.min(o.get(k) ?? Infinity, t)); } return o; };
@@ -75,7 +77,7 @@ export function variants(hero: Hero, mine: Play[], facts: StaticData, same: Map<
 
   const shop = list.filter((p) => p.buy.size), names = new Map<string, number>(); for (const p of shop) for (const k of p.buy.keys()) if (!HIDDEN.test(k)) names.set(k, (names.get(k) ?? 0) + 1);
   const mid = (v: number[]) => { const a = v.sort((x, y) => x - y); return a[Math.floor((a.length - 1) / 2)]; };
-  const items = [...names].filter(([, k]) => enough(k, shop.length)).map(([k]) => ({ id: k, at: mid(shop.filter((p) => p.buy.has(k)).map((p) => p.buy.get(k)!)), ...pack(shop, team, (p) => p.buy.has(k), long) })).filter((x) => x.vs).sort((a, b) => b.k - a.k);
+  const items: Variants['items']['l'] = [...names].filter(([, k]) => enough(k, shop.length)).map(([k]) => ({ id: k, at: mid(shop.filter((p) => p.buy.has(k)).map((p) => p.buy.get(k)!)), ...pack(shop, team, (p) => p.buy.has(k), long) })), still = items.filter((x) => AGHS.includes(x.id) && !x.vs).map((x) => x.id);
 
   const tal = hero.tal.map((pair) => {
     const ids = pair.map((x) => x.id); if (ids.some((x) => dead.has(x))) return { n: 0, l: [] };
@@ -83,7 +85,7 @@ export function variants(hero: Hero, mine: Play[], facts: StaticData, same: Map<
     return { n: games.length, l: games.length ? ids.map((id) => ({ id, ...pack(games, team, side(id), pos) })) : [] };
   });
   const met = (see: Map<Play, When[0][]>) => { const c = new Map<number, number>(); for (const l of see.values()) for (const w of l) if (typeof w === 'number') c.set(w, (c.get(w) ?? 0) + 1); return [...c.values()].filter((x) => x >= BAR.games).length; };
-  return { n: list.length, met: [met(lane), met(team)], first: { n: started.length, l: first }, order: { n: deep.length, l: order }, items: { n: shop.length, l: items }, tal };
+  return { n: list.length, met: [met(lane), met(team)], first: { n: started.length, l: first }, order: { n: deep.length, l: order }, items: { n: shop.length, l: items.filter((x) => x.vs).sort((a, b) => b.k - a.k), same: still }, tal };
 }
 
 /** Every hero's variants in one sample, each position on its own: what a core changes says nothing about the same hero as a support. */

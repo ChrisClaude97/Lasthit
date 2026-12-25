@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import type { Hero } from '../types';
 import { c, Card, Head, Section, Tx } from '../ui';
 import { useServer } from './api';
+import { AghsView } from './Aghs';
 import BuildView from './BuildView';
 import type { Draft } from './draft';
 import { Button, Mark, Page } from './parts';
@@ -26,6 +27,7 @@ export default function Preview({ hero, d, back, children }: { hero: Hero; d: Om
       {links.length ? <Section title={t.cr.videos} note={t.cr.lookVideos}><View style={{ gap: 6 }}>{links.map((v, i) => <Tx key={i} size={15}>{v}</Tx>)}</View></Section> : null}
       <Section title={t.cr.explain}>{d.body.trim() ? <View style={{ gap: 12 }}>{d.body.trim().split(/\n{2,}/).map((p, i) => <Tx key={i} size={17} style={{ lineHeight: 26 }}>{p}</Tx>)}</View> : <Tx color={c.dim}>{t.cr.noBody}</Tx>}</Section>
       {full ? <BuildView hero={hero} build={build} /> : <Section title={t.cr.build}><Tx color={c.dim}>{t.cr.noBuild}</Tx></Section>}
+      {build.aghs ? <AghsView hero={hero} build={build} /> : <Tx testID="no-aghs" size={14} color={c.dim}>{t.fx.mine.empty}</Tx>}
       {swaps.length ? <SwapsView hero={hero} build={build} onHero={() => {}} /> : null}
       <View style={{ gap: 10 }}><Button tone="plain" label={t.cr.lookBack} onPress={back} />{children}</View>
     </Page>

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_SWAPS, MAX_VS, MAX_WHY, SCENES, SWAPS, type Build, type Scene, type Swap } from '../creators';
-import { useWhen } from '../hero/Situational';
+import { useWhen } from '../hero/Versus';
 import { HeroLine, SearchBox, useHits } from '../heroList';
 import { cues, power, variantsOf } from '../pick';
 import { heroById, items, useStore } from '../store';

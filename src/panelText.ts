@@ -25,7 +25,7 @@ export const es = {
   source: 'De dónde sale el oro', camps: (n: string, st: string) => `${n} neutrales y ${st} campamentos apilados por partida.`, itemsAll: 'Los minutos de los objetos son de este mismo rol.',
   noPath: 'OpenDota guarda cuánto se farmea por minuto y de qué, pero no qué campamento toca cada quien. Las dos rutas de Mapa, en Farmeo, son un consejo nuestro.', farmNone: 'No hay datos suficientes de farmeo en esta posición.',
   // Alerts
-  foesOn: 'Ultis, BKB y recompras rivales', foesOnNote: 'Suena cuando vuelven.', still: 'Lo que marcas se queda en este dispositivo.',
+  foesOn: 'Ultis, Vara del Rey Negro (BKB) y recompras rivales', foesOnNote: 'Suena cuando vuelven.', still: 'Lo que marcas se queda en este dispositivo.',
 };
 export const en: typeof es = {
   title: 'Live panel', card: 'For your second screen or your phone while you play. On a computer it detects the heroes and the clock of your match; you only mark what happens, with a tap or your own key.', go: 'Open the panel',
@@ -48,5 +48,5 @@ export const en: typeof es = {
   route: 'Farm route', routeNote: (h, p) => `What is normal for ${h} as ${p}, every 5 minutes.`, leg: (a, b) => `${a} to ${b}`, here: 'You are here', goal: (n) => `${n} last hits`, plus: (n) => `+${n} in this stretch`, gold: (n) => `${n} gold`, mapGives: { power: 'Power', bounty: 'Bounty', wisdom: 'Wisdom', tormentor: 'Tormentor' },
   source: 'Where the gold comes from', camps: (n, st) => `${n} neutral creeps and ${st} stacked camps a game.`, itemsAll: 'Item minutes are of this same role.',
   noPath: 'OpenDota keeps how much is farmed each minute and from what, but not which camp each player goes to. The two routes in Map, under Farm, are our own advice.', farmNone: 'There is not enough farm data in this position.',
-  foesOn: 'Enemy ultimates, BKB and buybacks', foesOnNote: 'It sounds when they are back.', still: 'What you mark stays on this device.',
+  foesOn: 'Enemy ultimates, Black King Bar (BKB) and buybacks', foesOnNote: 'It sounds when they are back.', still: 'What you mark stays on this device.',
 };

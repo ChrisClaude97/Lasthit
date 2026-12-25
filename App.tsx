@@ -34,6 +34,7 @@ import Compare from './src/screens/Compare';
 import Feedback from './src/screens/Feedback';
 import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
+import Goods from './src/screens/Goods';
 import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
 import Lost from './src/screens/Lost';
@@ -78,8 +79,9 @@ const Screen = ({ p }: { p: Page }) => {
     case 'patch': return <PatchPage hero={p.hero} />;
     case 'settings': return <Settings />;
     case 'summary': return <Summary />;
-    case 'compare': return <Compare a={p.a} b={p.b} />;
+    case 'compare': return <Compare a={p.a} b={p.b} from={p.from} />;
     case 'learn': return <Learn card={p.card} />;
+    case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel />;
     case 'news': return <News />;
     case 'map': return <MapPage tab={p.tab} plan={p.plan} kind={p.kind} />;
@@ -91,7 +93,7 @@ const Screen = ({ p }: { p: Page }) => {
   }
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
-const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'map', 'summary'];
+const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'items', 'map', 'summary'];
 /** The part of the screen the phone's keyboard leaves free. It is apart from the pages so that the keyboard coming up or going away never draws them again: a button drawn again in the middle of a tap loses it. */
 function Above({ children }: { children: ReactNode }) {
   const room = useRoom();
@@ -117,7 +119,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'items', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.

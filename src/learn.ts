@@ -109,9 +109,9 @@ export const CARDS: Card[] = [
   },
   {
     id: 'bkb', topic: 'fight',
-    es: ['Para qué sirve el BKB', 'Black King Bar te da inmunidad a efectos negativos unos segundos: casi ningún control rival te detiene. Úsalo antes de que te atrapen, no después.'],
-    en: ['What BKB does', 'Black King Bar gives you debuff immunity for a few seconds: almost no enemy disable can stop you. Use it before they catch you, not after.'],
-    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)), n = all.filter((k) => k.a.bkb).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.latest}, ${n} atraviesan el BKB.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.latest}, ${n} go through BKB.`) }; },
+    es: ['Vara del Rey Negro (BKB)', 'Te da inmunidad a efectos negativos unos segundos: casi ningún control rival te detiene. Úsala antes de que te atrapen, no después.'],
+    en: ['What Black King Bar (BKB) does', 'It gives you debuff immunity for a few seconds: almost no enemy disable can stop you. Use it before they catch you, not after.'],
+    example: (x) => { const all = x.heroes.flatMap((h) => controls(h)), n = all.filter((k) => k.a.bkb).length; return { text: say(x, `De ${all.length} habilidades de control en el Parche ${x.snap.patch.latest}, ${n} la atraviesan.`, `Of ${all.length} disabling skills in Patch ${x.snap.patch.latest}, ${n} go through it.`) }; },
   },
   {
     id: 'dispel', topic: 'fight',

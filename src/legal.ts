@@ -7,7 +7,7 @@ import type { Lang } from './types';
 export const DOCS = ['about', 'terms', 'privacy', 'rules'] as const;
 export type Doc = (typeof DOCS)[number];
 /** The day these texts took effect. */
-export const SINCE = '2026-12-24';
+export const SINCE = '2026-12-25';
 export interface Part { h: string; p: string[] }
 export interface Page { title: string; parts: Part[] }
 
@@ -44,10 +44,15 @@ export const LEGAL: Record<Lang, Record<Doc, Page>> = {
       { h: 'Respeta', p: ['Nada de insultos, racismo, amenazas ni acoso, tampoco escondidos con números o espacios. Aplica a guías, comentarios y nombres.'] },
       { h: 'Publica lo tuyo', p: ['Escribe tus propias guías. No copies las de otra persona ni te hagas pasar por nadie.'] },
       { h: 'Di la verdad', p: ['No inventes números ni resultados. Si es tu opinión, dilo. Si la guía es de un parche viejo, actualízala o avísalo.'] },
-      { h: 'Videos y enlaces', p: ['Los enlaces van solo en su campo, y solo de YouTube, Twitch y TikTok. Las cuentas nuevas tienen que esperar 3 días o estar verificadas.'] },
+      { h: 'Videos y enlaces', p: ['Los enlaces van solo en su campo, y solo de YouTube, Twitch y TikTok. Las cuentas nuevas tienen que esperar 3 días o estar verificadas: es lo que frena a quien abre cuentas solo para dejar enlaces. Mientras tanto puedes escribirlos, y quedan guardados para añadirlos ese día.'] },
       { h: 'Sin negocio', p: ['Nada de publicidad, apuestas, venta de cuentas, subida de rango pagada ni trampas.'] },
       { h: 'Sin datos personales', p: ['No publiques el nombre real, la dirección, el teléfono ni las fotos privadas de nadie.'] },
-      { h: 'Qué pasa si alguien las rompe', p: ['Un filtro revisa cada texto antes de publicarlo. Cualquiera puede reportar, y una persona decide.', 'Según lo grave que sea, borramos la publicación o cerramos la cuenta. Si crees que nos equivocamos, escríbenos.'] },
+      { h: 'Qué pasa si alguien las rompe', p: ['Un filtro revisa cada texto antes de publicarlo. Cualquiera puede reportar, y una persona decide.', 'Según lo grave que sea, borramos la publicación o cerramos la cuenta. Quien la escribió recibe un aviso con el motivo.'] },
+      { h: 'Cuánto tarda la revisión', p: ['Casi todo se publica al momento. Lo que el filtro no tiene claro espera a que una persona lo lea. No hay un plazo fijo: LastHit es un proyecto pequeño y se revisa a mano. Mientras tanto tú ves tu guía con la marca «en revisión», y los demás no.'] },
+      { h: 'Si crees que nos equivocamos', p: ['Escríbenos desde Ajustes, Escríbenos, con el nombre de la guía y por qué debería volver. Una persona lo mira otra vez y te responde si dejas tu correo.', 'Al borrar una guía su texto no se puede recuperar aquí. Con tu copia puedes corregirla y publicarla otra vez. Si se cerró tu cuenta, también puedes escribirnos sin entrar.'] },
+      { h: 'De quién es tu guía', p: ['Tuya. Al publicarla nos dejas mostrarla en LastHit y en sus enlaces mientras siga publicada, sin pagar ni cobrar nada. Puedes publicar lo mismo en otros sitios.'] },
+      { h: 'Borrarla o llevártela', p: ['Tu guía tiene Editar, Borrar y Guarda una copia: el texto entero, con habilidades, objetos y cambios. Al borrarla desaparecen también sus comentarios y me gusta.', 'Si borras tu cuenta se borran todas tus guías. Guarda antes las copias que quieras.'] },
+      { h: 'Cómo se ordenan y se destacan', p: ['En cada héroe, las guías van por me gusta, y con los mismos, la más nueva primero. También puedes verlas por fecha.', 'El ranking de creadores suma los me gusta de todas sus guías. El de la semana cuenta solo los de los últimos 7 días. Cada persona da un me gusta por guía, y nadie puede dárselo a la suya.', 'La guía destacada de Inicio la elige a mano una persona de LastHit. No se paga y no depende de los me gusta.'] },
       { h: 'Cuentas verificadas', p: ['La marca azul dice que comprobamos quién es el creador. No significa que LastHit respalde sus consejos.'] },
     ] },
   },
@@ -83,10 +88,15 @@ export const LEGAL: Record<Lang, Record<Doc, Page>> = {
       { h: 'Be respectful', p: ['No insults, racism, threats or harassment, not even hidden with numbers or spaces. This applies to guides, comments and names.'] },
       { h: 'Publish your own work', p: ["Write your own guides. Do not copy someone else's or pretend to be another person."] },
       { h: 'Tell the truth', p: ['Do not make up numbers or results. If it is your opinion, say so. If the guide is from an old patch, update it or say so.'] },
-      { h: 'Videos and links', p: ['Links go only in their own field, and only from YouTube, Twitch and TikTok. New accounts have to wait 3 days or be verified.'] },
+      { h: 'Videos and links', p: ['Links go only in their own field, and only from YouTube, Twitch and TikTok. New accounts have to wait 3 days or be verified: it stops people who open accounts only to drop links. Meanwhile you can type them, and they stay saved to add them that day.'] },
       { h: 'No business', p: ['No advertising, betting, account selling, paid boosting or cheats.'] },
       { h: 'No personal data', p: ["Do not publish anyone's real name, address, phone or private photos."] },
-      { h: 'What happens when someone breaks them', p: ['A filter checks every text before it is published. Anybody can report, and a person decides.', 'Depending on how serious it is, we delete the post or close the account. If you think we got it wrong, write to us.'] },
+      { h: 'What happens when someone breaks them', p: ['A filter checks every text before it is published. Anybody can report, and a person decides.', 'Depending on how serious it is, we delete the post or close the account. The author gets a notice with the reason.'] },
+      { h: 'How long the review takes', p: ['Almost everything is published at once. What the filter is not sure about waits until a person reads it. There is no fixed time: LastHit is a small project and it is reviewed by hand. Meanwhile you see your guide marked as in review, and nobody else does.'] },
+      { h: 'If you think we got it wrong', p: ['Write to us from Settings, Write to us, with the name of the guide and why it should come back. A person looks at it again and answers you if you leave your email.', 'When a guide is deleted its text cannot be recovered here. With your copy you can fix it and publish it again. If your account was closed, you can also write to us without signing in.'] },
+      { h: 'Who owns your guide', p: ['You do. By publishing it you let us show it in LastHit and in its links for as long as it is published, with nobody paying or charging anything. You can publish the same text in other places.'] },
+      { h: 'Deleting it or taking it with you', p: ['Your guide has Edit, Delete and Keep a copy: the whole text, with skills, items and changes. Deleting it also removes its comments and likes.', 'If you delete your account, all your guides are deleted. Keep the copies you want before that.'] },
+      { h: 'How guides are sorted and featured', p: ['For each hero, guides go by likes, and with the same likes, the newest first. You can also see them by date.', 'The creators ranking adds up the likes of all their guides. The one of the week counts only those of the last 7 days. Each person gives one like per guide, and nobody can like their own.', 'The featured guide on Home is chosen by hand by a person at LastHit. It cannot be paid for and it does not depend on likes.'] },
       { h: 'Verified accounts', p: ['The blue mark says we checked who the creator is. It does not mean that LastHit endorses their advice.'] },
     ] },
   },

@@ -51,10 +51,11 @@ export default function Data() {
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}
           </View>
           <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={snap.sources.ranked} />
+          <Tx testID="window" size={14} color={c.dim}>{t.au.window(WINDOW, moment(snap.sources.ranked.from, lang), moment(snap.sources.ranked.to, lang))}</Tx>
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
           <Tx size={14} color={c.dim}>{t.srcMine}</Tx>
           <View testID="cuts" style={{ gap: 6 }}>
-            <Tx bold>{t.ct.cuts}</Tx><Tx size={14} color={c.dim}>{t.ct.cutsWhy(WINDOW)}</Tx>
+            <Tx bold>{t.ct.cuts}</Tx><Tx size={14} color={c.dim}>{t.au.often(WINDOW)}</Tx>
             {cuts.length ? <><Tx size={14} bold>{t.ct.cutsList}</Tx>{cuts.slice(0, 8).map((e) => <Tx key={e.at} size={14} color={e.at === snap.generatedAt ? c.ink : c.dim}>{`${moment(e.at, lang)}: ${t.ct.cutsRow(num(e.ranked, lang), num(e.pro, lang))}${e.at === snap.generatedAt ? `, ${t.ct.now}` : ''}.`}</Tx>)}</> : null}
           </View>
           <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{more ? t.me.less : t.howCount}</Tx></Pressable>

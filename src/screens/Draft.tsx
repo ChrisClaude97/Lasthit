@@ -3,13 +3,13 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ChooseHero } from '../ChooseHero';
 import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, PATHS, useLink } from '../creators/parts';
-import { fewFrom, options, strong } from '../draft/options';
+import { options, shown, strong } from '../draft/options';
 import { Crosses, Sum, Why } from '../draft/Sum';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
 import { foesAt, opens, pickPos, rolesIn, wonAt } from '../pick';
-import { against, answers, margin, perHero, readTeam, thin, type Suggestion } from '../stats';
+import { against, answers, margin, perHero, readTeam, spread, thin, type Suggestion } from '../stats';
 import { General } from '../General';
 import { HeroLine } from '../heroList';
 import { useTitle, useView, viewAt } from '../address';
@@ -18,7 +18,7 @@ import { heroById, heroes, items, purposes, useStore } from '../store';
 import type { Ability, Hero } from '../types';
 import { HeroName, ItemName, Portrait, PosPick, Positions, Skill, Wrap } from '../art';
 import { c, Card, Chip, chosen, Fact, gap, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
-import { Stamp } from '../Stamp';
+import { RoleStamp, Stamp } from '../Stamp';
 import { Cols, Full, useWide } from '../wide';
 
 type Side = 'foes' | 'mates' | 'me';
@@ -51,7 +51,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   }, [side, lists, setDraft]);
   const out = (x: Side, id: number) => { setDraft(x === 'me' ? { me: undefined } : x === 'foes' ? { foes: foes.filter((y) => y !== id), rival: (rival ?? []).filter((y) => y !== id) } : { mates: mates.filter((y) => y !== id) }); setSide(x); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
-  const full = best.all.filter((r) => !thin(r));
+  const full = best.all.filter((r) => !thin(r)), rows = useMemo(() => shown(best.list, (id) => heroById.get(id)!.name), [best]);
 
   const slot = (x: Side, i: number) => {
     const h = heroById.get(lists[x][i]), on = side === x && i === lists[x].length;
@@ -67,7 +67,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
     );
   };
   const option = (r: Suggestion) => {
-    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), here = pos ? wonAt(snap, r.id, pos) : null, p = t.pl.pick;
+    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), few = thin(r), off = pts(spread(snap, r), lang).slice(1), here = pos ? wonAt(snap, r.id, pos) : null, p = t.pl.pick;
     return (
       <View testID="pick" style={{ paddingVertical: 10, gap: 6 }}>
         <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang))} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
@@ -77,11 +77,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
             {role ? <Positions list={role.v.map((x) => x.pos)} /> : <Tx size={13} color={c.dim}>{t.me.noRole}</Tx>}
             {role?.side === 'pro' ? <Tx size={13} color={c.dim}>{t.posPro}</Tx> : null}
           </View>
-          <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{t.points}</Tx></View>
+          <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{few ? pts(Math.round(100 * r.score) / 100, lang).replace(/[.,]0$/, '') : pts(r.score, lang)}</Head><Tx testID="plus-minus" size={13} color={c.dim}>{t.au.plus(off)}</Tx></View>
         </Pressable>
-        <Sum r={r} />
+        {few && !on ? null : <Sum r={r} />}
         {vs ? <View style={{ gap: 2 }}><Tx testID="wins" size={15} bold>{p.wins(pct(vs.wr, lang))}</Tx><Why r={r} foes={foes} /><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length, vs.known > 1 ? p.each(num(Math.floor(vs.n / vs.known), lang)) : '')}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
-        {thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{p.thin(num(perHero(r), lang), r.known === 1, num(THIN.draft, lang))}</Tx> : null}
+        {few ? <Tx testID="thin" size={13} bold color={c.hot}>{p.thin(num(perHero(r), lang), r.known === 1, num(THIN.draft, lang))}</Tx> : null}
         <General id={r.id} />
         {here ? <Tx testID="here" size={13}>{t.ro.won(t.posName[pos], num(here[1], lang), num(here[0], lang), pct(here[1] / here[0], lang))}</Tx> : null}
         {on ? <View style={{ gap: 8 }}><Crosses r={r} />{foes.length && (pos || role) ? <LaneOf hero={h} pos={pos || role!.v[0].pos} foes={foes} /> : null}</View> : null}
@@ -97,7 +97,11 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         <Card>
           <Fact label={t.nCtl} value={String(r.ctl.length)} />
           {r.ctl.length ? <Fact label={t.nBlocked} value={t.ofN(r.blocked.length, r.ctl.length)} /> : null}
-          <Fact label={t.nDmg} value={`${r.magical} / ${r.physical} / ${r.pure}`} />
+          <View testID="dmg-types" style={{ gap: 7 }}>
+            <Tx bold>{t.au.dmg.title}</Tx>
+            {(['Magical', 'Physical', 'Pure'] as const).map((k) => <Tx key={k} size={15}><Tx size={15} bold>{`${t.au.dmg.kinds[k]}: ${r.by[k].length || t.au.dmg.none}`}</Tx>{r.by[k].length ? `. ${r.by[k].map((x) => (ids.length > 1 ? `${x.a[lang]} (${x.h.name})` : x.a[lang])).join(', ')}` : ''}</Tx>)}
+            <Tx size={13} color={c.dim}>{`${t.au.dmg.note}${r.by.Pure.length ? ` ${t.au.dmg.pure}` : ''}`}</Tx>
+          </View>
           <Who label={t.nInv} x={r.inv} />
           <Who label={t.nEva} x={r.eva} />
         </Card>
@@ -138,9 +142,9 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       </Full>
       {!picks ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
-        {best.list.length ? <Section title={t.pl.pick.bestTitle} note={`${pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote}${best.small ? ` ${w.small}` : ''}`} stamp={<Stamp />}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{best.list.map((r, i) => <Fragment key={r.id}>{i === fewFrom(best.list) ? <View testID="few-from" style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12, marginTop: 4 }}><Tx size={14} bold color={c.all}>{t.ct.below}</Tx></View> : null}{option(r)}</Fragment>)}</Card></Section> : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
+        {best.list.length ? <Section title={t.pl.pick.bestTitle} note={`${pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote}${best.small ? '' : ` ${t.au.near}`}`} stamp={<View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{rows.map((r, i) => <Fragment key={r.id}>{thin(r) && (!i || !thin(rows[i - 1])) ? <View testID={i ? 'few-from' : 'all-few'} style={i ? { borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12, marginTop: 4 } : { paddingTop: 8 }}><Tx size={14} bold color={c.all}>{`${i ? `${t.ct.below} ` : ''}${t.au.tie(pts(Math.max(...rows.filter(thin).map((x) => spread(snap, x))), lang).slice(1))}`}</Tx></View> : null}{option(r)}</Fragment>)}</Card></Section> : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
       </Full>}
-      {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll} stamp={<Stamp read={!!pos} />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
+      {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll} stamp={pos ? <RoleStamp pos={pos} /> : <Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
       <Full><View ref={results} style={{ gap: 24 }}>
         {left === 0 ? <Head testID="draft-full" size={26} color={c.good}>{w.full}</Head> : ready ? <Tx testID="draft-left" bold>{w.missing(left)}</Tx> : <Tx testID="plan-need" color={c.dim}>{taken.length ? w.planNeed(foes.length > 0, picks && best.list.length > 0) : t.draftStart}</Tx>}
         {ready ? <><Goal {...both} /><Builds {...both} /></> : null}
@@ -149,7 +153,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         <>
           <Full><Section title={t.tc.draft.how}><Card testID="how-points" style={{ gap: 8, maxWidth: 900 }}>
             {[...t.ct.sumHow, t.pl.pick.thinHow(num(THIN.draft, lang), taken.length, num(THIN.draft * taken.length, lang)), ...(foes.length ? [t.me.teamNote] : []), t.tc.draft.lane].map((x) => <Tx key={x} size={14}>{x}</Tx>)}
-            <Tx testID="who-is-out" size={14}>{t.tc.draft.out(best.all.length, heroes.length - taken.length, MIN.matchup, !!pos)}</Tx>
+            <Tx testID="who-is-out" size={14}>{t.au.out(best.list.length, best.all.length, heroes.length - taken.length, MIN.matchup, !!pos)}</Tx>
           </Card></Section></Full>
           {full.length > 16 ? <Section title={t.pl.pick.worstTitle} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
         </>
@@ -158,9 +162,9 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       {reply.length ? (
         <Section title={t.answersTitle}>
           {reply.map((g) => (
-            <Card key={g.purpose} style={{ gap: 6 }}>
-              <View style={{ gap: 8 }}>{purposes[g.purpose].map((k) => <ItemName key={k} k={k} w={44} size={16} bold sub={names && items[k].en !== items[k].es ? items[k].en : undefined} />)}</View>
-              <Tx size={14}>{t.does[g.purpose]}</Tx>
+            <Card key={g.purpose} testID={`reply-${g.purpose}`} style={{ gap: 6 }}>
+              <View style={{ gap: 8 }}>{purposes[g.purpose].map((k) => <ItemName key={k} k={k} w={44} size={16} bold sub={g.purpose === 'reflect' ? t.au.reply.each[k] : names && items[k].en !== items[k].es ? items[k].en : undefined} />)}</View>
+              <Tx testID="reply-why" size={14}>{t.au.reply.why[g.purpose]}</Tx>
               <Tx size={13} color={c.dim}>{t.because}</Tx>
               <View style={{ gap: 6 }}>{g.why.slice(0, 5).map((w) => <Cause key={`${w.h.id}${w.a.key}`} {...w} />)}{g.why.length > 5 ? <Tx size={13} color={c.dim}>{`+${g.why.length - 5}`}</Tx> : null}</View>
             </Card>

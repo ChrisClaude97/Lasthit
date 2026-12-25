@@ -19,9 +19,9 @@ export default function Learn({ card }: { card?: string }) {
   useView('/learn', words ? '/words' : '');
   const list = useMemo(() => CARDS.filter((x) => !topic || x.topic === topic), [topic]), i = Math.min(at, list.length - 1), x = list[i];
   const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName }) ?? null, [x, snap, fav, lang, t]), hero = real?.hero ? heroById.get(real.hero) : null;
-  const step = (d: number) => setAt((i + d + list.length) % list.length);
+  const last = i === list.length - 1;
   return (
-    <Page wide="read" title={words ? t.cl.words.title : g.learn}>
+    <Page wide="read" title={words ? t.cl.words.title : g.learn}>{words ? null : <Tx color={c.dim}>{g.learnNote}</Tx>}
       <Row><Chip label={t.all} on={!words && !topic} onPress={() => { setWords(false); setTopic(null); setAt(0); }} />{TOPICS.map((k) => <Chip key={k} label={g.topics[k]} on={!words && topic === k} onPress={() => { setWords(false); setTopic(k); setAt(0); }} />)}<Chip label={t.cl.words.title} on={words} onPress={() => setWords(true)} /></Row>
       {words ? <Words /> : <>
       {x.timed ? <OldTimes /> : null}
@@ -35,18 +35,19 @@ export default function Learn({ card }: { card?: string }) {
         ) : null}
         {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : g.openMap} onPress={() => go({ k: x.open! })} /> : null}
       </View>
-      <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} onPress={() => step(-1)} /></View><View style={{ flex: 1 }}><Button label={g.next} onPress={() => step(1)} /></View></View>
+      {last && list.length > 1 ? <Tx testID="last-card" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.au.cardEnd}</Tx> : null}
+      <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} disabled={!i} onPress={() => setAt(i - 1)} /></View><View style={{ flex: 1 }}>{last ? <Button tone="plain" label={t.au.restart} disabled={!i} onPress={() => setAt(0)} /> : <Button label={g.next} onPress={() => setAt(i + 1)} />}</View></View>
       <Tx size={14} color={c.dim}>{g.learnFrom}</Tx></>}
     </Page>
   );
 }
 /** What players say in English and how LastHit writes it. */
 function Words() {
-  const { t, lang } = useStore();
+  const { t, lang } = useStore(), { go } = useNav();
   return (
     <View testID="words" style={{ gap: 12 }}>
       <Tx color={c.dim}>{t.cl.words.note}</Tx>
-      <Card style={{ gap: 0, paddingVertical: 4 }}>{WORDS[lang].map((x, i) => <View key={x.said} style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx></View>)}</Card>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>{WORDS[lang].map((x, i) => <View key={x.said} style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx>{x.open ? <Pressable accessibilityRole="button" accessibilityLabel={`${t.cl.words.more}: ${x.ours}`} onPress={() => go(x.open === 'goals' ? { k: 'map', tab: 3 } : { k: 'items', of: x.open })} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{t.cl.words.more}</Tx></Pressable> : null}</View>)}</Card>
     </View>
   );
 }

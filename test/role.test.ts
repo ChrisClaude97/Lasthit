@@ -45,14 +45,16 @@ test('every number of a role comes from its own games, and a role without enough
 });
 test('a support looks like a support: it carries the vision, and places more of it than the same hero as a core', () => {
   // Players in the middle buy one observer too, for their lane: what tells a support apart is how many they place.
-  const kit = (h: Hero, pos: number) => goods(snap, h.id, opens(snap, h.id), pos, [], items, purposes)!.kit.filter((x) => WARDS.includes(x.k)), wards = (h: Hero, pos: number) => { const v = viewOf(snap, h.id, opens(snap, h.id), pos)!.sight; return v ? v.obs + v.sen : null; }, odd: string[] = []; let n = 0, pairs = 0;
+  const kit = (h: Hero, pos: number) => goods(snap, h.id, opens(snap, h.id), pos, [], items, purposes)!.kit.filter((x) => WARDS.includes(x.k)), wards = (h: Hero, pos: number) => { const v = viewOf(snap, h.id, opens(snap, h.id), pos)!.sight; return v ? v.obs + v.sen : null; }, odd: string[] = [], few: string[] = []; let n = 0, pairs = 0;
   for (const h of heroes) { const l = rolesIn(snap, h.id).map((r) => r.pos), cores = l.filter((p) => p <= 3); for (const pos of l.filter((p) => p >= 4)) {
-    n++; const own = kit(h, pos); assert.equal(own.length, 2, `${h.name} ${pos}: observers and sentries`); const v = wards(h, pos); assert.ok(v !== null && v > 1, `${h.name} ${pos}: ${v}`);
+    // A count under MIN.role isn't published, wards or not: a support with 30 games can have its observers in 11 of them. With games enough both are there.
+    const d = viewOf(snap, h.id, opens(snap, h.id), pos)!.items!, sold = WARDS.filter((k) => (d.list.find((x) => x[0] === k)?.[1] ?? 0) >= MIN.role);
+    n++; const own = kit(h, pos); assert.deepEqual(own.map((x) => x.k).sort(), sold, `${h.name} ${pos}: observers and sentries`); if (d.n >= 2 * MIN.proGames) assert.equal(sold.length, 2, `${h.name} ${pos}: observers and sentries in ${d.n} games`); else few.push(`${h.name} ${pos}`); const v = wards(h, pos); assert.ok(v !== null && v > 1, `${h.name} ${pos}: ${v}`);
     for (const c of cores) { pairs++; if (wards(h, c)! >= v) odd.push(`${h.name} ${c} and ${pos}`); }
-    const start = dataBuild(snap, h, items, pos)!.build.items; assert.ok(WARDS.every((k) => [...start.start, ...start.early].includes(k)), `${h.name} ${pos}: a guide starts with its wards`);
+    const start = dataBuild(snap, h, items, pos)!.build.items; assert.ok(sold.every((k) => [...start.start, ...start.early].includes(k)), `${h.name} ${pos}: a guide starts with its wards`);
   } }
   // A handful of heroes are played in the middle by somebody who wards more than its supports (Enigma, 85 games): that is what the games say.
-  assert.ok(n > 100, String(n)); assert.ok(odd.length <= pairs * 0.03, odd.join(', '));
+  assert.ok(n > 100, String(n)); assert.ok(few.length < n * 0.1, few.join(', ')); assert.ok(odd.length <= pairs * 0.03, odd.join(', '));
 });
 test('against two different teams a hero has two different plans, and when its items do not change the page says so', () => {
   let n = 0, items2 = 0, still = 0;

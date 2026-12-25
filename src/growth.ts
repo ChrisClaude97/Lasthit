@@ -13,10 +13,10 @@ export const es = {
   nData: (p: string, r: string, g: string, high?: boolean) => `Datos actualizados del Parche ${p}: ${r} partidas ${high ? 'de 7k+' : 'clasificatorias'} y ${g} profesionales`, nHeroes: (p: string, x: string) => `Héroes nuevos del Parche ${p}: ${x}`,
   nItems: (p: string, a: string, b: string) => `Objetos del Parche ${p}. Nuevos: ${a}. Eliminados: ${b}`, none: 'ninguno', nFail: 'La actualización falló. La app siguió con los últimos datos buenos', nFixed: 'La actualización volvió a funcionar', nWeek: (h: string) => `Héroe de la semana: ${h}`,
   // Hero of the week
-  week: 'Héroe de la semana', weekNote: (p: string) => `De los que aún no han salido, el que más subió en 7 días en partidas de 7k+ del Parche ${p}.`, weekNow: (d: string) => `Desde el ${d}`, weekWas: (d: string) => `Antes, desde el ${d}`, weekLine: (when: string, w: string, n: string) => `${when}: gana el ${w} en ${n} partidas de 7k+`,
+  week: 'Héroe de la semana', weekNote: (p: string) => `De los que aún no han salido, el que más subió en 7 días en partidas de 7k+ del Parche ${p}.`, weekLine: (when: string, w: string, n: string) => `${when}: gana el ${w} en ${n} partidas de 7k+`,
   weekGuide: 'Ver su guía', weekCreators: 'Guías de creadores', weekNoGuides: 'Ningún creador tiene una guía de este héroe todavía.', points: 'puntos',
   // Learn
-  learn: 'Aprende en 1 minuto', learnNote: 'Una idea por tarjeta, para leer entre partidas.', topics: { lane: 'Línea', map: 'Mapa', fight: 'Peleas', data: 'Los números' } as Record<'lane' | 'map' | 'fight' | 'data', string>, next: 'Siguiente', prev: 'Anterior',
+  learn: 'Aprende en 1 minuto', learnNote: 'Cada tarjeta es una idea y se lee en menos de un minuto.', topics: { lane: 'Línea', map: 'Mapa', fight: 'Peleas', data: 'Los números' } as Record<'lane' | 'map' | 'fight' | 'data', string>, next: 'Siguiente', prev: 'Anterior',
   cardN: (a: number, b: number) => `${a} de ${b}`, real: 'En partidas reales', openMap: 'Ver el mapa', learnFrom: 'Explicación basada en el glosario y las notas de parche de Valve.', oldTimes: (a: string, b: string) => `Tiempos comprobados en el Parche ${a}. El Parche ${b} puede haberlos cambiado.`,
   // Timers
   start: 'Empezar en 0:00', startNote: (b: string) => `Cuando el reloj del juego llegue a 0:00, toca «${b}» arriba.`, already: '¿Ya empezó? Escribe el minuto del juego', set: 'Poner', badTime: 'Escríbelo así: 12:30',
@@ -55,9 +55,9 @@ export const en: Words = {
   nPatch: (p) => `We detected Patch ${p}`, nLetter: (p) => `Patch ${p} came out`, nSwitch: (p, r, g, high) => `The app moved to Patch ${p}: ${r} ${high ? '7k+' : 'ranked'} and ${g} pro games`,
   nData: (p, r, g, high) => `Patch ${p} data updated: ${r} ${high ? '7k+' : 'ranked'} and ${g} pro games`, nHeroes: (p, x) => `New heroes in Patch ${p}: ${x}`,
   nItems: (p, a, b) => `Patch ${p} items. New: ${a}. Removed: ${b}`, none: 'none', nFail: 'The update failed. The app kept the last good data', nFixed: 'The update works again', nWeek: (h) => `Hero of the week: ${h}`,
-  week: 'Hero of the week', weekNote: (p) => `The one that rose most in 7 days in 7k+ games of Patch ${p}, among those not shown yet.`, weekNow: (d) => `Since ${d}`, weekWas: (d) => `Before, since ${d}`, weekLine: (when, w, n) => `${when}: wins ${w} in ${n} 7k+ games`,
+  week: 'Hero of the week', weekNote: (p) => `The one that rose most in 7 days in 7k+ games of Patch ${p}, among those not shown yet.`, weekLine: (when, w, n) => `${when}: wins ${w} in ${n} 7k+ games`,
   weekGuide: 'See the guide', weekCreators: 'Creator guides', weekNoGuides: 'No creator has a guide for this hero yet.', points: 'points',
-  learn: 'Learn in 1 minute', learnNote: 'One idea per card, to read between matches.', topics: { lane: 'Lane', map: 'Map', fight: 'Fights', data: 'The numbers' }, next: 'Next', prev: 'Previous',
+  learn: 'Learn in 1 minute', learnNote: 'Each card is one idea and takes less than a minute to read.', topics: { lane: 'Lane', map: 'Map', fight: 'Fights', data: 'The numbers' }, next: 'Next', prev: 'Previous',
   cardN: (a, b) => `${a} of ${b}`, real: 'In real games', openMap: 'See the map', learnFrom: "Explanation based on Valve's glossary and patch notes.", oldTimes: (a, b) => `Times checked in Patch ${a}. Patch ${b} may have changed them.`,
   start: 'Start at 0:00', startNote: (b) => `When the game clock reaches 0:00, tap "${b}" above.`, already: 'Already playing? Type the game clock', set: 'Set', badTime: 'Type it like this: 12:30',
   pause: 'Pause', resume: 'Resume', end: 'End match', paused: 'Paused', soon: 'Coming up', at: (x) => `at ${x}`, now: 'now', back: (x) => `Back ${x}`, forward: (x) => `Forward ${x}`,

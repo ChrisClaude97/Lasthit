@@ -11,7 +11,7 @@ import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery, useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
 import { c, Chip, Head, num, Row, s, Tx } from '../ui';
-import { Stamp } from '../Stamp';
+import { RoleStamp, Stamp } from '../Stamp';
 import { useCount } from '../wide';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -21,7 +21,8 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
   const { snap, t, lang, status, fav } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, [pos, setPos] = useState(() => one('pos', 5)), [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
   const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), cols = useCount();
   useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
-  const active = (attr ? 1 : 0) + (cx ? 1 : 0) + (sort !== 'wr' ? 1 : 0);
+  /** Every filter that takes heroes off the list, the position too. The order isn't one: it takes nobody off. */
+  const active = (pos ? 1 : 0) + (attr ? 1 : 0) + (cx ? 1 : 0), clear = () => { setPos(0); setAttr(''); setCx(0); };
   const { list, hidden, close } = useMemo(() => {
     const found = q.trim() ? search(q) : { list: heroes, close: false }, near = new Set(found.list);
     let rows = heroes.filter((h) => near.has(h) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
@@ -39,7 +40,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <View style={s.between}>
             <Head h={1} size={36}>{t.heroes}</Head>
-            <Pressable accessibilityRole="button" onPress={() => go({ k: 'compare', a: fav.find((x) => heroById.has(x)) ?? list[0]?.id ?? heroes[0].id })} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => { const own = fav.find((x) => heroById.has(x)); go({ k: 'compare', a: own ?? list[0]?.id ?? heroes[0].id, from: own ? 'mine' : 'first' }); }} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
             <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
               <Tx bold color={c.hot}>{active ? `${t.filters} (${active})` : t.filters}</Tx>
             </Pressable>
@@ -54,11 +55,13 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
             </View>
           ) : null}
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
-          <View style={{ gap: 2 }}><Stamp read={!!pos} />{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}<Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx></View>
+          <View style={{ gap: 2 }}>{pos ? <RoleStamp pos={pos} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View>
+          <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}</View>
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>
       }
+      ListFooterComponent={list.length ? <Tx testID="list-end" size={14} color={c.dim} style={{ textAlign: 'center', paddingTop: 20 }}>{t.au.end(list.length, heroes.length)}</Tx> : undefined}
       ListEmptyComponent={<Tx color={c.dim}>{t.none}</Tx>} />
   );
 }

@@ -9,12 +9,12 @@ export interface Ability {
   key: 'Q' | 'W' | 'E' | 'R'; id: number; /** The game's own name for it. */ code: string; en: string; es: string;
   cd: string | string[] | null; mc: string | string[] | null;
   /** How it is cast. */ t: 'passive' | 'unit' | 'point' | 'none';
-  foe?: boolean; ch?: boolean; dt?: 'Magical' | 'Physical' | 'Pure';
+  foe?: boolean; /** Aimed at one unit and at nothing else: Linken's Sphere blocks it and Lotus Orb sends it back. */ aim?: true; ch?: boolean; dt?: 'Magical' | 'Physical' | 'Pure';
   /** Goes through debuff immunity (Black King Bar). */ bkb?: boolean;
   /** Dispellable: yes, no, strong dispel only. */ dis?: 'y' | 'n' | 's';
   rng?: number[]; cp?: number;
   /** Seconds by level. Empty: Valve doesn't give them. */
-  ctl?: { e: Effect; s: number[]; max?: boolean };
+  ctl?: { e: Effect; s: number[]; max?: boolean; /** A barrier: debuff immunity stops its damage, not the barrier. */ wall?: true };
   inv?: boolean; eva?: boolean;
   /** Invoker's spells: the three orbs that make it. */ orbs?: string;
   /** The hero has it from the start: no points go into it. */ own?: true;
@@ -46,7 +46,7 @@ export interface Variants {
   /** The hero's games in this sample. */ n: number; /** Enemies with the minimum of games: in its lane, and on the other team. */ met: [number, number];
   first: { n: number; l: (Variant & { id: number })[] };
   /** `at`: points in Q, W and E at level 9. */ order: { n: number; l: (Variant & { at: string })[] };
-  /** `at`: median second. Only the ones that change. */ items: { n: number; l: (Variant & { id: string; at: number })[] };
+  /** `at`: median second. Only the ones that change. `same`: which of Aghanim's two were compared and don't. */ items: { n: number; l: (Variant & { id: string; at: number })[]; same?: string[] };
   /** Levels 10, 15, 20 and 25. n 0: the talents were replaced since. */ tal: { n: number; l: (Variant & { id: number })[] }[];
 }
 /**
@@ -124,7 +124,24 @@ export interface Walks { r: Record<string, Walk>; d: Record<string, Walk> }
 export interface Source { matches: number; from: number; to: number }
 /** One line of Valve's patch notes. `on`: which skill, the talents, the base values or something else. */
 export interface Note { v: string; on: 'Q' | 'W' | 'E' | 'R' | 'talent' | 'base' | 'other' | 'item'; en: string; es: string; name?: { en: string; es: string }; /** Its picture: a skill's code, or `innate`. */ icon?: string }
-export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]>; /** What each item does, in Valve's words. Its numbers are of this patch. */ about?: Record<string, { en: string; es: string }> }
+export interface Say { en: string; es: string }
+/** The name of a number in both languages, the number at each level ("90 / 100 / 110 / 120"), and what it was without the upgrade. A dot for decimals in every language. */
+export type NumberRow = [en: string, es: string, v: string, was?: string];
+/** What a skill does, in Valve's words. `n` and `dt` (its kind of damage) only when it isn't one of the hero's main skills, which have them already. */
+export interface Taught { n?: Say; dt?: string; d?: Say; x?: NumberRow[]; icon?: string }
+/** What Aghanim's Shard or Scepter does to one skill. `new`: it brings the skill. `pick`: Invoker takes one of three. */
+export interface Upgrade { c: string; new?: true; pick?: number; n?: Say; d: Say; x?: NumberRow[]; icon?: string }
+export interface HeroTeach {
+  /** Numbers at level 1, with nothing bought. Attributes: [at level 1, more per level]. */
+  base: { str: [number, number]; agi: [number, number]; int: [number, number]; hp: number; mana: number; dmg: [number, number]; armor: number; magic: number; move: number; range: number; rate: number; day: number; night: number };
+  s: Record<string, Taught>; innate: string[]; up: { shard: Upgrade[]; scepter: Upgrade[] };
+}
+export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]>; /** What each item does, in Valve's words. Its numbers are of this patch. */ about?: Record<string, { en: string; es: string }>;
+  /** What Valve's files say of each hero, by its id. `v`: their patch, with its letter. */ teach?: { v: string; h: Record<string, HeroTeach> };
+  /** What an item gives when `about` only tells its skill, and the mana that skill takes. */ gear?: Record<string, { g?: Say; mc?: number; /** How the shop keeps it: how many at the start, at most, and the seconds until one more. */ st?: [number, number, number]; /** The second of the match the shop starts to sell it, if it isn't from the start. */ from?: number }>; neutral?: Neutral; /** The pieces the items are made of that aren't items of the guide themselves: name, price and what they give. */ parts?: Record<string, { n: Say; c: number; d?: Say }>;
+  /** What falls from Roshan, the Tormentor and the lotus pools, and what each rune does. */ world?: { drops: Record<string, { n: Say; d: Say }>; runes: Record<string, { n: Say; d: Say }> } }
+/** Neutral items by tier. `at`: from which second. `cost`: Madstone to make one, `again`: to make another of this tier. `free`: from when there is no limit of Madstone. */
+export interface Neutral { free: number; tiers: { at: number; cost: number; again?: number; /** How many items and enchantments are offered. */ pick: [number, number]; items: { k: string; n: Say; d?: Say }[]; extra: { k: string; n: Say; d: Say; who: ('any' | 'str' | 'agi' | 'int' | 'all')[] }[] }[] }
 /** What happened and when, newest first. Times in seconds. */
 export type Entry = { at: number } & (
   | { k: 'patch'; id: string; /** Start of its first pro match, 0 if none yet. */ first: number }
@@ -134,7 +151,7 @@ export type Entry = { at: number } & (
   | { k: 'data'; id: string; pro: number; ranked: number; checks: number; high?: true }
   | { k: 'heroes'; id: string; list: string[] } | { k: 'items'; id: string; list: string[]; gone: string[] }
   /** Hero of the week, from the matches of 7,000 MMR or more. `b`: games and wins of the days from `cut` on, `a`: of the ones before, since `from`. Until December 23 of 2026 it compared two patches, without `cut`. */
-  | { k: 'week'; id: string; from: string; cut?: string; hero: number; a: Tally; b: Tally }
+  | { k: 'week'; id: string; from: string; cut?: string; /** The last of the days in `b`. Older entries don't have it. */ to?: string; hero: number; a: Tally; b: Tally }
   | { k: 'fail'; what: string } | { k: 'fixed'; since: number });
 /** A small file the daily job keeps, even when new data was refused. Phones read it first. */
 export interface Status {

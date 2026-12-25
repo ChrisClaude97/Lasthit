@@ -18,7 +18,7 @@ export const FLOOR = 7000;
 export const WINDOW = 30;
 /** Below these samples the app says "not enough data" instead of a number. */
 export const MIN = {
-  bracket: 200, matchup: 300, position: 20, /** Games in one position before it has a page of its own. */ role: 15, proGames: 30, item: 20, talentTier: 20, build: 15, metaPickRate: 0.01,
+  bracket: 200, matchup: 300, position: 20, /** Games in one position before it has a page of its own. */ role: 15, proGames: 30, item: 20, talentTier: 20, build: 15, /** An item bought in less than this share of the games isn't kept. */ itemShare: 0.05, metaPickRate: 0.01,
   lane: 20, laneVs: 12, farm: 20, wards: 40, length: 200, damage: 20,
   /** Games in one position to say what is normal there. */ norm: 50, /** Deaths with Black King Bar bought, for how many come without using it. */ bkb: 100,
   /** Variants: a hero's games in one position, and its games against one enemy. */ variants: 100, against: 30, /** All heroes of one position together: games against one enemy. */ swap: 100, /** Skill orders: a hero's games in one position against one enemy. */ faced: 20,

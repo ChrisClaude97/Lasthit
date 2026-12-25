@@ -10,9 +10,10 @@ import { Stamp } from '../Stamp';
 
 const MARK = [5, 10, 15, 20, 25, 30];
 export default function Farm({ hero }: TabProps) {
-  const { d, b, who, t, lang, iname, few, sample } = useHero(hero), plan = b.plan, x = b.farm, pos = b.role;
+  const { d, b, side, who, t, lang, iname, few, sample } = useHero(hero), plan = b.plan, x = b.farm, pos = b.role;
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
   const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), first = b.big, of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
+  const src = Object.entries(x?.src ?? {}).filter(([, v]) => v >= 0.01).sort((a, b) => b[1] - a[1]), sum = src.reduce((a, [, v]) => a + Math.round(100 * v), 0), all = total(d?.br)[0];
   // What to do, from the numbers right below.
   const todo: Do[] = x ? [
     ...(pos <= 3 && lh(1) && lh(3) ? [{ what: w.pace(lh(1), lh(3)), why: w.paceWhy(hero.name, num(x.n, lang)) }] : []),
@@ -53,12 +54,12 @@ export default function Farm({ hero }: TabProps) {
       {x ? (
         <Section title={t.goldFrom}>
           <Card style={{ gap: 12 }}>
-            {Object.entries(x.src).filter(([, v]) => v >= 0.01).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+            {src.map(([k, v]) => (
               <View key={k} style={{ gap: 5 }}>
                 <View style={s.between}><Tx>{(t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} />
               </View>
             ))}
-            <Tx size={13} color={c.dim}>{sample(x.n)}</Tx>
+            <Tx testID="gold-sum" size={13} color={c.dim}>{`${sum === 100 ? '' : `${t.au.roundGold(sum)} `}${sample(x.n)}`}</Tx>
           </Card>
         </Section>
       ) : null}
@@ -76,7 +77,7 @@ export default function Farm({ hero }: TabProps) {
           </Card>
         ) : <NoData title={t.noData} why={few(MIN.proGames)} />}
       </Section>
-      <Section title={t.byLen} note={t.byLenNote} stamp={<Stamp n={total(d?.br)[0]} of={t.stampOf(hero.name)} />}>
+      <Section title={t.au.lenTitle} note={side === 'pro' ? t.au.lenPro(num(all, lang), hero.name) : t.au.lenNote(num(all, lang), hero.name, num(b.n, lang), t.posName[pos], num(MIN.length, lang))} stamp={<Stamp n={all} of={t.stampOf(hero.name)} />}>
         {d?.len?.length ? <HalfBars rows={d.len.map(([from, n, w], i, a) => ({ label: a[i + 1] ? `${from}\u2013${a[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, wr: n >= MIN.length ? w / n : null, n }))} /> : <NoData title={t.noData} />}
       </Section>
     </>

@@ -20,6 +20,7 @@ import { c, Card, Chip, day, fold, moment, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
 import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
+import { AghsEditor } from './Aghs';
 import Preview from './Preview';
 import { SwapsEditor } from './Swaps';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
@@ -62,7 +63,7 @@ function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phas
   );
 }
 const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
-const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()) || hasBuild(d.build));
+const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()) || hasBuild(d.build) || d.build.aghs);
 const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
 /** Drafts written or opened in this visit. One from another visit could be somebody else's on a shared device, so its content waits for a yes. A page that loads again in the same browser tab is still the same visit. */
 const visit = new Set<string>(), MARK = 'lh.here.';
@@ -153,7 +154,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   out.current = send;
   if (gate) return (
     <Page wide="read" title={t.cr.writeNew}>
-      <Card testID="draft-gate" style={{ gap: 14, borderLeftWidth: 4, borderLeftColor: c.hot }}><Tx bold size={18}>{t.cl.gate.title}</Tx><Tx>{t.cl.gate.text(when(gate.at))}</Tx><Tx size={14} color={c.dim}>{t.cl.gate.note}</Tx>
+      <Card testID="draft-gate" style={{ gap: 14, borderLeftWidth: 4, borderLeftColor: c.hot }}><Tx bold size={18}>{t.cl.gate.title}</Tx><Tx>{t.cl.gate.text(when(gate.at))}</Tx><Tx size={14} color={c.dim}>{t.cl.gate.note}</Tx>{me ? null : <Tx testID="needs-account" size={14}>{t.au.maker.needs}</Tx>}
         <Button label={t.cl.gate.mine} onPress={() => { const { at, ...x } = gate; here.add(key); setD({ ...x, hero: x.hero || base.current.hero }); setBack(at || Date.now()); setGate(null); }} /><Twice label={t.cl.gate.fresh} onPress={() => { remove(key); setGate(null); say(t.say.draftGone); }} /></Card>
     </Page>
   );
@@ -185,7 +186,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       </Section>
       {hero ? (
         <Section title={t.cr.buildOpt} note={build.base ? t.cl.base.note : t.cr.buildNote}>
-          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`) : t.cl.base.offer(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps } })} />}</Card> : null}
+          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`) : t.cl.base.offer(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs } })} />}</Card> : null}
           <Card style={{ gap: 22 }}>
             <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
@@ -197,6 +198,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
           <Fail text={errorOf('build')} />
         </Section>
       ) : null}
+      {hero ? <AghsEditor hero={hero} pos={pos} build={build} set={(b) => put({ build: b })} /> : null}
       {hero ? <SwapsEditor hero={hero} pos={pos} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.latest)} on={checked} onPress={() => setChecked(!checked)} /> : null}
