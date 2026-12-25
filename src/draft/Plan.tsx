@@ -26,7 +26,9 @@ export function useSeats() {
 export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
   const { snap, lang, t } = useStore(), w = drafts[lang], { go } = useNav(), two = useCount() > 1, g = useMemo(() => gamePlan(snap, us, them, items), [snap, us, them]); if (!g) return null;
   const ex = t.ex.plan, r = g.reach, bar = (i: number) => `${pts(r!.by[i], lang)} ±${pts(r!.offs[i], lang).slice(1)}${beyond(r!.by[i], r!.offs[i]) ? '' : ex.luck}`, other = !g.only ? '' : ` ${{ mid: () => ex.not25(bar(0)), soon: () => ex.not35(bar(1)), last: () => ex.not45(bar(3)), lateMid: () => ex.not55(bar(4)), slow: () => ex.noEarly(bar(0), bar(1)), long: () => ex.noLate(bar(3), bar(4)) }[g.only]()}`;
-  const why = () => { const p = `${pts(Math.abs(r?.late ?? 0), lang).slice(1)} ±${pts(r?.off ?? 0, lang).slice(1)}`, f = g.goal === 'time' ? g.ours[0] : g.theirs[0]; return g.why === 'none' ? w.why.even : g.why === 'length' ? `${g.goal === 'early' ? w.why.longEarly(p) : w.why.longLate(p)}${other}` : `${(g.goal === 'time' ? w.why.farmTime : w.why.farmEarly)(nameOf(f.id), pct(f.camps, lang, 0), num(f.n, lang))}${other}`; };
+  /** Time for their core is not the same as a long game: the bars have their own best stretch, and it is said when it is beyond its margin. */
+  const top = r ? r.by.indexOf(Math.max(...r.by)) : -1, best = g.goal === 'time' && r && r.by[top] > 0 && beyond(r.by[top], r.offs[top]) ? ex.best(w.cuts[top], bar(top)) : '';
+  const why = () => { const p = `${pts(Math.abs(r?.late ?? 0), lang).slice(1)} ±${pts(r?.off ?? 0, lang).slice(1)}`, f = g.goal === 'time' ? g.ours[0] : g.theirs[0]; return g.why === 'none' ? w.why.even : g.why === 'length' ? `${g.goal === 'early' ? w.why.longEarly(p) : w.why.longLate(p)}${other}` : `${(g.goal === 'time' ? w.why.farmTime : w.why.farmEarly)(nameOf(f.id), pct(f.camps, lang, 0), num(f.n, lang))}${other}${best}`; };
   return (
     <Section title={w.plan}>
       <Card testID="goal" style={two ? { flexDirection: 'row', gap: 40, padding: 22 } : { gap: 16 }}>

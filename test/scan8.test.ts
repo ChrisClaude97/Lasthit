@@ -65,7 +65,7 @@ test('8. the goal of a match names the stretch that is really good, and says the
   }
   assert.ok(n > 60, `${n}`); assert.ok([...seen].some((x) => x === 'mid' || x === 'soon' || x === 'last' || x === 'lateMid'), [...seen].join());
   for (const l of LANGS) { const w = strings[l].ex.plan; for (const k of ['mid', 'soon', 'lateMid', 'last', 'slow', 'long'] as const) assert.ok(w[k] && w[k] !== drafts[l].goal.early); for (const k of ['not25', 'not35', 'not45', 'not55'] as const) assert.match(w[k]('−4,3 ±2,0'), /−4,3 ±2,0/); }
-  assert.match(read('src/draft/Plan.tsx'), /beyond\(by\[i\], offs\[i\]\)/); assert.equal(beyond(0.02, 0.03), false);
+  assert.match(read('src/draft/Plan.tsx'), /beyond\(by\[i\], offs\[i\]\)/); assert.match(read('src/draft/Plan.tsx'), /g\.goal === 'time' && r && r\.by\[top\] > 0 && beyond\(/); assert.equal(beyond(0.02, 0.03), false);
 });
 test('9. a hard lane is hard beyond its margin, in the order of its gold; a small gap is an even lane', () => {
   assert.equal(laneIs(-7, 212, 4), 'even'); assert.equal(laneIs(EVEN - 1, 5000, 1), 'even'); assert.equal(laneIs(-400, THIN.lane - 1, 4), 'maybe'); assert.equal(laneIs(-300, 1000, 4), 'bad'); assert.equal(laneIs(300, 1000, 1), 'good'); assert.equal(laneIs(200, 40, 1), 'maybe');

@@ -8,7 +8,7 @@ const es = {
   why: {
     longEarly: (p: string) => `Contra estos rivales, a tu equipo le conviene cerrar pronto: gana ${p} puntos menos pasado el minuto 45 que antes del 35.`,
     longLate: (p: string) => `Contra estos rivales, tu equipo mejora con los minutos: gana ${p} puntos más pasado el minuto 45 que antes del 35.`,
-    farmEarly: (h: string, p: string, n: string) => `${h} vive de la jungla: ${p} de su oro sale de campamentos (${n} partidas). Cada minuto tranquilo es para él.`,
+    farmEarly: (h: string, p: string, n: string) => `${h} vive de la jungla: ${p} de su oro sale de campamentos (${n} partidas). Cada minuto tranquilo le viene bien.`,
     farmTime: (h: string, p: string, n: string) => `Tu ${h} vive de la jungla: ${p} de su oro sale de campamentos (${n} partidas). Necesita calma hasta su primer objeto grande.`,
     even: 'Ni el largo de la partida ni la jungla favorecen claramente a un lado. Se decide en las líneas y en las peleas.',
   },
@@ -41,7 +41,7 @@ const en: Strings = {
   why: {
     longEarly: (p) => `Against these enemies your team should close early: it wins ${p} points less past minute 45 than before 35.`,
     longLate: (p) => `Against these enemies your team gets better with time: it wins ${p} points more past minute 45 than before 35.`,
-    farmEarly: (h, p, n) => `${h} lives off the jungle: ${p} of its gold comes from camps (${n} games). Every quiet minute is a gift.`,
+    farmEarly: (h, p, n) => `${h} lives off the jungle: ${p} of its gold comes from camps (${n} games). Every quiet minute helps it.`,
     farmTime: (h, p, n) => `Your ${h} lives off the jungle: ${p} of its gold comes from camps (${n} games). It needs calm until its first big item.`,
     even: 'Neither game length nor the jungle clearly favors one side. Lanes and fights decide it.',
   },
