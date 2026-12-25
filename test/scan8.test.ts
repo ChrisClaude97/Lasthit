@@ -20,8 +20,8 @@ const nums = (s: string) => [...s.matchAll(/\d{1,3}(?:[.,]\d{3})+|\d+/g)].map((m
 
 test('1. without new guides there is one short line, right below the live panel and above every button', () => {
   const home = read('src/screens/Home.tsx'), at = (k: string) => { const i = home.indexOf(k); assert.ok(i > 0, k); return i; };
-  assert.ok(at('testID="panel-card"') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /numberOfLines=\{1\}[^>]*>\{t\.me\.newNone\}/);
-  for (const l of LANGS) assert.ok(strings[l].me.newNone.length <= 46, strings[l].me.newNone);
+  assert.ok(at('testID="panel-card"') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /\{t\.me\.newNone\}<\/Tx><Link label=\{t\.me\.seeCreators\}/);
+  for (const l of LANGS) assert.ok(strings[l].me.newNone.length <= 36, strings[l].me.newNone);
 });
 test('2. the first big item says where every game of the role went: the parts add up to the total', () => {
   let some = 0, others = 0;
@@ -35,7 +35,7 @@ test('2. the first big item says where every game of the role went: the parts ad
   for (const f of ['src/screens/Compare.tsx', 'src/hero/Aims.tsx', 'src/hero/Farm.tsx', 'src/hero/Overview.tsx', 'src/panel/Lane.tsx']) { assert.match(read(f), /useBigSum\(\)/, f); assert.doesNotMatch(read(f), /\.ex\.big\(/, f); }
 });
 test('3. the newest match read whole and the newest one with a result are two dates with two names, one beside the other', () => {
-  const { parsed, ranked } = snap.sources; assert.ok(parsed && parsed.to <= ranked.to); const f = read('src/Stamp.tsx'); assert.match(f, /t\.ex\.last\(moment\(whole\.to, lang\), moment\(snap\.sources\.ranked\.to, lang\)\)/);
+  const { parsed, ranked } = snap.sources; assert.ok(parsed && parsed.to <= ranked.to); const f = read('src/Stamp.tsx'); assert.match(f, /t\.ex\.last\(when\(whole\.to, lang\), when\(snap\.sources\.ranked\.to, lang\)\)/);
   for (const l of LANGS) { const x = strings[l].ex.last('AAA', 'BBB'); assert.ok(x.indexOf('AAA') < x.indexOf('BBB')); assert.ok(!x.startsWith(strings[l].ct.last('')), 'never the words of the other date'); assert.match(strings[l].ex.lastShort('BBB'), /BBB/); }
   assert.match(read('src/hero/Source.tsx'), /lastShort/); assert.match(read('src/screens/Hero.tsx'), /t\.ex\.upTo\(/);
 });
@@ -67,11 +67,11 @@ test('8. the goal of a match names the stretch that is really good, and says the
   for (const l of LANGS) { const w = strings[l].ex.plan; for (const k of ['mid', 'soon', 'lateMid', 'last', 'slow', 'long'] as const) assert.ok(w[k] && w[k] !== drafts[l].goal.early); for (const k of ['not25', 'not35', 'not45', 'not55'] as const) assert.match(w[k]('−4,3 ±2,0'), /−4,3 ±2,0/); }
   assert.match(read('src/draft/Plan.tsx'), /beyond\(by\[i\], offs\[i\]\)/); assert.match(read('src/draft/Plan.tsx'), /g\.goal === 'time' && r && r\.by\[top\] > 0 && beyond\(/); assert.equal(beyond(0.02, 0.03), false);
 });
-test('9. a hard lane is hard beyond its margin, in the order of its gold; a small gap is an even lane', () => {
-  assert.equal(laneIs(-7, 212, 4), 'even'); assert.equal(laneIs(EVEN - 1, 5000, 1), 'even'); assert.equal(laneIs(-400, THIN.lane - 1, 4), 'maybe'); assert.equal(laneIs(-300, 1000, 4), 'bad'); assert.equal(laneIs(300, 1000, 1), 'good'); assert.equal(laneIs(200, 40, 1), 'maybe');
+test('9. a hard lane is hard beyond its margin, in the order of its gold; an even lane is even with its whole margin', () => {
+  assert.equal(laneIs(-7, 212, 4), 'even'); assert.equal(laneIs(EVEN - 1, 5000, 1), 'maybe', 'its margin goes past'); assert.equal(laneIs(-400, THIN.lane - 1, 4), 'maybe'); assert.equal(laneIs(-300, 1000, 4), 'bad'); assert.equal(laneIs(300, 1000, 1), 'good'); assert.equal(laneIs(200, 40, 1), 'maybe');
   assert.ok(goldOff(100, 1) > goldOff(100, 4) && goldOff(400, 1) * 2 - goldOff(100, 1) <= 1); let hard = 0, even = 0;
   for (const h of facts.heroes) for (const { pos } of rolesIn(snap, h.id, 'ranked')) for (const r of blocks(h, snap, facts.items, 'ranked', pos).foes) { const is = laneIs(r.gold, r.n, pos); if (is === 'bad' || is === 'good') { hard++; assert.ok(Math.abs(r.gold) > goldOff(r.n, pos) && Math.abs(r.gold) >= EVEN && r.n >= THIN.lane); } if (is === 'even') even++; assert.ok(r.n >= MIN.laneVs); }
-  assert.ok(hard > 50 && even > 50, `${hard} ${even}`);
+  assert.ok(hard > 50 && even > 0, `${hard} ${even}`);
   // The same rule in every place that talks of a lane, and always with its margin.
   for (const f of ['src/hero/Lane.tsx', 'src/hero/Aims.tsx', 'src/screens/Compare.tsx', 'src/panel/Lane.tsx', 'src/plan.ts']) { assert.match(read(f), /laneIs\(/, f); assert.match(read(f), /goldOff\(/, f); } assert.match(read('src/screens/Draft.tsx'), /goldOff\(/);
 });

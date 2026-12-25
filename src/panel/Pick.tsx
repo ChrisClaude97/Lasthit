@@ -5,7 +5,7 @@ import { ChooseHero } from '../ChooseHero';
 import { Button } from '../creators/parts';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
-import { Crosses, Sum, Why } from '../draft/Sum';
+import { Crosses, Higher, Sum, Why } from '../draft/Sum';
 import { MIN, THIN } from '../config';
 import { wonAt } from '../pick';
 import { against, perHero, spread, thin, type Suggestion } from '../stats';
@@ -56,7 +56,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
         <View testID="options" style={{ gap: 8 }}>
           {([[big, w.bestTitle, `${t.pv.draft.order} ${about}`], [few, t.pv.draft.small, `${big.length ? '' : `${t.pv.draft.smallOnly} `}${few.length ? t.pv.draft.smallNote(pts(Math.max(...few.map((r) => spread(snap, r))), lang).slice(1)) : ''}${big.length ? '' : ` ${about}`}`]] as const).map(([l, title, note]) => (l.length ? (
             <View key={title} testID={l === big ? 'best' : "few-from"} style={{ gap: 8 }}>
-              <View style={{ gap: 2 }}><Head h={2} size={24}>{title}</Head><Tx size={13} color={c.dim}>{note}</Tx></View>
+              <View style={{ gap: 2 }}><Head h={2} size={24}>{`${title} (${l.length})`}</Head><Tx size={13} color={c.dim}>{note}</Tx>{l === big ? <Higher big={big} small={few} /> : null}</View>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{l.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</ScrollView>
             </View>) : null))}
           <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>

@@ -10,7 +10,7 @@ test('house rule: every block of ranked numbers says its patch and its games', (
   const need = ['anyVs', 'comboAllies', 'au.lenTitle', 'best', 'pl.pick.bestTitle', 'pl.pick.worstTitle', 'me.rose', 'duel', 'general', 'bothBad', 'power'], seen = new Set<string>();
   for (const f of files) {
     for (const [tag] of read(f).matchAll(/<EdgeList [^\n]*/g)) assert.match(tag, / stamp=/, f);
-    for (const [line, , k] of read(f).matchAll(/<Section title=\{(t|m)\.([\w.]+)\}[^\n]*/g)) if (need.includes(k)) { seen.add(k); assert.match(line, / stamp=/, `${f}: ${k}`); }
+    for (const [line, , k] of read(f).matchAll(/<Section title=\{(?:`\$\{)?(t|m)\.([\w.]+)\}[^\n]*/g)) if (need.includes(k)) { seen.add(k); assert.match(line, / stamp=/, `${f}: ${k}`); }
   }
   assert.deepEqual(need.filter((k) => !seen.has(k)), [], 'a block was renamed: put it back in this list');
   assert.match(read('src/screens/Heroes.tsx'), /<Stamp/); assert.match(read('src/heroList.tsx'), /<Stamp/);

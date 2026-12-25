@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
 import { Portrait } from '../art';
-import { weight, why, worth, type Suggestion } from '../stats';
+import { higher, weight, why, worth, type Suggestion } from '../stats';
 import { heroById, useStore } from '../store';
 import { c, num, pct, pts, Tx } from '../ui';
 import { usualOf } from './usual';
@@ -11,6 +11,12 @@ const tone = (v: number) => (v > 0 ? c.good : v < 0 ? c.bad : c.dim);
 const tenths = (r: Suggestion) => ({ total: Math.round(1000 * r.score) + 0, base: Math.round(1000 * r.base) + 0, parts: r.parts.map((p) => (p.e ? worth(p.e) : 0)) });
 /** What the enemies and the allies add, each on its own. */
 const sides = (r: Suggestion) => { const { parts } = tenths(r), of = (k: 'vs' | 'al') => (r.parts.some((x) => x.kind === k) ? r.parts.reduce((a, x, i) => a + (x.kind === k ? parts[i] : 0), 0) : null); return { vs: of('vs'), al: of('al') }; };
+/** Right under the title of the ones with a big sample: who has more points in the other list. Three names at most, and how many more. */
+export function Higher({ big, small }: { big: Suggestion[]; small: Suggestion[] }) {
+  const { t, lang } = useStore(), l = higher(big, small); if (!l.length) return null;
+  const names = l.slice(0, 3).map((r) => `${heroById.get(r.id)!.name} ${pts(r.score, lang)}`), rest = l.length - names.length, all = rest ? [...names, t.ck.draft.more(rest)] : names;
+  return <Tx testID="higher" size={15} bold color={c.all}>{t.ck.draft.higher(all.length > 1 ? `${all.slice(0, -1).join(', ')} ${t.ck.and} ${all[all.length - 1]}` : all[0], l.length === 1)}</Tx>;
+}
 /** The points of a suggestion as the sum they are: "+5,8 en general, −1,0 por el cruce = +4,8 puntos". */
 export function Sum({ r }: { r: Suggestion }) {
   const { t, lang } = useStore(), { total, base } = tenths(r), { vs, al } = sides(r), p = (x: number) => pts(x / 1000, lang), w = t.pl.pick;

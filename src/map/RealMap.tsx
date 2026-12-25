@@ -3,7 +3,7 @@ import { ActivityIndicator, Image, Platform, Pressable, useWindowDimensions, Vie
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { useStore } from '../store';
 import { c, chosen, Tx } from '../ui';
-import type { Dot } from './places';
+import { pinAt, type Dot } from './places';
 import { SignKey, Signs } from './Marks';
 import { maps } from './text';
 import { useWide } from '../wide';
@@ -51,9 +51,9 @@ export function RealMap({ pins, heat, line, rings, on, pick, label, tag }: { /**
               {rings?.map((d, i) => <Circle key={`r${i}`} cx={x(d)} cy={y(d)} r={3.6 * (size / 100) * zoom} fill={c.ink} fillOpacity={0.12} stroke={c.ink} strokeWidth={2} strokeDasharray="5 5" />)}
               {line ? <><Polyline points={line.map((d) => `${x(d)},${y(d)}`).join(' ')} fill="none" stroke={c.bg} strokeWidth={7} strokeLinejoin="round" opacity={0.75} /><Polyline points={line.map((d) => `${x(d)},${y(d)}`).join(' ')} fill="none" stroke={c.ink} strokeWidth={3} strokeLinejoin="round" strokeDasharray="7 6" /></> : null}
             </Svg>
-            {pins.map((p, i) => ({ p, i })).sort((a, b) => Number(a.i === on) - Number(b.i === on) || b.i - a.i).map(({ p, i }) => { const d = i === on ? BIG : PIN; return (
+            {pins.map((p, i) => ({ p, i })).sort((a, b) => Number(a.i === on) - Number(b.i === on) || b.i - a.i).map(({ p, i }) => { const d = i === on ? BIG : PIN, spot = pinAt(x(p.at), y(p.at), d, size); return !spot ? null : (
               <Pressable key={i} testID={`pin-${i}`} accessibilityRole="button" accessibilityLabel={p.say} {...chosen(i === on)} disabled={!pick} onPress={() => pick?.(i === on ? null : i)} hitSlop={8}
-                style={{ position: 'absolute', left: x(p.at) - d / 2, top: y(p.at) - d / 2, width: d, height: d, borderRadius: p.box ? 7 : d / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: p.color, borderWidth: i === on ? 4 : 2, borderColor: i === on ? c.ink : c.bg }}>
+                style={{ position: 'absolute', ...spot, width: d, height: d, borderRadius: p.box ? 7 : d / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: p.color, borderWidth: i === on ? 4 : 2, borderColor: i === on ? c.ink : c.bg }}>
                 <Tx size={i === on ? 18 : 14} bold color={c.bg} style={{ lineHeight: i === on ? 22 : 17 }}>{p.label}</Tx>
               </Pressable>); })}
             </> : null}

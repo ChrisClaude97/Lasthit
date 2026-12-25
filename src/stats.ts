@@ -62,11 +62,11 @@ export const beyond = (v: number, off: number) => Math.abs(tenth(v)) > tenth(off
 const SWING = [0, 985, 950, 985, 570, 570];
 /** How far a mean gap of gold can be from the true one with these games. */
 export const goldOff = (n: number, pos: number) => Math.round((1.96 * SWING[pos]) / Math.sqrt(n));
-/** Under this much gold at minute 10, a lane is even whatever its sign. */
+/** A lane is even when its whole margin stays under this much gold at minute 10, to one side and to the other. */
 export const EVEN = 150;
 export type LaneIs = 'good' | 'bad' | 'even' | 'maybe';
-/** The one rule for a lane against a rival, everywhere: good or hard only beyond its margin and with enough games. */
-export const laneIs = (gold: number, n: number, pos: number): LaneIs => (Math.abs(gold) < EVEN ? 'even' : n < THIN.lane || Math.abs(gold) <= goldOff(n, pos) ? 'maybe' : gold > 0 ? 'good' : 'bad');
+/** The one rule for a lane against a rival, everywhere: good or hard only beyond its margin and with enough games, and even only when the margin leaves no room for anything else. The rest isn't known yet. */
+export const laneIs = (gold: number, n: number, pos: number): LaneIs => { const g = Math.abs(gold), off = goldOff(n, pos); return g + off <= EVEN ? 'even' : n < THIN.lane || g <= off || g < EVEN ? 'maybe' : gold > 0 ? 'good' : 'bad'; };
 export interface Edge { id: number; kind: 'vs' | 'al'; n: number; wr: number; lift: number; solid: boolean }
 /** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error, at the precision of the screen. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {
@@ -206,6 +206,8 @@ export const perHero = (r: Pick<Suggestion, 'parts'>) => { const l = r.parts.fla
 /** So few games per pairing that the result can still change a lot. */
 export const thin = (r: Pick<Suggestion, 'parts'>) => perHero(r) < THIN.draft;
 /** The same bar for a win rate that is about nobody in front: under it the number is shown with a warning. */
+/** The ones with a small sample that add more points than the best one with a big sample, as the screen shows them. The list of big samples goes on top, so it has to say that they exist. */
+export function higher<T extends { score: number }>(big: T[], small: T[]): T[] { const top = Math.max(...big.map((r) => Math.round(1000 * r.score))); return big.length ? small.filter((r) => Math.round(1000 * r.score) > top).sort((a, b) => b.score - a.score) : []; }
 export const thinRate = (n: number) => n < THIN.draft;
 /** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */
 export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
@@ -285,9 +287,9 @@ export function timeline(h: HeroView | undefined, items: Record<string, Item>) {
   return rows.sort((a, b) => a.at - b.at);
 }
 
-/** The length a hero wins most at, against the rest of its own games together. `sure` only when the difference is more than chance: a hero that wins the same at any length has no best stretch. */
-export function bestLength(rows: Tally[], min = MIN.length) {
+/** The length a hero wins most at, against the rest of its own games together. `sure` only when the difference is more than chance: a hero that wins the same at any length has no best stretch. It also takes the games of a head to head; `few`: the difference is there, but not the games. */
+export function bestLength(rows: Tally[], min = MIN.length, enough = MIN.matchup) {
   const l = rows.map(([n, w], i) => ({ i, n, w, wr: n ? w / n : 0 })).filter((r) => r.n >= min); if (l.length < 2) return null;
   const top = l.reduce((a, r) => (r.wr > a.wr ? r : a)), n = l.reduce((a, r) => a + r.n, 0) - top.n, w = l.reduce((a, r) => a + r.w, 0) - top.w, rest = w / n;
-  return { i: top.i, wr: top.wr, rest, low: Math.min(...l.map((r) => r.wr)), sure: top.wr - rest > 1.96 * Math.sqrt(0.25 / top.n + 0.25 / n) };
+  const more = top.wr - rest > 1.96 * Math.sqrt(0.25 / top.n + 0.25 / n); return { i: top.i, n: top.n, wr: top.wr, rest, low: Math.min(...l.map((r) => r.wr)), sure: more && top.n >= enough, few: more && top.n < enough };
 }

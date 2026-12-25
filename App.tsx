@@ -22,7 +22,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { here, Safe, watchErrors } from './src/crash';
-import { atTheDoor, NavContext, pageOf, sectionOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { atTheDoor, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -135,7 +135,7 @@ function Shell() {
   // The page with the menu that waits under the app goes once there is something to see.
   useEffect(() => { if (loaded) here(); }, [loaded]);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
-  const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
+  const deep = stack.length > 0, lit = litOf(stack, tab);
   const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
   const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);

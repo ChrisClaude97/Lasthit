@@ -30,8 +30,8 @@ test('2. a side without data says how many games there are, in which positions, 
     for (const l of LANGS) { const w = strings[l].pv.noSide; for (const x of [w.title(h.name, String(all)), w.why(String(all), 'X 1', MIN.position)]) assert.doesNotMatch(x, HOLE); assert.match(w.title(h.name, String(all)), l === 'es' ? /^SIN DATO/ : /^NO DATA/); }
   }
   assert.ok(none > 0, 'some hero still lacks pro games: with none left this test can go');
-  // The switch keeps the position, and the numbers on it say what they count.
-  const f = read('src/screens/Hero.tsx'); assert.match(f, /const turn = \(s: Side\) => \{ if \(role\) setPicked\(role\); setSide\(s\); \}/); assert.doesNotMatch(f.split('const turn')[1], /set=\{setSide\}|setSide=\{setSide\}/); assert.match(read('src/hero/shared.tsx'), /testID="side-count"/);
+  // The switch keeps the position while that side plays it (the ninth scan has the rest), and the numbers on it say what they count.
+  const f = read('src/screens/Hero.tsx'); assert.match(f, /const turn = \(s: Side\) => \{[\s\S]*there\.some\(\(r\) => r\.pos === role\) \? there\[0\]\.pos : role/); assert.doesNotMatch(f.split('const turn')[1], /set=\{setSide\}|setSide=\{setSide\}/); assert.match(read('src/hero/shared.tsx'), /testID="side-count"/);
   assert.match(strings.es.ex.counted('Necrophos', 'Medio', '1.791'), /sus partidas de Medio.*cualquier posición.*con resultado hay 1\.791 de Necrophos/); assert.match(strings.es.ex.pros('15', 'Medio 14, Línea difícil 1'), /^Sus 15 profesionales: Medio 14, Línea difícil 1\.$/); assert.match(strings.es.pv.proRate('40,7 %', '1.791'), /todas sus posiciones \(1\.791 partidas con resultado\)/);
 });
 test('3. matchups say out loud that Pro does not change them, and the reason is true', () => {
@@ -57,7 +57,7 @@ test('5. "best" is only over the list that goes by points; the small samples hav
 test('6. a hero only has a best length when it is more than chance, and it is against its own other games', () => {
   const real: Tally[] = [[878, 380], [3768, 1827], [3173, 1673], [1207, 595], [455, 234]], same: Tally[] = [[1415, 669], [5668, 2636], [4642, 2241], [1667, 786], [529, 252]];
   const a = bestLength(real)!, b = bestLength(same)!; assert.deepEqual([a.i, a.sure], [2, true]); assert.ok(Math.abs(a.rest - (380 + 1827 + 595 + 234) / (878 + 3768 + 1207 + 455)) < 1e-9); assert.equal(b.sure, false, 'from 46.5 to 48.3 is chance'); assert.equal(bestLength([[10, 9]]), null); assert.equal(bestLength([[5000, 2500], [10, 9]]), null);
-  const f = read('src/screens/Compare.tsx'); for (const k of ['generalNote', 'laneNote', 'powerNote']) assert.match(f, new RegExp(`note=\\{w\\.${k}`)); assert.match(f, /testID="from-where"/);
+  const f = read('src/screens/Compare.tsx'); for (const k of ['generalNote', 'laneNote', 'powerNote']) assert.match(f, new RegExp(`note=\\{(?:\`\\$\\{)?w\\.${k}`)); assert.match(f, /testID="from-where"/);
   for (const l of LANGS) { const w = strings[l].pv.compare; assert.match(w.generalNote, l === 'es' ? /con resultado, en cualquier posición/ : /with a result, in any position/); assert.match(w.laneNote('x'), l === 'es' ? /leídas enteras, por eso son menos/ : /read whole, that is why they are fewer/); }
 });
 test('7. where items are searched too, "nothing found" talks about both', () => {

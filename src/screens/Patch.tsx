@@ -6,7 +6,7 @@ import { Portrait } from '../art';
 import { SearchBox, useHits, useQuery } from '../heroList';
 import { blocks, variantsOf } from '../pick';
 import { heroes, items, useStore } from '../store';
-import { c, Card, Chip, day, Head, moment, num, Row, s, Section, Tx } from '../ui';
+import { c, Card, Chip, day, Head, num, Row, s, Section, Tx, when } from '../ui';
 import { goodText } from '../goodText';
 import { useNav } from '../nav';
 import { ENOUGH_RANKED } from '../config';
@@ -46,7 +46,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
       {known && q.trim() ? <Section title={t.allChanges} note={t.valveText}><View testID="patch-hits" style={{ gap: 8 }}>{close}{hits.length ? <><Tx testID="count" size={14} color={c.dim}>{t.au.results(hits.length, heroes.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{hits.map(line)}</Card></> : <Tx color={c.dim}>{t.none}</Tx>}</View></Section> : <>
       {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map(line)}</Card></Section> : null}
       <Card style={{ gap: 10 }}>
-        {live.seen ? <Tx>{t.seenAt(moment(live.seen, lang))}</Tx> : null}
+        {live.seen ? <Tx>{t.seenAt(when(live.seen, lang))}</Tx> : null}
         <Tx>{live.first ? t.firstPro(day(live.first, lang)) : t.noPro}</Tx>
         {late ? <Tx bold color={c.old}>{t.lateBar(live.latest, snap.patch.latest)}</Tx> : null}
         <Tx color={c.dim}>{late ? t.soFar(live.latest, num(live.pro, lang), num(live.ranked ?? 0, lang)) : t.usingNow(live.latest, num(snap.sources.pro.matches, lang), num(snap.sources.ranked.matches, lang))}</Tx>

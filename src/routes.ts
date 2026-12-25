@@ -17,12 +17,14 @@ export const tabOf = (path: string) => Math.max(0, TABS.indexOf(path.replace(/\/
 /** The section of the menu a page belongs to, or none (-1): the patch, the settings, the account, learning, the panel or the legal texts are not inside any section, so none is lit. */
 export function sectionOf(p: Page): number {
   switch (p.k) {
-    case 'hero': case 'compare': return 1;
+    case 'hero': return 1;
     case 'guides': case 'guide': case 'user': case 'write': case 'mine': case 'following': case 'owner': return 2;
     case 'map': return 4;
     default: return -1;
   }
 }
+/** The section lit in the menu. A comparison opens from the front page, from the list and from a hero: it belongs to where they came from, so the one lit is the one the arrow goes back to. */
+export function litOf(stack: Page[], tab: number): number { const p = [...stack].reverse().find((x) => x.k !== 'compare'); return p ? sectionOf(p) : tab; }
 /** The page behind an address: a guide (/g/12), a hero (/h/invoker, and /h/invoker/items for one of its tabs), a new guide (/write/invoker), the guides of a hero (/creators/invoker), two heroes side by side (/compare/invoker/pudge), a creator (/u/name), an invitation (/i/name), the links in our emails, /patch/2 (with that hero open), the legal texts and the plain pages. */
 export function pageOf(url: string | null | undefined, heroes: { id: number; key: string }[] = []): Page | null {
   const [, path, token] = /^([^?#]*)(?:\?[^#]*)?(?:#token=([\w-]+))?/.exec(url ?? '')!, parts = path.replace(/\/+$/, '').split('/'), last = parts[parts.length - 1], kind = parts[parts.length - 2];

@@ -10,8 +10,7 @@ import { c, Card, NoData, s, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
 
 const DAYS = 14;
-/** `say`: the whole words for a screen reader, when there is only room for one. */
-const Link = ({ label, say, onPress }: { label: string; say?: string; onPress: () => void }) => <Pressable accessibilityRole="button" accessibilityLabel={say} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
+const Link = ({ label, onPress }: { label: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center', flexShrink: 0 }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
 
 /** What Valve changed on their heroes. Tapping one opens its changes, not the front of the page. */
 function MyChanges() {
@@ -47,10 +46,10 @@ export function NewGuides({ list }: { list: GuideCard[] }) {
   const { t } = useStore();
   return <View testID="new-guides"><Section title={t.me.newGuides} note={t.me.newGuidesNote}><View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View></Section></View>;
 }
-/** Without any, one line further down: the best place of the page is not for saying that there is nothing. */
+/** Without any, one line further down: the best place of the page is not for saying that there is nothing. The button is always whole: on the narrowest phones it is the text that takes a second line. */
 export function NoNewGuides() {
   const { t } = useStore(), { section } = useNav();
-  return <View testID="no-new-guides" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx size={14} color={c.dim} numberOfLines={1} style={{ flex: 1 }}>{t.me.newNone}</Tx><Link label={t.me.see} say={t.me.seeCreators} onPress={() => section(2)} /></View>;
+  return <View testID="no-new-guides" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx size={14} color={c.dim} style={{ flex: 1 }}>{t.me.newNone}</Tx><Link label={t.me.seeCreators} onPress={() => section(2)} /></View>;
 }
 /** The part of the data the list reads is still on its way. */
 const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>{stuck ? null : <View style={{ gap: 12 }}><Bones n={2} /></View>}</Section>; };

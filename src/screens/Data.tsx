@@ -7,7 +7,7 @@ import { useTitle } from '../address';
 import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
-import { c, Card, Chip, day, Head, lasts, moment, num, Section, Tx } from '../ui';
+import { c, Card, Chip, day, Head, lasts, moment, num, Section, Tx, when, zone } from '../ui';
 import { useLast } from '../Stamp';
 import { Cols, Full, useWide } from '../wide';
 
@@ -45,19 +45,19 @@ export default function Data() {
           <View>
             <Tx bold>{`${t.patch} ${snap.patch.latest}`}</Tx>
             <Tx testID="last" size={15}>{`${last} (${t.ct.clock}).`}</Tx>
-            <Tx testID="made" size={14} color={c.dim}>{`${t.ct.made(moment(snap.generatedAt, lang), t.ct.hours(Math.floor((snap.generatedAt - ranked.to) / 3600)))} ${t.state[origin]}.`}</Tx>
+            <Tx testID="made" size={14} color={c.dim}>{`${t.ct.made(when(snap.generatedAt, lang), t.ct.hours(Math.floor((snap.generatedAt - ranked.to) / 3600)))} ${t.state[origin]}.`}</Tx>
             {snap.patch.latest !== snap.patch.id ? <Tx testID="letter" size={14} color={c.dim}>{t.cl.letter(snap.patch.latest, snap.patch.id)}</Tx> : null}
             {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
             {offline ? <Tx size={14} color={c.bad}>{t.offline}</Tx> : null}
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}
           </View>
           <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={ranked} />
-          <Tx testID="window" size={14} color={c.dim}>{t.au.window(d, h, m, moment(ranked.from, lang), moment(ranked.to, lang), WINDOW)}</Tx>
+          <Tx testID="window" size={14} color={c.dim}>{t.au.window(d, h, m, when(ranked.from, lang), when(ranked.to, lang), WINDOW)}</Tx>
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
           <Tx size={14} color={c.dim}>{t.srcMine}</Tx>
           <View testID="cuts" style={{ gap: 6 }}>
             <Tx bold>{t.ct.cuts}</Tx><Tx size={14} color={c.dim}>{t.au.often(WINDOW)}</Tx>
-            {cuts.length ? <><Tx size={14} bold>{t.ct.cutsList}</Tx>{cuts.slice(0, 8).map((e) => <Tx key={e.at} size={14} color={e.at === snap.generatedAt ? c.ink : c.dim}>{`${moment(e.at, lang)}: ${t.ct.cutsRow(num(e.ranked, lang), num(e.pro, lang))}${e.at === snap.generatedAt ? `, ${t.ct.now}` : ''}.`}</Tx>)}</> : null}
+            {cuts.length ? <><Tx size={14} bold>{`${t.ct.cutsList} (${t.ck.cuts(zone(snap.generatedAt))})`}</Tx>{cuts.slice(0, 8).map((e) => <Tx key={e.at} size={14} color={e.at === snap.generatedAt ? c.ink : c.dim}>{`${moment(e.at, lang)}: ${t.ct.cutsRow(num(e.ranked, lang), num(e.pro, lang))}${e.at === snap.generatedAt ? `, ${t.ct.now}` : ''}.`}</Tx>)}</> : null}
           </View>
           <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{more ? t.me.less : t.howCount}</Tx></Pressable>
           {more ? (

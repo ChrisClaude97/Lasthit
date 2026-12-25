@@ -16,6 +16,7 @@ import { Attribute, ItemArt, Portrait, Role } from '../art';
 import { c, Card, Chip, clock, day, gap, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 import { Stamp } from '../Stamp';
 import { useBigSum } from '../bigSum';
+import { useEscape } from '../escape';
 
 type Cell = { text: string; n?: string } | null;
 /** One fact of both heroes. The better one is brighter, only when `best` says so. */
@@ -38,13 +39,16 @@ function Both({ label, a, b, best, head }: { label: ReactNode; a: Cell; b: Cell;
 const real = (a: Tally, b: Tally) => { const d = a[1] / a[0] - b[1] / b[0]; return Math.abs(d) > 1.96 * Math.sqrt(0.25 / a[0] + 0.25 / b[0]) ? (d > 0 ? 'a' as const : 'b' as const) : null; };
 
 /** Who to compare with. Each row says where its heroes come from, and a hero goes only in the first one it belongs to. */
-function Choose({ skip, list, onPick }: { skip: number; list?: number[]; onPick: (id: number) => void }) {
-  const { t, fav, recent } = useStore(), seen = new Set([skip]);
+/** `out`: the hero that leaves its place, or nobody when the place is empty. `stays`: the other one. */
+function Choose({ out, stays, list, onPick, close }: { out?: Hero; stays?: Hero; list?: number[]; onPick: (id: number) => void; close: () => void }) {
+  const { t, fav, recent } = useStore(), w = t.ck.compare, taken = useMemo(() => [out, stays].flatMap((h) => (h ? [h.id] : [])), [out, stays]), seen = new Set(taken); useEscape(true, close);
   const rows = ([['list', t.au.ofList, list ?? []], ['mine', t.au.ofMine, fav], ['recent', t.au.ofRecent, recent]] as const).flatMap(([k, name, l]) => { const own = l.filter((x) => !seen.has(x) && heroById.has(x)).slice(0, 6); own.forEach((x) => seen.add(x)); return own.length ? [{ k, name, own }] : []; });
   return (
-    <View style={{ gap: 8 }}>
+    <View testID="choose" style={{ gap: 10 }}>
+      <View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{out ? w.replace(out.name) : w.add(stays?.name ?? '')}</Head><Chip label={w.close} onPress={close} /></View>
+      {taken.length ? <Tx testID="why-gray" size={14} color={c.dim}>{w.gray(taken.map((id) => heroById.get(id)!.name).join(` ${t.ck.and} `), taken.length === 1)}</Tx> : null}
       {rows.map(({ k, name, own }) => <View key={k} testID={`from-${k}`} style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{name}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingBottom: 4 }}>{own.map((x) => { const h = heroById.get(x)!; return <Pressable key={x} accessibilityRole="button" accessibilityLabel={h.name} onPress={() => onPick(x)} style={({ pressed }) => ({ width: 96, gap: 4, opacity: pressed ? 0.6 : 1 })}><Portrait hero={h} w={96} r={8} /><Tx size={14} bold numberOfLines={2}>{h.name}</Tx></Pressable>; })}</View></View>)}
-      <ChooseHero id="compare-search" taken={[skip]} onPick={onPick} placeholder={t.me.pickOther} />
+      <ChooseHero id="compare-search" taken={taken} onPick={onPick} placeholder={w.find} />
     </View>
   );
 }
@@ -54,7 +58,7 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
   const plays = (h: Hero) => !!pos && rolesIn(snap, h.id, side).some((r) => r.pos === pos), as = (h: Hero) => blocks(h, snap, items, side, plays(h) ? pos : undefined);
   const x = useMemo(() => ({ a: as(A), b: as(B), s: shared(snap, A.id, B.id), duel: pair(snap, A.id, B.id, 'vs') }), [A, B, snap, side, pos]);
   const cell = (y: Tally, min: number = MIN.bracket): Cell => { const r = rate(y, min); return r === null ? null : { text: pct(r, lang), n: num(y[0], lang) }; };
-  const two = (p: Tally, q: Tally, min?: number) => ({ a: cell(p, min), b: cell(q, min), best: p[0] >= (min ?? MIN.bracket) && q[0] >= (min ?? MIN.bracket) ? real(p, q) : null });
+  const two = (p: Tally, q: Tally, min?: number) => ({ a: cell(p, min), b: cell(q, min), /** Nothing on this page is called better with fewer games than a head to head needs. */ best: Math.min(p[0], q[0]) >= MIN.matchup ? real(p, q) : null });
   const each = <Stamp n={total(a?.br)[0]} of={t.stampTwo(A.name, num(total(b?.br)[0], lang), B.name)} />;
   /** The same two heroes in one lane. */
   const seen = ['1', '2', '3', '4', '5'].flatMap((p) => { const f = foesAt(snap, A.id, side, Number(p)).find((r) => r.id === B.id); return f ? [{ p, f }] : []; });
@@ -131,10 +135,10 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
           <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}{o.l.n < SMALL ? <Small n={o.l.n} /> : null}</Card>
         ) : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.sampleOf(num(n, lang), snap.patch.latest, who)} />))}
       </Section>
-      <Section title={m.power} note={w.powerNote} stamp={each}>
+      <Section title={m.power} note={`${w.powerNote} ${t.ck.compare.min(MIN.length, MIN.matchup)}`} stamp={each}>
         <Card style={{ gap: 8 }}>
           {len.map((r) => <Both key={r.label} label={r.label} {...two(r.a, r.b, MIN.length)} />)}
-          {([[A, tops[0]], [B, tops[1]]] as const).map(([h, x]) => (x ? <Tx key={h.id} testID="peak" size={15} bold>{x.sure ? w.peak(h.name, at(x.i), pct(x.wr, lang), pct(x.rest, lang)) : w.flat(h.name, pct(x.low, lang), pct(x.wr, lang))}</Tx> : null))}
+          {([[A, tops[0]], [B, tops[1]]] as const).map(([h, x]) => (x ? <Tx key={h.id} testID="peak" size={15} bold>{x.sure ? w.peak(h.name, at(x.i), pct(x.wr, lang), pct(x.rest, lang)) : x.few ? t.ck.compare.few(h.name, at(x.i), pct(x.wr, lang), num(x.n, lang), MIN.matchup) : w.flat(h.name, pct(x.low, lang), pct(x.wr, lang))}</Tx> : null))}
           {clear.some((i) => i >= 0) ? <Tx testID="peak-note" size={14} color={c.dim}>{meet < 0 ? w.peakNote : `${w.both(at(meet))} ${(() => { const { a: p, b: q } = len[meet], win = real(p, q), [y, z] = [pct(p[1] / p[0], lang), pct(q[1] / q[0], lang)]; return win ? w.there((win === 'a' ? A : B).name, at(meet), ...(win === 'a' ? [y, z] as const : [z, y] as const)) : w.even(at(meet), y, z); })()}`}</Tx> : null}
         </Card>
         <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -151,21 +155,22 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
 }
 /** Two heroes side by side. Every number carries its games. The two are in the address, so it can be shared and survives a reload. */
 export default function Compare({ a, b, from, pos: asked, list }: Extract<Route, { k: 'compare' }>) {
-  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(`/compare/${heroById.get(a)?.key}${b ? `/${heroById.get(b)?.key}` : ''}`))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
+  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(`/compare/${heroById.get(a)?.key}${b ? `/${heroById.get(b)?.key}` : ''}`))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), [art, setArt] = useState(171), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
   const base = `/compare/${A?.key}${B ? `/${B.key}` : ''}`, view = asQuery({ pos: pos || '' }), put = (x: Partial<Extract<Route, { k: 'compare' }>>) => replace({ k: 'compare', a, ...(b ? { b } : {}), ...(pos ? { pos } : {}), ...(list ? { list } : {}), ...x }); useView(base, view);
   if (!A) return null;
+  /** Two pictures side by side, never wider than half of the page: on the narrowest phones the second one was cut by the edge. */
   const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (
     <Pressable accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
-      {h ? <><Portrait hero={h} w={171} r={12} style={{ borderWidth: pick === i ? 3 : 0, borderColor: c.hot }} /><Head size={23} numberOfLines={2}>{h.name}</Head><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={h.attr} size={16} /><Tx size={14} color={c.dim}>{t.attr[h.attr]}</Tx></View></>
+      {h ? <><Portrait hero={h} w={art} r={12} style={{ borderWidth: pick === i ? 3 : 0, borderColor: c.hot }} /><Head size={23} numberOfLines={2}>{h.name}</Head><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={h.attr} size={16} /><Tx size={14} color={c.dim}>{t.attr[h.attr]}</Tx></View></>
         : <View style={{ height: 96, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Head size={34} color={c.hot}>+</Head></View>}
     </Pressable>
   );
   return (
     <Page title={t.me.compareTitle} tabTitle={[A?.name, B?.name].filter(Boolean).join(' / ')}>
-      <View style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
+      <View testID="two" onLayout={(e) => setArt(Math.min(171, Math.floor((e.nativeEvent.layout.width - 14) / 2)))} style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
       {from ? <Tx testID="whose" size={14} color={c.dim}>{from === 'list' ? t.au.listOne(A.name) : from === 'first' ? t.au.firstOne(A.name) : t.au.mine(B ? `${A.name} / ${B.name}` : A.name, !me)}</Tx> : null}
       {pos ? <View testID="compare-as" style={{ gap: 8, alignItems: 'flex-start' }}><Tx size={14}>{t.au.as(t.posName[pos])}</Tx><Chip label={t.au.asOwn} onPress={() => put({ pos: 0 })} /></View> : null}
-      {pick !== null ? <Choose skip={(pick ? two[0] : two[1]) ?? 0} list={list} onPick={(id) => { setPick(null); put(pick ? { b: id } : { a: id }); }} /> : null}
+      {pick !== null ? <Choose out={pick ? B : A} stays={pick ? A : B} list={list} close={() => setPick(null)} onPick={(id) => { setPick(null); put(pick ? { b: id } : { a: id }); }} /> : null}
       {A && B && CONNECTED ? (() => { const url = `${site()}${base}${view}`; return <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), url)} />{link.done ? <Copied url={url} /> : null}</View>; })() : null}
       {B ? <Body A={A} B={B} pos={pos} /> : null}
     </Page>

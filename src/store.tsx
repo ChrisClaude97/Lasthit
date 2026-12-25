@@ -19,8 +19,15 @@ function use(d: Data) {
 }
 use(bundled);
 
+/** The heroes of a draft and what goes with them. */
+export interface Picks { foes: number[]; mates: number[]; pos: number; me?: number; rival?: number[]; seat?: Record<number, number> }
+export const NOBODY: Picks = { foes: [], mates: [], pos: 0, me: undefined, rival: [], seat: undefined };
+export const inDraft = (d?: Picks) => (d ? d.foes.length + d.mates.length + (d.me ? 1 : 0) : 0);
+/** Whether the draft on this device was touched since the page opened. If not, it is from another day. */
+let touched = false;
+export const draftIsNew = () => touched;
 /** `roles`: positions they play, 1 to 5. `door`: how they came in the last time on this device, with their account or on purpose without one. Nothing: the app opens on the sign-in. */
-interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; /** In Spanish, also the English name of skills and items below their own. */ both?: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Positions of enemies they put right themselves: hero, position. */ seat?: Record<number, number>; /** The keys of the live panel, and whether the account doesn't have the last change yet. */ keys?: Keys; keysNew?: true; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
+interface Prefs { lang: Lang; roles: number[]; door?: 'in' | 'guest'; /** In Spanish, also the English name of skills and items below their own. */ both?: boolean; fav: number[]; recent: number[]; foes: number[]; mates: number[]; pos: number; /** The draft of another day, put aside when they opened an empty one. */ was?: Picks; /** In the live panel: their own hero, and the enemies in their lane. */ me?: number; rival?: number[]; /** Positions of enemies they put right themselves: hero, position. */ seat?: Record<number, number>; /** The keys of the live panel, and whether the account doesn't have the last change yet. */ keys?: Keys; keysNew?: true; /** Who invited them, until they create their account. */ from?: string; /** They chose the language on this device. */ chose?: true; /** The account these choices belong to, and what it had the last time both agreed. */ mine?: { name: string; base: string } }
 const PREFS = 'lh.prefs';
 /** What the person chose. If the browser refuses to keep it they are told, once per visit. */
 let told = false;
@@ -112,7 +119,9 @@ function useApp() {
     visit: (id: number) => change((p) => ({ ...p, recent: [id, ...p.recent.filter((x) => x !== id)].slice(0, 8) })),
     /** `mine`: they changed them here, so the account has to hear it. */
     setKeys, /** The account has these. */ keysSaved,
-    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival' | 'seat'>>) => change((p) => ({ ...p, ...d })),
+    setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival' | 'seat' | 'was'>>) => { touched = true; change((p) => ({ ...p, ...d })); },
+    /** Everything this device remembers of what they chose and opened. With an account, its heroes and positions are the account's: they stay. */
+    forget: (all: boolean) => { touched = true; change((p) => ({ ...p, ...NOBODY, was: undefined, recent: [], ...(all ? { fav: [], roles: [] } : {}) })); },
   }), [prefs, lang, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt, setKeys, keysSaved]);
 }
 const Context = createContext<ReturnType<typeof useApp> | null>(null);

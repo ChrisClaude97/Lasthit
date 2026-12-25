@@ -1,7 +1,7 @@
 /** What each number counts, said beside it: the position behind a win rate, how the percentage against a team comes out, and how one count of games fits inside another. */
 const es = {
   pick: {
-    bestTitle: 'Mejores opciones, en todas sus posiciones', worstTitle: 'Mejor evitar, en todas sus posiciones',
+    bestTitle: 'Con muestra grande, en todas sus posiciones', worstTitle: 'Mejor evitar, en todas sus posiciones',
     bestNote: 'Los números de estas tarjetas cuentan a cada héroe en todas sus posiciones.',
     bestRole: (p: string, min: number) => `Tu rol decide quién sale: solo héroes que se juegan de ${p}. Los números contra este draft cuentan todas sus posiciones, así que son los mismos si cambias de rol: separados por rol, casi ningún cruce llega a ${min} partidas. Lo que gana cada uno de ${p} va en su tarjeta.`,
     strong: (p: string) => (p ? `Los que más ganan de ${p}` : 'Los que más ganan, en todas sus posiciones'), strongRole: (p: string, min: string) => `Solo cuentan sus partidas de ${p}, contra cualquier rival. Si cambias de rol, cambian los héroes y los números. Arriba van los que tienen ${min} partidas o más en ese rol.`, strongAll: 'Contra cualquier rival. Si eliges arriba tu posición, salen los que más ganan en ella, con sus partidas de esa posición.',
@@ -30,7 +30,7 @@ const es = {
 export type Strings = typeof es;
 const en: Strings = {
   pick: {
-    bestTitle: 'Best options, in all their positions', worstTitle: 'Better avoided, in all their positions',
+    bestTitle: 'With a big sample, in all their positions', worstTitle: 'Better avoided, in all their positions',
     bestNote: 'The numbers on these cards count each hero in all its positions.',
     bestRole: (p, min) => `Your role decides who shows up: only heroes played as ${p}. The numbers against this draft count all their positions, so they stay the same if you change role: split by role, almost no matchup reaches ${min} games. What each one wins as ${p} is on its card.`,
     strong: (p) => (p ? `The ones that win most as ${p}` : 'The ones that win most, in all their positions'), strongRole: (p, min) => `Only their games as ${p} count, against any enemy. Change the role and the heroes and numbers change. The ones with ${min} games or more in that role go first.`, strongAll: 'Against any enemy. Choose your position above and you get the ones that win most in it, with their games in that position.',

@@ -47,6 +47,10 @@ export function campAt(at: Dot, far = 5): { side: Side; camp: Camp; d: number } 
   for (const side of ['r', 'd'] as const) for (const [camp, p] of Object.entries(CAMPS[side]) as [Camp, Dot][]) { const d = away(at, p); if (d <= far && (!best || d < best.d)) best = { side, camp, d }; }
   return best;
 }
+/** Where a round pin of this size goes on a map: over its place, and moved in when it would be cut by an edge. It never leaves its place uncovered: it moves half of its own size at most. Null when the place isn't on this part of the map. */
+export function pinAt(x: number, y: number, d: number, size: number): { left: number; top: number } | null {
+  if (x < 0 || y < 0 || x > size || y > size) return null; const put = (v: number) => Math.max(1, Math.min(size - d - 1, v - d / 2)); return { left: put(x), top: put(y) };
+}
 /** `spot`: the landmark itself. `low`: there are two of each on the map, and this is the one further down. */
 export type Near = { mark: Mark; low: boolean; spot: Dot } | { side: Side; camp: Camp; spot: Dot } | { lane: 'top' | 'mid' | 'bottom'; side: Side | null };
 /** What a spot is next to, for the list under the map. Far from everything known, only its part of the map. */

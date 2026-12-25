@@ -24,17 +24,28 @@ export function useHero(hero: Hero) {
   return { ...st, d, b, side, role, who, whoAll, few, sample, iname: (k: string) => items[k]?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
 /** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
-export function Sides({ hero, side, set, role = 0 }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number }) {
+export function Sides({ hero, side, set, role = 0, children }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number; /** What the tap did, right under the two buttons. */ children?: ReactNode }) {
   const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name, whole = (s: Side) => gamesOf(snap, hero.id, s), part = (s: Side, x: number) => (role && whole(s) > x ? t.ex.of(num(x, lang), num(whole(s), lang)) : num(x, lang)), told = !!role && !rolesIn(snap, hero.id, side).some((r) => r.pos === role);
   /** Where its pro games were played, one position after another. They add up to all of them. */
   const rows = [1, 2, 3, 4, 5].map((p) => [t.posName[p], gamesAt(snap, hero.id, 'pro', p)] as const).filter((r) => r[1]).sort((a, b) => b[1] - a[1]), lost = whole('pro') - rows.reduce((a, r) => a + r[1], 0), where = [...rows.map(([p, k]) => `${p} (${num(k, lang)})`), ...(lost > 0 ? [t.pl.count.unseen(num(lost, lang))] : [])].join(', ');
   return (
     <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={part('ranked', n)} pro={part('pro', pro)} />
+      {children}
       {role ? <Tx testID="side-count" size={13} color={c.dim}>{`${t.ex.counted(hero.name, t.posName[role], num(total(snap.heroes[hero.id]?.br)[0], lang))} ${t.ex.pros(num(whole('pro'), lang), where)}`}</Tx> : null}
       {/* With nothing to show in that position, the card below already says it, with the way out. */}
       {low && !told ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
       {side === 'ranked' && !low && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
+    </View>
+  );
+}
+/** Under the two buttons, when the side they tapped hardly plays the position that was on screen: why the page went to another one, and the way back. */
+export function Moved({ hero, from, to, side, back }: { hero: Hero; from: number; to: number; side: Side; back: () => void }) {
+  const { t, lang, snap } = useStore(), n = (p: number) => num(gamesAt(snap, hero.id, side, p), lang), pro = side === 'pro';
+  return (
+    <View testID="moved" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 6 }}>
+      <Tx bold>{t.ck.hero.moved(pro, hero.name, t.posName[from], n(from), num(gamesOf(snap, hero.id, side), lang), t.posName[to], n(to))}</Tx>
+      <View style={{ flexDirection: 'row' }}><Chip label={t.ck.hero.back(t.posName[from], !pro)} onPress={back} /></View>
     </View>
   );
 }

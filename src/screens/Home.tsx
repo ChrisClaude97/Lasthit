@@ -82,7 +82,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
         <Unseen>{t.ct.homeTitle}</Unseen>
         {wide ? null : <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><InstallButton /><Who /></View>}
         <View style={{ gap: 4 }}>
-          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
+          <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
           <View style={[s.between, { gap: 14 }]}>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
             {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><LangSwitch /></>}
@@ -105,13 +105,13 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             </Pressable>
           </Section>
           <LearnCard />
-          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>
+          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx><Tx testID="not-live" size={13} color={c.dim} {...panel.lines}>{t.ck.panel(last)}</Tx></Pressable>
           {CONNECTED && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
-          <AskCard /><SummaryCard /><Kept /><InstallCard />
+          <Kept /><AskCard /><SummaryCard /><InstallCard />
           <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}
           <Full><Footer /></Full>
