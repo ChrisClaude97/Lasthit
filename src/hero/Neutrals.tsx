@@ -63,7 +63,7 @@ export function Neutrals({ hero }: { hero: Hero }) {
   return (
     <View testID="hero-neutral">
       <Section title={role ? w.of(hero.name, t.posName[role]) : w.title} note={w.what(tiers.length)}>
-        <Card style={{ gap: 10 }}><TierTable /><Tx size={14}>{`${w.order} ${w.offer(tiers[0].pick[0], tiers[0].items.length)}`}</Tx></Card>
+        <Card style={{ gap: 10 }}><TierTable /><Tx size={14}>{`${w.order} ${w.offer(tiers[0].pick[0], tiers[0].items.length)}${x?.t.some((y) => y.l) ? ` ${w.take}` : ''}`}</Tx></Card>
         {x ? null : <Tx testID="neutral-soon" bold>{none}</Tx>}
         {tiers.map((y, i) => <TierCard key={`${i}.${role}.${!!x}`} t={y} i={i} x={x?.t[i]} all={x?.n ?? 0} pro={x?.t[i].l ? undefined : other(i)} />)}
         <Tx size={13} color={c.dim}>{`${x && x.n < b.n ? `${w.sample(n(x.n), who, n(b.n))} ` : ''}${w.from(notes.teach?.v ?? snap.patch.latest)}`}</Tx>
