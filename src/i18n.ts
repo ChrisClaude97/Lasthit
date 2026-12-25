@@ -1,3 +1,4 @@
+import { neutralText } from './neutralText';
 import * as creators from './creators/text';
 import * as personal from './personal';
 import * as alerts from './alertsText';
@@ -187,7 +188,7 @@ const es = {
     
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'La Vara del Rey Negro (BKB) bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, au: adds.es, ro: roleTexts.es, pl: plain.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -361,6 +362,6 @@ const en: Strings = {
     
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'Black King Bar (BKB) blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, au: adds.en, ro: roleTexts.en, pl: plain.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en,
 };
 export const strings = { es, en };

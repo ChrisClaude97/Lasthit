@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt } from '../art';
 import { BUILDINGS, BUYBACK_COST, goalText, POWER, WORTHS } from '../goals';
+import { NeutralWay } from '../hero/Neutrals';
 import { useNav } from '../nav';
 import { OldTimes } from '../panel/Game';
 import { useStore } from '../store';
@@ -42,6 +43,7 @@ export function Goals() {
       <Goal id="runes" title={w.runes.t} rows={[[w.when, `${w.runes.bounty}\n${w.runes.water}\n${w.runes.power}`]]}>{rune('water')}{Object.keys(runes).length ? <Tx bold size={13} color={c.dim}>{w.runes.each}</Tx> : null}{POWER.map(rune)}</Goal>
       <Goal id="wisdom" title={w.wisdom.t} rows={[[w.gives, w.wisdom.gives], [w.when, w.wisdom.when], [w.how, w.wisdom.how]]} />
       <Goal id="lotus" title={w.lotus.t} rows={[[w.when, w.lotus.when], [w.how, w.lotus.how]]} drops={['famango', 'great_famango', 'greater_famango']} />
+      <NeutralWay />
       <Goal id="buyback" title={w.buyback.t} rows={[[w.cost, w.buyback.cost]]}><Table head={w.buyback.table} rows={WORTHS.map((v) => [n(v), n(BUYBACK_COST(v))])} /><View style={{ gap: 1 }}><Tx bold size={13} color={c.dim}>{w.after}</Tx><Tx size={15}>{w.buyback.after}</Tx></View></Goal>
       <Goal id="glyph" title={w.glyph.t} rows={[[w.gives, w.glyph.gives], [w.when, w.glyph.when], [w.care, w.glyph.care]]} />
       <Goal id="buildings" title={w.buildings.t} rows={[]}><Table head={w.buildings.head} rows={BUILDINGS.map(([k, a, b]) => [w.buildings.k[k], n(a), b === null ? w.buildings.none : n(b)])} /><Tx size={13} color={c.dim}>{w.buildings.noneWhy}</Tx></Goal>

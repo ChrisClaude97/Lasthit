@@ -16,7 +16,7 @@ const es = {
     ],
     tier: (n: number, m: string) => `Nivel ${n}: desde el minuto ${m}`, costs: (n: number, again?: number) => `Cuesta ${n} de Neutralita${again ? `; cambiarlo después, ${again}` : ''}.`, free: (m: string) => `Desde el minuto ${m} no hay límite de Neutralita.`,
     items: 'Objetos', extras: 'Mejoras que se le añaden', who: { any: 'Cualquier héroe', str: 'Fuerza', agi: 'Agilidad', int: 'Inteligencia', all: 'Universal' } as Record<string, string>, only: (l: string) => `Para: ${l}`,
-    noPick: 'Qué objeto neutral se elige más: SIN DATO. LastHit todavía no lo cuenta en las partidas que lee.', see: 'Ver los objetos neutrales', of: (n: number, m: string) => `Neutral de nivel ${n}, desde el minuto ${m}`, extraOf: (n: number, m: string) => `Mejora de un neutral de nivel ${n}, desde el minuto ${m}`,
+    picks: 'Cuáles elige más cada héroe en cada posición está en su guía, en la pestaña Objetos, con sus partidas.', see: 'Ver los objetos neutrales', of: (n: number, m: string) => `Neutral de nivel ${n}, desde el minuto ${m}`, extraOf: (n: number, m: string) => `Mejora de un neutral de nivel ${n}, desde el minuto ${m}`,
   },
   drop: { aegis: 'Lo suelta Roshan, siempre', roshans_banner: 'Lo suelta Roshan desde su segunda muerte', cheese: 'Lo suelta Roshan desde su tercera muerte', refresher_shard: 'Lo suelta Roshan desde su tercera muerte', horn_of_battle_greater: 'Lo suelta el Torturador, siempre', famango: 'Sale en los estanques de lotos', great_famango: 'Se junta con 3 Lotos Curativos, o sale ya hecho en los estanques más tarde', greater_famango: 'Se junta con 2 Grandes Lotos Curativos, o sale ya hecho en los estanques al final' } as Record<string, string>,
 };
@@ -37,7 +37,7 @@ const en: Strings = {
     ],
     tier: (n, m) => `Tier ${n}: from minute ${m}`, costs: (n, again) => `Costs ${n} Madstone${again ? `; crafting another one, ${again}` : ''}.`, free: (m) => `From minute ${m} on there is no Madstone limit.`,
     items: 'Items', extras: 'Enchantments that go on top', who: { any: 'Any hero', str: 'Strength', agi: 'Agility', int: 'Intelligence', all: 'Universal' }, only: (l) => `For: ${l}`,
-    noPick: 'Which neutral item is chosen most: NO DATA. LastHit doesn\'t count it yet in the matches it reads.', see: 'See the neutral items', of: (n, m) => `Tier ${n} neutral item, from minute ${m}`, extraOf: (n, m) => `Enchantment of a tier ${n} neutral item, from minute ${m}`,
+    picks: 'Which ones each hero takes most in every position is in its guide, under Items, with its matches.', see: 'See the neutral items', of: (n, m) => `Tier ${n} neutral item, from minute ${m}`, extraOf: (n, m) => `Enchantment of a tier ${n} neutral item, from minute ${m}`,
   },
   drop: { aegis: 'Roshan always drops it', roshans_banner: 'Roshan drops it from his second death on', cheese: 'Roshan drops it from his third death on', refresher_shard: 'Roshan drops it from his third death on', horn_of_battle_greater: 'The Tormentor always drops it', famango: 'It grows in the lotus pools', great_famango: '3 Healing Lotuses together, or already made in the pools later on', greater_famango: '2 Great Healing Lotuses together, or already made in the pools at the end' },
 };

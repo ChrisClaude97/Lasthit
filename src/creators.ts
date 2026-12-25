@@ -1,5 +1,5 @@
 /** What a creator guide is made of, shared by the app and the server. */
-import type { Hero, Item, StaticData } from './types';
+import type { Hero, Item, Say, StaticData } from './types';
 
 /**
  * Every level up to 22 gives a point: fifteen go to skills and seven to attributes. Since 7.40 a talent doesn't cost one (Valve's notes:
@@ -25,20 +25,27 @@ export interface Swap { k: (typeof SWAPS)[number]; x: string; vs: (number | Scen
 /** Aghanim's Shard and Scepter: does the author buy it, and why. */
 export const AGHS = ['shard', 'scepter'] as const, BUYS = ['yes', 'some', 'no'] as const;
 export type AghsSay = Partial<Record<(typeof AGHS)[number], { buy: (typeof BUYS)[number]; why: string }>>;
+/** The neutral items of one tier the author would take, the best one first, and why. */
+export interface NeuSay { l: string[]; why: string }
+export const MAX_NEU = 3;
 export const MAX_SWAPS = 8, MAX_VS = 5, MAX_WHY = 160;
 /** `order`: one letter per point (Q W E R, S for attributes). `tal`: the side picked at 10, 15, 20 and 25. */
 export interface Build {
   order: string; tal: (0 | 1 | null)[]; items: Record<Phase, string[]>;
   /** What changes with the enemy. */ swaps?: Swap[];
   /** What the author says of Aghanim's two upgrades. */ aghs?: AghsSay;
+  /** Neutral items, one place per tier of the game. */ neu?: NeuSay[];
   /** The author started from what LastHit's data shows, not from a blank page. The guide says so. */ base?: true;
   /** What the picks were called when the author chose them. A later patch must not change what a guide says. */
-  names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }>; swaps?: ({ en: string; es: string } | null)[] };
+  names?: { tal: ({ code: string; en: string; es: string } | null)[]; items: Record<string, { en: string; es: string }>; swaps?: ({ en: string; es: string } | null)[]; neu?: Record<string, Say> };
 }
 const talentOf = (h: Hero, x: string) => (/^[0-3][01]$/.test(x) ? h.tal[Number(x[0])][Number(x[1])] : undefined);
-export const withNames = (h: Hero, b: Build, items: Record<string, Item>): Build => ({ ...b, names: {
+/** The items of each tier of neutral ones, as Valve's files list them. */
+export type NeuTiers = { items: { k: string; n: Say }[] }[];
+export const withNames = (h: Hero, b: Build, items: Record<string, Item>, tiers: NeuTiers = []): Build => ({ ...b, names: {
   tal: b.tal.map((side, i) => { if (side === null) return null; const { code, en, es } = h.tal[i][side]; return { code, en, es }; }),
   ...(b.swaps?.length ? { swaps: b.swaps.map((s) => { const x = s.k === 'tal' ? talentOf(h, s.x) : undefined; return x ? { en: x.en, es: x.es } : null; }) } : {}),
+  ...(b.neu ? { neu: Object.fromEntries(b.neu.flatMap((x, i) => x.l.flatMap((k) => { const g = tiers[i]?.items.find((y) => y.k === k); return g ? [[k, { es: g.n.es, en: g.n.en }]] : []; }))) } : {}),
   items: Object.fromEntries([...PHASES.flatMap((p) => b.items[p]), ...(b.swaps ?? []).filter((s) => s.k === 'item').map((s) => s.x)].map((k) => [k, { en: items[k].en, es: items[k].es }])),
 } });
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
@@ -123,6 +130,14 @@ export function readAghs(v: unknown): AghsSay | undefined {
   for (const k of AGHS) { const y = x[k]; if (y && typeof y === 'object' && (BUYS as readonly unknown[]).includes(y.buy)) out[k] = { buy: y.buy as (typeof BUYS)[number], why: typeof y.why === 'string' ? y.why.slice(0, MAX_WHY) : '' }; }
   return Object.keys(out).length ? out : undefined;
 }
+export const noNeu = (l: NeuSay[] | undefined) => !l?.some((x) => x.l.length);
+/** Whatever arrives about neutral items, with the right shape: one place per tier, up to three each. A reason without an item says nothing. */
+export function readNeu(v: unknown): NeuSay[] | undefined {
+  const out = (Array.isArray(v) ? v : []).slice(0, 6).map((x: { l?: unknown; why?: unknown } | null): NeuSay => { const l = [...new Set((Array.isArray(x?.l) ? x.l : []).filter((k): k is string => typeof k === 'string' && /^[a-z0-9_]{2,60}$/.test(k)))].slice(0, MAX_NEU); return { l, why: l.length && typeof x?.why === 'string' ? x.why.slice(0, MAX_WHY) : '' }; });
+  while (out.length && !out.at(-1)!.l.length) out.pop(); return out.length ? out : undefined;
+}
+/** Every item exists in today's patch, in that tier. */
+export const neuProblem = (l: NeuSay[] | undefined, tiers: NeuTiers) => !!l?.some((x, i) => x.l.some((k) => !tiers[i]?.items.some((g) => g.k === k)));
 /** Which text lost the spaces between its words, if any. */
 export const glued = (title: string, body: string): 'title' | 'body' | null => (/^\S{16,}$/.test(title.trim()) ? 'title' : /\S{40,}/.test(body) ? 'body' : null);
 

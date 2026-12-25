@@ -1,17 +1,20 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { coreShare, situational } from '../stats';
 import { items, purposes, useStore } from '../store';
 import { GoodFacts, priceOf, useGoods } from '../goodFacts';
 import { goodText } from '../goodText';
+import { neutralText } from '../neutralText';
 import type { Strings } from '../i18n';
 import type { Hero } from '../types';
 import { ItemArt } from '../art';
 import { Bar, c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { Pending, useHero, type TabProps } from './shared';
 import { SITUATIONAL } from './Situational';
+import { Shortcuts } from './Jump';
 import { Kit } from './Kit';
+import { Neutrals } from './Neutrals';
 
 /** What is bought before the horn has no minute. */
 const when = (at: number, t: Strings) => (at < 30 ? t.au.atStart : `${t.min} ${clock(at)}`);
@@ -51,16 +54,19 @@ function List({ hero, rows, all, time = true }: { hero: Hero; rows: Bought[]; al
   );
 }
 export default function Items({ hero, to }: TabProps) {
-  const { b, role, who, t, lang, few, iname, sample } = useHero(hero), plan = b.plan;
-  if (!plan) return <NoData title={t.noData} why={few(MIN.proGames)} />;
+  const { b, role, who, t, lang, few, iname, sample } = useHero(hero), plan = b.plan, core = useRef<any>(null), neutral = useRef<any>(null), situ = useRef<any>(null), late = useRef<any>(null);
+  // What neutral items do and when they come doesn't need any game.
+  if (!plan) return <><NoData title={t.noData} why={few(MIN.proGames)} /><Neutrals hero={hero} /></>;
   const groups = situational(b.now, items, purposes) ?? [], all = num(plan.n, lang);
   return (
     <>
+      <Shortcuts list={[[t.itemsCore, core], [neutralText[lang].title, neutral], [t.situ, situ], [t.itemsLate, late]]} />
       <Section title={t.itemsStart} note={t.itemStartNote}><List hero={hero} all={plan.n} rows={plan.start} time={false} /></Section>
       <Section title={t.itemsEarly} note={t.itemNote}><List hero={hero} all={plan.n} rows={plan.early} /></Section>
       <Kit hero={hero} />
-      <Section title={t.itemsCore} note={role ? t.ro.coreNote(pct(coreShare(role), lang, 0)) : undefined}><List hero={hero} all={plan.n} rows={plan.core} /></Section>
-      <Section title={t.situ} note={t.situNote(who)}>
+      <View ref={core}><Section title={t.itemsCore} note={role ? t.ro.coreNote(pct(coreShare(role), lang, 0)) : undefined}><List hero={hero} all={plan.n} rows={plan.core} /></Section></View>
+      <View ref={neutral}><Neutrals hero={hero} /></View>
+      <View ref={situ}><Section title={t.situ} note={t.situNote(who)}>
         {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}
         {groups.length ? groups.map((g) => (
           <Card key={g.purpose} style={{ gap: 8 }}>
@@ -76,9 +82,9 @@ export default function Items({ hero, to }: TabProps) {
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
           </Card>
         )) : <NoData title={t.noData} />}
-      </Section>
+      </Section></View>
       <Section title={t.itemsFlex}><List hero={hero} all={plan.n} rows={plan.flex} /></Section>
-      <Section title={t.itemsLate} note={t.lateNote}><List hero={hero} all={plan.n} rows={plan.late} /></Section>
+      <View ref={late}><Section title={t.itemsLate} note={t.lateNote}><List hero={hero} all={plan.n} rows={plan.late} /></Section></View>
       <Pending title={t.avoid} />
     </>
   );

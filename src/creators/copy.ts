@@ -13,6 +13,7 @@ export function guideText(g: Written, hero: Hero, t: Strings, lang: Lang, items:
     part(t.talTree, b.tal.flatMap((side, i) => (side === null ? [] : [`${10 + 5 * i}: ${(b.names?.tal[i] ?? hero.tal[i]?.[side])?.[lang] ?? ''}`])));
     for (const p of PHASES) part(t.cr.phase[p], b.items[p].map(item));
     part(t.fx.mine.shown, AGHS.flatMap((k) => { const x = b.aghs?.[k]; return x ? [`${items[k === 'shard' ? 'aghanims_shard' : 'ultimate_scepter']?.[lang] ?? k}: ${t.fx.mine.said[x.buy]}${x.why ? `. ${x.why}` : ''}`] : []; }));
+    part(t.ne.mine.shown, (b.neu ?? []).flatMap((x, i) => (x.l.length ? [`${t.ne.tier(i + 1)}: ${x.l.map((k) => b.names?.neu?.[k]?.[lang] ?? k).join(', ')}${x.why ? `. ${x.why}` : ''}`] : [])));
     part(t.va.shown, (b.swaps ?? []).map((s) => `${t.va.kind[s.k]}: ${s.k === 'item' ? item(s.x) : s.k === 'tal' ? hero.tal[Number(s.x[0])]?.[Number(s.x[1])]?.[lang] ?? s.x : `${hero.ab.find((a) => a.key === s.x)?.[lang] ?? s.x} (${s.x})`}. ${t.va.whom}: ${s.vs.map((w) => (typeof w === 'number' ? heroes.find((h) => h.id === w)?.name ?? '' : t.va.when[w])).join(', ')}${s.why ? `. ${s.why}` : ''}`));
   }
   return `${out.join('\n')}\n`;

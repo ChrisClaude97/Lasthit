@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { hasBuild, hasSwaps } from '../creators';
 import { AghsView } from './Aghs';
+import { NeutralView } from './Neutral';
 import { useAlerts } from '../alerts';
 import { withLang } from '../language';
 import { linkOut } from '../link';
@@ -81,6 +82,7 @@ export default function GuidePage({ id }: { id: number }) {
         <>
           <BuildView hero={hero} build={g.build!} />
           {g.build!.aghs ? <AghsView hero={hero} build={g.build!} /> : null}
+          {g.build!.neu ? <NeutralView build={g.build!} /> : null}
           {hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}
           <Section title={t.cr.file} note={t.cr.fileNote}>
             <Card>
@@ -90,7 +92,7 @@ export default function GuidePage({ id }: { id: number }) {
             </Card>
           </Section>
         </>
-      ) : <>{g.build?.aghs ? <AghsView hero={hero} build={g.build} /> : null}{hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}</>}
+      ) : <>{g.build?.aghs ? <AghsView hero={hero} build={g.build} /> : null}{g.build?.neu ? <NeutralView build={g.build} /> : null}{hasSwaps(g.build) ? <SwapsView hero={hero} build={g.build!} onHero={(h) => go({ k: 'hero', id: h })} /> : null}</>}
       <Section title={`${t.cr.comments} (${num(g.comments, lang)})`}>
         <Field label={t.cr.commentHint} value={text} onChangeText={setText} multiline maxLength={800} style={{ minHeight: 90 }} error={talk.fail?.text} />
         <Button label={talk.busy ? t.cr.sending : t.cr.send} busy={talk.busy} disabled={text.trim().length < 2} onPress={comment} />

@@ -4,14 +4,15 @@
  */
 import { controls, edges } from './stats';
 import { blocks, rolesIn, type Side } from './pick';
+import { craftedBy, neutralOf, type Tier } from './neutral';
 import type { Farm, Hero, Item, Lang, Snapshot } from './types';
 import { clock, dec, num, pct } from './ui-text';
 
 export const TOPICS = ['lane', 'map', 'fight', 'data'] as const;
 export type Topic = (typeof TOPICS)[number];
 export interface Example { hero?: number; text: string }
-export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[] }
-export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map'; example?: (x: Ctx) => Example | null }
+export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[]; /** Today's tiers of neutral items. */ tiers?: Tier[] }
+export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map' | 'neutral'; example?: (x: Ctx) => Example | null }
 
 /** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
 function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
@@ -32,6 +33,11 @@ const objective = (k: string, es: string, en: string) => (x: Ctx): Example | nul
   return { text: say(x, `${es} cae hacia el minuto ${clock(f[2])}, y quien lo consigue gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `${en} falls around minute ${clock(f[2])}, and the team that gets it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) };
 };
 const checked = (x: Ctx): Example => ({ text: say(x, `Comprobado en ${num(x.snap.sources.pro.matches, 'es')} partidas profesionales del Parche ${x.snap.patch.latest}.`, `Checked in ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.latest}.`) });
+/** The neutral item of the first tier that one position crafts most. */
+const crafts = (x: Ctx): Example | null => {
+  const tiers = x.tiers ?? [], r = find(x, (_h, b) => { const t = craftedBy(b, tiers)?.t[0]; return t?.l && { pos: b.role, n: t.n, top: t.l[0] }; }); if (!r) return null;
+  const { pos, n, top } = r.v, name = neutralOf(tiers, top.k)!.n[x.lang], p = pct(top.n / n, x.lang, 0); return { hero: r.hero.id, text: say(x, `De nivel 1, ${r.hero.name} (${x.pos[pos]}) elige sobre todo ${name}: en el ${p}, ${num(top.n, 'es')} de ${num(n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `In tier 1, ${r.hero.name} (${x.pos[pos]}) mostly takes ${name}: ${p}, ${num(top.n, 'en')} of ${num(n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) };
+};
 
 export const CARDS: Card[] = [
   {
@@ -73,6 +79,12 @@ export const CARDS: Card[] = [
     es: ['Apilar campamentos', 'Un campamento de neutrales se llena cada minuto si está vacío. Si los sacas de su sitio justo antes, aparece otro grupo y luego hay el doble para farmear.'],
     en: ['Stacking camps', 'A neutral camp fills every minute if it is empty. Pull the creeps out just before that and a second group appears, so there is twice as much to farm later.'],
     example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele apilar ${dec(r.v[1].stacks, 'es')} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually stacks ${dec(r.v[1].stacks, 'en')} per game. ${from(x, r.v[1].n, r.side)}`) }; },
+  },
+  {
+    id: 'neutral', topic: 'map', open: 'neutral',
+    es: ['Objetos neutrales', 'Los campamentos de la jungla sueltan Neutralita. Con ella fabricas un objeto que no se compra con oro. Hay cuatro niveles, desde el 0:00, el 15:00, el 30:00 y el 50:00, y se hacen en orden.'],
+    en: ['Neutral items', 'Jungle camps drop Madstone. With it you craft an item that gold does not buy. There are four tiers, from 0:00, 15:00, 30:00 and 50:00, and you craft them in order.'],
+    example: crafts,
   },
   {
     id: 'runes', topic: 'map', open: 'panel', timed: true,

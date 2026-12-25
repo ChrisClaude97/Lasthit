@@ -5,6 +5,7 @@ import { items } from '../store';
 import { total } from '../stats';
 import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { HalfBars, useHero, type TabProps } from './shared';
+import { NeutralWay } from './Neutrals';
 import { Todo, type Do } from './Todo';
 import { Stamp } from '../Stamp';
 
@@ -63,6 +64,7 @@ export default function Farm({ hero }: TabProps) {
           </Card>
         </Section>
       ) : null}
+      <NeutralWay hero />
       <Section title={t.itemClock} note={t.itemClockNote(who)}>
         {b.plan && big.length ? (
           <Card>

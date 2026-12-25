@@ -8,6 +8,7 @@ import { gamesOf, opens } from '../pick';
 import { c, Card, num, s, Section, Tx } from '../ui';
 import { Full, useWide } from '../wide';
 import { AghsView } from './Aghs';
+import { NeutralView } from './Neutral';
 import { site } from './api';
 import BuildView from './BuildView';
 import { EXAMPLE, exampleGuide } from './example';
@@ -49,7 +50,7 @@ export function Example() {
         </View>
         {x ? <View testID="example-body" style={{ gap: 12 }}><Tx bold color={c.dim}>{m.text}</Tx>{x.body.split('\n\n').map((p, i) => <Tx key={i} size={16} style={{ lineHeight: 25 }}>{p}</Tx>)}<Tx size={14} color={c.dim}>{m.long(x.words)}</Tx></View> : null}
         {x ? <Pressable testID="example-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{all ? m.less : m.more}</Tx></Pressable> : null}
-        {x && all ? <View testID="example-whole" style={{ gap: 22 }}><Tx size={14} color={c.dim}>{m.source}</Tx><BuildView hero={h} build={x.build} /><AghsView hero={h} build={x.build} /><SwapsView hero={h} build={x.build} onHero={() => {}} /></View> : null}
+        {x && all ? <View testID="example-whole" style={{ gap: 22 }}><Tx size={14} color={c.dim}>{m.source}</Tx><BuildView hero={h} build={x.build} /><AghsView hero={h} build={x.build} />{x.build.neu ? <NeutralView build={x.build} /> : null}<SwapsView hero={h} build={x.build} onHero={() => {}} /></View> : null}
         <View testID="good-guide" style={{ gap: 5 }}><Tx bold>{m.good}</Tx>{m.goodList.map((y) => <View key={y} style={{ flexDirection: 'row', gap: 9 }}><Tx size={15} color={c.dim}>{'\u2022'}</Tx><Tx size={15} style={{ flex: 1 }}>{y}</Tx></View>)}</View>
         <Try />
         <Line icon={PATHS.heart} title={t.cr.like} text={w.like} /><Line icon={PATHS.bell} title={t.cr.follow} text={w.follow} /><Line icon={PATHS.share} title={t.cr.share} text={w.share} /><Line icon={PATHS.say} title={t.cr.comments} text={w.talk} /><Line icon={PATHS.flag} title={t.cr.report.guide} text={w.report} />

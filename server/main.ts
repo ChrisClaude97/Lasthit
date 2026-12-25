@@ -53,7 +53,7 @@ let ready: Promise<Db> | null = null;
 const reach = () => (ready ??= url ? postgres(url).catch((e) => { ready = null; console.error('database:', e.message); throw new Refused(503, 'off'); }) : Promise.reject(new Refused(503, 'off')));
 const db: Db = { q: async (sql, args) => (await reach()).q(sql, args), tx: async (fn) => (await reach()).tx(fn), close: async () => { await ready?.then((x) => x.close()).catch(() => {}); } };
 
-const app = createApp({ db, facts: () => facts, patch: () => patch, latest: () => latest, twitch, contact: tidyEmail(env.CONTACT_EMAIL), steam: env.STEAM === 'open' });
+const app = createApp({ db, facts: () => facts, patch: () => patch, latest: () => latest, neutral: () => notes.neutral?.tiers ?? [], twitch, contact: tidyEmail(env.CONTACT_EMAIL), steam: env.STEAM === 'open' });
 const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim(), fetch, env.MAIL_FROM_BACKUP?.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });

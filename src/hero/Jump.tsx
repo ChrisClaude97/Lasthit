@@ -3,11 +3,11 @@ import { Platform, View } from 'react-native';
 import { useStore } from '../store';
 import { Chip, Tx } from '../ui';
 
-const PLACES = ['aims', 'aghs', 'talents', 'situ', 'plan', 'base'] as const;
+const PLACES = ['aims', 'aghs', 'neutral', 'talents', 'situ', 'plan', 'base'] as const;
 type Place = (typeof PLACES)[number];
 type Places = Record<Place, RefObject<any>>;
 /** Where each part of the summary is on the page. */
-export function usePlaces(): Places { const aims = useRef<any>(null), aghs = useRef<any>(null), base = useRef<any>(null), talents = useRef<any>(null), situ = useRef<any>(null), plan = useRef<any>(null); return useMemo(() => ({ aims, aghs, talents, situ, plan, base }), []); }
+export function usePlaces(): Places { const aims = useRef<any>(null), aghs = useRef<any>(null), neutral = useRef<any>(null), base = useRef<any>(null), talents = useRef<any>(null), situ = useRef<any>(null), plan = useRef<any>(null); return useMemo(() => ({ aims, aghs, neutral, talents, situ, plan, base }), []); }
 const go = (to: RefObject<any>) => to.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
 /** Buttons to each part of a long page. Only in the browser: the phone app has no way to scroll to one. */
 export const Shortcuts = ({ list }: { list: [string, RefObject<any>][] }) => (Platform.OS === 'web' ? <View testID="shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map(([k, to]) => <Chip key={k} label={k} onPress={() => go(to)} />)}</View> : null);

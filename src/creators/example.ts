@@ -1,5 +1,6 @@
 /** The example every creator sees before writing: a whole guide, as long and as concrete as a good one. The build is the one of the data, the explanation is LastHit's own, and every page that shows it says EXAMPLE. No React here, so tests can read it. */
 import type { Build } from '../creators';
+import { tiersOf } from '../neutral';
 import { teachOf } from '../teach';
 import type { Hero, Item, Lang, Notes, Snapshot } from '../types';
 import { dataBuild } from './fromData';
@@ -7,7 +8,7 @@ import { dataBuild } from './fromData';
 export const EXAMPLE = { hero: 2, pos: 3 };
 export interface Sample { title: string; body: string; build: Build; words: number }
 export function exampleGuide(snap: Snapshot, notes: Notes, hero: Hero, items: Record<string, Item>, lang: Lang): Sample | null {
-  const from = dataBuild(snap, hero, items, EXAMPLE.pos), ab = (k: string) => hero.ab.find((a) => a.key === k), [q, w, e, r] = ['Q', 'W', 'E', 'R'].map((k) => ab(k)?.[lang] ?? k), it = (k: string) => items[k]?.[lang] ?? k; if (!from) return null;
+  const from = dataBuild(snap, hero, items, EXAMPLE.pos, tiersOf(notes)), ab = (k: string) => hero.ab.find((a) => a.key === k), [q, w, e, r] = ['Q', 'W', 'E', 'R'].map((k) => ab(k)?.[lang] ?? k), it = (k: string) => items[k]?.[lang] ?? k; if (!from) return null;
   // How much the ultimate hits, as Valve's file says it today.
   const hit = teachOf(notes, hero, snap.patch.latest)?.s[ab('R')?.code ?? '']?.x?.find((x) => x[0] === 'Damage')?.[2].split(' / ') ?? [], es = lang === 'es', cut = hit.length === 3 ? (es ? ` Hace ${hit[0]} de daño al nivel 6 y ${hit[2]} al máximo: si le queda menos vida que eso, muere.` : ` It deals ${hit[0]} damage at level 6 and ${hit[2]} at the top: anybody with less health than that dies.`) : '';
   const body = (es ? [

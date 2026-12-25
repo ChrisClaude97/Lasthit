@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { AGHS, blankSwap, buildProblem, emptyBuild, hasBuild, MAX_WHY, onlyPoints, PHASES, readAghs, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
+import { AGHS, blankSwap, buildProblem, neuProblem, readNeu, type NeuTiers, emptyBuild, hasBuild, MAX_WHY, onlyPoints, PHASES, readAghs, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
 import { clean } from '../src/scan/keys';
 import type { Hero, StaticData } from '../src/types';
 import { Busy, fits, hash, tidyEmail, token } from './auth';
@@ -10,7 +10,7 @@ import { hasLink, judge, plain } from './words';
 
 export interface Request { method: string; path: string; query?: Record<string, string>; token?: string; who?: string; body?: any; /** Their session was made longer: a browser gets its cookie again. */ renewed?: boolean }
 export interface Options {
-  db: Db; facts: () => StaticData; patch: () => string; /** With its letter, such as 7.42a: what a guide says it was written for. */ latest?: () => string; now?: () => number; get?: typeof fetch;
+  db: Db; facts: () => StaticData; patch: () => string; /** Today's tiers of neutral items. Without them a guide can't recommend any. */ neutral?: () => NeuTiers; /** With its letter, such as 7.42a: what a guide says it was written for. */ latest?: () => string; now?: () => number; get?: typeof fetch;
   twitch?: () => Promise<Record<string, string> | null>;
   /** Where people can write to LastHit, if there is an address. */ contact?: string | null;
   /** Everybody can connect their Dota account. Until then, only the owner. */ steam?: boolean;
@@ -111,9 +111,10 @@ export function createApp(o: Options) {
     const stuck = glued(title, body); if (stuck) no(422, 'spaces', { field: stuck });
     const raw = b.build ?? emptyBuild(), swaps = readSwaps(raw.swaps).map((s) => ({ ...s, why: tidy(s.why, MAX_WHY).replace(/\s+/g, ' ') })).filter((s) => !blankSwap(s));
     const aghs = readAghs(raw.aghs); for (const k of AGHS) if (aghs?.[k]) aghs[k].why = tidy(aghs[k].why, MAX_WHY).replace(/\s+/g, ' ');
-    const said = [...swaps.map((s) => s.why), ...AGHS.map((k) => aghs?.[k]?.why)].filter(Boolean).join('\n'); if (/\S{40,}/.test(said)) no(422, 'spaces', { field: 'swaps' });
+    const tiers = o.neutral?.() ?? [], neu = readNeu(raw.neu)?.map((x) => ({ ...x, why: tidy(x.why, MAX_WHY).replace(/\s+/g, ' ') })); if (neuProblem(neu, tiers)) no(422, 'neu', { field: 'neu' });
+    const said = [...swaps.map((s) => s.why), ...AGHS.map((k) => aghs?.[k]?.why), ...(neu ?? []).map((x) => x.why)].filter(Boolean).join('\n'); if (/\S{40,}/.test(said)) no(422, 'spaces', { field: 'swaps' });
     const hold = words({ title, body, swaps: said });
-    const build: Build = { order: onlyPoints(str(raw.order, 40)), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'], ...(swaps.length ? { swaps } : {}), ...(aghs ? { aghs } : {}), ...(raw.base === true ? { base: true as const } : {}) };
+    const build: Build = { order: onlyPoints(str(raw.order, 40)), tal: Array.isArray(raw.tal) ? raw.tal.slice(0, 5) : [], items: Object.fromEntries(PHASES.map((p) => [p, Array.isArray(raw.items?.[p]) ? raw.items[p].map(String).slice(0, 20) : []])) as Build['items'], ...(swaps.length ? { swaps } : {}), ...(aghs ? { aghs } : {}), ...(neu ? { neu } : {}), ...(raw.base === true ? { base: true as const } : {}) };
     const odd = swapProblem(hero, swaps, o.facts().items, o.facts().heroes); if (odd) no(422, `swap_${odd}`, { field: 'swaps' });
     const problem = buildProblem(hero, build, o.facts().items); if (problem) no(422, 'build', { field: 'build', problem });
     const links = (Array.isArray(b.videos) ? b.videos : []).map((x: unknown) => str(x, 300).trim()).filter(Boolean);
@@ -127,7 +128,7 @@ export function createApp(o: Options) {
       // A video title is somebody else's text: it is only shown when it is clean.
       return judge(v.title) === 'ok' ? v : { ...v, title: '' };
     }));
-    return { hero, pos, title, body, build: hasBuild(build) || swaps.length || aghs ? withNames(hero, build, o.facts().items) : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
+    return { hero, pos, title, body, build: hasBuild(build) || swaps.length || aghs || neu ? withNames(hero, build, o.facts().items, tiers) : null, videos: [...new Map(videos.map((v) => [v.url, v])).values()], hold, lang: b.lang === 'en' ? 'en' : 'es' };
   }
 
   type Handler = (r: Request, u: User | null, m: string[]) => Promise<unknown>;

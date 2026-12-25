@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { Portrait } from '../art';
+import { NeutralWay } from '../hero/Neutrals';
 import { linkTo } from '../link';
 import { useNav } from '../nav';
 import { heroes, useStore } from '../store';
@@ -51,6 +52,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
           <Tx size={13} color={c.dim}>{`${w.advice} ${w.credit}`}</Tx>
         </Section>
       </Split>
+      <NeutralWay />
       <Section title={w.early} note={w.earlyNote}>
         {walk ? (
           <Split

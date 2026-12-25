@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
+import { noNeu, blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { ChooseHero } from '../ChooseHero';
 import { DidYouMean, SearchBox } from '../heroList';
 import { nearest } from '../near';
 import { mainRole, opens, viewOf } from '../pick';
 import { itemPlan } from '../stats';
 import { useNav, useShown } from '../nav';
+import { tiersOf, type Tier } from '../neutral';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lang } from '../types';
 import { Ladder } from '../Ladder';
@@ -19,8 +20,9 @@ import { TalentTree, type Branch } from '../TalentTree';
 import { c, Card, Chip, day, fold, moment, num, s, Section, Tx } from '../ui';
 import { say } from '../toast';
 import { ApiError, stale, useLoad, useServer, type Guide, type Quota } from './api';
-import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, type Draft } from './draft';
+import { draftKey, FIRST_KEY, goodBuild, linksKey, readDraft, readLinks, sameDraft, written, type Draft } from './draft';
 import { AghsEditor } from './Aghs';
+import { NeutralEditor } from './Neutral';
 import Preview from './Preview';
 import { SwapsEditor } from './Swaps';
 import { Button, Check, Fail, Field, Page, Status, Twice, useSend } from './parts';
@@ -63,8 +65,7 @@ function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phas
   );
 }
 const EMPTY = (lang: Lang, hero = 0): Omit<Draft, 'at'> => ({ hero, pos: 0, title: '', body: '', videos: [''], build: emptyBuild(), lang });
-const written = (d: Omit<Draft, 'at'>) => !!(d.title.trim() || d.body.trim() || d.videos.some((v) => v.trim()) || hasBuild(d.build) || d.build.aghs);
-const facts = () => ({ heroes: [...heroById.values()], items }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
+const facts = (tiers: Tier[]) => ({ heroes: [...heroById.values()], items, tiers }), remove = (key: string) => AsyncStorage.removeItem(key).catch(() => {});
 /** Drafts written or opened in this visit. One from another visit could be somebody else's on a shared device, so its content waits for a yes. A page that loads again in the same browser tab is still the same visit. */
 const visit = new Set<string>(), MARK = 'lh.here.';
 const here = {
@@ -82,7 +83,7 @@ function Full({ q }: { q: Quota }) {
   );
 }
 export default function Write({ id, hero: start }: { id?: number; hero?: number }) {
-  const { t, lang, snap, status: live } = useStore(), { call, me, state } = useServer(), { settle, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
+  const { t, lang, snap, notes, status: live } = useStore(), tiers = tiersOf(notes), { call, me, state } = useServer(), { settle, go } = useNav(), { run, busy, fail, errorOf, setFail } = useSend(), { data: old, error, load } = useLoad<Guide>(id ? `/api/guides/${id}` : null);
   const [d, setD] = useState(() => EMPTY(lang, start)), [checked, setChecked] = useState(false), [ready, setReady] = useState(false), [back, setBack] = useState<number | null>(null), [other, setOther] = useState<Draft | null>(null), [gate, setGate] = useState<Draft | null>(null), [kept, setKept] = useState(false), [look, setLook] = useState(false);
   /** They wanted to publish without an account: as soon as they are in and back here, it goes out. Coming back without one forgets it. */
   const wants = useRef(false), out = useRef<() => void>(() => {}), shown = useShown();
@@ -95,9 +96,9 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   useEffect(() => {
     if (ready || state === 'wait' || (id && !old)) return; let gone = false;
     (async () => {
-      const from = old ? { hero: old.hero, pos: old.pos, title: old.title, body: old.body, videos: old.videos.length ? old.videos.map((v) => v.url) : [''], build: goodBuild(old.build, heroById.get(old.hero), items), lang: old.lang } : EMPTY(lang, start);
+      const from = old ? { hero: old.hero, pos: old.pos, title: old.title, body: old.body, videos: old.videos.length ? old.videos.map((v) => v.url) : [''], build: goodBuild(old.build, heroById.get(old.hero), items, tiers), lang: old.lang } : EMPTY(lang, start);
       const read = (k: string) => AsyncStorage.getItem(k).catch(() => null);
-      let saved = readDraft(await read(key), facts()); if (!saved && !id) { saved = readDraft(await read(FIRST_KEY), facts()); if (saved) await AsyncStorage.setItem(key, JSON.stringify(saved)).then(() => remove(FIRST_KEY), () => {}); }
+      let saved = readDraft(await read(key), facts(tiers)); if (!saved && !id) { saved = readDraft(await read(FIRST_KEY), facts(tiers)); if (saved) await AsyncStorage.setItem(key, JSON.stringify(saved)).then(() => remove(FIRST_KEY), () => {}); }
       const links = id && !old!.videos.length ? readLinks(await read(linksKey(user, id))) : [];
       if (gone) return;
       if (links.length) from.videos = links;
@@ -123,7 +124,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
     const x = setTimeout(() => { here.add(key); AsyncStorage.setItem(key, JSON.stringify({ ...d, at: Date.now() })).then(() => setKept(true), () => { setKept(false); say(t.say.draftFail, true); }); }, 500); return () => clearTimeout(x);
   }, [ready, other, gate, busy, d, key]);
   useEffect(() => { if (fail?.field) say(fail.text, true); }, [fail]);
-  const hero = heroById.get(heroId), data = useMemo(() => { const h = heroById.get(heroId); return h ? dataBuild(snap, h, items, pos) : null; }, [snap, heroId, pos]);
+  const hero = heroById.get(heroId), data = useMemo(() => { const h = heroById.get(heroId); return h ? dataBuild(snap, h, items, pos, tiers) : null; }, [snap, heroId, pos, tiers]);
   if (!ready) return <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
   const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
   const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
@@ -186,7 +187,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       </Section>
       {hero ? (
         <Section title={t.cr.buildOpt} note={build.base ? t.cl.base.note : t.cr.buildNote}>
-          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`) : t.cl.base.offer(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs } })} />}</Card> : null}
+          {ready && data ? <Card testID="from-data" style={{ gap: 10 }}><Tx>{build.base ? t.cl.base.done(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`) : t.cl.base.offer(num(data.n, lang), t.who[data.side], `${hero.name} ${t.posName[data.pos]}`)}</Tx>{build.base ? null : hasBuild(build) ? <Twice label={t.cl.base.over} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs, ...(noNeu(build.neu) ? {} : { neu: build.neu }) } })} /> : <Button tone="plain" label={t.cl.base.go} onPress={() => put({ build: { ...data.build, swaps: build.swaps, aghs: build.aghs ?? data.build.aghs, ...(noNeu(build.neu) ? {} : { neu: build.neu }) } })} />}</Card> : null}
           <Card style={{ gap: 22 }}>
             <Order hero={hero} build={build} set={(b) => put({ build: b })} />
             <View style={{ gap: 12 }}>
@@ -199,6 +200,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
         </Section>
       ) : null}
       {hero ? <AghsEditor hero={hero} pos={pos} build={build} set={(b) => put({ build: b })} /> : null}
+      {hero ? <NeutralEditor hero={hero} pos={pos} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'neu') setFail(null); }} error={errorOf('neu')} /> : null}
       {hero ? <SwapsEditor hero={hero} pos={pos} build={build} set={(b) => { put({ build: b }); if (fail?.field === 'swaps') setFail(null); }} error={errorOf('swaps')} /> : null}
       <Section title={t.cr.guideLang}><View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={guideLang === 'es'} onPress={() => put({ lang: 'es' })} /><Chip label="English" on={guideLang === 'en'} onPress={() => put({ lang: 'en' })} /></View></Section>
       {old?.old ? <Check label={t.cr.checked(live.live.latest)} on={checked} onPress={() => setChecked(!checked)} /> : null}

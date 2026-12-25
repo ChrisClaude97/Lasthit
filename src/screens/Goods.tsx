@@ -63,7 +63,7 @@ export function Neutral() {
     <View testID="neutral" style={{ gap: 24 }}>
       <Section title={w.how}>
         <Card style={{ gap: 10 }}>{w.steps(first.cost, first.pick[0], first.pick[1]).map((p, i) => <View key={i} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot} style={{ minWidth: 16 }}>{i + 1}</Head><Tx style={{ flex: 1 }}>{p}</Tx></View>)}<Tx size={14} color={c.dim}>{w.free(mmss(x.free))}</Tx></Card>
-        <Tx size={14} color={c.dim}>{w.noPick}</Tx>
+        <Tx size={14} color={c.dim}>{w.picks}</Tx>
       </Section>
       {x.tiers.map((t, i) => (
         <Section key={t.at} title={w.tier(i + 1, mmss(t.at))} note={w.costs(t.cost, t.again)}>

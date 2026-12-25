@@ -6,6 +6,8 @@ import { useView, viewAt } from '../address';
 import { WORDS } from '../glossary';
 import { cardOfDay, CARDS, TOPICS, type Topic } from '../learn';
 import { useNav } from '../nav';
+import { tiersOf } from '../neutral';
+import { neutralText } from '../neutralText';
 import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, Chip, Head, Row, Tx } from '../ui';
 import MapScreen, { type MapView } from './MapScreen';
@@ -15,10 +17,10 @@ import { useSaid } from '../say';
 const TONE: Record<Topic, string> = { lane: c.agi, map: c.int, fight: c.str, data: c.all };
 /** One idea, big enough to read at arm's length. */
 export default function Learn({ card }: { card?: string }) {
-  const { t, lang, snap, fav } = useStore(), { go } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card))), [words, setWords] = useState(() => card === 'words' || viewAt('/learn') === '/words');
+  const { t, lang, snap, fav, notes } = useStore(), { go } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card))), [words, setWords] = useState(() => card === 'words' || viewAt('/learn') === '/words');
   useView('/learn', words ? '/words' : '');
   const list = useMemo(() => CARDS.filter((x) => !topic || x.topic === topic), [topic]), i = Math.min(at, list.length - 1), x = list[i];
-  const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName }) ?? null, [x, snap, fav, lang, t]), hero = real?.hero ? heroById.get(real.hero) : null;
+  const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName, tiers: tiersOf(notes) }) ?? null, [x, snap, fav, lang, t, notes]), hero = real?.hero ? heroById.get(real.hero) : null;
   const last = i === list.length - 1;
   return (
     <Page wide="read" title={words ? t.cl.words.title : g.learn}>{words ? null : <Tx color={c.dim}>{g.learnNote}</Tx>}
@@ -33,7 +35,7 @@ export default function Learn({ card }: { card?: string }) {
             {hero ? <Portrait hero={hero} w={64} /> : null}<View style={{ flex: 1, gap: 2 }}><Tx size={14} bold color={c.dim}>{g.real}</Tx><Tx testID="real">{real.text}</Tx></View>
           </View>
         ) : null}
-        {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : g.openMap} onPress={() => go({ k: x.open! })} /> : null}
+        {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : x.open === 'neutral' ? neutralText[lang].see : g.openMap} onPress={() => go(x.open === 'neutral' ? { k: 'items', of: 'neutral' } : { k: x.open! })} /> : null}
       </View>
       {last && list.length > 1 ? <Tx testID="last-card" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.au.cardEnd}</Tx> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} disabled={!i} onPress={() => setAt(i - 1)} /></View><View style={{ flex: 1 }}>{last ? <Button tone="plain" label={t.au.restart} disabled={!i} onPress={() => setAt(0)} /> : <Button label={g.next} onPress={() => setAt(i + 1)} />}</View></View>
