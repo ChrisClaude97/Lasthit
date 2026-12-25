@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { MIN } from '../config';
 import { ItemArt } from '../art';
 import { items } from '../store';
-import { total } from '../stats';
+import { goldRows, total } from '../stats';
 import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, shown, Tx } from '../ui';
 import { HalfBars, useHero, type TabProps } from './shared';
 import { NeutralWay } from './Neutrals';
@@ -15,7 +15,7 @@ export default function Farm({ hero }: TabProps) {
   const { d, b, side, who, t, lang, iname, few, sample } = useHero(hero), bigSum = useBigSum(), plan = b.plan, x = b.farm, pos = b.role;
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
   const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), first = b.big, of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
-  const src = Object.entries(x?.src ?? {}).filter(([, v]) => v >= 0.01).sort((a, b) => b[1] - a[1]), sum = src.reduce((a, [, v]) => a + shown(v, 0), 0), all = total(d?.br)[0];
+  const src = goldRows(x?.src ?? {}), sum = src.reduce((a, [, v]) => a + shown(v, 0), 0), all = total(d?.br)[0];
   // What to do, from the numbers right below.
   const todo: Do[] = x ? [
     ...(pos <= 3 && lh(1) && lh(3) ? [{ what: w.pace(lh(1), lh(3)), why: w.paceWhy(hero.name, num(x.n, lang)) }] : []),
@@ -58,7 +58,7 @@ export default function Farm({ hero }: TabProps) {
           <Card style={{ gap: 12 }}>
             {src.map(([k, v]) => (
               <View key={k} style={{ gap: 5 }}>
-                <View style={s.between}><Tx>{(t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} />
+                <View style={s.between}><Tx>{k === 'rest' ? t.cs.farm.rest : (t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} />
               </View>
             ))}
             <Tx testID="gold-sum" size={13} color={c.dim}>{`${sum === 100 ? '' : `${t.au.roundGold(sum)} `}${sample(x.n)}`}</Tx>

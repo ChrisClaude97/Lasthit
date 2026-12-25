@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useStore } from '../store';
 import type { Lang, Post } from '../types';
-import { c, chosen, Tx } from '../ui';
+import { c, chosen, num, pct, Tx } from '../ui';
 import { useWide } from '../wide';
-import { apart, LIFE as STAY, near, place, type Dot, type Side } from './places';
+import { apart, LIFE as STAY, near, place, WHOLE, type Dot, type Side } from './places';
 import { Badge, type Pin } from './RealMap';
 import { maps } from './text';
 
@@ -59,8 +59,17 @@ export function Row({ i, tone, title, lines, on, press, box }: { box?: boolean; 
   );
 }
 /** How many of the spots shown keep more than half of their wards until the last second of their life. */
-export const full = (l: Post[], kind: number) => l.filter((p) => p[4] !== null && p[4] >= LIFE[kind] - 5).length;
+export const full = (l: Post[], kind: number) => l.filter((p) => p[4] !== null && p[4] >= LIFE[kind] - WHOLE).length;
 export const lifeOf = (kind: number) => time(LIFE[kind]);
 /** What a spot's own numbers say of how long it stays up. */
-export function stays(p: Post, kind: number, lang: Lang): string[] { const w = maps[lang]; return p[4] === null ? [] : [p[4] >= LIFE[kind] - 5 ? w.whole(time(LIFE[kind])) : w.falls(long(p[4], lang))]; }
+export function stays(p: Post, kind: number, lang: Lang): string[] {
+  const w = maps[lang], life = time(LIFE[kind]), broken = p[4] !== null && p[4] < LIFE[kind] - WHOLE; if (p[4] === null) return [];
+  if (p[5]) return [`${w.kept(pct(p[6]! / p[5], lang, 0), num(p[6]!, lang), num(p[5], lang), life)}${broken ? ` ${w.falls(long(p[4], lang))}.` : ''}`];
+  return [broken ? w.falls(long(p[4], lang)) : w.whole(life)];
+}
+/** Shares as whole numbers that add up to 100: what is left over by rounding goes to the ones that lost most. */
+export function hundred(v: number[]): number[] {
+  const all = v.reduce((a, b) => a + b, 0), x = v.map((n) => (100 * n) / all), out = x.map(Math.floor), left = 100 - out.reduce((a, b) => a + b, 0);
+  x.map((n, i) => [n - out[i], i] as const).sort((a, b) => b[0] - a[0]).slice(0, left).forEach(([, i]) => { out[i]++; }); return out;
+}
 export const pinsOf = (l: Post[], tone: string, lang: Lang, box = false): Pin[] => { const names = places(l.map(dot), lang); return l.map((p, i) => ({ box, at: dot(p), label: String(i + 1), color: tone, say: `${i + 1}. ${names[i]}` })); };

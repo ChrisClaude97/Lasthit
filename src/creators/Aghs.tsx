@@ -13,14 +13,14 @@ import { Fail, Field } from './parts';
 
 const keyOf = (up: (typeof AGHS)[number]) => UPS.find((u) => u[0] === up)![1];
 export function AghsEditor({ hero, pos, build, set, error }: { hero: Hero; /** The position of the guide: the purchases are of that one. */ pos: number; build: Build; set: (b: Build) => void; error?: string | null }) {
-  const { t, lang, snap } = useStore(), w = t.fx.mine, put = (up: (typeof AGHS)[number], x: AghsSay[(typeof AGHS)[number]]) => { const { aghs, ...rest } = build, next = { ...aghs, [up]: x }; if (!x) delete next[up]; set(Object.keys(next).length ? { ...rest, aghs: next } : rest); };
+  const { t, lang, snap } = useStore(), { v } = useTeach(hero), w = t.fx.mine, put = (up: (typeof AGHS)[number], x: AghsSay[(typeof AGHS)[number]]) => { const { aghs, ...rest } = build, next = { ...aghs, [up]: x }; if (!x) delete next[up]; set(Object.keys(next).length ? { ...rest, aghs: next } : rest); };
   return (
     <Section title={w.title} note={w.note}>
       <SideOf.Provider value={opens(snap, hero.id)}><RoleOf.Provider value={pos}>
         {AGHS.map((up) => { const mine = build.aghs?.[up], name = items[keyOf(up)]?.[lang] ?? up; return (
           <Card key={up} testID={`write-${up}`} style={{ gap: 14 }}>
             <View style={[s.between, { gap: 12 }]}><ItemArt k={keyOf(up)} w={52} /><Tx bold size={17} style={{ flex: 1 }}>{name}</Tx></View>
-            <Does hero={hero} up={up} />
+            <View style={{ gap: 6 }}><Tx size={13} color={c.dim}>{t.cs.aghs.valve(v)}</Tx><Does hero={hero} up={up} /></View>
             {pos ? <BoughtLine hero={hero} up={up} /> : null}
             <Tx bold>{w.ask}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{BUYS.map((b) => <Chip key={b} label={w.buy[b]} on={mine?.buy === b} onPress={() => put(up, mine?.buy === b ? undefined : { buy: b, why: mine?.why ?? '' })} />)}</View>

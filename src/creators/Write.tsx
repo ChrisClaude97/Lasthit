@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { noNeu, blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { ChooseHero } from '../ChooseHero';
-import { DidYouMean, SearchBox } from '../heroList';
+import { DidYouMean, Nothing, SearchBox } from '../heroList';
 import { nearest } from '../near';
 import { mainRole, opens, viewOf } from '../pick';
 import { itemPlan } from '../stats';
@@ -60,7 +60,7 @@ function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phas
         {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
-      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Tx color={c.dim}>{t.cr.itemNone(q.trim())}</Tx> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(role ? `${hero.name} ${t.posName[role]}` : hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
+      {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Nothing text={t.cr.itemNone(q.trim())} clear={() => setQ('')} /> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(role ? `${hero.name} ${t.posName[role]}` : hero.name, num(usual, lang))}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );
 }

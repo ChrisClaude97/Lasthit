@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { DATA_URL } from './config';
 import { bundled, rest } from './data/bundle';
-import { download, due, keep, kept, newer } from './download';
+import { download, due, keep, kept, newer, oneLabel } from './download';
 import { strings } from './i18n';
 import type { Keys } from './scan/keys';
 import { say } from './toast';
@@ -20,7 +20,7 @@ function use(d: Data) {
 use(bundled);
 
 /** The heroes of a draft and what goes with them. */
-export interface Picks { foes: number[]; mates: number[]; pos: number; me?: number; rival?: number[]; seat?: Record<number, number> }
+export interface Picks { foes: number[]; mates: number[]; pos: number; me?: number; rival?: number[]; seat?: Record<number, number>; /** One more, from before the one put aside. */ was?: Picks }
 export const NOBODY: Picks = { foes: [], mates: [], pos: 0, me: undefined, rival: [], seat: undefined };
 export const inDraft = (d?: Picks) => (d ? d.foes.length + d.mates.length + (d.me ? 1 : 0) : 0);
 /** Whether the draft on this device was touched since the page opened. If not, it is from another day. */
@@ -100,7 +100,9 @@ function useApp() {
   if (loaded || linked) setLanguage(lang);
   const adopt = useCallback((x: Partial<Pick<Prefs, 'fav' | 'roles' | 'lang' | 'mine' | 'keys' | 'keysNew'>>) => change((p) => ({ ...p, ...x })), [change]);
   const setKeys = useCallback((keys: Keys, mine = true) => change((p) => ({ ...p, keys, keysNew: mine || undefined })), [change]), keysSaved = useCallback((keys: Keys) => change((p) => (p.keys === keys ? { ...p, keysNew: undefined } : p)), [change]);
-  const { snapshot: snap, status, notes } = data;
+  const { snapshot: snap, notes } = data;
+  /** One label of the patch on every page. The small status file can arrive a moment before the numbers do, already with a new letter: until they come, all the pages say the letter of the numbers they show. */
+  const status = useMemo(() => oneLabel(data.status, snap), [data.status, snap]);
   return useMemo(() => ({
     ...prefs, lang, /** The one they chose, also while a link shows another. */ ownLang: prefs.lang, loaded, snap, status, notes, origin, offline, oldApp, t: strings[lang],
     /** Every number is here, not only the first part. */ full: whole(data), stuck, needAll,
@@ -121,6 +123,7 @@ function useApp() {
     setKeys, /** The account has these. */ keysSaved,
     setDraft: (d: Partial<Pick<Prefs, 'foes' | 'mates' | 'pos' | 'me' | 'rival' | 'seat' | 'was'>>) => { touched = true; change((p) => ({ ...p, ...d })); },
     /** Everything this device remembers of what they chose and opened. With an account, its heroes and positions are the account's: they stay. */
+    /** What `forget` took away, back where it was. */ restore: (x: Partial<Prefs>) => { touched = true; change((p) => ({ ...p, ...x })); },
     forget: (all: boolean) => { touched = true; change((p) => ({ ...p, ...NOBODY, was: undefined, recent: [], ...(all ? { fav: [], roles: [] } : {}) })); },
   }), [prefs, lang, loaded, data, origin, offline, oldApp, stuck, needAll, change, adopt, setKeys, keysSaved]);
 }

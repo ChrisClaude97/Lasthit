@@ -102,6 +102,8 @@ const starters = new Set(['boots', 'circlet', 'slippers', 'mantle', 'gauntlets',
 /** Wards, smoke, dust and the like: what a support carries for the team. They have a list of their own, so no page of a support is without them. */
 export const KIT = ['ward_observer', 'ward_sentry', 'smoke_of_deceit', 'dust', 'blood_grenade', 'gem', 'infused_raindrop'];
 /** From this share of the games on, an item bought after the lane is part of the build. Supports buy less and choose more, so theirs is lower, and the page says it. */
+/** From this price on an item is a big one, in the whole app. */
+export const BIG = 1000;
 export const coreShare = (role: number | undefined) => ((role ?? 0) >= 4 ? 0.2 : 0.3);
 export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const src = h?.items;
@@ -117,7 +119,12 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).sort((a, b) => a[3] - b[3]).map(row);
   const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < CORE)).sort((a, b) => b[1] - a[1]).map(row);
   const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
-  return { n: src.n, start, early: early.filter((e) => !KIT.includes(e.k)), core: core.filter((e) => !KIT.includes(e.k)), kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), by };
+  const soon = early.filter((e) => !KIT.includes(e.k)), later = core.filter((e) => !KIT.includes(e.k)), out = new Map(start.map((e) => [e.k, e.share]));
+  /** The whole build in one list: what comes after the lane and, of the first minutes, what costs as much as a big item. Kaya at minute 10 is as much a part of it as the boots at 17. */
+  const main = [...soon.filter((e) => items[e.k].c >= BIG && e.share >= CORE), ...later].sort((a, b) => a.at - b.at);
+  /** What many buy before minute 12 and the list of the first minutes leaves out: what is spent, and pieces that end inside of something else. What the first list already tells isn't here again. */
+  const skipped = src.list.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2 && items[e[0]] && !KIT.includes(e[0]) && !soon.some((x) => x.k === e[0]) && (out.get(e[0]) ?? 0) < (0.5 * e[1]) / src.n).sort((a, b) => b[1] - a[1]).map((e) => ({ k: e[0], share: e[1] / src.n, spent: items[e[0]].k === 'c' }));
+  return { n: src.n, start, early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), by };
 }
 export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
 
@@ -211,8 +218,13 @@ export function higher<T extends { score: number }>(big: T[], small: T[]): T[] {
 export const thinRate = (n: number) => n < THIN.draft;
 /** How far the true number can be from the one shown, in win points: 95 of 100 times it is closer. */
 export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
-/** How far the points of a suggestion can be from the true ones: every pairing counts for as much as it weighs in the sum. */
-export const spread = (s: Snapshot, r: Pick<Suggestion, 'id' | 'parts'>) => 1.96 * Math.sqrt(0.25 / Math.max(1, total(s.heroes[r.id]?.br)[0]) + r.parts.reduce((a, p) => a + (p.e ? (p.e.n / (p.e.n + 600)) ** 2 * (0.25 / p.e.n) : 0), 0));
+/** How far each part of the points can be from the true one, in tenths as on the screen: what it wins overall, and every pairing for as much as it weighs in the sum. The whole is made from those same tenths, so whoever does the sum gets what they see. */
+export const margins = (s: Snapshot, r: Pick<Suggestion, 'id' | 'parts'>) => {
+  const base = tenth(margin(Math.max(1, total(s.heroes[r.id]?.br)[0]))), own = r.parts.map((p) => (p.e ? tenth(margin(p.e.n)) : 0)), parts = r.parts.map((p, i) => (p.e ? Math.round((own[i] * weight(p.e.n)) / 100) : 0));
+  return { base, own, parts, total: Math.round(Math.hypot(base, ...parts)) };
+};
+/** How far the points of a suggestion can be from the true ones. */
+export const spread = (s: Snapshot, r: Pick<Suggestion, 'id' | 'parts'>) => margins(s, r).total / 1000;
 export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
 /** The same sum with every decimal, only to order two heroes with the same points. */
 const fine = (r: Suggestion) => r.base + r.parts.reduce((a, p) => a + (p.e ? (p.e.lift * p.e.n) / (p.e.n + 600) : 0), 0);
@@ -292,4 +304,8 @@ export function bestLength(rows: Tally[], min = MIN.length, enough = MIN.matchup
   const l = rows.map(([n, w], i) => ({ i, n, w, wr: n ? w / n : 0 })).filter((r) => r.n >= min); if (l.length < 2) return null;
   const top = l.reduce((a, r) => (r.wr > a.wr ? r : a)), n = l.reduce((a, r) => a + r.n, 0) - top.n, w = l.reduce((a, r) => a + r.w, 0) - top.w, rest = w / n;
   const more = top.wr - rest > 1.96 * Math.sqrt(0.25 / top.n + 0.25 / n); return { i: top.i, n: top.n, wr: top.wr, rest, low: Math.min(...l.map((r) => r.wr)), sure: more && top.n >= enough, few: more && top.n < enough };
+}
+/** Where the gold comes from, ready for a list that adds up to 100: the sources of 1 % or more as they are shown, and everything left in one line. Only when the rounding goes over 100 there is no such line. */
+export function goldRows(src: Record<string, number>): [string, number][] {
+  const l = Object.entries(src).filter(([k, v]) => k !== 'other' && v >= 0.01).sort((a, b) => b[1] - a[1]), left = 100 - l.reduce((n, [, v]) => n + Math.round(100 * v), 0); return left > 0 ? [...l, ['rest', left / 100]] : l;
 }

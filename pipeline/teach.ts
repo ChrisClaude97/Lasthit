@@ -4,7 +4,7 @@
  * numbers can't all be read is left out and told to the owner.
  */
 import type { Hero, HeroTeach, Notes, NumberRow, Say, StaticData, Taught, Upgrade } from '../src/types';
-import { about, figure, gives, plainMinus, type Lang } from './about';
+import { about, figure, gives, plainMinus, rest, type Lang } from './about';
 import { at, isKv, kv, type Kv } from './kv';
 import { clean, type Valve, type Words } from './valve';
 import { written } from './words';
@@ -85,7 +85,8 @@ export function numbers(a: Kv, code: string, raw: Raw, w?: With): NumberRow[] {
     if (w ? joined(now) === joined(was ?? ['0']) : zero(was)) return;
     out.push(w && !zero(was) ? [en, es, joined(now, end), joined(was!, end)] : [en, es, joined(now, end)]);
   };
-  for (const [key, en, es, end] of COMMON) put(key, en, es, end);
+  // A range of -1 is Valve's way to say that it has none: it is no number to show.
+  for (const [key, en, es, end] of COMMON) if (!value(a, key, w)?.every((v) => Number(v) < 0)) put(key, en, es, end);
   for (const key of isKv(values) ? Object.keys(values) : []) { const l = labels(raw, code, key); if (l) put(key, l.en.text, l.es.text, l.en.pct || /percentage/i.test(String(at(values, key, 'display_type') ?? '')) ? '%' : seconds(l.en.text) ? ' s' : ''); }
   return out;
 }
@@ -151,8 +152,16 @@ export function gear(items: StaticData['items'], dcItems: Record<string, any>, v
   return Object.fromEntries(Object.keys(items).flatMap((k) => {
     const x = dcItems[k]; if (!x) return [];
     const [en, es] = LANGS.map((l) => gives(k, x, v.items![l], v.ab[l], l)), g = en && es && told?.[k]?.en !== en ? { en, es } : null, mc = Number(x.mc) || 0, [n, max, every, first] = ['itemstockinitial', 'itemstockmax', 'itemstocktime', 'iteminitialstocktime'].map((f) => Number(at(game, `item_${k}`, f))), st = max > 0 && every > 10 && every < 3600 ? [n || 0, max, every] : null, from = first > HORN ? first - HORN : 0;
-    return g || mc || st || from ? [[k, { ...(g ? { g } : {}), ...(mc ? { mc } : {}), ...(st ? { st: st as [number, number, number] } : {}), ...(from ? { from } : {}) }]] : [];
+    const r = rest(k, x, v), joined = items[k].of.length > 0 && at(game, `item_${k}`, 'itempurchasable') === '0';
+    return g || mc || st || from || r || joined ? [[k, { ...(g ? { g } : {}), ...(mc ? { mc } : {}), ...(st ? { st: st as [number, number, number] } : {}), ...(from ? { from } : {}), ...(r ? { r } : {}), ...(joined ? { joined: true as const } : {}) }]] : [];
   }));
+}
+/** What the shop sells and isn't in the list of items of the guide, because nobody's build is about it: today the Town Portal Scroll. The levels of an item that is there, like Dagon's, are that item. */
+export function sold(items: StaticData['items'], parts: Notes['parts'], dcItems: Record<string, any>, v: Valve, file: string): Notes['sold'] {
+  const game = Object.values(kv(file)).find(isKv); if (!isKv(game)) return undefined; const names = new Set(Object.values(items).map((x) => x.en));
+  const list = Object.keys(game).filter((k) => /^item_(?!recipe)/.test(k) && isKv(game[k])).map((k) => k.slice(5)).filter((k) => { const f = (x: string) => at(game, `item_${k}`, x); return !items[k] && !parts?.[k] && dcItems[k] && f('itempurchasable') !== '0' && f('isobsolete') !== '1' && Number(f('itemcost')) > 0; });
+  const told = about(Object.fromEntries(list.map((k) => [k, {}])) as unknown as StaticData['items'], dcItems, v);
+  return Object.fromEntries(list.flatMap((k) => { const n = both(v.ab, `item_${k}`), x = dcItems[k], r = rest(k, x, v); return n.en && !names.has(n.en) && told[k] ? [[k, { n, c: Number(at(game, `item_${k}`, 'itemcost')), d: told[k], ...(Number(x.mc) ? { mc: Number(x.mc) } : {}), ...(Number(x.cd) ? { cd: Number(x.cd) } : {}), ...(r ? { r } : {}) }]] : []; }));
 }
 /** The small pieces the big items are made of. The guide never recommends them alone, so they aren't in its list of items. */
 export function pieces(items: StaticData['items'], dcItems: Record<string, any>, v: Valve, fail: (what: string) => void): Notes['parts'] {
@@ -179,7 +188,7 @@ export function neutrals(file: string, items: string, dcAll: Record<string, any>
         extra.set(k, { k, n: n(k), d: { en, es }, who: [WHO[who]] });
       }
       for (const k of list) if (!told[k]) fail(`Objeto neutral sin texto: ${k}`);
-      return { at: clock(t.start_time), cost: Number(t.craft_cost), ...(t.recraft_cost ? { again: Number(t.recraft_cost) } : {}), pick: [Number(t.trinket_options), Number(t.enhancement_options)] as [number, number], items: list.map((k) => ({ k, n: n(k), ...(told[k] ? { d: told[k] } : {}) })), extra: [...extra.values()] as any };
+      return { at: clock(t.start_time), cost: Number(t.craft_cost), ...(t.recraft_cost ? { again: Number(t.recraft_cost) } : {}), pick: [Number(t.trinket_options), Number(t.enhancement_options)] as [number, number], items: list.map((k) => { const x = dcItems[k], r = rest(k, x, v), mc = Number(x?.mc) || 0, cd = Number(x?.cd) || 0; return { k, n: n(k), ...(told[k] ? { d: told[k] } : {}), ...(r ? { r } : {}), ...(mc ? { mc } : {}), ...(cd ? { cd } : {}) }; }), extra: [...extra.values()] as any };
     }),
   };
 }
@@ -199,8 +208,8 @@ export function world(items: string, dcItems: Record<string, any>, v: Valve, run
  * All of it for a patch. A hero whose file doesn't arrive or can't be read keeps what it had if it was of this same patch; if not, it stays
  * empty, its page says so and the owner is told. Text of a patch before is never shown as today's.
  */
-export async function teach(facts: StaticData, v: Valve, version: string, dcItems: Record<string, any>, had: Notes, told: Notes['about'], fail: (what: string) => void): Promise<Pick<Notes, 'teach' | 'gear' | 'neutral' | 'world' | 'parts'>> {
-  const old = had.teach?.v === version ? had : undefined; if (!v.file || !v.tips) return old ? { teach: old.teach, gear: old.gear, neutral: old.neutral, world: old.world, parts: old.parts } : {};
+export async function teach(facts: StaticData, v: Valve, version: string, dcItems: Record<string, any>, had: Notes, told: Notes['about'], fail: (what: string) => void): Promise<Pick<Notes, 'teach' | 'gear' | 'neutral' | 'world' | 'parts' | 'sold'>> {
+  const old = had.teach?.v === version ? had : undefined; if (!v.file || !v.tips) return old ? { teach: old.teach, gear: old.gear, neutral: old.neutral, world: old.world, parts: old.parts, sold: old.sold } : {};
   const h: NonNullable<Notes['teach']>['h'] = {}, queue = [...facts.heroes];
   await Promise.all(Array.from({ length: 8 }, async () => {
     for (let x = queue.shift(); x; x = queue.shift()) {
@@ -212,5 +221,6 @@ export async function teach(facts: StaticData, v: Valve, version: string, dcItem
   for (const c of unblocked(facts.heroes, v.tips.en)) fail(`${c}: Valve dice que la Esfera de Linken no lo bloquea, y la app la sugiere contra él`);
   const game = v.file('scripts/npc/items.txt'), neutral = await Promise.all([v.file('scripts/npc/neutral_items.txt'), game]).then(([t, items]) => neutrals(t, items, dcItems, v, fail)).catch((e: Error) => { fail(`Objetos neutrales: ${e.message}`); return old?.neutral; });
   const falls = await game.then((items) => { if (!v.runes) throw new Error('sin textos de runas'); return world(items, dcItems, v, v.runes, fail); }).catch((e: Error) => { fail(`Runas y premios: ${e.message}`); return old?.world; });
-  return { teach: { v: version, h: Object.fromEntries(Object.entries(h).sort((a, b) => +a[0] - +b[0])) }, gear: gear(facts.items, dcItems, v, told, await game.catch(() => '')), parts: pieces(facts.items, dcItems, v, fail), ...(neutral ? { neutral } : {}), ...(falls ? { world: falls } : {}) };
+  const file = await game.catch(() => ''), parts = pieces(facts.items, dcItems, v, fail), more = file ? sold(facts.items, parts, dcItems, v, file) : old?.sold;
+  return { teach: { v: version, h: Object.fromEntries(Object.entries(h).sort((a, b) => +a[0] - +b[0])) }, gear: gear(facts.items, dcItems, v, told, file), parts, ...(more ? { sold: more } : {}), ...(neutral ? { neutral } : {}), ...(falls ? { world: falls } : {}) };
 }

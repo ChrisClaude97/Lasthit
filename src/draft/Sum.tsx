@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { View } from 'react-native';
 import { Portrait } from '../art';
-import { higher, weight, why, worth, type Suggestion } from '../stats';
+import { higher, margins, weight, why, worth, type Suggestion } from '../stats';
 import { heroById, useStore } from '../store';
 import { c, num, pct, pts, Tx } from '../ui';
 import { usualOf } from './usual';
@@ -31,7 +31,7 @@ export function Why({ r, foes }: { r: Suggestion; foes: number[] }) {
 }
 /** Every pairing with what it adds: whose game it is, how often the suggestion wins it, and out of how many. */
 export function Crosses({ r }: { r: Suggestion }) {
-  const { t, lang } = useStore(), { parts } = tenths(r), w = t.ct.sum;
+  const { t, lang, snap } = useStore(), { parts } = tenths(r), w = t.ct.sum, x = t.cs.draft, m = margins(snap, r), a = (v: number) => pts(v / 1000, lang).slice(1), on = m.parts.filter((_, i) => r.parts[i].e);
   return (
     <View testID="crosses" style={{ gap: 6 }}>
       {r.parts.map((p, i) => { const h = heroById.get(p.id)!; return (
@@ -42,11 +42,20 @@ export function Crosses({ r }: { r: Suggestion }) {
               <Tx size={14} bold>{`${p.kind === 'vs' ? t.me.foe : t.me.withAlly} ${h.name}`}</Tx>
               <Tx size={13} color={c.dim}>{p.e ? w.wins(pct(p.e.wr, lang), num(p.e.n, lang)) : w.none}</Tx>
               {p.e ? <Tx testID="steps" size={13}>{w.steps(pct(usualOf(p.e), lang), pts(p.e.lift, lang), weight(p.e.n), pts(parts[i] / 1000, lang))}</Tx> : null}
+              {p.e ? <Tx testID="part-margin" size={13} color={c.dim}>{x.part(a(m.own[i]), weight(p.e.n), a(m.parts[i]))}</Tx> : null}
             </View>
             {p.e ? <Tx size={16} bold color={tone(parts[i])}>{pts(parts[i] / 1000, lang)}</Tx> : null}
           </View>
         </Fragment>
       ); })}
+      {on.length ? <Tx testID="margin-sum" size={13}><Tx size={13} bold>{x.sum(a(m.base), on.map(a), a(m.total))}</Tx>{` ${x.sumWhy(a(m.base))}`}</Tx> : null}
     </View>
   );
+}
+/** Who has numbers against this draft and isn't on the lists, with the reason. Without it, eight with data and five on the page looked like three were lost. */
+export function Rest({ all, shown, most }: { all: Suggestion[]; shown: Suggestion[]; most: number }) {
+  const { t, lang } = useStore(), w = t.cs.draft, left = all.filter((r) => !shown.includes(r)); if (!left.length) return null;
+  const names = (l: Suggestion[]) => { const k = l.slice(0, 6).map((r) => `${heroById.get(r.id)!.name} (${pts(r.score, lang)})`), more = l.length - k.length, x = more ? [...k, t.ck.draft.more(more)] : k; return x.length > 1 ? `${x.slice(0, -1).join(', ')} ${t.ck.and} ${x[x.length - 1]}` : x[0]; };
+  const late = left.filter((r) => r.score > 0), lose = left.filter((r) => r.score <= 0);
+  return <Tx testID="rest" size={14}>{[w.rest(left.length, shown.length, all.length), ...(late.length ? [w.late(names(late), late.length, most)] : []), ...(lose.length ? [w.lose(names(lose), lose.length)] : [])].join(' ')}</Tx>;
 }

@@ -16,6 +16,8 @@ import { adds } from './addText';
 import { roleTexts } from './roleText';
 import { plain } from './plainText';
 import { checks } from './checkText';
+import { lists } from './listText';
+import { closing } from './closeText';
 import { exact } from './exactText';
 import { pov } from './povText';
 
@@ -24,9 +26,9 @@ const es = {
     home: 'Inicio',
     heroes: 'Héroes',
     data: 'Datos',
-    search: 'Busca un héroe', searchAll: 'Busca un héroe o un objeto',
+    search: 'Busca un héroe', searchAll: 'Héroe, objeto o sección',
     clear: 'Borrar',
-    none: 'Ningún héroe coincide.', didYouMean: (l: string[]) => (l.length > 3 ? '¿Quisiste decir uno de estos?' : `¿Quisiste decir ${l.length > 1 ? `${l.slice(0, -1).join(', ')} o ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `Ningún héroe se llama «${q}». Tócalo aquí abajo.`,
+    none: 'Ningún héroe coincide.', didYouMean: (l: string[]) => (l.length > 3 ? '¿Quisiste decir uno de estos?' : `¿Quisiste decir ${l.length > 1 ? `${l.slice(0, -1).join(', ')} o ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `Ningún héroe se llama «${q}». Borra la búsqueda y vuelve la lista.`,
     patch: 'Parche',
     updated: 'Actualizado',
     matches: 'partidas',
@@ -61,7 +63,7 @@ const es = {
     ultAt: (o: string | number) => `Definitiva al nivel ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, hacia el minuto ${t}`,
     roleFew: (n: number) => (n ? `SIN DATO de posición: ${n} ${n === 1 ? 'partida leída' : 'partidas leídas'}` : 'SIN DATO de posición: sin partidas leídas aún'), noData: 'SIN DATO',
-    stamp: (p: string, n: string, more: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+ (7.000 de MMR o más)${more}`, stampDays: (a: string, b: string) => (a === b ? `, del ${a}` : `, del ${a} al ${b}`), stampOf: (h: string) => `de ${h}`, stampDuel: (a: string, b: string) => `de ${a} contra ${b}`, stampTwo: (a: string, n: string, b: string) => `de ${a} y ${n} de ${b}`, stampPick: (p: string, a: string, b: string) => `Parche ${p}. ${a} de ${b} partidas de 7k+`, posFrom: (p: string) => `Posiciones: partidas de 7k+ del Parche ${p}. Si vienen de partidas profesionales, lo dice en el héroe.`,
+    stamp: (p: string, n: string, more: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+ (7.000 puntos de clasificación o más)${more}`, stampDays: (a: string, b: string) => (a === b ? `, del ${a}` : `, del ${a} al ${b}`), stampOf: (h: string) => `de ${h}`, stampDuel: (a: string, b: string) => `de ${a} contra ${b}`, stampTwo: (a: string, n: string, b: string) => `de ${a} y ${n} de ${b}`, stampPick: (p: string, a: string, b: string) => `Parche ${p}. ${a} de ${b} partidas de 7k+`, posFrom: (p: string) => `Posiciones: partidas de 7k+ del Parche ${p}. Si vienen de partidas profesionales, lo dice en el héroe.`,
     sample: (o: string | number) => `Muestra: ${o} partidas`, of: (a: string, b: string) => `${a} de ${b} partidas`,
     who: { ranked: 'partidas de 7k+', pro: 'partidas profesionales' }, byPos: (w: string) => `Posición en ${w}`,
     position: 'Posición', posNote: 'Posición estimada por línea y oro del héroe en su equipo.',
@@ -92,7 +94,7 @@ const es = {
     itemsCore: 'Objetos principales',
     itemsFlex: 'Opciones situacionales',
     itemsLate: 'Juego tardío',
-    itemNote: 'Porcentaje de partidas en que se compró y minuto medio de compra.', itemStartNote: 'Porcentaje de partidas en que se compró antes de salir a la línea.',
+    itemNote: 'Porcentaje de partidas en que se compró y minuto típico de compra: la mitad lo tuvo antes y la otra mitad después (la mediana).', itemStartNote: 'Porcentaje de partidas en que se compró antes de salir a la línea.',
     lateNote: 'Un objeto caro casi siempre muestra más victorias porque lo compra quien ya va ganando. Compáralo con cuidado.',
     min: 'min',
     avoid: 'Objetos a evitar',
@@ -115,10 +117,10 @@ const es = {
     editorial: 'Consejo editorial',
     pending: (o: string | number) => `Sin revisar para el parche ${o}. No mostramos consejos sin revisar.`,
     src: 'De dónde salen los números',
-    madeOf: 'Solo partidas de 7k+ de MMR y profesionales.',
+    madeOf: 'Solo partidas de 7k+ y profesionales.',
     rankedSrc: 'Partidas de 7k+',
     proSrc: 'Partidas profesionales',
-    srcRanked: 'Todas cuentan para victorias, elección, rivales y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí sale lo que recomendamos de cada héroe en 7k+: habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} de MMR`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} de MMR o más, de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
+    srcRanked: 'Todas cuentan para victorias, elección, rivales y aliados.', srcRead: (n: string) => `De ${n} de ellas tenemos además la partida entera: de ahí sale lo que recomendamos de cada héroe en 7k+: habilidades, talentos, objetos, línea, farmeo, visión y lo que cambia según el rival.`, srcMine: 'Tu resumen personal te compara con jugadores de tu propia medalla. Esas partidas van aparte y no entran en ningún héroe.', howCount: 'Cómo contamos', levelTitle: (n: string) => `Qué es 7k+: ${n} puntos de clasificación`, levelText: (n: string, days: number) => `Clasificatorias donde los diez jugadores promedian ${n} puntos de clasificación o más (en inglés se llaman MMR), de los últimos ${days} días. OpenDota no dice ese promedio, así que lo calculamos con el puesto de cada jugador en la clasificación oficial de Valve. La medida sale de partidas en vivo, donde Valve sí da el promedio. Si hay duda, la partida queda fuera.`, readOdd: (n: string, one: boolean) => `${n} ${one ? 'quedó' : 'quedaron'} fuera: alguien tenía más oro al minuto 5 del que da una partida normal.`,
     from: 'del',
     to: 'al',
     state: {bundled: 'Datos incluidos con la app',saved: 'Datos guardados en el teléfono',fresh: 'Datos recién descargados'},
@@ -152,7 +154,7 @@ const es = {
     factsSrc: 'Datos del juego', factsNote: (p: string) => `Duraciones, alcances y tipos de daño: archivos de Valve del parche ${p}.`,
     free: 'Gratis y sin anuncios',
 
-    plan: 'Plan por minuto', planNote: 'Minuto medio de cada compra, haya sido la primera o no. Por eso un objeto puede salir aquí algo más tarde que en «Primer objeto grande», que solo cuenta las partidas en las que fue el primero.',
+    plan: 'Plan por minuto', planNote: 'Minuto típico de cada compra (la mediana), haya sido la primera o no. Por eso un objeto puede salir aquí algo más tarde que en «Primer objeto grande», que solo cuenta las partidas en las que fue el primero.',
     planLh: (n: string) => `${n} últimos golpes`, planWard: 'Primer observador puesto',
 
     combo: 'Piezas del combo', comboNote: (p: string) => `Al nivel máximo, según los archivos de Valve del parche ${p}.`,
@@ -172,7 +174,7 @@ const es = {
     farmTitle: 'Ritmo de farmeo', farmNote: (w: string) => `Medianas en ${w}, por minuto de juego.`, lastHits: 'Últimos golpes', netGold: 'Oro total',
     gpm: 'Oro por minuto', xpm: 'Experiencia por minuto', stacks: 'Campamentos apilados', neutrals: 'Neutrales eliminados',
     goldFrom: 'De dónde sale el oro', goldSrc: { hero: 'Héroes', lane: 'Oleadas de línea', neutral: 'Neutrales', building: 'Edificios', roshan: 'Roshan', bounty: 'Runas de recompensa', ward: 'Guardianes rotos', passive: 'Oro pasivo', other: 'Otros' },
-    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto medio de cada compra en ${w}, haya sido la primera o no.`, minutes: 'min',
+    itemClock: 'Reloj de objetos', itemClockNote: (w: string) => `Minuto típico de cada compra (la mediana) en ${w}, haya sido la primera o no.`, minutes: 'min',
 
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
@@ -188,16 +190,16 @@ const es = {
     
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'SIN DATO: ningún cruce de esta selección llega al mínimo de partidas.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'La Vara del Rey Negro (BKB) bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, ex: exact.es, ck: checks.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es, pv: pov.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, ex: exact.es, ck: checks.es, ls: lists.es, cs: closing.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es, pv: pov.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
     home: 'Home',
     heroes: 'Heroes',
     data: 'Data',
-    search: 'Find a hero', searchAll: 'Find a hero or an item',
+    search: 'Find a hero', searchAll: 'Hero, item or section',
     clear: 'Clear',
-    none: 'No hero matches.', didYouMean: (l: string[]) => (l.length > 3 ? 'Did you mean one of these?' : `Did you mean ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `No hero is called “${q}”. Tap it below.`,
+    none: 'No hero matches.', didYouMean: (l: string[]) => (l.length > 3 ? 'Did you mean one of these?' : `Did you mean ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `No hero is called “${q}”. Clear the search and the list comes back.`,
     patch: 'Patch',
     updated: 'Updated',
     matches: 'matches',
@@ -263,7 +265,7 @@ const en: Strings = {
     itemsCore: 'Core items',
     itemsFlex: 'Situational options',
     itemsLate: 'Late game',
-    itemNote: 'Share of games it was bought in, and the median minute.', itemStartNote: 'Share of games it was bought in before the lanes.',
+    itemNote: 'Share of games it was bought in, and the typical minute: half had it sooner and half later (the median).', itemStartNote: 'Share of games it was bought in before the lanes.',
     lateNote: 'Expensive items almost always show more wins because the team already ahead buys them. Compare with care.',
     min: 'min',
     avoid: 'Items to avoid',
@@ -359,6 +361,6 @@ const en: Strings = {
     
     draftStart: 'Add at least one enemy or ally.', draftNone: 'NO DATA: no pairing of this selection has the minimum of games.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'Black King Bar (BKB) blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, ex: exact.en, ck: checks.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en, pv: pov.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, ex: exact.en, ck: checks.en, ls: lists.en, cs: closing.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en, pv: pov.en,
 };
 export const strings = { es, en };

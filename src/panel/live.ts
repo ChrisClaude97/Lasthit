@@ -55,10 +55,16 @@ export function returned(taps: Tap[], spans: (t: Tap) => [number, number] | null
 /** A second tap within this time is the same finger, not another use. */
 export const TWICE = 3;
 export function tapped(taps: Tap[], x: Tap): Tap[] { const old = tapOf(taps, x.id, x.k); return old && Math.abs(x.at - old.at) < TWICE ? taps : [...taps, x]; }
+/** Something the person marked: a boss that fell, or what an enemy used. */
+export type Mark = { k: 'roshan' | 'tormentor'; at: number } | { k: 'tap'; tap: Tap; at: number };
+/** Everything marked in this match, the newest first. Two of the same second keep the order they came in. */
+export const marksOf = (m: Match): Mark[] => [...(m.taps ?? []).map((tap): Mark => ({ k: 'tap', tap, at: tap.at })).reverse(), ...(['roshan', 'tormentor'] as const).flatMap((k) => m[k].map((at): Mark => ({ k, at })).reverse())].sort((a, b) => b.at - a.at);
 /** The last thing marked, whatever it was, to take it back. */
-export function lastMark(m: Match): { k: 'roshan' | 'tormentor'; at: number } | { k: 'tap'; tap: Tap; at: number } | null {
-  const tap = m.taps?.[m.taps.length - 1], l = [...(['roshan', 'tormentor'] as const).flatMap((k) => (m[k].length ? [{ k, at: m[k][m[k].length - 1] }] : [])), ...(tap ? [{ k: 'tap' as const, tap, at: tap.at }] : [])];
-  return l.sort((a, b) => b.at - a.at)[0] ?? null;
+export const lastMark = (m: Match): Mark | null => marksOf(m)[0] ?? null;
+/** The match without one of its marks: any of them, not only the last. */
+export function without(m: Match, x: Mark): Match {
+  if (x.k === 'tap') { const i = (m.taps ?? []).findIndex((y) => y.id === x.tap.id && y.k === x.tap.k && y.at === x.tap.at); return i < 0 ? m : { ...m, taps: m.taps!.filter((_, j) => j !== i) }; }
+  const i = m[x.k].indexOf(x.at); return i < 0 ? m : { ...m, [x.k]: m[x.k].filter((_, j) => j !== i) };
 }
 
 /** One stretch of the farm route: what is normal when it ends, how much of it comes in this stretch, the items that arrive in it and what the map gives. */
@@ -93,4 +99,6 @@ export function useful(foes: Hero[], h: HeroView | undefined, items: Record<stri
 }
 /** Before this second of the match an ultimate marked without its level asks for a second tap: it is learned at level 6. Whoever set the level already knows. */
 export const EARLY = 240;
-export const tooSoon = (m: Match, id: number, k: Key, now: number) => k === 'ult' && now < EARLY && !m.lv?.[id];
+/** The same with a Black King Bar: with what it costs, nearly nobody has it before this second. */
+export const NO_BKB = 480;
+export const tooSoon = (m: Match, id: number, k: Key, now: number) => (k === 'ult' && now < EARLY && !m.lv?.[id]) || (k === 'bkb' && now < NO_BKB);

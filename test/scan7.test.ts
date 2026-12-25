@@ -63,7 +63,7 @@ test('6. the heroes of a position: the total, whose games they are and whose are
     const x = tagged(snap, pos), on = facts.heroes.filter((h) => pickPos(snap, h.id)?.v.some((p) => p.pos === pos)); assert.equal(x.heroes, on.length); assert.equal(x.theirs, on.reduce((a, h) => a + (wonAt(snap, h.id, pos)?.[0] ?? 0), 0)); assert.ok(x.theirs <= x.all && (x.others > 0) === (x.all > x.theirs));
     for (const l of LANGS) { const s = strings[l].au.tagged(x.heroes, 'X', '1', '2', '1', x.others); assert.ok(s.includes(String(x.heroes)) && (!x.others || s.includes(String(x.others))), s); }
   }
-  assert.match(read('src/screens/Heroes.tsx'), /<RoleStamp pos=\{pos\} list \/>/);
+  assert.match(read('src/screens/Heroes.tsx'), /<RoleStamp pos=\{pos\} list left=\{left\} \/>/);
 });
 test('7. Compare starts with the list it was opened from, keeps its position in the address and says where every suggestion comes from', () => {
   const heroes = facts.heroes, id = (k: string) => heroes.find((h) => h.key === k)!.id; assert.equal(linkOf({ k: 'compare', a: id('invoker'), b: id('pudge'), pos: 4, from: 'list', list: [1, 2] }, heroes), '/compare/invoker/pudge?pos=4'); assert.equal(linkOf({ k: 'compare', a: id('invoker') }, heroes), '/compare/invoker');

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, Portrait, PosChip, Skill } from '../art';
 import { MIN } from '../config';
-import { goldOff, laneIs } from '../stats';
+import { goldOff, goldRows, laneIs } from '../stats';
 import { useBigSum } from '../bigSum';
 import { Button } from '../creators/parts';
 import { goods, moreVs } from '../build';
@@ -70,14 +70,15 @@ function Lane({ hero }: { hero: Hero }) {
     </>
   );
 }
-function Key({ rows, of, all, who, iname }: { rows: [string, number, number, number, number][]; /** Games with a first big item, and all of the role. */ of: number; all: number; who: string; iname: (k: string) => string }) {
+function Key({ rows, of, all, who, iname, route: way = [] }: { /** The items of the route on the same page, to say why the same one has another minute. */ route?: { k: string; at: number }[]; rows: [string, number, number, number, number][]; /** Games with a first big item, and all of the role. */ of: number; all: number; who: string; iname: (k: string) => string }) {
   const { t, lang } = useStore(), bigSum = useBigSum(); if (!rows.length) return null;
-  return <Section title={t.pn.key}><Card testID="key-item" style={{ gap: 12 }}>{rows.map(([k, m, a, mid, z]) => <View key={k} style={s.between}><ItemArt k={k} w={56} /><View style={{ flex: 1, gap: 2 }}><Tx bold>{iname(k)}</Tx><Tx size={13} color={c.dim}>{`${t.pn.keyAt(mmss(a), mmss(z))}. ${t.of(num(m, lang), num(all, lang))}`}</Tx></View><Head size={30}>{mmss(mid)}</Head></View>)}<Tx testID="key-sum" size={13} color={c.dim}>{bigSum({ k: rows[0][0], n: rows[0][1], of }, all, who)}</Tx></Card></Section>;
+  const other = rows.flatMap(([k, , , mid]) => { const x = way.find((y) => y.k === k); return x && mmss(x.at) !== mmss(mid) ? [t.pn.keyVs(iname(k), mmss(x.at), mmss(mid))] : []; });
+  return <Section title={t.pn.key} note={t.pn.keyWhat}><Card testID="key-item" style={{ gap: 12 }}>{rows.map(([k, m, a, mid, z]) => <View key={k} style={s.between}><ItemArt k={k} w={56} /><View style={{ flex: 1, gap: 2 }}><Tx bold>{iname(k)}</Tx><Tx size={13} color={c.dim}>{`${t.pn.keyAt(mmss(a), mmss(z))}. ${t.of(num(m, lang), num(all, lang))}`}</Tx></View><Head size={30}>{mmss(mid)}</Head></View>)}<Tx testID="key-sum" size={13} color={c.dim}>{bigSum({ k: rows[0][0], n: rows[0][1], of }, all, who)}</Tx>{other.map((x) => <Tx key={x} testID="key-vs" size={13} color={c.dim}>{x}</Tx>)}</Card></Section>;
 }
 function Farm({ hero }: { hero: Hero }) {
   const { b, who, t, lang, role, sample, few, iname } = useHero(hero), { match } = useMatch(), p = t.pn, f = b.farm, now = useNow(match, (x) => Math.floor(x / 300));
   if (!f) return <><View style={{ gap: 10 }}><Me hero={hero} note={few(MIN.farm)} /><Places hero={hero} role={role} /></View><NoData title={p.farmNone} why={few(MIN.farm)} /></>;
-  const legs = route(f, b.now, items), big = b.now?.big?.[String(role)], src = Object.entries(f.src).filter(([, v]) => v >= 0.02).sort((a, z) => z[1] - a[1]);
+  const legs = route(f, b.now, items), big = b.now?.big?.[String(role)], src = goldRows(f.src);
   return (
     <>
       <View style={{ gap: 10 }}><Me hero={hero} note={p.routeNote(hero.name, t.posName[role])} /><Places hero={hero} role={role} /></View>
@@ -90,9 +91,9 @@ function Farm({ hero }: { hero: Hero }) {
           </Card>); })}
         <Tx size={13} color={c.dim}>{`${sample(f.n)} ${p.itemsAll}`}</Tx>
       </Section>
-      <Key rows={big && big.n >= MIN.proGames ? big.l.slice(0, 2).filter((x) => items[x[0]]) : []} of={big?.n ?? 0} all={b.n} who={who} iname={iname} />
+      <Key rows={big && big.n >= MIN.proGames ? big.l.slice(0, 2).filter((x) => items[x[0]]) : []} of={big?.n ?? 0} all={b.n} who={who} iname={iname} route={legs.flatMap((x) => x.items)} />
       <Section title={p.source} note={p.camps(num(f.neutrals, lang), dec(f.stacks, lang))}>
-        <Card style={{ gap: 12 }}>{src.map(([k, v]) => <View key={k} style={{ gap: 5 }}><View style={s.between}><Tx>{(t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} /></View>)}<Tx size={13} color={c.dim}>{sample(f.n)}</Tx></Card>
+        <Card style={{ gap: 12 }}>{src.map(([k, v]) => <View key={k} testID="gold-row" style={{ gap: 5 }}><View style={s.between}><Tx>{k === 'rest' ? t.cs.farm.rest : (t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} /></View>)}<Tx size={13} color={c.dim}>{sample(f.n)}</Tx></Card>
         <Tx size={14} color={c.dim}>{p.noPath}</Tx>
       </Section>
     </>

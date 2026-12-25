@@ -13,7 +13,12 @@ const kept = () => { const x = history.state as Kept | null; return x?.lh ? x : 
 /** What a page shows inside, after its own address: the tab of a hero (/h/axe/items), the picks of a draft (/draft?foes=axe). Whoever draws the page keeps it here, so the link always opens what is on screen. */
 const views = new Map<string, string>(); let at = '/';
 const baseOf = ({ stack, tab }: Spot) => (stack.length ? addressOf(stack[stack.length - 1], heroes) : TABS[tab] ?? '/');
-const rest = (base: string) => (base === '/' || (location.pathname !== base && !location.pathname.startsWith(`${base}/`)) ? '' : noLang(location.pathname + location.search).slice(base.length));
+const rest = (base: string) => {
+  const path = location.pathname; if (base === '/') return ''; if (path === base || path.startsWith(`${base}/`)) return noLang(path + location.search).slice(base.length);
+  // An old link (/h/necrolyte/items) opens the same page as today's (/h/necrophos/items): what comes after the hero is kept.
+  if (addressOf(pageOf(path, heroes) ?? undefined, heroes) !== base) return '';
+  const [own, ask] = noLang(path + location.search).split('?'), more = own.split('/').slice(base.split('/').length).join('/'); return `${more ? `/${more}` : ''}${ask ? `?${ask}` : ''}`;
+};
 /** What the address says a page has to open with. Empty when the page opens from inside LastHit. */
 export const viewAt = (base: string) => (ON ? rest(base) : '');
 export function useView(base: string, now: string) {

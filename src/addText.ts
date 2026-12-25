@@ -6,11 +6,11 @@ const es = {
   lately: (p: string, a: string, b: string, from: string, to: string) => `Parche ${p}, partidas de 7k+. Compara del ${a} al ${b} con los días de antes, del ${from} al ${to}: ninguna partida cuenta en los dos.`,
   was: (a: string, n: string) => `Antes ganaba el ${a} (${n}).`, now: (b: string, n: string) => `Ahora gana el ${b} (${n}).`,
   whole: (n: string, all: string, left: string) => `Se compara por días: entran ${n} de sus ${all} partidas. ${left === '1' ? 'La otra es' : `Las otras ${left} son`} de un día que todavía tiene pocas.`,
-  round: (x: number) => `Suman ${x} % porque cada número está redondeado.`, roundGold: (x: number) => `Suman ${x} %: cada número está redondeado y no salen las fuentes de menos del 1 %.`,
+  round: (x: number) => `Suman ${x} % porque cada número está redondeado.`, roundGold: (x: number) => `Suman ${x} % porque cada número está redondeado.`,
   /** Under a list of one position. `n`: hero games in it. `read`: matches read whole, of everybody. */
   role: (p: string, n: string, read: string) => `Aquí cuentan solo ${p}: ${n} veces que alguien jugó de eso en esas ${read} partidas. Son unas dos por partida, y no justo dos, porque la posición se calcula por la línea y el oro.`,
   /** The list has only the heroes really played there, so its numbers add up to less than the total above. */
-  tagged: (k: number, p: string, theirs: string, n: string, rest: string, more: number) => `La lista enseña solo ${k === 1 ? 'el héroe que se juega' : `los ${k} héroes que se juegan`} a menudo de ${p}: en 1 de cada 10 de sus partidas o más, o en 1 de cada 20 si son 30 al menos. Suman ${theirs} de esas ${n}.${more ? ` Las otras ${rest} son de ${more === 1 ? 'un héroe que casi nunca va' : `${more} héroes que casi nunca van`} ahí.` : ''}`,
+  tagged: (k: number, p: string, theirs: string, n: string, rest: string, more: number) => `La lista enseña solo ${k === 1 ? 'el héroe que se juega' : `los ${k} héroes que se juegan`} a menudo de ${p}: en al menos el 10 % de sus partidas leídas enteras, o el 5 % si ahí tienen 30 o más. Suman ${theirs} de esas ${n}.${more ? ` Las otras ${rest} son de ${more === 1 ? 'un héroe que casi nunca va' : `${more} héroes que casi nunca van`} ahí.` : ''}`,
   total: 'Es el total de partidas de 7k+, en todas las posiciones. Cada cruce cuenta muchas menos: el número va en su tarjeta.',
   atStart: 'al empezar', start: 'salida',
   lenTitle: 'Victorias según la duración, en todas sus posiciones',
@@ -53,7 +53,7 @@ const es = {
   },
   here: 'Es la guía de esta página. Ver el Resumen', openIt: 'Ver la guía',
   /** 7k+, said where it is first read. */
-  sevenK: '7k+: partidas donde los diez jugadores promedian 7.000 de MMR o más.',
+  sevenK: '7k+: partidas donde los diez jugadores promedian 7.000 puntos de clasificación o más.',
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -61,9 +61,9 @@ const en: Strings = {
   lately: (p, a, b, from, to) => `Patch ${p}, 7k+ games. Compares ${a} to ${b} with the days before, ${from} to ${to}: no game counts in both.`,
   was: (a, n) => `Before, it won ${a} (${n}).`, now: (b, n) => `Now it wins ${b} (${n}).`,
   whole: (n, all, left) => `It compares day by day: ${n} of its ${all} games are in. ${left === '1' ? 'The other one is' : `The other ${left} are`} from a day that still has few.`,
-  round: (x) => `They add up to ${x}% because every number is rounded.`, roundGold: (x) => `They add up to ${x}%: every number is rounded and sources under 1% are not listed.`,
+  round: (x) => `They add up to ${x}% because every number is rounded.`, roundGold: (x) => `They add up to ${x}% because every number is rounded.`,
   role: (p, n, read) => `Only ${p} counts here: ${n} times somebody played it in those ${read} matches. That is about two per match, and not exactly two, because the position is worked out from lane and gold.`,
-  tagged: (k, p, theirs, n, rest, more) => `The list shows only the ${k === 1 ? 'hero' : `${k} heroes`} often played as ${p}: in 1 of every 10 of their games or more, or in 1 of every 20 if those are at least 30. They add up to ${theirs} of those ${n}.${more ? ` The other ${rest} are of ${more === 1 ? 'one hero that almost never goes' : `${more} heroes that almost never go`} there.` : ''}`,
+  tagged: (k, p, theirs, n, rest, more) => `The list shows only the ${k === 1 ? 'hero' : `${k} heroes`} often played as ${p}: in at least 10% of their games read whole, or 5% if they have 30 or more there. They add up to ${theirs} of those ${n}.${more ? ` The other ${rest} are of ${more === 1 ? 'one hero that almost never goes' : `${more} heroes that almost never go`} there.` : ''}`,
   total: 'It is the total of 7k+ games, in every position. Each matchup counts far fewer: the number is on its card.',
   atStart: 'at the start', start: 'start',
   lenTitle: 'Win rate by match length, in all its positions',

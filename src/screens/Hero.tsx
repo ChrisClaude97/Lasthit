@@ -10,7 +10,7 @@ import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import { Always } from '../hero/Teach';
 import Skills from '../hero/Skills';
-import { From, VERSUS } from '../hero/Source';
+import { From } from '../hero/Source';
 import { Moved, NoRole, OneSide, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site, useServer } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
@@ -19,7 +19,7 @@ import { Attribute, Banner, Portrait, Positions } from '../art';
 import { GuideFeedback } from './Feedback';
 import { mainRole, opens, rolesIn, type Side } from '../pick';
 import { useTitle, useView, viewAt } from '../address';
-import { asQuery, fromQuery, SLUGS } from '../nav';
+import { asQuery, fromQuery, slugOf, SLUGS } from '../nav';
 import { heroById, useStore } from '../store';
 import { say } from '../toast';
 import { c, chosen, day, Head, Tx } from '../ui';
@@ -32,14 +32,17 @@ const BOTH = TABS.length - 2;
 /** Control, times and allies are the hero's in any position. */
 const COMBOS = 4;
 export default function HeroScreen({ id, pos: asked, back, open }: { id: number; /** The position it was opened with. */ pos?: number; back: () => void; open: (id: number) => void }) {
-  const hero = heroById.get(id)!, base = `/h/${hero.key}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; }), [picked, setPicked] = useState(() => { const x = asked || Number(fromQuery(start)('pos')); return [1, 2, 3, 4, 5].includes(x) ? x : 0; });
+  const hero = heroById.get(id)!, base = `/h/${slugOf(hero)}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; }), [picked, setPicked] = useState(() => { const x = asked || Number(fromQuery(start)('pos')); return [1, 2, 3, 4, 5].includes(x) ? x : 0; });
   /** The position on screen: the one they chose, or the one the hero is played in most. */
   const role = picked || mainRole(snap, id, side), real = rolesIn(snap, id, side), empty = !!role && !real.some((r) => r.pos === role);
   /** When the other side hardly plays that position: where it was, and where it went. */
-  const [moved, setMoved] = useState<{ from: number; to: number; side: Side } | null>(null), choose = (p: number) => { setMoved(null); setPicked(p); };
-  /** The other side keeps the position on screen, so nobody loses it without noticing. With no guide for it there, it opens the one that side does play and says so: an empty page is no answer to a tap. */
+  const [moved, setMoved] = useState<{ from: number; to: number; side: Side } | null>(null), [mine, setMine] = useState(() => !!picked), choose = (p: number) => { setMoved(null); setPicked(p); setMine(true); };
+  /**
+   * The other side keeps the position on screen. One they chose themselves never changes on its own, also when that side has no guide for it: the page says so and offers the others.
+   * One that nobody chose, only the usual one of the hero, goes to the position that side does play, and says so: an empty page is no answer to a tap.
+   */
   const turn = (s: Side) => {
-    if (s === side) return; const there = rolesIn(snap, id, s), back = moved && there.some((r) => r.pos === moved.from) ? moved.from : 0, to = back || (role && there.length && !there.some((r) => r.pos === role) ? there[0].pos : role);
+    if (s === side) return; const there = rolesIn(snap, id, s), back = moved && there.some((r) => r.pos === moved.from) ? moved.from : 0, to = back || (role && !mine && there.length && !there.some((r) => r.pos === role) ? there[0].pos : role);
     setMoved(!back && role && to !== role ? { from: role, to, side: s } : null); if (to) setPicked(to); setSide(s);
   };
   const { me } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
@@ -62,7 +65,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
             <Head h={1} size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
-            <Tx size={13} color={c.dim} numberOfLines={2}>{t.ex.upTo(snap.patch.latest, day((tab === VERSUS ? snap.sources.ranked : side === 'pro' ? snap.sources.pro : snap.sources.parsed ?? snap.sources.ranked).to, lang))}</Tx>
+            <Tx size={13} color={c.dim} numberOfLines={2}>{t.ex.upTo(snap.patch.latest, day((side === 'pro' ? snap.sources.pro : snap.sources.parsed ?? snap.sources.ranked).to, lang))}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>

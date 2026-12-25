@@ -24,12 +24,17 @@ export const rolesIn = (snap: Snapshot, id: number, side: Side = opens(snap, id)
 export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => (rolesIn(snap, id, side)[0] ?? rolesIn(snap, id, side === 'pro' ? 'ranked' : 'pro')[0])?.pos ?? 0;
 /** Games of a hero in one position, few or many. */
 export const gamesAt = (snap: Snapshot, id: number, side: Side, pos: number) => source(snap, id, side)?.pos?.find((r) => r[0] === pos)?.[1] ?? 0;
+/** What puts a hero on the list of a position: how many of its games were there, and of how many. The same games the rule counts. */
+export function shareAt(snap: Snapshot, id: number, pos: number) {
+  const p = pickPos(snap, id), rows = p && source(snap, id, p.side)?.pos; if (!p || !rows) return null;
+  const all = rows.reduce((a, r) => a + r[1], 0), n = rows.find((r) => r[0] === pos)?.[1] ?? 0; return { n, all, share: all ? n / all : 0, pro: p.side === 'pro' };
+}
 /** Games and wins of a hero in one position in 7k+, from the matches read whole: only those say who played where. */
 export const wonAt = (snap: Snapshot, id: number, pos: number): Tally | null => { const r = snap.heroes[id]?.rk?.pos?.find((x) => x[0] === pos); return r ? [r[1], r[2]] : null; };
-/** Whose are the games of one position: of the heroes often played there, which are the ones a list of that position shows, and of the ones that hardly ever go there. */
+/** Whose are the games of one position: of the heroes often played there, which are the ones a list of that position shows, of the ones that hardly ever go there, and who never went. The three groups make all the heroes. */
 export function tagged(snap: Snapshot, pos: number) {
-  const out = { all: 0, heroes: 0, theirs: 0, others: 0 };
-  for (const id of Object.keys(snap.heroes).map(Number)) { const n = wonAt(snap, id, pos)?.[0] ?? 0, on = pickPos(snap, id)?.v.some((x) => x.pos === pos); out.all += n; if (on) { out.heroes++; out.theirs += n; } else if (n) out.others++; }
+  const out = { all: 0, heroes: 0, theirs: 0, others: 0, never: [] as number[] };
+  for (const id of Object.keys(snap.heroes).map(Number)) { const n = wonAt(snap, id, pos)?.[0] ?? 0, on = pickPos(snap, id)?.v.some((x) => x.pos === pos); out.all += n; if (on) { out.heroes++; out.theirs += n; } else if (n) out.others++; else out.never.push(id); }
   return out;
 }
 /** The first expensive item of a hero in one position: the one it starts with in most games, in how many, and the middle minute. The goals, the summary, the farm page and the comparison all show this one, so they never disagree. */

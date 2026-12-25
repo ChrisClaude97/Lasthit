@@ -22,7 +22,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { here, Safe, watchErrors } from './src/crash';
-import { atTheDoor, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { atTheDoor, COMPARE, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -43,10 +43,10 @@ import Panel from './src/screens/Panel';
 import Settings from './src/screens/Settings';
 import Summary from './src/screens/Summary';
 import Picks from './src/screens/Picks';
-import Menu from './src/Menu';
+import Menu, { useCompare } from './src/Menu';
 import { InstallButton, InstallSheet } from './src/screens/Install';
 import { Whole } from './src/Whole';
-import { useWide } from './src/wide';
+import { useWide, useWidth } from './src/wide';
 import { useRoom } from './src/keyboard';
 import { followNew, keepOffline, useOnline } from './src/online';
 import { ScanProvider } from './src/scan/scan';
@@ -135,7 +135,7 @@ function Shell() {
   // The page with the menu that waits under the app goes once there is something to see.
   useEffect(() => { if (loaded) here(); }, [loaded]);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
-  const deep = stack.length > 0, lit = litOf(stack, tab);
+  const deep = stack.length > 0, lit = litOf(stack, tab), compare = useCompare(), small = useWidth((w) => (w < 345 ? 11 : w < 375 ? 12 : 13));
   const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
   const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
@@ -163,11 +163,11 @@ function Shell() {
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
-          {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-            {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
-              <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-                <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
-                <Tx bold size={14} color={lit === i ? c.ink : c.dim}>{label}</Tx>
+          {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+            {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).map(([label, i]) => (
+              <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === COMPARE) { if (stack[stack.length - 1]?.k !== 'compare') setStack([compare]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+                <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
+                <Tx bold size={small} numberOfLines={1} color={lit === i ? c.ink : c.dim}>{label}</Tx>
               </Pressable>
             ))}
           </View></NoKeyboard>}

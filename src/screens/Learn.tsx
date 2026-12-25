@@ -3,9 +3,13 @@ import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { Button, Page } from '../creators/parts';
 import { useView, viewAt } from '../address';
-import { WORDS } from '../glossary';
-import { cardOfDay, CARDS, TOPICS, type Topic } from '../learn';
-import { useNav, useShown } from '../nav';
+import { findWords } from '../glossary';
+import { useGoods } from '../goodFacts';
+import { Nothing, SearchBox, useQuery } from '../heroList';
+import type { Strings } from '../i18n';
+import type { Lang } from '../types';
+import { cardOfDay, CARDS, TOPICS, type Card as TipCard, type Topic } from '../learn';
+import { useNav, useShown, type Page as Route } from '../nav';
 import { tiersOf } from '../neutral';
 import { neutralText } from '../neutralText';
 import { heroById, heroes, items, useStore } from '../store';
@@ -15,8 +19,11 @@ import { OldTimes } from '../panel/Game';
 import { useSaid } from '../say';
 
 const TONE: Record<Topic, string> = { start: c.good, pick: c.hot, lane: c.agi, map: c.int, fight: c.str, data: c.all };
-/** The place of Draft in the menu. */
-const DRAFT = 3;
+/** Where the button of a tip goes, and what it says: the place it opens, always. Draft is the third section of the menu. */
+const OPENS: Record<NonNullable<TipCard['open']>, { label: (t: Strings, lang: Lang) => string; to: Route | number }> = {
+  draft: { label: (t) => t.gr.openDraft, to: 3 }, map: { label: (t) => t.gr.openMap, to: { k: 'map' } }, camps: { label: (t) => t.cs.learn.camps, to: { k: 'map', tab: 2 } }, goals: { label: (t) => t.cs.learn.goals, to: { k: 'map', tab: 3 } },
+  neutral: { label: (_t, lang) => neutralText[lang].see, to: { k: 'items', of: 'neutral' } }, scroll: { label: (t) => t.cs.learn.scroll, to: { k: 'items', of: 'tpscroll' } },
+};
 /** One idea, big enough to read at arm's length. */
 export default function Learn({ card }: { card?: string }) {
   const { t, lang, snap, fav, notes } = useStore(), { go, section } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card))), [words, setWords] = useState(() => card === 'words' || viewAt('/learn') === '/words');
@@ -37,7 +44,7 @@ export default function Learn({ card }: { card?: string }) {
             {hero ? <Portrait hero={hero} w={64} /> : null}<View style={{ flex: 1, gap: 2 }}><Tx size={14} bold color={c.dim}>{g.real}</Tx><Tx testID="real">{real.text}</Tx></View>
           </View>
         ) : null}
-        {x.open ? <Button tone="plain" label={x.open === 'panel' ? t.pn.go : x.open === 'neutral' ? neutralText[lang].see : x.open === 'draft' ? g.openDraft : g.openMap} onPress={() => (x.open === 'draft' ? section(DRAFT) : go(x.open === 'neutral' ? { k: 'items', of: 'neutral' } : { k: x.open as 'panel' | 'map' }))} /> : null}
+        {x.open ? <Button tone="plain" label={OPENS[x.open].label(t, lang)} onPress={() => { const to = OPENS[x.open!].to; if (typeof to === 'number') section(to); else go(to); }} /> : null}
       </View>
       {last && list.length > 1 ? <Tx testID="last-card" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.au.cardEnd}</Tx> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} disabled={!i} onPress={() => setAt(i - 1)} /></View><View style={{ flex: 1 }}>{last ? <Button tone="plain" label={t.au.restart} disabled={!i} onPress={() => setAt(0)} /> : <Button label={g.next} onPress={() => setAt(i + 1)} />}</View></View>
@@ -47,11 +54,15 @@ export default function Learn({ card }: { card?: string }) {
 }
 /** What players say in English and how LastHit writes it. */
 function Words() {
-  const { t, lang } = useStore(), { go } = useNav();
+  const { t, lang } = useStore(), { go } = useNav(), { by } = useGoods(), [q, setQ] = useQuery(), w = t.cs.learn, list = findWords(q, lang);
+  /** What a link opens, by its name. An item that isn't in the patch any more has none. */
+  const to = (k: string) => (k === 'goals' ? w.toMap : k === 'neutral' ? w.toItem(neutralText[lang].title) : by.get(k) ? w.toItem(by.get(k)!.n[lang]) : null);
   return (
     <View testID="words" style={{ gap: 12 }}>
       <Tx color={c.dim}>{t.cl.words.note}</Tx>
-      <Card style={{ gap: 0, paddingVertical: 4 }}>{WORDS[lang].map((x, i) => <View key={x.said} style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx>{x.open ? <Pressable accessibilityRole="button" accessibilityLabel={`${t.cl.words.more}: ${x.ours}`} onPress={() => go(x.open === 'goals' ? { k: 'map', tab: 3 } : { k: 'items', of: x.open })} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{t.cl.words.more}</Tx></Pressable> : null}</View>)}</Card>
+      <SearchBox id="words-search" value={q} onChange={setQ} placeholder={w.find} />
+      {list.length ? <><Tx testID="words-count" size={14} color={c.dim}>{`${w.count(list.length)}. ${w.leaves}`}</Tx>
+      <Card style={{ gap: 0, paddingVertical: 4 }}>{list.map((x, i) => { const link = x.open ? to(x.open) : null; return <View key={x.said} testID="word" style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx>{link ? <Pressable testID="word-link" accessibilityRole="button" onPress={() => go(x.open === 'goals' ? { k: 'map', tab: 3 } : { k: 'items', of: x.open })} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{`${link} ›`}</Tx></Pressable> : null}</View>; })}</Card></> : <Nothing text={w.none(q.trim())} clear={() => setQ('')} />}
     </View>
   );
 }

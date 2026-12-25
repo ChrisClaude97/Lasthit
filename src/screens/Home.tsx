@@ -5,7 +5,8 @@ import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
 import { GuideRow } from '../creators/parts';
 import { Who } from '../Menu';
 import LangSwitch from '../LangSwitch';
-import { playsOf, search, Results, SearchBox, useQuery } from '../heroList';
+import { Nothing, playsOf, search, Results, SearchBox, useQuery } from '../heroList';
+import { findParts } from '../sections';
 import { GoodLine, useGoods } from '../goodFacts';
 import { findGoods } from '../goods';
 import { goodText } from '../goodText';
@@ -67,11 +68,20 @@ function Top({ rows, open }: { rows: ReturnType<typeof meta>['winners']; open: (
   );
 }
 /** What somebody typed on the front page: heroes and items. A name written right wins over the closest names of the other list, so "blink" is the dagger and never Clinkz. */
-function Found({ q, onOpen }: { q: string; onOpen: (id: number) => void }) {
+function Found({ q, onOpen, clear }: { q: string; onOpen: (id: number) => void; clear: () => void }) {
   const { t, lang } = useStore(), { all } = useGoods(), w = goodText[lang], h = search(q), g = findGoods(q, all), goods = g.close && (!h.close || h.list.length) ? [] : g.list.slice(0, 8), only = goods.length && !g.close && h.close;
-  if (!goods.length) return <Results q={q} onOpen={onOpen} none={t.pv.nothing(q.trim())} />;
-  const list = <Section title={w.homeItems}><Card style={{ gap: 0, paddingVertical: 4 }}>{goods.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></Section>;
-  return only || !h.list.length ? <View testID="found" style={{ gap: 12 }}><Tx color={c.dim}>{w.noHero}</Tx>{list}</View> : <View testID="found" style={{ gap: 22 }}><Section title={w.homeHeroes}><Results q={q} onOpen={onOpen} /></Section>{list}</View>;
+  // Sections are found by their name too. A name written right wins here as well: a guess of a section never stands over a hero or an item that is called like that.
+  const { go, section } = useNav(), p = findParts(q, lang), exact = (!h.close && h.list.length) || (goods.length && !g.close), parts = p.close && exact ? [] : p.list, sure = parts.length && !p.close;
+  const heroesToo = h.list.length && !only && !(h.close && sure), itemsToo = goods.length && !(g.close && sure);
+  if (!heroesToo && !itemsToo && !parts.length) return <View testID="found" style={{ gap: 4 }}><Nothing text={t.pv.nothing(q.trim())} clear={clear} /><Tx testID="scope" size={14} color={c.dim}>{t.ls.find.scope}</Tx></View>;
+  return (
+    <View testID="found" style={{ gap: 22 }}>
+      <Tx testID="scope" size={14} color={c.dim}>{`${t.ls.find.scope}${heroesToo ? '' : ` ${t.ls.find.noHero}`}`}</Tx>
+      {parts.length ? <Section title={t.ls.find.parts}><Card style={{ gap: 0, paddingVertical: 4 }}>{parts.map((x, i) => <Pressable key={x.id} testID={`part-${x.id}`} accessibilityRole="button" onPress={() => { clear(); if (typeof x.to === 'number') section(x.to); else go(x.to); }} style={({ pressed }) => [s.line, { borderTopWidth: i ? 1 : 0, borderTopColor: c.line, minHeight: 60 }, pressed && { opacity: 0.6 }]}><View style={{ flex: 1 }}><Tx bold size={17}>{x.n[lang]}</Tx><Tx size={14} color={c.dim}>{x.what[lang]}</Tx></View></Pressable>)}</Card></Section> : null}
+      {heroesToo ? <Section title={w.homeHeroes}><Results q={q} onOpen={onOpen} clear={clear} /></Section> : null}
+      {itemsToo ? <Section title={w.homeItems} note={t.ls.find.items}><Card style={{ gap: 0, paddingVertical: 4 }}>{goods.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></Section> : null}
+    </View>
+  );
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   useTitle('');
@@ -91,7 +101,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.searchAll} />
       </Full>
-      {q ? <Found q={q} onOpen={open} /> : (
+      {q ? <Found q={q} onOpen={open} clear={() => setQ('')} /> : (
         <>
           {/* The owner's order: their heroes with what changed on them, new guides of who they follow, the hero of the week and the three that win the most. Everything else comes after.
               Without new guides that place is of the hero of the week, and one line below the main blocks says there are none. */}

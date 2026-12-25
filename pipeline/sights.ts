@@ -1,5 +1,5 @@
 /** The map of the pro matches: where wards go, by moment and part of the map, which camps get blocked and where the farmers stand. */
-import { away, campAt, CAMPS, place, zoneOf, type Camp } from '../src/map/places';
+import { away, campAt, CAMPS, LIFE, place, WHOLE, zoneOf, type Camp } from '../src/map/places';
 import type { Block, Moments, Post, Walk, Walks } from '../src/types';
 import type { ProPlayer, Step } from './fetch';
 
@@ -13,7 +13,7 @@ const mid = (v: number[]) => { const s = [...v].sort((a, b) => a - b); return s.
 const round = (v: number, d = 1) => Number(v.toFixed(d)), sum = (v: number[]) => v.reduce((a, b) => a + b, 0);
 
 /** The busiest spots: each one takes the wards within a few steps, and the next one has to be clearly somewhere else. */
-export function posts(list: Ward[], keep = KEEP, few = FEW): Post[] {
+export function posts(list: Ward[], keep = KEEP, few = FEW, /** Seconds this ward stays up when nobody breaks it. */ life = 0): Post[] {
   const cells = new Map<string, { x: number; y: number; w: Ward[] }>(), out: Post[] = [], taken: [number, number][] = [];
   for (const w of list) { const x = Math.round(w.x), y = Math.round(w.y), k = `${x}|${y}`, c = cells.get(k); if (c) c.w.push(w); else cells.set(k, { x, y, w: [w] }); }
   while (out.length < keep && cells.size) {
@@ -26,24 +26,25 @@ export function posts(list: Ward[], keep = KEEP, few = FEW): Post[] {
     const at = best, near = [...cells.entries()].filter(([, c]) => Math.hypot(c.x - at.x, c.y - at.y) <= NEAR), w = near.flatMap(([, c]) => c.w); near.forEach(([k]) => cells.delete(k));
     const x = sum(w.map((v) => v.x)) / w.length, y = sum(w.map((v) => v.y)) / w.length;
     if (taken.some(([a, b]) => Math.hypot(a - x, b - y) < APART)) continue;
-    taken.push([x, y]); out.push([round(x), round(y), w.length, mid(w.map((v) => v.t))!, mid(w.flatMap((v) => (v.life === null ? [] : [v.life])))]);
+    taken.push([x, y]); const ends = w.flatMap((v) => (v.life === null ? [] : [v.life]));
+    out.push([round(x), round(y), w.length, mid(w.map((v) => v.t))!, mid(ends), ...(life ? [ends.length, ends.filter((v) => v >= life - WHOLE).length] : [])] as Post);
   }
   return out;
 }
 export function sights(all: Pick<ProPlayer, 'm' | 's' | 'wards' | 'sens'>[], n: number) {
   const of = (rad: boolean, k: 'wards' | 'sens') => all.filter((p) => p.s < 128 === rad).flatMap((p) => read(p.m, p[k]));
-  const moments = (list: Ward[], rad: boolean): Moments => [0, 1, 2, 3, 4].map((ph) => {
+  const moments = (list: Ward[], rad: boolean, life: number): Moments => [0, 1, 2, 3, 4].map((ph) => {
     const now = list.filter((w) => MOMENTS.filter((c) => w.t >= c).length === ph);
-    return [0, 1, 2].map((z) => { const here = now.filter((w) => zoneOf(w.x, w.y, rad) === z); return { n: here.length, l: posts(here) }; });
+    return [0, 1, 2].map((z) => { const here = now.filter((w) => zoneOf(w.x, w.y, rad) === z); return { n: here.length, l: posts(here, KEEP, FEW, life) }; });
   });
   const block = (list: Ward[]): Block[] => {
     const by = new Map<string, Ward[]>();
     for (const w of list) if (w.t < FIRST_CAMPS) { const c = campAt(place(w.x, w.y)); if (c) by.set(`${c.side}|${c.camp}`, [...(by.get(`${c.side}|${c.camp}`) ?? []), w]); }
-    return [...by].map(([k, w]) => { const [side, camp] = k.split('|'); return [side, camp, new Set(w.map((x) => x.m)).size, posts(w, 2)] as Block; }).filter((b) => b[2] >= Math.max(FEW, n * 0.02) && b[3].length).sort((a, b) => b[2] - a[2]);
+    return [...by].map(([k, w]) => { const [side, camp] = k.split('|'); return [side, camp, new Set(w.map((x) => x.m)).size, posts(w, 2, FEW, LIFE.sen)] as Block; }).filter((b) => b[2] >= Math.max(FEW, n * 0.02) && b[3].length).sort((a, b) => b[2] - a[2]);
   };
   const sen = { r: of(true, 'sens'), d: of(false, 'sens') };
   if (!sen.r.length && !sen.d.length) return {};
-  return { vision: { n, r: { obs: moments(of(true, 'wards'), true), sen: moments(sen.r, true) }, d: { obs: moments(of(false, 'wards'), false), sen: moments(sen.d, false) } }, blocks: { n, r: block(sen.r), d: block(sen.d) } };
+  return { vision: { n, r: { obs: moments(of(true, 'wards'), true, LIFE.obs), sen: moments(sen.r, true, LIFE.sen) }, d: { obs: moments(of(false, 'wards'), false, LIFE.obs), sen: moments(sen.d, false, LIFE.sen) } }, blocks: { n, r: block(sen.r), d: block(sen.d) } };
 }
 /** Beside a camp: close enough to hit its creeps. */
 const BESIDE = 2.6, HEAT = 45, BIN = 3;

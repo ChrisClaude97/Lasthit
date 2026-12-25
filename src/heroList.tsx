@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useShown } from './nav';
-import { pickPos, wonAt } from './pick';
+import { pickPos, shareAt, wonAt } from './pick';
 import { rate, thinRate, total } from './stats';
 import { MIN, THIN } from './config';
 import { heroes, useStore } from './store';
@@ -66,13 +66,15 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
     </View>
   );
 }
+/** Nothing matches: it says so, and takes back what was typed right there, without looking for the small × of the box. */
+export const Nothing = ({ text, clear, label }: { text?: string; clear: () => void; label?: string }) => { const { t } = useStore(); return <View style={{ gap: 2, alignItems: 'flex-start' }}><Tx testID="nothing" color={c.dim}>{text ?? t.none}</Tx><Pressable testID="clear-search" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{label ?? t.ls.clearSearch}</Tx></Pressable></View>; };
 /** The positions of a hero in words, for whoever hears the list instead of seeing it. */
 export const playsOf = (t: ReturnType<typeof useStore>['t'], snap: Snapshot, id: number) => { const l = pickPos(snap, id)?.v.map((p) => t.posName[p.pos]); return l ? t.pv.plays(l.join(', ')) : t.pv.noPos; };
 /** A hero in a list. With a position, the big number is what it wins in that position and nowhere else, and what it wins in all of them goes apart, with its name. */
 export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The position of the list. */ pos?: number; onPress: () => void }) {
   const { snap, t, lang } = useStore(), w = t.pl.pick;
   const d = snap.heroes[hero.id], whole = total(d?.br), tally = at ? wonAt(snap, hero.id, at) ?? [0, 0] : whole, wr = rate(tally, MIN.bracket), every = rate(whole, MIN.bracket), pos = pickPos(snap, hero.id), n = num(tally[0], lang);
-  const all = snap.sources.ranked.matches, few = wr !== null && thinRate(tally[0]);
+  const all = snap.sources.ranked.matches, few = wr !== null && thinRate(tally[0]), part = at ? shareAt(snap, hero.id, at) : null;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.hero(hero.name, at ? t.posName[at] : '', wr === null ? '' : pct(wr, lang), n, at ? '' : playsOf(t, snap, hero.id))} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, (!!at || few) && { flexWrap: 'wrap', rowGap: 2, paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
       <Portrait hero={hero} w={78} />
@@ -87,12 +89,12 @@ export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The p
         <Tx testID={at ? 'in-role' : undefined} size={13} color={c.dim} style={{ textAlign: 'right' }}>{t.ro.games(n)}</Tx>
       </View>
       {/* Under the row, in the whole width: which games the big number counts, and what it wins in all its positions. */}
-      {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.hot}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>
+      {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : part ? t.ls.heroes.share(t.posName[at], num(part.n, lang), num(part.all, lang), pct(part.share, lang), part.pro) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.hot}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>
         : few ? <Tx testID="thin-rate" size={13} bold color={c.hot} style={{ width: '100%' }}>{w.thinRate(num(THIN.draft, lang))}</Tx> : null}
     </Pressable>
   );
 }
-export function Results({ q, onOpen, max = 8, none }: { q: string; onOpen: (id: number) => void; max?: number; /** What it says when there is nothing: the front page looks for items too. */ none?: string }) {
+export function Results({ q, onOpen, clear, max = 8, none }: { q: string; onOpen: (id: number) => void; clear: () => void; max?: number; /** What it says when there is nothing: the front page looks for items too. */ none?: string }) {
   const { t } = useStore(), { hits: list, line } = useHits(q, max);
-  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx testID="nothing" color={c.dim}>{none ?? t.none}</Tx>}</View>;
+  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Nothing text={none} clear={clear} />}</View>;
 }

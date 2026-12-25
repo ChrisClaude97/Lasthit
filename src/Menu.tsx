@@ -15,10 +15,12 @@ const ICONS = {
   items: 'M5 8.5h14V20H5ZM9 8.5V6a3 3 0 0 1 6 0v2.5M5 13h14',
   compare: 'M8 4v16M16 4v16M4.5 8 8 4.5 11.5 8M12.5 16l3.5 3.5 3.5-3.5', learn: 'M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.5 10.9V16h7v-1.6A6 6 0 0 0 12 3.5Z', news: 'M5 5h14v14H5ZM8.5 9h7M8.5 12h7M8.5 15h4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z',
 };
+/** Compare opened from the menu: with their first two heroes, or with the first one of the list. */
+export function useCompare(): Page { const { fav, snap } = useStore(), known = fav.filter((x) => snap.heroes[x]); return { k: 'compare', a: known[0] ?? heroes[0].id, b: known[1], from: known.length ? 'mine' : 'first' }; }
 /** What is not a section: the same list in the menu of a computer and in the one of the live panel, so nothing is missing in one of them. */
 export function useMore(): [keyof typeof ICONS, string, Page][] {
-  const { t, lang, fav, snap } = useStore(), known = fav.filter((x) => snap.heroes[x]);
-  return [['panel', t.pn.title, { k: 'panel' }], ['compare', t.me.compare, { k: 'compare', a: known[0] ?? heroes[0].id, b: known[1], from: known.length ? 'mine' : 'first' }], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
+  const { t, lang } = useStore(), compare = useCompare();
+  return [['panel', t.pn.title, { k: 'panel' }], ['compare', t.me.compare, compare], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
 }
 /** Their profile, or the way in. While the server wakes up it goes by how they were the last time on this device. */
 export function Who({ small }: { small?: boolean }) {

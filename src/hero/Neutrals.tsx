@@ -23,7 +23,7 @@ export function NeutralLine({ k, says, children }: { k: string; /** Only its nam
   const { lang, notes, both } = useStore(), x = neutralOf(tiersOf(notes), k); if (!x) return null;
   return (
     <View testID={`neutral-${k}`} style={{ flexDirection: 'row', gap: 12 }}>
-      <ItemArt k={k} w={52} name={x.n.es} />
+      <ItemArt k={k} w={52} name={x.n[lang]} />
       <View style={{ flex: 1, gap: 3 }}><Tx bold>{x.n[lang]}</Tx>{lang === 'es' && both && x.n.en !== x.n.es ? <Tx size={13} color={c.dim}>{x.n.en}</Tx> : null}{children}{says !== false && x.d ? <Tx size={14}>{flat(x.d[lang])}</Tx> : null}</View>
     </View>
   );
@@ -50,7 +50,7 @@ function TierCard({ t, i, x, all, pro }: { t: Tier; i: number; pro?: string; x?:
     <Card testID={`neutral-tier-${i + 1}`} style={{ gap: 14 }}>
       <View style={[s.between, { gap: 10 }]}><Tx bold size={18}>{w.tier(i + 1)}</Tx><Tx size={14} color={c.dim} style={{ flex: 1, textAlign: 'right' }}>{`${w.since(mmss(t.at))} · ${w.cost(t.cost)}`}</Tx></View>
       {x ? <>{x.l ? <Tx size={14}>{w.made(n(x.n), n(all))}</Tx> : null}<Chosen x={x} pro={pro} /></> : pro ? <Tx size={14}>{pro}</Tx> : null}
-      {open || x?.l ? null : <View aria-hidden style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{t.items.map((g) => <ItemArt key={g.k} k={g.k} w={42} name={g.n.es} />)}</View>}
+      {open || x?.l ? null : <View aria-hidden style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{t.items.map((g) => <ItemArt key={g.k} k={g.k} w={42} name={g.n[lang]} />)}</View>}
       <Pressable testID={`neutral-all-${i + 1}`} accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{open ? w.shut : w.all(t.items.length)}</Tx></Pressable>
       {open ? <View style={{ gap: 14 }}>{x?.l ? <Tx size={14} color={c.dim}>{w.every}</Tx> : null}{[...t.items.filter((g) => top.has(g.k)), ...rest].map((g) => <NeutralLine key={g.k} k={g.k} />)}</View> : null}
     </Card>
@@ -82,7 +82,7 @@ export function NeutralBrief({ hero }: { hero: Hero }) {
           {x ? null : <><TierTable /><Tx size={14} color={c.dim}>{b.n < MIN.neutral ? `${w.no} ${few(MIN.neutral)}` : w.soon(who)}</Tx></>}
           {!x ? null : tiers.map((y, i) => { const z = x.t[i], top = z?.l?.[0], g = top && neutralOf(tiers, top.k); return (
             <View key={i} testID={`brief-${i + 1}`} style={{ flexDirection: 'row', gap: 12, alignItems: top ? 'flex-start' : 'center' }}>
-              {top ? <ItemArt k={top.k} w={56} name={g!.n.es} /> : <View style={{ width: 56 }} />}
+              {top ? <ItemArt k={top.k} w={56} name={g!.n[lang]} /> : <View style={{ width: 56 }} />}
               <View style={{ flex: 1, gap: 2 }}><Tx size={13} bold color={c.dim}>{`${w.tier(i + 1)}, ${w.since(mmss(y.at))}`}</Tx>{top ? <><Tx bold size={17}>{g!.n[lang]}</Tx>{g!.d ? <Tx testID="brief-does" size={15}>{flat(g!.d[lang])}</Tx> : null}<Tx size={13} color={c.dim}>{w.share(pct(top.n / z!.n, lang, 0), n(top.n), n(z!.n))}</Tx></> : <Tx size={14} color={c.dim}>{w.few(n(z.n), MIN.neutral)}</Tx>}</View>
             </View>); })}
         </Card>

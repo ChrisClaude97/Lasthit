@@ -7,7 +7,7 @@ import type { StaticData } from '../src/types';
 import { removedItems, type Base, type Dc } from './base';
 import { aimed, ANYONE, CONTROL, EVASION, INVISIBLE, PURPOSE, WALL } from './control';
 import { readJson, stamp, writeJson } from './files';
-import { shortened, written } from './words';
+import { renamed, shortened, written } from './words';
 /** Where the game's files say nothing, this source writes the word "undefined". */
 const known = (v: string | string[] | undefined) => (v === undefined || v === 'undefined' ? null : v);
 
@@ -80,7 +80,7 @@ export function facts(base: Base, dc: Dc): { facts: StaticData; stop: string[]; 
   const old = new Set(Object.values<any>(notes).flatMap((n) => Object.keys(n.heroes ?? {})));
   const heroes = base.heroes.map((h: any) => ({
     ...h, ...(old.has(h.key) ? {} : { fresh: true }), ab: h.ab.map(skill(h)), ...(h.more ? { more: h.more.map(skill(h)) } : {}),
-    tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); const icon = side(h, t.en, abilities); const es = written(t.es, [...h.ab, ...(h.more ?? [])].map((a: any) => a.es)); if (shortened(es)) dropped.push(`${h.key}: talent "${es}" has a word cut short; add it to pipeline/words.ts`); return { ...t, es, code: ids[t.id], ...(icon ? { icon } : {}) }; })),
+    tal: h.tal.map((tier: any[]) => tier.map((t) => { if (!ids[t.id]) stop.push(`${h.key}: talent ${t.id} is gone`); const icon = side(h, t.en, abilities); const es = renamed(h.key, written(t.es, [...h.ab, ...(h.more ?? [])].map((a: any) => a.es))).replace(/\.$/, ''); if (shortened(es)) dropped.push(`${h.key}: talent "${es}" has a word cut short; add it to pipeline/words.ts`); return { ...t, es, code: ids[t.id], ...(icon ? { icon } : {}) }; })),
   }));
   for (const code of [...Object.keys(CONTROL), ...INVISIBLE, ...EVASION]) if (!seen.has(code)) dropped.push(`${code}: not among the heroes' abilities`);
 

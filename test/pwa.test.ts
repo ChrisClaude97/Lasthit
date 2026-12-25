@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { addressOf, atTheDoor, lostOf, pageOf, sectionOf, type Page } from '../src/nav';
+import { COMPARE, addressOf, atTheDoor, lostOf, pageOf, sectionOf, type Page } from '../src/nav';
 import { facts } from './server';
 
 const png = (f: string) => { const b = readFileSync(`public/${f}`); assert.equal(b.toString('latin1', 1, 4), 'PNG'); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
@@ -30,8 +30,8 @@ test('the service worker shows what arrives and opens only our own pages', async
 test('two heroes side by side have an address, and the menu lights the section of the page', () => {
   const h = facts.heroes, id = (k: string) => h.find((x) => x.key === k)!.id, a = id('invoker'), b = id('pudge');
   for (const p of [{ k: 'compare', a, b }, { k: 'compare', a }] as Page[]) { const url = addressOf(p, h); assert.deepEqual(pageOf(url, h), p); assert.deepEqual(pageOf(`https://lasthit.example${url}/?x=1`, h), p); }
-  assert.equal(addressOf({ k: 'compare', a, b }, h), '/compare/invoker/pudge'); assert.deepEqual(pageOf('/compare/invoker/invoker', h), { k: 'compare', a }); assert.deepEqual(pageOf('/compare/invoker/nobody', h), { k: 'compare', a }); assert.equal(pageOf('/compare/nobody/pudge', h), null); assert.equal(pageOf('/compare', h), null);
-  assert.deepEqual([{ k: 'hero', id: a }, { k: 'compare', a }, { k: 'guide', id: 1 }, { k: 'write' }, { k: 'user', name: 'x' }, { k: 'map' }, { k: 'patch' }, { k: 'settings' }, { k: 'account' }, { k: 'notices' }, { k: 'learn' }, { k: 'legal', doc: 'about' }, { k: 'invite' }, { k: 'news' }, { k: 'panel' }].map((p) => sectionOf(p as Page)), [1, -1, 2, 2, 2, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
+  assert.equal(addressOf({ k: 'compare', a, b }, h), '/compare/invoker/pudge'); assert.deepEqual(pageOf('/compare/invoker/invoker', h), { k: 'compare', a }); assert.deepEqual(pageOf('/compare/invoker/nobody', h), { k: 'compare', a }); assert.equal(pageOf('/compare/nobody/pudge', h), null); assert.deepEqual(pageOf('/compare', h), { k: 'compare', a: h[0].id, from: 'first' }, 'the menu of the page that waits leads here');
+  assert.deepEqual([{ k: 'hero', id: a }, { k: 'compare', a }, { k: 'guide', id: 1 }, { k: 'write' }, { k: 'user', name: 'x' }, { k: 'map' }, { k: 'patch' }, { k: 'settings' }, { k: 'account' }, { k: 'notices' }, { k: 'learn' }, { k: 'legal', doc: 'about' }, { k: 'invite' }, { k: 'news' }, { k: 'panel' }].map((p) => sectionOf(p as Page)), [1, COMPARE, 2, 2, 2, 4, -1, -1, -1, -1, -1, -1, -1, -1, -1]);
 });
 test('every address opens its page, and every page knows its address', () => {
   const h = facts.heroes, inv = h.find((x) => x.key === 'invoker')!.id, all: [string, Page][] = [['/g/12', { k: 'guide', id: 12 }], ['/u/ana.b', { k: 'user', name: 'ana.b' }], ['/u/Ni%C3%B1o', { k: 'user', name: 'Niño' }], ['/i/Ana', { k: 'invited', name: 'Ana' }], ['/h/invoker', { k: 'hero', id: inv }], ['/patch', { k: 'patch' }], ['/patch/74', { k: 'patch', hero: 74 }], ['/privacy', { k: 'legal', doc: 'privacy' }], ['/panel', { k: 'panel' }], ['/settings', { k: 'settings' }], ['/account', { k: 'account' }], ['/install', { k: 'install' }], ['/verify', { k: 'verify' }], ['/reset', { k: 'reset' }]];
@@ -45,7 +45,7 @@ test('an address with nothing behind it opens the page that says so, and never t
 });
 test('the page that is there while the program arrives has the menu, and its links are real addresses', () => {
   const page = readFileSync('public/index.html', 'utf8'), nav = page.slice(page.indexOf('id="wait-nav"'), page.indexOf('</nav>')), links = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(links, ['/', '/heroes', '/creators', '/draft', '/map', '/data']); for (const l of links) assert.equal(lostOf(l, facts.heroes), null, l); assert.match(page, /id="wait-say"/); assert.match(page, /Tarda más de lo normal/);
+  assert.deepEqual(links, ['/', '/heroes', '/creators', '/draft', '/compare', '/map', '/data']); for (const l of links) assert.equal(lostOf(l, facts.heroes), null, l); assert.match(page, /id="wait-say"/); assert.match(page, /Tarda más de lo normal/);
 });
 test('with nobody signed in LastHit opens on the sign-in, and a slow server never looks like a closed session', () => {
   const at = (inside: boolean, door: 'in' | 'guest' | undefined, server: 'wait' | 'ok' | 'fail') => atTheDoor({ inside, door, server });

@@ -34,7 +34,7 @@ const es = {
   },
   panel: {
     seat: (p: string, h: string) => `No dijiste tu posición: usamos ${p}, la que más se juega con ${h}.`, seatNot: (p: string, w: string, h: string) => `Elegiste ${w}, pero de ${h} ahí es SIN DATO: faltan partidas. Esto es de ${p}.`, seatMine: (p: string) => `Posición: ${p}, la que elegiste.`, tapSeat: '¿Juegas en otra? Tócala:',
-    early: (at: string) => `Vas por el ${at} y la ulti llega al nivel 6. ¿Seguro? Toca otra vez.`, hide: 'Ocultar el reloj', hidden: 'Reloj oculto. Sigue contando en el Panel.',
+    /** Two short lines beside the clock on a phone: what to do can't be cut. */ early: '¿Ya tiene la ulti? Toca otra vez', noBkb: '¿Ya tiene BKB? Toca otra vez', hide: 'Ocultar el reloj', hidden: 'Reloj oculto. Sigue contando en el Panel.',
   },
 };
 export type Strings = typeof es;
@@ -73,7 +73,7 @@ const en: Strings = {
   },
   panel: {
     seat: (p, h) => `You didn't say your position: we use ${p}, the most played one with ${h}.`, seatNot: (p, w, h) => `You chose ${w}, but ${h} there is NO DATA: too few games. This is from ${p}.`, seatMine: (p) => `Position: ${p}, the one you chose.`, tapSeat: 'Playing another one? Tap it:',
-    early: (at) => `It is ${at} and the ultimate comes at level 6. Sure? Tap again.`, hide: 'Hide the clock', hidden: 'Clock hidden. It keeps counting in the Panel.',
+    early: 'Ultimate already? Tap again', noBkb: 'BKB already? Tap again', hide: 'Hide the clock', hidden: 'Clock hidden. It keeps counting in the Panel.',
   },
 };
 export const teach = { es, en };

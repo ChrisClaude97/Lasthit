@@ -3,8 +3,8 @@ import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { ChooseHero } from '../ChooseHero';
 import { CONNECTED, site } from '../creators/api';
 import { Button, Copied, Icon, PATHS, useLink } from '../creators/parts';
-import { options, shown, strong } from '../draft/options';
-import { Crosses, Higher, Sum, Why } from '../draft/Sum';
+import { MOST, options, shown, strong } from '../draft/options';
+import { Crosses, Higher, Rest, Sum, Why } from '../draft/Sum';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
@@ -14,6 +14,7 @@ import { General } from '../General';
 import { HeroLine } from '../heroList';
 import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery } from '../nav';
+import { heroAt, slugOf } from '../routes';
 import { draftIsNew, heroById, heroes, inDraft, items, NOBODY, purposes, useStore, type Picks } from '../store';
 import { useMatch } from '../timer';
 import type { Ability, Hero } from '../types';
@@ -29,14 +30,20 @@ const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore
 /** What there is of the lane against these enemies: it is not part of the points, so it goes in its own words. */
 function LaneOf({ hero, pos, foes }: { hero: Hero; pos: number; foes: number[] }) {
   const { t, lang, snap } = useStore(), w = t.tc.draft, rows = useMemo(() => foesAt(snap, hero.id, opens(snap, hero.id), pos).filter((x) => foes.includes(x.id)), [hero, pos, foes, snap]);
-  return <View testID="lane-of" style={{ gap: 2, paddingTop: 4 }}>{rows.length ? rows.map((x) => <Tx key={x.id} size={14}>{w.laneIs(heroById.get(x.id)!.name, t.ex.lane.pm(gap(x.gold, lang), num(goldOff(x.n, pos), lang)), num(x.n, lang))}</Tx>) : <Tx size={13} color={c.dim}>{w.laneNone(MIN.laneVs)}</Tx>}</View>;
+  return <View testID="lane-of" style={{ gap: 2, paddingTop: 4 }}>{rows.length ? rows.map((x) => <Tx key={x.id} size={14}>{w.laneIs(heroById.get(x.id)!.name, t.ex.lane.pm(gap(x.gold, lang), num(goldOff(x.n, pos), lang)), num(x.n, lang))}</Tx>) : <Tx size={13} color={c.dim}>{w.laneNone(MIN.laneVs)}</Tx>}{rows.length ? <Tx testID="lane-min" size={13} color={c.dim}>{t.cs.draft.lane(MIN.laneVs, MIN.matchup)}</Tx> : null}</View>;
 }
+/** What a link brought that has no place in the draft: said on the page, because it goes away from the address too. */
+interface Cut { lost: string[]; twice: string[]; over: string[]; pos: string }
+const clean = (x: string) => x.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 24);
 /** What the page opens with. A link opens its draft. Without one, a draft of another day is put aside and the page starts empty: it says so and brings it back with a tap, so nothing is lost and nothing comes back by surprise. */
 export default function Draft({ open }: { open: (id: number) => void }) {
-  const { foes, mates, me, pos, rival, seat, was, setDraft } = useStore(), { match } = useMatch(), [ready, setReady] = useState(false), [came] = useState(() => viewAt('/draft')), aside = useRef(false), saved: Picks = { foes, mates, pos, me, rival, seat };
+  const { foes, mates, me, pos, rival, seat, was, setDraft } = useStore(), { match } = useMatch(), [ready, setReady] = useState(false), [came] = useState(() => viewAt('/draft')), [cut, setCut] = useState<Cut | null>(null), aside = useRef(false), saved: Picks = { foes, mates, pos, me, rival, seat };
   useEffect(() => {
-    const q = fromQuery(came), used = new Set<number>(), ids = (k: string, most: number) => q(k).split(',').flatMap((x) => { const h = heroes.find((y) => y.key === x); if (!h || used.has(h.id)) return []; used.add(h.id); return [h.id]; }).slice(0, most), p = Number(q('pos'));
+    const q = fromQuery(came), used = new Set<number>(), bad: Cut = { lost: [], twice: [], over: [], pos: '' }, p = Number(q('pos'));
+    const ids = (k: string, most: number) => { const got: number[] = []; for (const x of q(k).split(',').filter((y) => y.trim())) { const h = heroAt(x, heroes); if (!h) bad.lost.push(clean(x) || '?'); else if (used.has(h.id)) bad.twice.push(h.name); else if (got.length >= most) bad.over.push(h.name); else { used.add(h.id); got.push(h.id); } } return got; };
     const f = ids('foes', 5), m = ids('mates', 4), [mine] = ids('me', 1), old = !draftIsNew() && inDraft(saved) ? { was: saved } : {};
+    if (q('pos') && !(Number.isInteger(p) && p >= 1 && p <= 5)) bad.pos = clean(q('pos')) || '?';
+    if (bad.lost.length || bad.twice.length || bad.over.length || bad.pos) setCut(bad);
     // The same draft that was here, as after a reload: nothing to put aside.
     if (f.length || m.length || mine) { const same = JSON.stringify([f, m, mine]) === JSON.stringify([foes, mates, me]); setDraft({ foes: f, mates: m, me: mine, ...(same ? {} : { rival: [], ...old }), ...(p >= 1 && p <= 5 ? { pos: p } : {}) }); }
     else if ('was' in old) { aside.current = true; setDraft({ ...NOBODY, ...old }); }
@@ -44,17 +51,29 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   }, []);
   // The clock of a match going on is read a moment later. Its draft is the one being played: it comes back by itself.
   useEffect(() => { if (match && aside.current && was && !inDraft(saved)) { aside.current = false; setDraft({ ...was, was: undefined }); } }, [match, was]);
-  return ready ? <Board open={open} /> : null;
+  return ready ? <Board open={open} cut={cut} seen={() => setCut(null)} /> : null;
 }
-function Board({ open }: { open: (id: number) => void }) {
-  const { was, snap, t, lang, both: names, foes, mates, me, rival, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+function CutNote({ cut, seen }: { cut: Cut; seen: () => void }) {
+  const { t } = useStore(), w = t.cs.draft, say = (l: string[], f: (x: string, one: boolean) => string) => { const u = [...new Set(l)], k = u.slice(0, 5), all = u.length > 5 ? [...k, t.ck.draft.more(u.length - 5)] : k; return u.length ? [f(all.map((x) => `«${x}»`).join(', '), u.length === 1)] : []; };
+  return (
+    <View testID="link-cut" accessibilityLiveRegion="polite" style={{ backgroundColor: c.raised, borderRadius: 14, padding: 14, gap: 8, maxWidth: 900 }}>
+      <Tx bold>{w.cut}</Tx>
+      {[...say(cut.lost, w.lost), ...say(cut.twice, w.twice), ...say(cut.over, w.over), ...(cut.pos ? [w.badPos(cut.pos)] : [])].map((x) => <Tx key={x} size={15}>{x}</Tx>)}
+      <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.ok} onPress={seen} /></View>
+    </View>
+  );
+}
+function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | null; seen: () => void }) {
+  const { was, snap, t, lang, both: names, foes, mates, me, rival, seat, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
+  /** Emptying asks first, and what was here stays one tap away. */
+  const [asking, setAsking] = useState(false), [cleared, setCleared] = useState(false), empty = () => { setAsking(false); setCleared(true); setDraft({ ...NOBODY, was: { foes, mates, pos, me, rival, seat, ...(was ? { was: { ...was, was: undefined } } : {}) } }); pickFor('foes'); };
   const my = me ? heroById.get(me) : undefined, real = useMemo(() => (my ? rolesIn(snap, my.id).map((r) => r.pos) : undefined), [snap, my]);
   const wide = useWide(), lists = useMemo(() => ({ foes, mates, me: me ? [me] : [] }), [foes, mates, me]), taken = useMemo(() => [...foes, ...mates, ...(me ? [me] : [])], [foes, mates, me]);
-  const pool = only && fav.length > 0, best = useMemo(() => options(snap, foes, mates, pos, pool ? fav : undefined), [snap, foes, mates, pos, pool, fav]), usual = useMemo(() => strong(snap, pos, taken), [snap, pos, taken]);
+  const pool = only && fav.length > 0, best = useMemo(() => options(snap, foes, mates, pos, pool ? fav : undefined), [snap, foes, mates, pos, pool, fav]), usual = useMemo(() => strong(snap, pos, taken), [snap, pos, taken]), usualAll = useMemo(() => strong(snap, pos, taken, heroes.length).length, [snap, pos, taken]);
   // The list of heroes is open to start with. After each pick it closes, so the suggestions are right there.
   const /* Closed as soon as there is somebody, also when the draft came with a link or from another day: the heroes to pick go first. */ [asked, setAdding] = useState(false), adding = asked || !taken.length, pickFor = (x: Side) => { setSide(x); setAdding(true); };
   // The address says who is in the draft, so the link opens the same one.
-  const key = (id?: number) => (id ? heroById.get(id)?.key : undefined), view = asQuery({ foes: foes.map(key).join(','), mates: mates.map(key).join(','), me: key(me), pos: pos || '' }), link = useLink();
+  const key = (id?: number) => { const h = id ? heroById.get(id) : undefined; return h && slugOf(h); }, view = asQuery({ foes: foes.map(key).join(','), mates: mates.map(key).join(','), me: key(me), pos: pos || '' }), link = useLink();
   useView('/draft', view); useTitle(w.title);
   // The next empty side comes by itself, so nobody has to change it in the middle of a draft.
   const add = useCallback((id: number) => {
@@ -94,7 +113,7 @@ function Board({ open }: { open: (id: number) => void }) {
           <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx testID="plus-minus" size={13} color={c.dim}>{t.au.plus(off)}</Tx></View>
         </Pressable>
         <Sum r={r} />
-        {vs ? <View style={{ gap: 2 }}><Tx testID="wins" size={15} bold>{p.wins(pct(vs.wr, lang))}</Tx><Why r={r} foes={foes} /><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length, vs.known > 1 ? p.each(num(Math.floor(vs.n / vs.known), lang)) : '')}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
+        {vs ? <View style={{ gap: 2 }}><Tx testID="wins" size={15} bold>{p.wins(pct(vs.wr, lang))}</Tx><Why r={r} foes={foes} /><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length, vs.known > 1 ? p.each(num(Math.floor(vs.n / vs.known), lang)) : '')}. ${t.cs.draft.rate(pts(margin(vs.n), lang).slice(1))}.`}</Tx></View> : null}
         {few ? <Tx testID="thin" size={13} bold color={c.hot}>{p.thin(num(perHero(r), lang), r.known === 1, num(THIN.draft, lang))}</Tx> : null}
         <General id={r.id} />
         {here ? <Tx testID="here" size={13}>{t.ro.won(t.posName[pos], num(here[1], lang), num(here[0], lang), pct(here[1] / here[0], lang))}</Tx> : null}
@@ -135,15 +154,22 @@ function Board({ open }: { open: (id: number) => void }) {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <Tx size={14} color={c.dim} style={{ flex: 1 }}>{taken.length ? t.cl.draftHere : w.note}</Tx>
             {taken.length && CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareDraft, `${site()}/draft${view}`)} /> : null}
-            {taken.length ? <Pressable accessibilityRole="button" onPress={() => { setDraft(NOBODY); pickFor('foes'); }} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.reset}</Tx></Pressable> : null}
+            {taken.length ? <Pressable accessibilityRole="button" aria-expanded={asking} onPress={() => setAsking(!asking)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.reset}</Tx></Pressable> : null}
           </View>
           {link.done ? <Copied url={`${site()}/draft${view}`} /> : null}
         </View>
+        {asking && taken.length ? <View testID="empty-ask" style={{ backgroundColor: c.raised, borderRadius: 14, padding: 14, gap: 10, maxWidth: 900 }}><Tx bold>{t.cs.draft.ask(taken.length)}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button label={t.cs.draft.yes} onPress={empty} /><Button tone="plain" label={t.cs.draft.no} onPress={() => setAsking(false)} /></View></View> : null}
+        {cut ? <CutNote cut={cut} seen={seen} /> : null}
         {was && !taken.length ? (
           <Card testID="was" style={{ gap: 10, maxWidth: 900 }}>
-            <View style={{ gap: 2 }}><Tx bold>{`${t.ck.draft.was(inDraft(was))}.`}</Tx><Tx size={14} color={c.dim}>{t.ck.draft.wasWhy}</Tx></View>
-            <Wrap>{[...was.foes, ...was.mates, ...(was.me ? [was.me] : [])].flatMap((id) => { const h = heroById.get(id); return h ? [<Portrait key={id} hero={h} w={58} r={6} />] : []; })}</Wrap>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button label={t.ck.draft.back} onPress={() => { setDraft({ ...was, was: undefined }); setAdding(false); }} /><Button tone="plain" label={t.ck.draft.drop} onPress={() => setDraft({ was: undefined })} /></View>
+            {/* The one just emptied goes first. One from before it isn't lost either: it goes below. */}
+            {[{ x: was, left: was.was }, ...(was.was ? [{ x: was.was, left: { ...was, was: undefined } }] : [])].map(({ x, left: other }, i) => (
+              <View key={i} testID={i ? 'was-older' : 'was-last'} style={{ gap: 10 }}>
+                <View style={{ gap: 2 }}><Tx bold>{`${i ? t.cs.draft.older(inDraft(x)) : cleared ? t.cs.draft.just(inDraft(x)) : t.ck.draft.was(inDraft(x))}.`}</Tx>{i ? null : <Tx size={14} color={c.dim}>{t.ck.draft.wasWhy}</Tx>}</View>
+                <Wrap>{[...x.foes, ...x.mates, ...(x.me ? [x.me] : [])].flatMap((id) => { const h = heroById.get(id); return h ? [<Portrait key={id} hero={h} w={58} r={6} />] : []; })}</Wrap>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={i ? 'plain' : 'main'} label={t.ck.draft.back} onPress={() => { setDraft({ ...NOBODY, ...x, was: other }); setCleared(false); setAdding(false); }} /><Button tone="plain" label={t.ck.draft.drop} onPress={() => { setDraft({ was: other }); if (!i) setCleared(false); }} /></View>
+              </View>
+            ))}
           </Card>
         ) : null}
         <View style={{ gap: 14, maxWidth: 900 }}>
@@ -154,12 +180,12 @@ function Board({ open }: { open: (id: number) => void }) {
           </View>
           <View testID="ask-pos" style={{ gap: 6 }}>
             <Tx bold size={17}>{t.tc.draft.ask}</Tx><PosPick value={pos} any={my ? t.ro.draft.auto : t.tc.draft.any} onPick={(p) => setDraft({ pos: p })} real={real} />
-            <Tx testID="ask-note" size={14} color={c.dim}>{my && real?.length ? t.ro.draft.real(my.name, real.map((p) => t.posName[p]).join(', ')) : pos ? t.tc.draft.chosen(t.posName[pos]) : t.tc.draft.askWhy}</Tx>
+            <Tx testID="ask-note" size={14} color={c.dim}>{my && real?.length ? t.ro.draft.real(my.name, real.map((p) => t.posName[p]).join(', ')) : pos ? t.cs.draft.chosen(t.posName[pos]) : t.tc.draft.askWhy}</Tx>
             {!pos && !my && roles.length && roles.length < 3 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{roles.map((p) => <Chip key={p} label={t.tc.draft.role(t.posName[p])} onPress={() => setDraft({ pos: p })} />)}</View> : null}
           </View>
           {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[next]}`} onPress={() => pickFor(next)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
         </View>
-        {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} /></View> : null}
+        {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} pos={side === 'me' ? pos : 0} /></View> : null}
       </Full>
       {!picks ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
@@ -167,8 +193,9 @@ function Board({ open }: { open: (id: number) => void }) {
         {/* Two lists with their own titles: one goes by points, the other by name. Under one title, the names read like an order that isn't there. */}
         {big.length ? <Section title={`${t.pl.pick.bestTitle} (${big.length})`} note={`${t.pv.draft.order} ${counts} ${t.au.near}`} stamp={<View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Higher big={big} small={small} /><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{big.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
         {small.length ? <Section title={`${t.pv.draft.small} (${small.length})`} note={`${big.length ? '' : `${t.pv.draft.smallOnly} `}${t.pv.draft.smallNote(offOf(small.reduce((a, r) => (spread(snap, r) > spread(snap, a) ? r : a))))}${big.length ? '' : ` ${counts}`}`} stamp={big.length ? null : <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="few-from" style={{ gap: 0, paddingVertical: 6 }}>{small.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
+        {rows.length ? <Rest all={pool ? best.all.filter((r) => fav.includes(r.id)) : best.all} shown={rows} most={MOST} /> : null}
       </Full>}
-      {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll} stamp={pos ? <RoleStamp pos={pos} /> : <Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
+      {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={`${pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll}${usualAll > usual.length ? ` ${t.cs.draft.top(usual.length, usualAll, pos ? t.posName[pos] : '')}` : ''}`} stamp={pos ? <RoleStamp pos={pos} /> : <Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
       <Full><View ref={results} style={{ gap: 24 }}>
         {left === 0 ? <Head testID="draft-full" size={26} color={c.good}>{w.full}</Head> : ready ? <Tx testID="draft-left" bold>{w.missing(left)}</Tx> : <Tx testID="plan-need" color={c.dim}>{taken.length ? w.planNeed(foes.length > 0, picks && best.list.length > 0) : t.draftStart}</Tx>}
         {ready ? <><Goal {...both} /><Builds {...both} /></> : null}
@@ -195,7 +222,7 @@ function Board({ open }: { open: (id: number) => void }) {
           ))}
         </Section>
       ) : null}
-      {mates.length ? <Read title={t.readMates} ids={mates} /> : null}
+      {mates.length || me ? <Read title={t.readMates} ids={me ? [me, ...mates] : mates} /> : null}
     </Cols></ScrollView>
   );
 }

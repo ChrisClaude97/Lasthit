@@ -21,7 +21,7 @@ export function allPictures(d: { heroes: Hero[]; items: Record<string, Item> }, 
 /** The same list plus what only the patch notes and the skill texts show, by its own icon when it has one and by its code when it doesn't, and the items that aren't bought: neutral ones, what Roshan drops, and the parts of the others. */
 export function everyPicture(d: Pick<StaticData, 'heroes' | 'items'>, notes: Notes): string[] {
   const texts = Object.values(notes.teach?.h ?? {}).flatMap((h) => [...Object.entries(h.s).map(([c, t]) => t.icon ?? c), ...[...h.up.shard, ...h.up.scepter].map((t) => t.icon ?? t.c)]), changes = Object.values(notes.heroes).flat().map((n) => n.icon);
-  const goods = ['recipe', ...(notes.neutral?.tiers ?? []).flatMap((t) => [...t.items, ...t.extra].map((x) => x.k)), ...Object.keys(notes.gear ?? {}), ...Object.keys(notes.parts ?? {}).filter((k) => !k.startsWith('recipe_')), ...Object.keys(notes.world?.drops ?? {})];
+  const goods = ['recipe', ...(notes.neutral?.tiers ?? []).flatMap((t) => [...t.items, ...t.extra].map((x) => x.k)), ...Object.keys(notes.gear ?? {}), ...Object.keys(notes.sold ?? {}), ...Object.keys(notes.parts ?? {}).filter((k) => !k.startsWith('recipe_')), ...Object.keys(notes.world?.drops ?? {})];
   return [...new Set([...allPictures(d), ...['innate', ...texts, ...changes].flatMap((i) => (i ? [picture.extra(i)] : [])), ...goods.map(picture.item)])];
 }
 export const pictureCount = (d: Pick<StaticData, 'heroes' | 'items'>) => ({ heroes: d.heroes.length, skills: d.heroes.reduce((a, h) => a + h.ab.length + (h.more?.length ?? 0), 0), items: Object.keys(d.items).length });

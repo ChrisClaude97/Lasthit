@@ -1,13 +1,19 @@
+import { fold } from './ui-text';
 /** The words players say in English in every match, next to the ones LastHit writes in Spanish. The rest of the app uses only the second ones. */
 export interface Word { /** As it is heard in a match. */ said: string; /** As LastHit writes it. */ ours: string; what: string; /** Where LastHit tells all of it: the objectives of the map, or an item or group of items. */ open?: string }
+/** The words of what somebody typed: by how it is said, how LastHit writes it, and then by its explanation. */
+export function findWords(q: string, lang: 'es' | 'en'): Word[] {
+  const t = fold(q), all = WORDS[lang]; if (!t) return all; const at = (x: Word) => ([x.said, x.ours].some((n) => n.split(/[\s:,]+/).some((w) => fold(w).startsWith(t)) || fold(n).startsWith(t)) ? 0 : t.length > 2 && fold(x.what).includes(t) ? 1 : 9);
+  return all.map((x, i) => ({ x, i, a: at(x) })).filter((r) => r.a < 9).sort((a, b) => a.a - b.a || a.i - b.i).map((r) => r.x);
+}
 export const WORDS: Record<'es' | 'en', Word[]> = {
   es: [
-    { said: 'Ward', ours: 'Guardián: observador o centinela', what: 'Objeto que se planta en el mapa. El observador da visión de la zona. El centinela descubre lo invisible, también los guardianes del rival.' },
+    { said: 'Ward', ours: 'Guardián: observador o centinela', what: 'Objeto que se planta en el mapa. El observador da visión de la zona. El centinela descubre lo invisible, también los guardianes del rival.', open: 'ward_observer' },
     { said: 'Carry', ours: 'Línea segura, posición 1', what: 'Quien recibe más oro para decidir al final. Valve llama «Juego tardío» al rol de los héroes que sirven para eso.' },
-    { said: 'Mid', ours: 'Central, posición 2', what: 'Juega solo en la línea del centro y suele subir de nivel antes que nadie.' },
+    { said: 'Mid', ours: 'Medio, posición 2', what: 'Juega solo en la línea del centro y suele subir de nivel antes que nadie.' },
     { said: 'Offlane', ours: 'Línea difícil, posición 3', what: 'La línea donde el rival tiene su torre más a mano.' },
     { said: 'Support', ours: 'Soporte, posiciones 4 y 5', what: 'Reciben menos oro. Ponen la visión, protegen a los demás y empiezan peleas.' },
-    { said: 'Creep', ours: 'Unidad de la oleada o neutral', what: 'La controla el juego. Las de tu oleada caminan por la línea; las neutrales esperan en los campamentos de la jungla.' },
+    { said: 'Creep', ours: 'Esbirro: unidad de la oleada o neutral', what: 'La controla el juego. Las de tu oleada caminan por la línea; las neutrales esperan en los campamentos de la jungla.' },
     { said: 'Last hit', ours: 'Último golpe', what: 'El golpe que mata a la unidad. Quien lo da se lleva el oro.' },
     { said: 'Deny', ours: 'Denegar', what: 'Matar una unidad de tu propia oleada para que el rival gane menos.' },
     { said: 'Farmear', ours: 'Farmear', what: 'Ganar oro y experiencia con oleadas y campamentos.' },
@@ -18,9 +24,9 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Build', ours: 'Build', what: 'El plan de un héroe: qué habilidades sube, qué talentos toma y qué objetos compra.' },
     { said: 'Counter', ours: 'Rival fuerte contra ti', what: 'Un héroe que gana más de lo normal contra otro.' },
     { said: 'Ulti', ours: 'Definitiva', what: 'La habilidad más fuerte del héroe, casi siempre en la tecla R.' },
-    { said: 'BKB', ours: 'Vara del Rey Negro', what: 'Objeto que te protege unos segundos de casi toda la magia.' },
-    { said: 'TP', ours: 'Teletransporte', what: 'Pergamino para viajar a una torre o edificio aliado.' },
-    { said: 'Smoke', ours: 'Humo del Engaño', what: 'Vuelve invisible al grupo para moverse sin que lo vean los guardianes.' },
+    { said: 'BKB', ours: 'Vara del Rey Negro', what: 'Objeto que te protege unos segundos de casi toda la magia.', open: 'black_king_bar' },
+    { said: 'TP', ours: 'Teletransporte', what: 'Pergamino para viajar a una torre o edificio aliado.', open: 'tpscroll' },
+    { said: 'Smoke', ours: 'Humo del Engaño', what: 'Vuelve invisible al grupo para moverse sin que lo vean los guardianes.', open: 'smoke_of_deceit' },
     { said: 'Buyback', ours: 'Recompra', what: 'Pagar oro para volver a la vida al momento. Cuesta 200 más la decimotercera parte de tu patrimonio.', open: 'goals' },
     { said: 'Roshan', ours: 'Roshan', what: 'El monstruo más fuerte del mapa. Vive en un foso del río y el equipo entero va a por él: da oro a todos y suelta la Égida. Vuelve a salir después de caer.', open: 'goals' },
     { said: 'Aegis', ours: 'Égida del Inmortal', what: 'La suelta Roshan. Quien la lleva revive en el mismo sitio 5 segundos después de morir. Si no la usa en 5 minutos, desaparece.', open: 'aegis' },
@@ -37,7 +43,7 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: '7k+', ours: '7k+', what: 'Partidas clasificatorias de jugadores con unos 7.000 puntos de clasificación (MMR) o más.' },
   ],
   en: [
-    { said: 'Ward', ours: 'Observer or sentry', what: 'An item planted on the map. The observer gives vision of the area. The sentry shows what is invisible, enemy wards included.' },
+    { said: 'Ward', ours: 'Observer or sentry', what: 'An item planted on the map. The observer gives vision of the area. The sentry shows what is invisible, enemy wards included.', open: 'ward_observer' },
     { said: 'Carry', ours: 'Safe lane, position 1', what: 'The one who gets the most gold to decide the end of the game.' },
     { said: 'Mid', ours: 'Mid, position 2', what: 'Plays alone in the middle lane and usually levels up before anyone else.' },
     { said: 'Offlane', ours: 'Off lane, position 3', what: 'The lane where the enemy has their tower closer.' },
@@ -53,9 +59,9 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Build', ours: 'Build', what: "A hero's plan: the skills to level, the talents to take and the items to buy." },
     { said: 'Counter', ours: 'Counter', what: 'A hero that wins more than usual against another one.' },
     { said: 'Ult', ours: 'Ultimate', what: "The hero's strongest ability, almost always on the R key." },
-    { said: 'BKB', ours: 'Black King Bar', what: 'An item that protects you from almost all magic for a few seconds.' },
-    { said: 'TP', ours: 'Town Portal Scroll', what: 'A scroll to travel to an allied tower or building.' },
-    { said: 'Smoke', ours: 'Smoke of Deceit', what: 'Makes the group invisible so wards do not see it move.' },
+    { said: 'BKB', ours: 'Black King Bar', what: 'An item that protects you from almost all magic for a few seconds.', open: 'black_king_bar' },
+    { said: 'TP', ours: 'Town Portal Scroll', what: 'A scroll to travel to an allied tower or building.', open: 'tpscroll' },
+    { said: 'Smoke', ours: 'Smoke of Deceit', what: 'Makes the group invisible so wards do not see it move.', open: 'smoke_of_deceit' },
     { said: 'Buyback', ours: 'Buyback', what: 'Paying gold to come back to life at once. It costs 200 plus one thirteenth of your net worth.', open: 'goals' },
     { said: 'Roshan', ours: 'Roshan', what: 'The strongest monster on the map. He lives in a pit by the river and the whole team goes for him: he gives gold to everybody and drops the Aegis. He comes back after falling.', open: 'goals' },
     { said: 'Aegis', ours: 'Aegis of the Immortal', what: 'Roshan drops it. Whoever carries it comes back to life on the same spot 5 seconds after dying. Unused for 5 minutes, it disappears.', open: 'aegis' },

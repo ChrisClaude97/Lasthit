@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
-import { coreShare, situational } from '../stats';
+import { BIG, coreShare, situational } from '../stats';
+import { names } from '../notify';
 import { items, purposes, useStore } from '../store';
 import { GoodFacts, priceOf, useGoods } from '../goodFacts';
 import { goodText } from '../goodText';
@@ -62,9 +63,9 @@ export default function Items({ hero, to }: TabProps) {
     <>
       <Shortcuts list={[[t.itemsCore, core], [neutralText[lang].title, neutral], [t.situ, situ], [t.itemsLate, late]]} />
       <Section title={t.itemsStart} note={t.itemStartNote}><List hero={hero} all={plan.n} rows={plan.start} time={false} /></Section>
-      <Section title={t.itemsEarly} note={t.itemNote}><List hero={hero} all={plan.n} rows={plan.early} /></Section>
+      <Section title={t.itemsEarly} note={`${t.itemNote} ${t.ls.items.early}`}><List hero={hero} all={plan.n} rows={plan.early} />{plan.skipped.length ? <Tx testID="skipped" size={14} color={c.dim}>{t.ls.items.skipped(names(plan.skipped.map((e) => `${iname(e.k)}, ${pct(e.share, lang, 0)} (${e.spent ? t.ls.items.spent : t.ls.items.piece})`), lang, 9))}</Tx> : null}</Section>
       <Kit hero={hero} />
-      <View ref={core}><Section title={t.itemsCore} note={role ? t.ro.coreNote(pct(coreShare(role), lang, 0)) : undefined}><List hero={hero} all={plan.n} rows={plan.core} /></Section></View>
+      <View ref={core}><Section title={t.itemsCore} note={role ? t.ls.items.main(t.posName[role], pct(coreShare(role), lang, 0), role > 3, pct(coreShare(role > 3 ? 1 : 5), lang, 0), num(BIG, lang)) : undefined}><List hero={hero} all={plan.n} rows={plan.main} /></Section></View>
       <View ref={neutral}><Neutrals hero={hero} /></View>
       <View ref={situ}><Section title={t.situ} note={t.situNote(who)}>
         {to ? <View style={{ flexDirection: 'row' }}><Chip label={t.va.see} onPress={() => to(SITUATIONAL)} /></View> : null}

@@ -63,13 +63,14 @@ export function SideChips({ side, set, n, pro }: { side: Side; set: (s: Side) =>
   const { t, snap } = useStore();
   return <View style={{ gap: 6 }}><View accessibilityLabel={t.va.whose} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={t.va.ranked(snap.patch.latest, n)} on={side === 'ranked'} onPress={() => set('ranked')} /><Chip label={t.va.pro(snap.patch.latest, pro)} on={side === 'pro'} onPress={() => set('pro')} /></View><Tx testID="seven-k" size={13} color={c.dim}>{t.au.sevenK}</Tx></View>;
 }
-/** The positions a hero is really played in, in 7k+ or in pro games. The one chosen stays in the list even when nobody plays it, so it is clear where the page is. */
+/** The positions a hero is really played in on this side, and the ones that have a guide on the other. One that qualifies there with a handful of games has no guide anywhere, so it isn't offered as if it did. The one chosen stays in the list even when nobody plays it, so it is clear where the page is. */
 export function useRoles(hero: Hero, side: Side) {
-  const { snap } = useStore(); return useMemo(() => [...new Set([...rolesIn(snap, hero.id, side), ...rolesIn(snap, hero.id, 'ranked'), ...rolesIn(snap, hero.id, 'pro')].map((r) => r.pos))], [snap, hero, side]);
+  const { snap } = useStore(); return useMemo(() => [...new Set([...rolesIn(snap, hero.id, side), ...rolesIn(snap, hero.id, side === 'pro' ? 'ranked' : 'pro').filter((r) => r.n >= MIN.role)].map((r) => r.pos))], [snap, hero, side]);
 }
 /** The switch of the position, on top of every tab: each one with its games on this side. */
 export function Roles({ hero, side, role, set, note }: { hero: Hero; side: Side; role: number; set: (p: number) => void; note?: string }) {
   const { t, lang, snap } = useStore(), list = useRoles(hero, side); if (!list.length) return null;
+  const out = [1, 2, 3, 4, 5].flatMap((p) => { const n = gamesAt(snap, hero.id, side, p); return n && !list.includes(p) && p !== role ? [{ p, n }] : []; }).sort((a, b) => b.n - a.n), all = gamesOf(snap, hero.id, side);
   return (
     <View testID="roles" style={{ gap: 7 }}>
       <View accessibilityLabel={t.ro.ask} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
@@ -77,6 +78,7 @@ export function Roles({ hero, side, role, set, note }: { hero: Hero; side: Side;
         {(role && !list.includes(role) ? [...list, role] : list).map((p) => { const on = p === role; return <View key={p} testID={`role-${p}`}><Chip label={t.ro.chip(t.posName[p], num(gamesAt(snap, hero.id, side, p), lang))} icon={<Role of={p} size={17} color={on ? c.bg : c.dim} />} on={on} onPress={() => set(p)} /></View>; })}
       </View>
       {note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}
+      {out.length ? <Tx testID="roles-out" size={13} color={c.dim}>{t.ls.hero.noGuide(out.map((x) => `${t.posName[x.p]} ${num(x.n, lang)} (${pct(x.n / all, lang)})`).join(', '), side === 'pro')}</Tx> : null}
     </View>
   );
 }

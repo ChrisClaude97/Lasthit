@@ -30,8 +30,8 @@ test('wards are counted by moment and part of the map, with the middle second an
   const p = (m: number, s: number, wards: string[], sens: string[]) => ({ m, s, wards: wards.join(','), sens: sens.join(',') }), all = Array.from({ length: 10 }, (_, m) => [
     p(m, 0, [`${300 + m}:90:90:${660 + m}`, '-60:128:128', '2400:160:160:2500'], [`${40 + m}:${at('d', 'small')}:${100 + m}`]), p(m, 130, [`700:160:160`], [`20:${at('d', 'small', 1)}:440`, `200:${at('d', 'small')}`])]).flat();
   const { vision: v, blocks: b } = sights(all, 10); assert.ok(v && b);
-  assert.deepEqual(v.r.obs[1].map((z) => z.n), [10, 0, 0]); assert.deepEqual(v.r.obs[1][0].l, [[90, 90, 10, 304, 360]]);
-  assert.deepEqual(v.r.obs[0][1].l[0], [128, 128, 10, -60, null], 'no end known, so none is said'); assert.equal(v.r.obs[4][2].l[0][4], 100); assert.equal(v.d.obs[2][0].n, 10, 'the same place is Dire’s own half');
+  assert.deepEqual(v.r.obs[1].map((z) => z.n), [10, 0, 0]); assert.deepEqual(v.r.obs[1][0].l, [[90, 90, 10, 304, 360, 10, 10]], 'and how many of them we know the end of, and how many lasted that long');
+  assert.deepEqual(v.r.obs[0][1].l[0], [128, 128, 10, -60, null, 0, 0], 'no end known, so none is said'); assert.equal(v.r.obs[4][2].l[0][4], 100); assert.equal(v.d.obs[2][0].n, 10, 'the same place is Dire’s own half');
   assert.deepEqual(b.r.map((x) => [x[0], x[1], x[2]]), [['d', 'small', 10]]); assert.equal(b.r[0][3][0][3], 44); assert.equal(b.d[0][3][0][2], 10, 'a sentry after the first creeps is no early block');
   assert.deepEqual(sights([p(1, 0, ['1:90:90'], [])], 1), {}, 'without sentries nothing is written');
 });

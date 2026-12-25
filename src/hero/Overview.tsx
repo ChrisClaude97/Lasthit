@@ -24,7 +24,7 @@ export default function Overview({ hero, to }: TabProps) {
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
   const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.all - known, here = pos?.find((p) => p.pos === role), row = b.now?.pos?.find((r) => r[0] === role);
-  const on = (d: string) => day(Date.parse(`${d}T12:00:00`) / 1000, lang), goals = useAims(hero, side, role), at = usePlaces(), first = b.big, others = (b.now?.pos ?? []).filter((r) => r[1] && !pos?.some((p) => p.pos === r[0])).sort((x, y) => y[1] - x[1]), rest = others.reduce((a, r) => a + r[1], 0);
+  const on = (d: string) => day(Date.parse(`${d}T12:00:00`) / 1000, lang), goals = useAims(hero, side, role), at = usePlaces(), first = b.big, later = first ? plan?.by.get(first.k)?.[3] : undefined, others = (b.now?.pos ?? []).filter((r) => r[1] && !pos?.some((p) => p.pos === r[0])).sort((x, y) => y[1] - x[1]), rest = others.reduce((a, r) => a + r[1], 0);
   /** Pro games and wins, in all its positions. */
   const proOf = side === 'pro' ? (b.now?.pos ?? []).reduce((a, r) => [a[0] + r[1], a[1] + r[2]], [0, 0]) : [0, 0];
   /** What the percentages on the screen add up to: each one is rounded, so it can be 99 or 101. */
@@ -53,7 +53,7 @@ export default function Overview({ hero, to }: TabProps) {
               <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
-            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{bigSum(first, b.n, who)}</Tx></View> : null}
+            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{bigSum(first, b.n, who)}</Tx>{later && clock(later) !== clock(first.at) ? <Tx testID="two-minutes" size={13} color={c.dim}>{t.ls.items.two(clock(first.at), num(first.n, lang), clock(later))}</Tx> : null}</View> : null}
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData}`} why={few(MIN.proGames)} />}
       </Card>
@@ -70,6 +70,7 @@ export default function Overview({ hero, to }: TabProps) {
               <Tx size={14} color={c.dim}>{t.au.pro.title}</Tx>
               {proOf[0] >= MIN.proGames ? <Head size={36} color={wrColor(proOf[1] / proOf[0])}>{pct(proOf[1] / proOf[0], lang)}</Head> : <Tx bold color={c.dim}>{t.noData}</Tx>}
               <Tx size={13} color={c.dim}>{proOf[0] >= MIN.proGames ? t.au.pro.won(num(proOf[1], lang), num(proOf[0], lang), snap.patch.latest) : t.au.pro.few(num(b.all, lang), MIN.proGames)}</Tx>
+              {lost > 0 && proOf[0] >= MIN.proGames ? <Tx testID="pro-unseen" size={13} color={c.dim}>{t.ls.hero.unseen(lost)}</Tx> : null}
               <Tx size={13} color={c.dim}>{`(${t.ro.everywhere})`}</Tx>
             </Card>
             {d?.ban && pro ? <Card style={{ flex: 1, gap: 2 }}><Tx size={14} color={c.dim}>{t.au.pro.pick}</Tx><Head size={36}>{pct(d.ban[1] / pro, lang)}</Head><Tx size={13} color={c.dim}>{t.au.pro.picked(num(d.ban[1], lang), num(pro, lang), snap.patch.latest)}</Tx></Card> : null}
@@ -139,7 +140,7 @@ export default function Overview({ hero, to }: TabProps) {
           ))}
         </View>
       </Section>
-      <Section title={t.trend}>
+      <Section title={side === 'pro' ? `${t.trend} (7k+)` : t.trend} note={side === 'pro' ? t.ls.hero.trendPro : undefined}>
         {tr ? (
           <View style={{ gap: 2 }}>
             <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ±${pts(tr.off, lang).slice(1)} ${t.points} ${t.since} ${on(tr.cut)}`}</Head>

@@ -20,7 +20,7 @@ export function useAims(hero: Hero, side: Side, pos: number, them: Rival[] = [])
       case 'towers': return { what: w.towers, why: w.towersWhy(n(a.v), n(a.n)) };
       case 'fights': return { what: w.fights(p(a.v)), why: w.fightsWhy(n(a.n)) };
       case 'camps': return { what: w.camps(p(a.v)), why: w.campsWhy(n(a.n)) };
-      case 'ward': return { what: a.at === null || a.at < 0 ? w.wardSoon : w.ward(clock(a.at)), why: w.wardWhy(dec(a.obs, lang), dec(a.sen, lang), n(a.n)) };
+      case 'ward': return { what: a.at === null || a.at < 0 ? w.wardSoon : w.ward(clock(a.at)), why: `${w.wardWhy(dec(a.obs, lang), dec(a.sen, lang), n(a.n))}${a.at === null || a.at < 0 ? '' : ` ${w.wardAt}`}` };
       case 'stack': return { what: w.stack(dec(a.v, lang)), why: w.stackWhy(n(a.n)) };
       case 'kit': return { what: w.kit(goods(a.items)), why: w.kitWhy(list(a.items.map(([, v]) => p(v))), n(a.n)) };
       case 'lane': { const is = laneIs(a.gold, a.n, pos); return { what: ({ even: w.laneEven, good: w.laneGood, bad: w.laneBad, maybe: ex.maybeAim })[is](who(a.foe)), why: `${w.laneWhy(ex.pm(gap(a.gold, lang), n(goldOff(a.n, pos))), p(a.won), n(a.n))}${is === 'maybe' ? ` ${a.n < THIN.lane ? ex.fewWhy(THIN.lane) : ex.maybeWhy}` : ''}` }; }

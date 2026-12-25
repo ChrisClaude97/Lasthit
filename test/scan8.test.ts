@@ -20,7 +20,7 @@ const nums = (s: string) => [...s.matchAll(/\d{1,3}(?:[.,]\d{3})+|\d+/g)].map((m
 
 test('1. without new guides there is one short line, right below the live panel and above every button', () => {
   const home = read('src/screens/Home.tsx'), at = (k: string) => { const i = home.indexOf(k); assert.ok(i > 0, k); return i; };
-  assert.ok(at('testID="panel-card"') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /\{t\.me\.newNone\}<\/Tx><Link label=\{t\.me\.seeCreators\}/);
+  assert.ok(at('testID="panel-card"') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /\{t\.me\.newNone\}<\/Tx><Button tone=\"plain\" label=\{t\.me\.seeCreators\}/);
   for (const l of LANGS) assert.ok(strings[l].me.newNone.length <= 36, strings[l].me.newNone);
 });
 test('2. the first big item says where every game of the role went: the parts add up to the total', () => {
@@ -40,7 +40,7 @@ test('3. the newest match read whole and the newest one with a result are two da
   assert.match(read('src/hero/Source.tsx'), /lastShort/); assert.match(read('src/screens/Hero.tsx'), /t\.ex\.upTo\(/);
 });
 test('4. in a comparison, what is missing is the head to head, and the table below says it is something else', () => {
-  const f = read('src/screens/Compare.tsx'), at = (k: string) => { const i = f.indexOf(k); assert.ok(i > 0, k); return i; }; assert.ok(at('testID="face"') < at('m.laneNone(who)') && at('m.laneNone(who)') < at('testID="own-head"') && at('testID="own-head"') < at('testID="own-lanes"')); assert.match(f, /why=\{t\.ex\.lane\.faceNot\}/);
+  const f = read('src/screens/Compare.tsx'), at = (k: string) => { const i = f.indexOf(k); assert.ok(i > 0, k); return i; }; assert.ok(at('testID="face"') < at('m.laneNone(who)') && at('m.laneNone(who)') < at('testID="own-head"') && at('testID="own-head"') < at('testID="own-lanes"')); assert.match(f, /why=\{`\$\{t\.cs\.compare\.faceMin\(MIN\.laneVs\)\} \$\{t\.ex\.lane\.faceNot\}`\}/);
 });
 test('5. the two buttons of a hero say how many of its games are of that position, and its pro games add up', () => {
   const f = read('src/hero/shared.tsx'); assert.match(f, /part\('ranked', n\)/); assert.match(f, /part\('pro', pro\)/); let away = 0;

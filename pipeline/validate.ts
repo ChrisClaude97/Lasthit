@@ -114,7 +114,7 @@ export function check(s: Snapshot, facts: StaticData): string[] {
   const map = s.game; if (map?.vision && map.blocks) {
     const off = (p: Post) => { const [x, y] = place(p[0], p[1]); return !(x >= -1 && x <= 101 && y >= -1 && y <= 101); };
     for (const side of ['r', 'd'] as const) {
-      for (const [k, life] of [['obs', LIFE.obs], ['sen', LIFE.sen]] as const) for (const z of map.vision[side][k].flat()) must(z.l.reduce((a, p) => a + p[2], 0) <= z.n && z.l.every((p) => !off(p) && (p[4] === null || (p[4] >= 0 && p[4] <= life + 2))), `map: ${side} ${k} does not add up`);
+      for (const [k, life] of [['obs', LIFE.obs], ['sen', LIFE.sen]] as const) for (const z of map.vision[side][k].flat()) must(z.l.reduce((a, p) => a + p[2], 0) <= z.n && z.l.every((p) => !off(p) && (p[4] === null || (p[4] >= 0 && p[4] <= life + 2)) && (p[5] === undefined || (p[6]! >= 0 && p[6]! <= p[5] && p[5] <= p[2]))), `map: ${side} ${k} does not add up`);
       for (const b of map.blocks[side]) must(b[2] <= map.blocks.n && b[3].length > 0 && !b[3].some(off) && b[1] in CAMPS[b[0]], `map: block ${side} ${b[0]} ${b[1]} does not add up`);
       for (const w of Object.values(map.walks?.[side] ?? {})) must([w.won, w.lost].every((v) => Math.abs(v[0] + v[1] + v[2] - 1) < 0.001) && w.sec <= 780 && w.n[0] + w.n[1] <= map.n * 1.05 + 5, `map: walks of ${side} do not add up`);
     }

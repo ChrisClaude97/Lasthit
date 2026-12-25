@@ -19,7 +19,7 @@
     "gather": "tsx pipeline/gather.ts",
     "probe": "tsx pipeline/probe.ts",
     "pictures": "node --import tsx pipeline/pictures.ts",
-    "pics": "node --import tsx pipeline/pictures.ts --list | python3 scripts/pics.py",
+    "pics": "node --import tsx pipeline/pictures.ts --list | python3 scripts/pics.py && python3 scripts/tiles.py",
     "marks": "node --import tsx pipeline/marks.ts",
     "notify": "tsx pipeline/notify.ts"
   },

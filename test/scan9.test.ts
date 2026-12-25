@@ -7,7 +7,7 @@ import { MIN } from '../src/config';
 import { strings } from '../src/i18n';
 import { MARKS, pinAt } from '../src/map/places';
 import { gamesAt, gamesOf, rolesIn } from '../src/pick';
-import { litOf, type Page } from '../src/routes';
+import { COMPARE, litOf, type Page } from '../src/routes';
 import { bestLength, EVEN, goldOff, higher, laneIs } from '../src/stats';
 import type { Snapshot, StaticData, Tally } from '../src/types';
 import { moment, when, zone } from '../src/ui-text';
@@ -26,7 +26,7 @@ test('2. no pin of the map is cut by an edge, at any size and zoom, and it never
     const x = (size * at[0]) / 100, y = (size * at[1]) / 100, p = pinAt(x, y, d, size)!; assert.ok(p.left >= 1 && p.top >= 1 && p.left + d <= size - 1 && p.top + d <= size - 1, `${at} ${size}`);
     assert.ok(Math.abs(p.left + d / 2 - x) <= d / 2 + 1 && Math.abs(p.top + d / 2 - y) <= d / 2 + 1, 'over its place');
   }
-  assert.deepEqual(pinAt(150, 150, 28, 300), { left: 136, top: 136 }); assert.equal(pinAt(-20, 40, 28, 300), null, 'out of the part on screen'); assert.match(read('src/map/RealMap.tsx'), /pinAt\(x\(p\.at\), y\(p\.at\), d, size\)/);
+  assert.deepEqual(pinAt(150, 150, 28, 300), { left: 136, top: 136 }); assert.equal(pinAt(-20, 40, 28, 300), null, 'out of the part on screen'); assert.match(read('src/map/RealMap.tsx'), /pinsAt\(/);
 });
 test('3. a lane is even only when its whole margin stays inside: Undying against Pudge is not known yet', () => {
   assert.equal(goldOff(22, 4), 238); assert.equal(laneIs(-127, 22, 4), 'maybe'); assert.equal(laneIs(0, 22, 4), 'maybe'); assert.equal(laneIs(-7, 54, 4), 'maybe'); assert.equal(laneIs(10, 400, 4), 'even'); assert.equal(laneIs(-192, 38, 4), 'bad');
@@ -46,8 +46,8 @@ test('5. every date that says how fresh the numbers are has its time zone, and t
   const home = read('src/screens/Home.tsx'); assert.match(home, /t\.ck\.data\(snap\.patch\.latest\)/); assert.match(home, /testID="not-live"[^>]*>\{t\.ck\.panel\(last\)\}/);
   assert.match(strings.es.ck.data('7.42a'), /7\.42a, no en vivo/); assert.match(strings.en.ck.data('7.42a'), /7\.42a data, not live/); for (const l of LANGS) assert.match(strings[l].ck.panel('Última partida: hoy'), /Última partida: hoy\.$/);
 });
-test('6. a comparison lights the section it was opened from, and its list of heroes says who leaves, why a hero is gray and how to close it', () => {
-  const cmp = { k: 'compare', a: 1 } as Page, hero = { k: 'hero', id: 1 } as Page; assert.equal(litOf([cmp], 0), 0); assert.equal(litOf([cmp], 1), 1); assert.equal(litOf([hero, cmp], 0), 1); assert.equal(litOf([], 3), 3); assert.equal(litOf([{ k: 'patch' }, cmp] as Page[], 1), -1, 'the patch is in no section'); assert.match(read('App.tsx'), /lit = litOf\(stack, tab\)/);
+test('6. a comparison lights Compare in the menu, wherever it was opened from, and its list of heroes says who leaves, why a hero is gray and how to close it', () => {
+  const cmp = { k: 'compare', a: 1 } as Page, hero = { k: 'hero', id: 1 } as Page; for (const tab of [0, 1, 5]) assert.equal(litOf([cmp], tab), COMPARE); assert.equal(litOf([hero, cmp], 0), COMPARE); assert.equal(litOf([cmp, hero], 0), 1); assert.equal(litOf([], 3), 3); assert.equal(litOf([cmp, { k: 'patch' }] as Page[], 1), -1, 'the patch is in no section'); assert.match(read('App.tsx'), /lit = litOf\(stack, tab\)/);
   const f = read('src/screens/Compare.tsx'); assert.match(f, /useEscape\(true, close\)/); assert.match(f, /w\.replace\(out\.name\)/); assert.match(f, /testID="why-gray"/); assert.match(f, /label=\{w\.close\} onPress=\{close\}/); assert.match(read('src/ChooseHero.tsx'), /t\.ck\.takenSay\(h\.name\)/);
   for (const l of LANGS) { const w = strings[l].ck.compare; assert.notEqual(w.replace('Axe'), w.add('Axe')); for (const x of [w.replace('Axe'), w.add('Axe'), w.gray('Axe', true), w.gray('Axe', false)]) assert.match(x, /Axe/); }
 });

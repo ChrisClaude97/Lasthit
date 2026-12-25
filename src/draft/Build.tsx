@@ -40,6 +40,7 @@ export function GoodsList({ g, who, names, pos, wards }: { g: Goods | null; who:
     </View>) : null);
   return (
     <Block title={names ? w.title(place) : w.usual(place)}>
+      <Tx testID="goods-of" size={14} color={c.dim}>{`${t.cs.draft.goods(num(g.n, lang), who)}${names && changes(g) ? ` ${t.cs.draft.goodsVs}` : ''}`}</Tx>
       <View testID="goods" style={{ gap: 18 }}>
         {group('start', w.start, g.start, false)}
         {group('kit', wards ? `${w.kit}. ${t.ro.kitNote(dec(wards.obs, lang), dec(wards.sen, lang))}` : w.kit, g.kit)}
@@ -49,13 +50,12 @@ export function GoodsList({ g, who, names, pos, wards }: { g: Goods | null; who:
         {group('out', w.out, g.out)}
       </View>
       {names && !changes(g) ? <Tx testID="no-change" size={14}>{w.noChange(names)}</Tx> : null}
-      <Tx size={13} color={c.dim}>{w.base(num(g.n, lang), who)}</Tx>
       {names ? <View><Pressable accessibilityRole="button" aria-expanded={how} onPress={() => setHow(!how)} style={{ minHeight: 40, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{w.how}</Tx></Pressable>{how ? <Tx testID="how" size={14}>{w.howText(MIN.against, MIN.swap)}</Tx> : null}</View> : null}
     </Block>
   );
 }
 /** The order that goes against these enemies, how often it is used against them, and what each one changes in the points. */
-export function Order({ hero, x, side, pos, names }: { hero: Hero; x: Learned | null; side: Side; pos: number; names: string }) {
+export function Order({ hero, x, side, pos, names, all }: { hero: Hero; x: Learned | null; side: Side; pos: number; names: string; /** Every game of the position: the order is known in a few less. */ all?: number }) {
   const { t, lang } = useStore(), w = t.ro.skills, same = useSameOrder(hero, side, pos), place = t.posName[pos], n = (v: number) => num(v, lang), p = (v: number) => pct(v, lang, 0), title = names ? w.title(place) : t.ro.skills.plain(place); if (!x) return <Block title={title}><Tx color={c.dim}>{t.noData}</Tx></Block>;
   const b = x.builds[x.pick], usual = p(b.n / b.tot), main = hero.ab.filter((a) => !a.own).slice(0, 3), l = clearest(x.shifts).slice(0, 4), level = (o: Learned['builds'][number]) => main.map((a) => o.order.filter((q) => q[0] <= 9 && q[1] === a.id).length).join('-');
   return (
@@ -63,6 +63,7 @@ export function Order({ hero, x, side, pos, names }: { hero: Hero; x: Learned | 
       <View testID="order" style={{ gap: 10 }}>
         <Ladder hero={hero} by="data" size={36} order={b.order.map((o) => letterOf(hero, o[1])).join('')} />
         <Tx testID="order-why" size={14}>{!names || (!x.met && x.why === 'usual') ? `${w.usual(n(b.n), n(b.tot), usual)}${names ? ` ${w.noMet(MIN.faced)}` : ''}` : x.why === 'usual' ? w.keep(n(x.took[x.pick]), n(x.met), p(x.took[x.pick] / x.met), usual) : x.why === 'games' ? w.games(n(x.took[x.pick]), n(x.met), p(x.took[x.pick] / x.met), usual) : w.shift(n(b.n), n(b.tot))}</Tx>
+        {all && all > b.tot ? <Tx testID="order-of" size={13} color={c.dim}>{t.cs.draft.order(n(b.tot), n(all), n(all - b.tot))}</Tx> : null}
         {x.pick ? <Tx testID="order-was" size={14} color={c.dim}>{w.was(level(x.builds[0]), n(x.builds[0].n), n(x.builds[0].tot), level(b))}</Tx> : null}
         {same && !x.pick ? <Tx testID="same-order" size={14}>{same}</Tx> : null}
         {!names || side !== 'ranked' ? null : l.length ? l.map((q) => <View key={`${q.foe}${q.skill}`} testID="shift" style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Face foe={q.foe} /><Skill a={main[q.skill]} size={34} /><Tx size={14} style={{ flex: 1 }}>{w.line(heroById.get(q.foe)!.name, main[q.skill][lang], q.now > q.was, dec(q.now, lang), q.level, dec(q.was, lang), n(q.n))}</Tx></View>) : <Tx testID="no-shift" size={14} color={c.dim}>{w.none}</Tx>}

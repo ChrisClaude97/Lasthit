@@ -13,7 +13,7 @@ test('the talent tree is on the first tab of a hero, in Skills, in creator guide
   assert.equal(strings.es.talTree, 'Árbol de talentos'); assert.equal(strings.en.talTree, 'Talent tree');
 });
 test('as in the game: level 25 on top, the second talent of Valve\'s file on the left and the first one on the right', () => {
-  const s = read('src/TalentTree.tsx'); assert.match(s, /SIDES = \[1, 0\]/); assert.match(s, /sort\(\(a, b\) => b\.level - a\.level\)/); assert.ok(s.indexOf('r.pair[SIDES[0]]') < s.indexOf('r.pair[SIDES[1]]'));
+  const s = read('src/TalentTree.tsx'); assert.match(s, /SIDES = \[1, 0\]/); assert.match(s, /sort\(\(a, b\) => a\.level - b\.level\)/, 'read from 10 to 25'); assert.match(s, /flexDirection: 'column-reverse'/, 'and drawn with 25 on top'); assert.ok(s.indexOf('r.pair[SIDES[0]]') < s.indexOf('r.pair[SIDES[1]]'));
 });
 test('every hero has its four levels with two talents, and nobody chose more talents than games there are', () => {
   for (const h of facts.heroes as Hero[]) { const t = talents(h, snap.heroes[h.id].rk as any); assert.deepEqual(t.map((x) => [x.level, x.sides.length]), [[10, 2], [15, 2], [20, 2], [25, 2]], h.key); for (const x of t) assert.ok(x.n <= snap.heroes[h.id].rk!.n, `${h.key} ${x.level}`); }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { MIN } from '../config';
 import { useStore } from '../store';
-import { c, Card, Chip, clock, Head, NoData, num, pct, s, Section, Tx } from '../ui';
+import { c, Card, Chip, clock, day, Head, NoData, num, pct, s, Section, Tx } from '../ui';
 import { Farm } from '../map/Farm';
 import { Goals } from '../map/Goals';
 import type { Side } from '../map/places';
@@ -30,9 +30,10 @@ export default function MapScreen({ inside, tab: first = 0, plan = 0, kind: ward
       <View style={[s.between, { minHeight: 44 }]}>{inside ? <View style={{ flex: 1 }} /> : <Head h={1} size={36} style={{ flex: 1 }}>{t.map}</Head>}{CONNECTED ? <Chip label={t.cl.shareView} icon={<Icon d={PATHS.share} size={17} />} onPress={() => link.give(t.cl.shareMap, `${site()}/map${view}`)} /> : null}</View>
       {link.done ? <Copied url={`${site()}/map${view}`} /> : null}
       <View role="tablist" style={{ flexDirection: 'row', gap: 4, borderRadius: 14, padding: 4, backgroundColor: c.card, maxWidth: 560 }}>{w.tabs.map((x, i) => <Pressable key={x} role="tab" aria-selected={tab === i} onPress={() => setTab(i)} style={{ flex: 1, minHeight: 44, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: tab === i ? c.raised : 'transparent' }}><Tx size={15} bold color={tab === i ? c.ink : c.dim}>{x}</Tx></Pressable>)}</View>
+      {g ? <Tx testID="tab-sample" size={14} color={c.dim}>{w.tabSample[tab](num(g.n, lang), snap.patch.latest, t.stampDays(day(snap.sources.pro.from, lang), day(snap.sources.pro.to, lang)), num(snap.sources.parsed?.matches ?? 0, lang))}</Tx> : null}
       {tab === 0 ? <Vision side={side} setSide={setSide} see={see} setSee={setSee} /> : null}
       {tab === 1 ? <Blocks side={side} setSide={setSide} /> : null}
-      {tab === 2 ? <Farm side={side} setSide={setSide} plan={plan ? 1 : 0} /> : null}
+      {tab === 2 ? <Farm side={side} setSide={setSide} plan={plan ? 1 : 0} toGoals={() => setTab(3)} /> : null}
       {tab === 3 ? <Goals /> : null}
       {tab === 3 ? <Cols>
         <Section title={t.clockTitle} note={g ? t.clockNote(num(g.n, lang), snap.patch.latest) : undefined}>

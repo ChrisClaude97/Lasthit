@@ -29,6 +29,7 @@ export function Vision({ side, setSide, see: { kind, ph, zone }, setSee }: { sid
       </View>
       <Section title={`${w.posts}, ${w.span[ph]}`} note={z.l.length ? w.postsNote : undefined}>
         {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={names[i]} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, kind)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
+        {z.l.length ? <Tx testID="posts-rest" size={14}>{(() => { const top = z.l.reduce((a, p) => a + p[2], 0); return w.rest(z.l.length, num(top, lang), num(z.n, lang), pct(top / z.n, lang, 0), num(z.n - top, lang), pct(1 - top / z.n, lang, 0), kind); })()}</Tx> : null}
         <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.latest, num(z.n, lang), kind)} ${w.credit}`}</Tx>
       </Section>
     </Split>
@@ -47,8 +48,8 @@ export function Blocks({ side, setSide, plan = 0 }: { side: Side; setSide: (s: S
       </>}
       map={<RealMap label={w.blockTitle} pins={list.map((x, i) => ({ at: dot(x[3][0]), label: String(i + 1), color: tone, say: `${i + 1}. ${w.camps[x[1] as Camp]} (${w.sides[x[0]]})` }))} rings={list.map((x) => CAMPS[x[0]][x[1] as Camp])} on={on} pick={setOn} />}
       under={<View style={{ gap: 10 }}><Card style={{ gap: 14 }}>{w.blockSteps[free].map(([a, d], i) => <View key={a} style={{ gap: 1 }}><Tx bold>{`${i + 1}. ${a}`}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View>)}</Card><Tx size={13} color={c.dim}>{w.credit}</Tx></View>}>
-      <View style={{ gap: 4 }}><Tx>{w.blockNote}</Tx><Tx>{w.blockWhy[free]}</Tx></View>
-      <Card testID="blocks" style={{ gap: 2 }}>{list.map((x, i) => <Row key={`${x[0]}${x[1]}`} i={i + 1} tone={tone} title={`${w.camps[x[1] as Camp]} (${w.sides[x[0]]})`} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.inGames(num(x[2], lang), num(b.n, lang), pct(x[2] / b.n, lang, 0))}. ${w.putAt(moment(x[3][0][3], lang))}.`, ...stays(x[3][0], 1, lang)]} />)}</Card>
+      <View style={{ gap: 4 }}><Tx>{w.blockNote}</Tx><Tx>{w.blockWhy[free]}</Tx><Tx testID="blocks-what" size={14} color={c.dim}>{w.blockWhat(num(b.n, lang))}</Tx></View>
+      <Card testID="blocks" style={{ gap: 2 }}>{list.map((x, i) => <Row key={`${x[0]}${x[1]}`} i={i + 1} tone={tone} title={`${w.camps[x[1] as Camp]} (${w.sides[x[0]]})`} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.inGames(num(x[2], lang), num(b.n, lang), pct(x[2] / b.n, lang, 0))}.`, w.spot(num(x[3][0][2], lang), moment(x[3][0][3], lang)), ...stays(x[3][0], 1, lang)]} />)}</Card>
     </Split>
   );
 }

@@ -41,6 +41,8 @@ export async function download(base: string, now: Data, get: typeof fetch = fetc
   return JSON.stringify(status) === JSON.stringify(now.status) && next.snapshot === now.snapshot && next.notes === now.notes ? {} : { next };
 }
 
+/** The status with the letter of the numbers on screen, when both are of the same patch. A patch with another number keeps its own name: the pages say apart that the numbers are from the one before. */
+export const oneLabel = (s: Status, snap: Snapshot): Status => (s.live.id === snap.patch.id && s.live.latest !== snap.patch.latest ? { ...s, live: { ...s.live, latest: snap.patch.latest } } : s);
 const mark = (d: Data, n: Name) => (n === 'snapshot' ? String(d.snapshot.generatedAt) : n === 'status' ? String(d.status.checkedAt) : d[n].v!);
 type Index = Record<Name, { id: string; n: number }>;
 const index = async (db: Storage): Promise<Partial<Index>> => { try { return JSON.parse((await db.getItem(KEY)) ?? '{}'); } catch { return {}; } };

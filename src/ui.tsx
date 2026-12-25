@@ -14,8 +14,18 @@ export const f = { body: 'SofiaSans_400Regular', bold: 'SofiaSans_700Bold', head
 export const KEYS: Record<string, string> = { Q: '#8FD0DA', W: '#B4DC72', E: '#E9C46A', R: '#FF8A6E' };
 
 type Tone = { size?: number; color?: string; bold?: boolean };
+/** Inside of another text. */
+const Within = createContext(false);
+/**
+ * Two texts side by side in the page's code had nothing between them: who copies the page, reads it aloud or reads its text by machine got
+ * "1.000.En esta posición". On the website every text ends with a space of its own, outside of its box: it isn't drawn and moves nothing.
+ */
+function Apart({ children, ...p }: TextProps) {
+  const inside = useContext(Within), plain = typeof children === 'string' || typeof children === 'number', text = <Text {...p}>{plain ? children : <Within.Provider value>{children}</Within.Provider>}</Text>;
+  return inside || Platform.OS !== 'web' ? text : <>{text}{' '}</>;
+}
 export const Tx = ({ size = 16, color = c.ink, bold, style, ...p }: TextProps & Tone) => (
-  <Text {...p} style={[{ fontFamily: bold ? f.bold : f.body, fontSize: size, lineHeight: Math.round(1.35 * size), color }, style]} />
+  <Apart {...p} style={[{ fontFamily: bold ? f.bold : f.body, fontSize: size, lineHeight: Math.round(1.35 * size), color }, style]} />
 );
 /**
  * Big letters. Only the names of a page and of its parts are headings, and those say their level: `h={1}` for the page on screen, one and
@@ -23,10 +33,10 @@ export const Tx = ({ size = 16, color = c.ink, bold, style, ...p }: TextProps & 
  */
 export function Head({ size = 26, color = c.ink, h, style, ...p }: TextProps & Tone & { h?: 1 | 2 | 3 }) {
   const shown = useShown();
-  return <Text {...(h && (shown || h > 1) ? ({ accessibilityRole: 'header', 'aria-level': h } as object) : null)} {...p} style={[{ fontFamily: f.head, fontSize: size, lineHeight: Math.round(1.08 * size), color }, style]} />;
+  return <Apart {...(h && (shown || h > 1) ? ({ accessibilityRole: 'header', 'aria-level': h } as object) : null)} {...p} style={[{ fontFamily: f.head, fontSize: size, lineHeight: Math.round(1.08 * size), color }, style]} />;
 }
 /** The page's title for who listens to the page or jumps by titles, where the screen already says it with something that is not a title. */
-export const Unseen = ({ children }: { children: string }) => <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden' }}><Head h={1} size={1}>{children}</Head></View>;
+export const Unseen = ({ children }: { children: string }) => <View pointerEvents="none" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', /** Without it, its one pixel showed as a loose dot over the logo. */ opacity: 0 }}><Head h={1} size={1}>{children}</Head></View>;
 export const Card = ({ style, ...p }: ViewProps) => <View {...p} style={[s.card, style]} />;
 export const Section = ({ title, note, stamp, children }: { title: string; note?: string; /** Which patch and how many games the numbers below come from. */ stamp?: ReactNode; children?: ReactNode }) => (
   <View style={{ gap: 10 }}>

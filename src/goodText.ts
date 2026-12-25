@@ -4,7 +4,7 @@ const es = {
   kinds: { all: 'Tienda', use: 'Se gastan', one: 'Se compran enteros', up: 'Se arman', part: 'Solo componentes', neutral: 'Neutrales', drop: 'Roshan, Torturador y lotos' }, count: (n: number) => (n === 1 ? '1 objeto' : `${n} objetos`),
   gold: (g: string) => `${g} de oro`, free: 'Gratis', nogold: 'No se compra con oro', does: 'Qué hace', gives: 'Qué da', noText: 'Es un componente: Valve no le pone más texto.',
   mana: 'Maná', cd: 'Tiempo de recarga', secs: (n: string) => `${n} s`, made: 'Se arma con', recipe: 'Receta', whole: 'Se compra entero, sin componentes.', total: 'Total', into: 'Sirve para armar', see: 'Ver todo sobre este objeto', none: (q: string) => `Ningún objeto coincide con «${q}».`,
-  back: 'Todos los objetos', lost: 'Ese objeto no está en el parche actual. Búscalo aquí por su nombre.', open: 'Qué hace', shut: 'Cerrar', homeItems: 'Objetos', homeHeroes: 'Héroes', noHero: 'Ningún héroe se llama así. Sí hay objetos:',
+  back: 'Todos los objetos', lost: 'Ese objeto no está en el parche actual. Búscalo aquí por su nombre.', open: 'Qué hace', shut: 'Cerrar', homeItems: 'Objetos', homeHeroes: 'Héroes',
   stock: (n: number, max: number, m: string) => `La tienda empieza con ${n}, guarda ${max} como mucho y repone uno cada ${m}.`,
   sold: (m: string) => `La tienda lo vende desde el minuto ${m}.`,
   // Neutral items
@@ -26,7 +26,7 @@ const en: Strings = {
   kinds: { all: 'Shop', use: 'Used up', one: 'Bought whole', up: 'Built', part: 'Only components', neutral: 'Neutral', drop: 'Roshan, Tormentor and lotuses' }, count: (n) => (n === 1 ? '1 item' : `${n} items`),
   gold: (g) => `${g} gold`, free: 'Free', nogold: 'Gold does not buy it', does: 'What it does', gives: 'What it gives', noText: 'It is a component: Valve writes nothing else about it.',
   mana: 'Mana', cd: 'Cooldown', secs: (n) => `${n} s`, made: 'Built from', recipe: 'Recipe', whole: 'Bought whole, without components.', total: 'Total', into: 'Used to build', see: 'See everything about this item', none: (q) => `No item matches “${q}”.`,
-  back: 'All items', lost: 'That item is not in the current patch. Look for it here by its name.', open: 'What it does', shut: 'Close', homeItems: 'Items', homeHeroes: 'Heroes', noHero: 'No hero has that name. These items do:',
+  back: 'All items', lost: 'That item is not in the current patch. Look for it here by its name.', open: 'What it does', shut: 'Close', homeItems: 'Items', homeHeroes: 'Heroes',
   stock: (n, max, m) => `The shop starts with ${n}, keeps ${max} at most and restocks one every ${m}.`,
   sold: (m) => `The shop sells it from minute ${m}.`,
   nt: {

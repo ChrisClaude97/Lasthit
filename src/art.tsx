@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { STATS } from './creators';
 import { picture } from './images';
 import { broken, usePicture, useRound } from './pictures';
+import { placed, useTile } from './sheet';
 import { skillInTalent } from './stats';
 import { wait } from './late';
 import { items, useStore } from './store';
@@ -15,7 +16,7 @@ const TREE = 'M37.6096 77C21.5893 76.9663 8.1562 67.3855 2.65317 52.9385C-3.5240
 /** Pictures that already opened, so going back to a screen doesn't blink. */
 const opened = new Set<string>();
 interface Box { w: number; h: number; r?: number; style?: StyleProp<ViewStyle>; label?: string }
-/** One official picture. Until it is there, and if it never comes, `children` stands in its place: never a broken picture. */
+/** One official picture. Until it is there, its small copy from the sheet stands in its place, and without the sheet `children`: never a broken picture. */
 function Art({ path, fit = 'cover', children, ...box }: Box & { path: string; fit?: 'cover' | 'contain'; children: ReactNode }) {
   return <One key={`${path}|${useRound()}`} path={path} fit={fit} {...box}>{children}</One>;
 }
@@ -28,14 +29,14 @@ const Soft = ({ children }: { children: ReactNode }) => <View {...({ dataSet: { 
 /** Rows with the shape of what is coming: a picture, a name and a line under it. */
 export const Bones = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${[72, 50, 62][i % 3]}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${[43, 30, 37][i % 3]}%`, height: 11, borderRadius: 6 }} /></View></View>)}</>;
 function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: string; fit: 'cover' | 'contain'; children: ReactNode }) {
-  const [n, setN] = useState(0), src = usePicture(path, n), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
+  const tile = useTile(path), [n, setN] = useState(0), src = usePicture(path, n), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
   useEffect(() => { if (state !== 'wait') return; let off = () => {}; const id = setTimeout(() => { setSlow(true); off = wait(); }, SLOW); return () => { clearTimeout(id); off(); }; }, [state]);
   const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); useEffect(() => () => clearTimeout(again.current), []);
   return (
     <View testID={`art:${now}:${path}`} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}
       style={[{ width: w, height: h, borderRadius: r, overflow: 'hidden' }, style]}>
       {/* It stays below until this very picture is painted: a picture seen before still takes a moment on a new screen. */}
-      {state === 'ok' ? null : state === 'bad' || slow || !src ? children : <Soft>{children}</Soft>}
+      {state === 'ok' ? null : tile ? <View style={{ width: w, height: h, ...(placed(tile, w, h) as object) }} /> : state === 'bad' || slow || !src ? children : <Soft>{children}</Soft>}
       {src && state !== 'bad' ? (
         <Image key={n} source={{ uri: src }} resizeMode={fit} style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h } as ImageStyle, now === 'ok' ? null : { opacity: 0 }]}
           onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); if (n < TRIES) again.current = setTimeout(() => setN(n + 1), 900 * n); else { set('bad'); broken(path); } }} />

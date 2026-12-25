@@ -1,10 +1,11 @@
 import { memo, useMemo, useState } from 'react';
 import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 import { Attribute, Portrait } from './art';
-import { DidYouMean, search, SearchBox } from './heroList';
+import { DidYouMean, Nothing, search, SearchBox } from './heroList';
 import { heroes, useStore } from './store';
 import type { Hero } from './types';
-import { c, chosen, Tx } from './ui';
+import { pickPos } from './pick';
+import { c, Chip, chosen, Tx } from './ui';
 import { useWide } from './wide';
 import { useRoom } from './keyboard';
 
@@ -24,21 +25,24 @@ const Tiles = memo(function Tiles({ list, taken, onPick }: { list: Hero[]; taken
 });
 const byName = (a: Hero, b: Hero) => a.name.localeCompare(b.name);
 /** Every hero to tap, grouped as in the game, and a search on top. Whatever somebody types gets an answer: the heroes, the closest name, or a line that says there is none. */
-export function ChooseHero({ id, taken = NONE, onPick, placeholder }: { id: string; taken?: number[]; onPick: (id: number) => void; placeholder?: string }) {
-  const { t, snap } = useStore(), wide = useWide(), room = useRoom(), [q, setQ] = useState(''), [attr, setAttr] = useState<Hero['attr']>('str'), found = useMemo(() => search(q), [q]);
+/** `pos`: only the heroes played there, with a tap to see everybody. The search always looks at all of them, and says so. */
+export function ChooseHero({ id, taken = NONE, onPick, placeholder, pos = 0 }: { id: string; taken?: number[]; onPick: (id: number) => void; placeholder?: string; pos?: number }) {
+  const { t, snap } = useStore(), wide = useWide(), room = useRoom(), [q, setQ] = useState(''), [attr, setAttr] = useState<Hero['attr']>('str'), found = useMemo(() => search(q), [q]), [every, setEvery] = useState(false), here = pos && !every ? pos : 0, w = t.cs.draft;
   // Heroes arrive with the data, so the groups are made again with it.
-  const groups = useMemo(() => ATTRS.map((a) => ({ a, list: heroes.filter((h) => h.attr === a).sort(byName) })), [snap]), pick = (x: number) => { setQ(''); onPick(x); };
+  const inPos = useMemo(() => new Set(heroes.filter((h) => !pos || pickPos(snap, h.id)?.v.some((x) => x.pos === pos)).map((h) => h.id)), [snap, pos]), groups = useMemo(() => ATTRS.map((a) => ({ a, list: heroes.filter((h) => h.attr === a && (!here || inPos.has(h.id))).sort(byName) })), [snap, here, inPos]), pick = (x: number) => { setQ(''); onPick(x); };
   const typed = !!q.trim();
   return (
     <View style={{ gap: 12, /** With the keyboard up, the box can go to the top even when little was found. */ ...(room ? { minHeight: room - 20 } : {}) }}>
       <SearchBox id={id} value={q} onChange={setQ} placeholder={placeholder ?? t.search} />
+      {pos ? <View testID="only-pos" style={{ gap: 8, alignItems: 'flex-start' }}><Tx size={14} color={c.dim}>{here ? `${w.only(t.posName[pos], inPos.size)} ${w.onlyFind}` : w.onlyFind}</Tx>{typed ? null : <Chip label={here ? w.all : w.back(t.posName[pos])} onPress={() => setEvery(!every)} />}</View> : null}
       {typed ? (
         <View testID="found" style={{ gap: 10 }}>
           {found.close && found.list.length ? <DidYouMean list={found.list.map((h) => h.name)} /> : null}
-          {found.list.length ? <Tiles list={found.list} taken={taken} onPick={pick} /> : <Tx color={c.dim}>{t.noneTap(q.trim())}</Tx>}
+          {found.list.length ? <Tiles list={found.list} taken={taken} onPick={pick} /> : <Nothing text={t.noneTap(q.trim())} clear={() => setQ('')} />}
         </View>
       ) : null}
-      {typed && found.list.length ? null : wide ? groups.map((g) => (
+      {/* While somebody looks for a name there is only what they look for: with nothing found, the whole list below read like an answer. */}
+      {typed ? null : wide ? groups.map((g) => (
         <View key={g.a} style={{ gap: 8 }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Attribute attr={g.a} size={20} /><Tx bold size={15}>{t.attr[g.a]}</Tx></View><Tiles list={g.list} taken={taken} onPick={onPick} /></View>
       )) : (
         <>

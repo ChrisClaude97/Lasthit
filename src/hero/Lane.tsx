@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN, THIN } from '../config';
-import { SearchBox, useHits, useQuery } from '../heroList';
-import { heroById, useStore } from '../store';
+import { Nothing, SearchBox, useHits, useQuery } from '../heroList';
+import { heroById, heroes, useStore } from '../store';
 import type { Foe } from '../pick';
 import { Portrait } from '../art';
 import { c, Card, Fact, gap, Head, NoData, num, pct, s, Section, Tx } from '../ui';
@@ -43,6 +43,8 @@ export default function Lane({ hero, open }: TabProps) {
   if (!l) return <NoData title={t.noData} why={few(MIN.lane)} />;
   // `foes` comes from the most gold to the least. Each list has one kind of rival, so its order is the one of its numbers.
   const at = b.role, ex = t.ex.lane, of = (k: LaneIs) => foes.filter((x) => laneIs(x.gold, x.n, at) === k), good = of('good'), bad = of('bad').reverse(), maybe = of('maybe'), even = of('even'), show = (id: string, rows: Foe[]) => <Rows id={id} rows={rows} pos={at} onOpen={open} line={sample(l.n)} />, none = foes.length ? <NoData title={t.ct.edge.noClear} why={ex.none(foes.length)} /> : <NoData title={t.noData} why={t.laneFew(MIN.laneVs)} />, pm = (x: Foe) => ex.pm(gap(x.gold, lang), num(goldOff(x.n, at), lang));
+  /** Each lane game counts one rival, the one in front: the lists below hold only the ones met often enough. */
+  const seen = foes.reduce((a, x) => a + x.n, 0);
   // What to do, from the numbers right below.
   const w = t.tc.lane, wins = l.won / l.n, share = pct(wins, lang, 0), name = (x: Foe) => heroById.get(x.id)!.name;
   const todo: Do[] = [
@@ -66,8 +68,9 @@ export default function Lane({ hero, open }: TabProps) {
         </Card>
       </Section>
       <Section title={t.laneVs} note={ex.vsNote}>
+        <Tx testID="lane-known" size={14}>{t.ls.lane.known(hero.name, t.posName[at], MIN.laneVs, foes.length, heroes.length - 1, num(seen, lang), num(l.n, lang), num(l.n - seen, lang))}</Tx>
         <SearchBox id="lane-search" value={q} onChange={setQ} placeholder={t.pickEnemy} />
-        {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
+        {line ?? (q.trim() && !hits.length ? <Nothing clear={() => setQ('')} /> : null)}
         {hits.map((h) => {
           const r = foes.find((x) => x.id === h.id);
           return r ? <Rows key={h.id} rows={[r]} pos={at} onOpen={open} line={sample(l.n)} /> : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.laneFew(MIN.laneVs)} />;

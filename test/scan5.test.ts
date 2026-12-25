@@ -61,7 +61,7 @@ test('6. a hero only has a best length when it is more than chance, and it is ag
   for (const l of LANGS) { const w = strings[l].pv.compare; assert.match(w.generalNote, l === 'es' ? /con resultado, en cualquier posición/ : /with a result, in any position/); assert.match(w.laneNote('x'), l === 'es' ? /leídas enteras, por eso son menos/ : /read whole, that is why they are fewer/); }
 });
 test('7. where items are searched too, "nothing found" talks about both', () => {
-  assert.match(strings.es.pv.nothing('zzzzqq'), /Ningún héroe ni objeto coincide con «zzzzqq»/); assert.match(strings.en.pv.nothing('zzzzqq'), /No hero or item matches/); assert.match(read('src/screens/Home.tsx'), /none=\{t\.pv\.nothing\(q\.trim\(\)\)\}/);
+  assert.match(strings.es.pv.nothing('zzzzqq'), /Ningún héroe ni objeto coincide con «zzzzqq»/); assert.match(strings.en.pv.nothing('zzzzqq'), /No hero or item matches/); assert.match(read('src/screens/Home.tsx'), /<Nothing text=\{t\.pv\.nothing\(q\.trim\(\)\)\} clear=\{clear\}/);
 });
 test('8. a clock written right with a number out of range is told which number, not how to write it', () => {
   assert.deepEqual(['99:99', '12:75', '1275', '400:00', 'x', '', '12:3x'].map(clockFault), [{ k: 'secs', n: 99 }, { k: 'secs', n: 75 }, { k: 'secs', n: 75 }, { k: 'mins', n: 400 }, { k: 'shape' }, { k: 'shape' }, { k: 'shape' }]); for (const x of ['99:59', '0:00', '12:30', '105:07']) { assert.notEqual(readClock(x), null, x); assert.equal(clockFault(x), null, x); }

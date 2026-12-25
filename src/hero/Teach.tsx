@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Attribute, Extra, ItemArt, Portrait, Role, Skill } from '../art';
 import { MIN } from '../config';
@@ -17,13 +17,19 @@ const FEW = 4;
 export function useTeach(hero: Hero): { x: HeroTeach | null; v: string } { const { notes, snap } = useHero(hero); return { x: teachOf(notes, hero, snap.patch.latest), v: notes.teach?.v ?? snap.patch.latest }; }
 /** Valve's words, one paragraph each. */
 const Words = ({ d, lang }: { d: Say; lang: 'es' | 'en' }) => <View style={{ gap: 6 }}>{d[lang].split('\n').filter(Boolean).map((p, i) => <Tx key={i} size={15}>{p}</Tx>)}</View>;
+/** An orb of Invoker goes up to level 8. Valve's ninth number is the one the Scepter brings, so it is said apart. */
+function Ninth({ v, lang }: { v: string; lang: 'es' | 'en' }) {
+  const { t } = useStore(), l = v.split(' / '); if (l.length !== 9) return <>{local(v, lang)}</>;
+  const end = /( s|%)$/.exec(l[8])?.[0] ?? '';
+  return <>{`${local(l.slice(0, 8).join(' / ') + end, lang)}  `}<Tx size={13} color={c.dim}>{t.fx.withNinth(local(l[8], lang))}</Tx></>;
+}
 /** Each number with its name. `all`: they are few because only the ones an upgrade changes come. */
 function Numbers({ x, all }: { x?: NumberRow[]; all?: boolean }) {
   const { t, lang } = useStore(), [open, setOpen] = useState(false), list = sorted(x), shown = all || open ? list : list.slice(0, FEW); if (!list.length) return null;
   return (
     <View style={{ gap: 6 }}>
       <View testID="numbers" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 8 }}>
-        {shown.map((r, i) => <View key={i} accessible style={{ gap: 1, maxWidth: '100%' }}><Tx size={13} color={c.dim}>{lang === 'es' ? r[1] : r[0]}</Tx><Tx bold size={15}>{local(r[2], lang)}{r[3] ? <Tx size={13} color={c.dim}>{`  (${t.fx.was(local(r[3], lang))})`}</Tx> : null}</Tx></View>)}
+        {shown.map((r, i) => <View key={i} accessible style={{ gap: 1, maxWidth: '100%' }}><Tx size={13} color={c.dim}>{lang === 'es' ? r[1] : r[0]}</Tx><Tx bold size={15}><Ninth v={r[2]} lang={lang} />{r[3] ? <Tx size={13} color={c.dim}>{`  (${t.fx.was(local(r[3], lang))})`}</Tx> : null}</Tx></View>)}
       </View>
       {list.length > FEW && !all ? <Pressable accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx bold size={14} color={c.hot}>{open ? t.fx.less : t.fx.more(list.length)}</Tx></Pressable> : null}
     </View>
@@ -110,7 +116,11 @@ export function AghsFoes({ hero, open, onSee }: { hero: Hero; open: (id: number)
 }
 /** What one upgrade does, in Valve's words, without anything about who buys it. */
 export function Does({ hero, up }: { hero: Hero; up: Up }) {
-  const { t, notes, snap } = useStore(), x = teachOf(notes, hero, snap.patch.latest), list = x?.up[up] ?? [], groups = choices(list); if (!list.length) return <Tx size={14} color={c.dim}>{t.fx.none(snap.patch.latest)}</Tx>;
+  const { t, notes, snap, full, stuck, needAll } = useStore(), x = teachOf(notes, hero, snap.patch.latest), list = x?.up[up] ?? [], groups = choices(list);
+  // Valve's words come after the first part of the page. The guide form doesn't wait for them, and until they came it said that there were none.
+  useEffect(() => { if (!full) needAll(); }, [full, needAll]);
+  if (!full) return <Tx testID="aghs-wait" size={14} color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>;
+  if (!list.length) return <Tx size={14} color={c.dim}>{t.fx.none(snap.patch.latest)}</Tx>;
   return <View style={{ gap: 12 }}>{groups.some((g) => g.pick) ? <Tx bold>{t.fx.picks(hero.name)}</Tx> : null}{groups.map((g) => <View key={g.pick} style={{ gap: 12 }}>{g.pick ? <Tx bold color={c.hot}>{t.fx.pick(g.pick)}</Tx> : null}{g.l.map((u, i) => <Change key={i} hero={hero} u={u} brief />)}</View>)}</View>;
 }
 /** In one match: what each upgrade does on this hero, how its position buys it and what these very enemies change. */

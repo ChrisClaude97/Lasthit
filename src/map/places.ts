@@ -27,6 +27,8 @@ export const zoneOf = (cx: number, cy: number, radiant: boolean) => { const g = 
 export type Side = 'r' | 'd';
 /** Seconds an observer and a sentry stay up when nobody breaks them. */
 export const LIFE = { obs: 360, sen: 420 };
+/** A ward that goes away this close to its last second wasn't broken: it ran out. */
+export const WHOLE = 5;
 /** What each camp is called on screen. `small` and `large` are the two beside the safe lane, the ones that get blocked. */
 export type Camp = 'small' | 'large' | 'ledge' | 'stream' | 'upper' | 'mid' | 'ancient' | 'triangle' | 'rim' | 'rim2' | 'far' | 'gate' | 'high';
 /** Neutral camps, read one by one from the marks on the ground in the photo of 7.42. */
@@ -50,6 +52,19 @@ export function campAt(at: Dot, far = 5): { side: Side; camp: Camp; d: number } 
 /** Where a round pin of this size goes on a map: over its place, and moved in when it would be cut by an edge. It never leaves its place uncovered: it moves half of its own size at most. Null when the place isn't on this part of the map. */
 export function pinAt(x: number, y: number, d: number, size: number): { left: number; top: number } | null {
   if (x < 0 || y < 0 || x > size || y > size) return null; const put = (v: number) => Math.max(1, Math.min(size - d - 1, v - d / 2)); return { left: put(x), top: put(y) };
+}
+/** Where all the pins of a map go: each one over its place, and two that would cover each other are moved apart until both can be read and tapped. `far`: it moved enough to need a line to its real place. */
+export function pinsAt(list: { x: number; y: number; d: number }[], size: number): ({ left: number; top: number; far: boolean } | null)[] {
+  const at = list.map((p) => { const s = pinAt(p.x, p.y, p.d, size); return s && { x: s.left + p.d / 2, y: s.top + p.d / 2 }; }), keep = (v: number, d: number) => Math.max(d / 2 + 1, Math.min(size - d / 2 - 1, v));
+  for (let turn = 0, hit = true; hit && turn < 200; turn++) {
+    hit = false;
+    for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) {
+      const a = at[i], b = at[j]; if (!a || !b) continue; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); const need = (list[i].d + list[j].d) / 2 + 2; if (d >= need - 0.01) continue;
+      if (d < 0.01) { dx = Math.cos(j * 2.4); dy = Math.sin(j * 2.4); d = 1; } const by = (need - Math.hypot(b.x - a.x, b.y - a.y)) / 2; hit = true;
+      a.x = keep(a.x - (dx / d) * by, list[i].d); a.y = keep(a.y - (dy / d) * by, list[i].d); b.x = keep(b.x + (dx / d) * by, list[j].d); b.y = keep(b.y + (dy / d) * by, list[j].d);
+    }
+  }
+  return at.map((p, i) => p && { left: p.x - list[i].d / 2, top: p.y - list[i].d / 2, far: Math.hypot(p.x - list[i].x, p.y - list[i].y) > 7 });
 }
 /** `spot`: the landmark itself. `low`: there are two of each on the map, and this is the one further down. */
 export type Near = { mark: Mark; low: boolean; spot: Dot } | { side: Side; camp: Camp; spot: Dot } | { lane: 'top' | 'mid' | 'bottom'; side: Side | null };

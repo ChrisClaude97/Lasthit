@@ -22,7 +22,7 @@ const es = {
   },
   kept: {
     fav: (n: number) => `${n} ${n === 1 ? 'favorito' : 'favoritos'}`, roles: 'tus posiciones', seen: (n: number) => `${n} ${n === 1 ? 'guía vista' : 'guías vistas'}`, draft: (n: number) => `una selección con ${n} ${n === 1 ? 'héroe' : 'héroes'}`,
-    has: (l: string) => `Recuerda ${l}. Comparar también propone esos héroes.`, reset: 'Empezar de cero', ask: (l: string) => `Se borra de este dispositivo: ${l}. No se puede deshacer.`, guide: 'El borrador de tu guía se queda.', account: 'Los héroes de tu cuenta se quedan.', yes: 'Sí, borrar todo', no: 'No, dejarlo', done: 'Listo. Este dispositivo empieza de cero.',
+    has: (l: string) => `Recuerda ${l}. Comparar también propone esos héroes.`, reset: 'Empezar de cero', ask: (l: string) => `Se borra de este dispositivo: ${l}. Podrás deshacerlo hasta que cierres o recargues la página.`, guide: 'El borrador de tu guía se queda.', account: 'Los héroes de tu cuenta se quedan.', yes: 'Sí, borrar todo', no: 'No, dejarlo', done: 'Listo. Este dispositivo empieza de cero.',
   },
 };
 export type Check = typeof es;
@@ -49,7 +49,7 @@ const en: Check = {
   },
   kept: {
     fav: (n) => `${n} ${n === 1 ? 'favorite' : 'favorites'}`, roles: 'your positions', seen: (n) => `${n} ${n === 1 ? 'guide you opened' : 'guides you opened'}`, draft: (n) => `a draft with ${n} ${n === 1 ? 'hero' : 'heroes'}`,
-    has: (l) => `It remembers ${l}. Compare suggests those heroes too.`, reset: 'Start from scratch', ask: (l) => `This device will forget: ${l}. It can't be undone.`, guide: 'Your unpublished guide stays.', account: 'The heroes in your account stay.', yes: 'Yes, delete it all', no: 'No, keep it', done: 'Done. This device starts from scratch.',
+    has: (l) => `It remembers ${l}. Compare suggests those heroes too.`, reset: 'Start from scratch', ask: (l) => `This device will forget: ${l}. You can undo it until you close or reload the page.`, guide: 'Your unpublished guide stays.', account: 'The heroes in your account stay.', yes: 'Yes, delete it all', no: 'No, keep it', done: 'Done. This device starts from scratch.',
   },
 };
 export const checks = { es, en };

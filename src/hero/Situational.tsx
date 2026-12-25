@@ -42,7 +42,8 @@ export function useFew(hero: Hero) {
 export default function Situational({ hero, open, to }: TabProps) {
   const { notes, named } = useStore(), { t, lang, both, snap, side, role, who } = useHero(hero), v = variantsOf(snap, hero.id, side, role), few = useFew(hero);
   const aghs = <AghsFoes key="aghs" hero={hero} open={open} onSee={to ? () => to(1) : undefined} />;
-  if (!v) return <><NoData title={t.noData} why={few} />{aghs}</>;
+  const two = <Tx testID="two-minimums" size={14} color={c.dim}>{t.va.two(MIN.variants, MIN.against)}</Tx>;
+  if (!v) return <><NoData title={t.noData} why={few} />{two}{aghs}</>;
   const skill = (id: number) => hero.ab.find((a) => a.id === id), { yes, no } = split(v, items), moves = (l: Variant[]) => l.some((y) => (y.vs ?? []).some((w) => power(w) > 0)), tiers = v.tal.map((r, i) => ({ ...r, i })).filter((r) => moves(r.l));
   /** The games of a block, and where the rest went: `why` says what those lack. */
   const Under = ({ n, l, why }: { n: number; l?: Variant[]; why?: (x: string) => string }) => { const rest = l ? n - l.reduce((a, y) => a + y.k, 0) : 0; return <View style={{ gap: 2 }}>{rest > 0 ? <Tx testID="rest" size={13} color={c.dim}>{t.va.rest(num(rest, lang), rest === 1)}</Tx> : null}<Tx testID="stamp" size={13} color={c.dim}>{`${t.sampleOf(num(n, lang), snap.patch.latest, who, n < v.n ? num(v.n, lang) : undefined)}.${why && n < v.n ? ` ${why(num(v.n - n, lang))}` : ''}`}</Tx></View>; };
@@ -69,6 +70,7 @@ export default function Situational({ hero, open, to }: TabProps) {
   ];
   return (
     <>
+      {two}
       <Tx testID="usual-is" size={14} color={c.dim}>{t.va.usualIs}</Tx>
       {list.filter((x) => x.on).slice(0, 1).map((x) => x.at)}
       {aghs}

@@ -7,7 +7,7 @@ import * as clear from '../src/clearText';
 import facts from '../src/data/static.json';
 import { chain } from '../src/hero/chain';
 import { addressOf, asQuery, fromQuery, pageOf, SLUGS } from '../src/nav';
-import { EARLY, tooSoon } from '../src/panel/live';
+import { EARLY, NO_BKB, tooSoon } from '../src/panel/live';
 import { teach } from '../src/teachText';
 import type { Hero } from '../src/types';
 
@@ -46,7 +46,7 @@ test('every page that can be shared has an address, and the address opens it aga
 
 test('an ultimate marked before anybody can have it asks first, unless its level is set', () => {
   const m = { zero: 0, held: null, roshan: [], tormentor: [] };
-  assert.ok(tooSoon(m, 5, 'ult', 1)); assert.ok(!tooSoon(m, 5, 'ult', EARLY)); assert.ok(!tooSoon(m, 5, 'bkb', 1)); assert.ok(!tooSoon({ ...m, lv: { 5: 1 } }, 5, 'ult', 1));
+  assert.ok(tooSoon(m, 5, 'ult', 1)); assert.ok(!tooSoon(m, 5, 'ult', EARLY)); assert.ok(tooSoon(m, 5, 'bkb', 1)); assert.ok(!tooSoon(m, 5, 'bkb', NO_BKB)); assert.ok(!tooSoon(m, 5, 'back', 1)); assert.ok(!tooSoon({ ...m, lv: { 5: 1 } }, 5, 'ult', 1));
 });
 
 test('nobody is given a position they did not choose', () => {

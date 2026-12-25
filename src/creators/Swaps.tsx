@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { MAX_SWAPS, MAX_VS, MAX_WHY, SCENES, SWAPS, type Build, type Scene, type Swap } from '../creators';
 import { useWhen } from '../hero/Versus';
-import { HeroLine, SearchBox, useHits } from '../heroList';
+import { HeroLine, Nothing, SearchBox, useHits } from '../heroList';
 import { cues, power, variantsOf } from '../pick';
 import { heroById, items, useStore } from '../store';
 import { ItemArt, Portrait, Role, Skill, Talent } from '../art';
@@ -36,7 +36,7 @@ function Whom({ hero, x, set, id }: { hero: Hero; x: Swap; set: (x: Partial<Swap
       <View style={{ gap: 2 }}><Tx bold>{t.va.whom}</Tx><Tx size={14} color={c.dim}>{t.va.whomNote}</Tx></View>
       {x.vs.length ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{x.vs.map((w) => <Pressable key={w} testID="swap-vs" accessibilityRole="button" accessibilityLabel={t.cr.remove(name(w))} onPress={() => set({ vs: x.vs.filter((y) => y !== w) })} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' }]}>{typeof w === 'number' ? <Portrait hero={heroById.get(w)!} w={44} /> : <Role of={icon(w)} size={18} color={c.ink} />}<Tx size={15} style={{ flexShrink: 1 }}>{`${name(w)}  \u00d7`}</Tx></Pressable>)}</View> : null}
       {full ? null : <><SearchBox id={`${id}-vs`} value={q} onChange={setQ} placeholder={t.va.search} />
-        {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
+        {line ?? (q.trim() && !hits.length ? <Nothing clear={() => setQ('')} /> : null)}
         {hits.length ? <View>{hits.map((h) => <HeroLine key={h.id} hero={h} onPress={() => add(h.id)} />)}</View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{SCENES.filter((w) => !x.vs.includes(w)).map((w) => <Chip key={w} label={name(w)} onPress={() => add(w)} />)}</View></>}
     </View>

@@ -115,7 +115,7 @@ export interface GameData {
   /** Where the three top farmers of each team are until 10:00. OpenDota keeps no positions after that. */ walks?: Walks;
 }
 /** [cell x, cell y, how many, middle second it is placed, middle seconds it stays up or null] */
-export type Post = [number, number, number, number, number | null];
+export type Post = [number, number, number, number, number | null, /** Of the wards there, the ones whose end is known, and how many of those stood until their last second. Missing in files from before December 25 of 2026. */ number?, number?];
 /** One part of the map at one moment: all the wards there, and the busiest spots. */
 export interface Zone { n: number; l: Post[] }
 /** [Before 0:00, until 10:00, until 20:00, until 35:00, later] of [own half, river, enemy half]. */
@@ -144,10 +144,10 @@ export interface HeroTeach {
 }
 export interface Notes { v?: string; patch: string; heroes: Record<string, Note[]>; items: Record<string, Note[]>; /** What each item does, in Valve's words. Its numbers are of this patch. */ about?: Record<string, { en: string; es: string }>;
   /** What Valve's files say of each hero, by its id. `v`: their patch, with its letter. */ teach?: { v: string; h: Record<string, HeroTeach> };
-  /** What an item gives when `about` only tells its skill, and the mana that skill takes. */ gear?: Record<string, { g?: Say; mc?: number; /** How the shop keeps it: how many at the start, at most, and the seconds until one more. */ st?: [number, number, number]; /** The second of the match the shop starts to sell it, if it isn't from the start. */ from?: number }>; neutral?: Neutral; /** The pieces the items are made of that aren't items of the guide themselves: name, price and what they give. */ parts?: Record<string, { n: Say; c: number; d?: Say }>;
+  /** What an item gives when `about` only tells its skill, and the mana that skill takes. */ gear?: Record<string, { g?: Say; mc?: number; /** How the shop keeps it: how many at the start, at most, and the seconds until one more. */ st?: [number, number, number]; /** The second of the match the shop starts to sell it, if it isn't from the start. */ from?: number; /** The rest of what Valve says of it, a line each. */ r?: Say; /** The shop doesn't sell it: it is what two others look like when they are carried together. */ joined?: true }>; /** What the shop sells that is in nobody's build. */ sold?: Record<string, { n: Say; c: number; d: Say; mc?: number; cd?: number; r?: Say }>; neutral?: Neutral; /** The pieces the items are made of that aren't items of the guide themselves: name, price and what they give. */ parts?: Record<string, { n: Say; c: number; d?: Say }>;
   /** What falls from Roshan, the Tormentor and the lotus pools, and what each rune does. */ world?: { drops: Record<string, { n: Say; d: Say }>; runes: Record<string, { n: Say; d: Say }> } }
 /** Neutral items by tier. `at`: from which second. `cost`: Madstone to make one, `again`: to make another of this tier. `free`: from when there is no limit of Madstone. */
-export interface Neutral { free: number; tiers: { at: number; cost: number; again?: number; /** How many items and enchantments are offered. */ pick: [number, number]; items: { k: string; n: Say; d?: Say }[]; extra: { k: string; n: Say; d: Say; who: ('any' | 'str' | 'agi' | 'int' | 'all')[] }[] }[] }
+export interface Neutral { free: number; tiers: { at: number; cost: number; again?: number; /** How many items and enchantments are offered. */ pick: [number, number]; items: { k: string; n: Say; d?: Say; r?: Say; mc?: number; cd?: number }[]; extra: { k: string; n: Say; d: Say; who: ('any' | 'str' | 'agi' | 'int' | 'all')[] }[] }[] }
 /** What happened and when, newest first. Times in seconds. */
 export type Entry = { at: number } & (
   | { k: 'patch'; id: string; /** Start of its first pro match, 0 if none yet. */ first: number }

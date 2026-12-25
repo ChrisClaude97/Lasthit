@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
-import { lastMark, returned, span, tapped, tooSoon, type Key, type Tap } from './panel/live';
+import { lastMark, returned, span, tapped, tooSoon, without, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
 import { clockOf, coming, THINGS, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
@@ -33,7 +33,7 @@ function useTimer() {
   }, []);
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
   const warn = useCallback((text: string) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang); if (setup.buzz) buzz(); }, [setup, lang]);
-  /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; at: number } | null>(null);
+  /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; k: Key; at: number } | null>(null);
   const running = !!match && match.held === null;
   useEffect(() => {
     if (!running) return;
@@ -60,11 +60,11 @@ function useTimer() {
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),
       fell: (k: 'roshan' | 'tormentor') => edit((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => edit((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
       tap: (id: number, k: Key) => {
-        const now = match ? clockOf(match, Date.now()) : 0, twice = asked.current?.id === id && Date.now() - asked.current.at < 8000;
-        if (match && tooSoon(match, id, k, now) && !twice) { asked.current = { id, at: Date.now() }; /* On the clock, without a sound: a note over the buttons would hide the one to tap. */ setLast({ text: t.tc.panel.early(mmss(now)), at: Date.now() }); return; }
+        const now = match ? clockOf(match, Date.now()) : 0, twice = asked.current?.id === id && asked.current.k === k && Date.now() - asked.current.at < 8000;
+        if (match && tooSoon(match, id, k, now) && !twice) { asked.current = { id, k, at: Date.now() }; /* On the clock, without a sound: a note over the buttons would hide the one to tap. */ setLast({ text: k === 'bkb' ? t.tc.panel.noBkb : t.tc.panel.early, at: Date.now() }); return; }
         if (asked.current) setLast(null); asked.current = null; edit((m, now) => ({ ...m, taps: tapped(m.taps ?? [], { id, k, at: now }) })); },
       /** The clock over the other pages, put away until the next match. It keeps counting. */ hide: () => { setMatch((m) => (m ? { ...m, hid: true } : m)); tell(t.tc.panel.hidden); }, level: (id: number, n: number) => edit((m) => ({ ...m, lv: { ...m.lv, [id]: n } })),
-      takeBack: () => edit((m) => { const x = lastMark(m); return !x ? m : x.k === 'tap' ? { ...m, taps: m.taps!.slice(0, -1) } : { ...m, [x.k]: m[x.k].slice(0, -1) }; }),
+      takeBack: () => edit((m) => { const x = lastMark(m); return x ? without(m, x) : m; }), /** Any mark, not only the last one. */ drop: (x: Mark) => edit((m) => without(m, x)),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };
   }, [match, setup, last, warn, t]);

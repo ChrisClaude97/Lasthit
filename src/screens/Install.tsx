@@ -6,11 +6,11 @@ import { site } from '../creators/api';
 import { withLang } from '../language';
 import { Button, CopyButton, Icon, Page, PATHS } from '../creators/parts';
 import type { Strings } from '../i18n';
-import { already, install, useInstall, type How } from '../install';
+import { already, install, IPHONE, useInstall, type How } from '../install';
 import { useNav } from '../nav';
 import { useStore } from '../store';
 import { say } from '../toast';
-import { c, Card, Head, Tx } from '../ui';
+import { c, Card, Chip, Head, Tx } from '../ui';
 
 const LOOKS: Partial<Record<How, string[]>> = {
   iphone: [PATHS.share, 'M5 4.5h14v15H5ZM12 8.5v7M8.5 12h7', 'm5 12.5 4.5 4.5L19 7.5'], android: ['M12 5.2v.1M12 12v.1M12 18.8v.1', 'M7 3h10v18H7ZM12 7.5v6M9.5 11l2.5 2.5 2.5-2.5', 'm5 12.5 4.5 4.5L19 7.5'],
@@ -18,6 +18,9 @@ const LOOKS: Partial<Record<How, string[]>> = {
 const DOWN = 'M7 3h10v18H7ZM12 7.5v6.5M9.2 11.3 12 14l2.8-2.7';
 const stepsOf = (x: Strings['gr']['put'], how: How | null) => (how === 'iphone' ? x.iphone : how === 'android' ? x.android : how === 'computer' ? x.computer : how === 'inside' ? x.inside : []);
 /** Each step with the drawing of what they have to tap. */
+type Kind = 'iphone' | 'android' | 'computer';
+/** The kind of device this is, whatever its browser can do by itself. */
+const kindOf = (how: How | null): Kind => (how === 'iphone' || how === 'android' || how === 'computer' ? how : IPHONE ? 'iphone' : typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent) ? 'android' : 'computer');
 const Steps = ({ how }: { how: How }) => { const { t } = useStore(), look = LOOKS[how]; return <View style={{ gap: 16 }}>{stepsOf(t.gr.put, how).map((s, i) => <View key={s} testID="step" style={{ flexDirection: 'row', gap: 14, alignItems: 'center' }}>{look ? <View style={{ width: 48, height: 48, borderRadius: 13, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Icon d={look[i]} size={26} color={c.hot} /></View> : <Head size={34} color={c.hot} style={{ width: 24 }}>{i + 1}</Head>}<Tx size={17} style={{ flex: 1 }}>{s}</Tx></View>)}</View>; };
 let shown = false; const ears = new Set<() => void>(), sheet = (on: boolean) => { shown = on; ears.forEach((f) => f()); };
 /** The browser's own question. */
@@ -51,13 +54,14 @@ export function InstallSheet() {
     </View>
   );
 }
-/** The steps for this browser, one by one. */
+/** The steps for this browser, one by one. It says which device it took this one for, and the steps of the others are one tap away: a guess can be wrong, and the phone may be the other one. */
 export default function Install() {
-  const { t } = useStore(), { back } = useNav(), how = useInstall(), x = t.gr.put;
+  const { t } = useStore(), { back } = useNav(), how = useInstall(), x = t.gr.put, w = t.cs.put, own = kindOf(how), [kind, setKind] = useState<Kind>(own), other = kind !== own;
   return (
     <Page wide="read" title={t.ct.put.title}>
-      <Tx size={18}>{x.why}</Tx>{how ? <Card><What how={how} /></Card> : null}
-      {how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={t.ct.put.go} onPress={() => ask(t.say.oops)} /> : (
+      <Tx size={18}>{x.why}</Tx><Card><What how={other || !how ? kind : how} /></Card>
+      <View testID="which" style={{ gap: 8 }}><Tx bold>{w.which}</Tx><Tx size={14} color={c.dim}>{how === null ? w.here : w.guess(w.kinds[own])}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{(['iphone', 'android', 'computer'] as const).map((k) => <Chip key={k} label={w.kinds[k]} on={kind === k} onPress={() => setKind(k)} />)}</View></View>
+      {other ? <Card style={{ gap: 14 }}><Tx size={14} color={c.dim}>{w.other}</Tx><Steps how={kind} />{kind === 'iphone' ? <Tx size={14} color={c.dim}>{x.again}</Tx> : null}</Card> : how === null ? <Card><Tx testID="installed" bold>{x.done}</Tx></Card> : how === 'ask' ? <Button label={t.ct.put.go} onPress={() => ask(t.say.oops)} /> : (
         <>
           <Card><Steps how={how} /></Card>
           {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={withLang(site())} /> : how === 'computer' ? null : <Button tone="plain" label={x.ready} onPress={() => { already(); back(); }} />}

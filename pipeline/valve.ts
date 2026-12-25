@@ -2,6 +2,8 @@
  * Valve's own text files (names and patch notes in both languages), read from a public mirror of the game files.
  * Statistics never come from here.
  */
+import { ours } from './words';
+
 const ROOT = 'https://raw.githubusercontent.com/dotabuff/d2vpkr/master/dota/';
 export type Words = Map<string, string>;
 /** `text`: Valve's description of each item, as it comes. `names`: how it calls each number ("de fuerza"). */
@@ -32,10 +34,10 @@ async function text(file: string) {
   }
 }
 const rawly = (s: string) => s.replace(/\\"/g, '"');
-const itemWords = (t: string): ItemWords => ({ text: words(t, 'dota_tooltip_ability_item_', rawly), names: words(t, 'dota_ability_variable_') });
+const itemWords = (t: string, fix = (m: Words) => m): ItemWords => ({ text: fix(words(t, 'dota_tooltip_ability_item_', rawly)), names: fix(words(t, 'dota_ability_variable_')) });
 export async function valve(): Promise<Valve> {
   const L = 'resource/localization/', [a, b, c, d] = await Promise.all([`${L}abilities_english.txt`, `${L}abilities_spanish.txt`, `${L}patchnotes/patchnotes_english.txt`, `${L}patchnotes/patchnotes_spanish.txt`].map(text));
-  return { heroes: words(a, 'npc_dota_hero_'), ab: { en: words(a, 'dota_tooltip_ability_'), es: words(b, 'dota_tooltip_ability_') }, notes: { en: words(c, 'dota_patch_'), es: words(d, 'dota_patch_') }, items: { en: itemWords(a), es: itemWords(b) },
-    runes: { en: words(a, 'dota_tooltip_rune_'), es: words(b, 'dota_tooltip_rune_') },
-    tips: { en: words(a, 'dota_tooltip_ability_', rawly), es: words(b, 'dota_tooltip_ability_', rawly) }, file: text, hero: async (key) => text(`scripts/npc/heroes/npc_dota_hero_${key}.txt`).then(roleLevels).catch(() => null) };
+  return { heroes: words(a, 'npc_dota_hero_'), ab: { en: words(a, 'dota_tooltip_ability_'), es: ours(words(b, 'dota_tooltip_ability_')) }, notes: { en: words(c, 'dota_patch_'), es: ours(words(d, 'dota_patch_')) }, items: { en: itemWords(a), es: itemWords(b, ours) },
+    runes: { en: words(a, 'dota_tooltip_rune_'), es: ours(words(b, 'dota_tooltip_rune_')) },
+    tips: { en: words(a, 'dota_tooltip_ability_', rawly), es: ours(words(b, 'dota_tooltip_ability_', rawly)) }, file: text, hero: async (key) => text(`scripts/npc/heroes/npc_dota_hero_${key}.txt`).then(roleLevels).catch(() => null) };
 }

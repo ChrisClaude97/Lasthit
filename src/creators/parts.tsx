@@ -193,7 +193,8 @@ export function useSend() {
 export const Fail = ({ text }: { text?: string | null }) => (text ? <Tx bold color={c.bad} accessibilityRole="alert">{text}</Tx> : null);
 export const copy = (text: string) => Clipboard.setStringAsync(text);
 /** Copies and says so. */
-export function useCopy() { const { t } = useStore(); return (text: string) => copy(text).then((ok) => { if (ok === false) throw new Error('no'); say(t.say.copied); return true; }).catch(() => { say(t.say.copyFail, true); return false; }); }
+/** `quiet`: the page itself says that it was copied, so it isn't said twice. */
+export function useCopy(quiet = false) { const { t } = useStore(); return (text: string) => copy(text).then((ok) => { if (ok === false) throw new Error('no'); if (!quiet) say(t.say.copied); return true; }).catch(() => { say(t.say.copyFail, true); return false; }); }
 export function CopyButton({ label, text }: { label: string; text: string }) {
   const { t } = useStore(), [done, setDone] = useState(false), put = useCopy();
   return <Button tone="plain" label={done ? t.cr.copied : label} onPress={async () => { if (await put(text)) { setDone(true); setTimeout(() => setDone(false), 2500); } }} />;
@@ -209,7 +210,7 @@ export function useShare() {
 }
 /** The link of a page behind a small icon. It is always copied and that is always shown; on a phone its share sheet opens too. */
 export function useLink() {
-  const put = useCopy(), [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const put = useCopy(true), [done, setDone] = useState(false), timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const give = async (message: string, url: string) => {
     url = withLang(url); const kept = put(url), phone = Platform.OS !== 'web' || (canShare() && matchMedia('(pointer: coarse)').matches), sheet = phone ? Share.share({ message: `${message}\n${url}` }).catch(() => {}) : null;

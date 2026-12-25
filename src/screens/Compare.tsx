@@ -7,10 +7,10 @@ import { SideChips } from '../hero/shared';
 import { Small } from '../hero/Source';
 import { ChooseHero } from '../ChooseHero';
 import { useView, viewAt } from '../address';
-import { asQuery, fromQuery, useNav, type Page as Route } from '../nav';
+import { addressOf, asQuery, fromQuery, useNav, type Page as Route } from '../nav';
 import { blocks, foesAt, gamesOf, opens, rolesIn, type Side } from '../pick';
 import { bestLength, goldOff, laneIs, margin, met, pair, rate, shared, total, type Edge } from '../stats';
-import { heroById, items, useStore } from '../store';
+import { heroById, heroes, items, useStore } from '../store';
 import type { Hero, Lane, Tally } from '../types';
 import { Attribute, ItemArt, Portrait, Role } from '../art';
 import { c, Card, Chip, clock, day, gap, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
@@ -64,6 +64,8 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
   const seen = ['1', '2', '3', '4', '5'].flatMap((p) => { const f = foesAt(snap, A.id, side, Number(p)).find((r) => r.id === B.id); return f ? [{ p, f }] : []; });
   type Own = { p: number; l: Lane } | null;
   const [ownA, ownB]: Own[] = [x.a, x.b].map((v) => (v.lane ? { p: v.role, l: v.lane } : null));
+  /** Where the games of the table went: read whole, in that position, with a clear rival. Nothing when it counts them all. */
+  const fewer = (h: Hero, o: NonNullable<Own>, y: { all: number; n: number }) => (y.all > y.n || y.n > o.l.n ? <Tx testID="own-why" size={14}>{t.pv.less.own(h.name, num(y.all, lang), who, num(y.n, lang), t.posName[o.p], num(o.l.n, lang), num(y.n - o.l.n, lang))}</Tx> : null);
   const FACTS: [string, (l: NonNullable<Own>['l']) => string][] = [[m.laneWon, (l) => pct(l.won / l.n, lang, 0)], [m.lh10, (l) => num(l.lh[1], lang)], [m.gold10, (l) => num(l.gold10, lang)], [m.xp10, (l) => num(l.xp10, lang)], [m.samples, (l) => num(l.n, lang)]];
 
   const len = (a?.len ?? []).map(([from, n, w], i, all) => ({ label: all[i + 1] ? `${from}\u2013${all[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, a: [n, w] as Tally, b: (([, y, z] = [0, 0, 0]) => [y, z] as Tally)(b?.len?.find((r) => r[0] === from)) }));
@@ -75,6 +77,7 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
       <Section title={w.from}>
         <Card testID="from-where" style={{ gap: 12 }}>
           <View style={{ gap: 2 }}><Tx bold>{w.all}</Tx><Tx testID="from-all">{counts((id) => total(snap.heroes[id]?.br)[0])}</Tx><Tx size={14} color={c.dim}>{`${w.allWhy} ${dates(all)}`}</Tx></View>
+          {side === 'pro' ? null : <View testID="from-adds" style={{ gap: 2 }}>{[A, B].flatMap((h) => { const n = total(snap.heroes[h.id]?.br)[0], k = gamesOf(snap, h.id, 'ranked'); return n >= k ? [<Tx key={h.id} size={14}>{t.cs.adds(h.name, num(n, lang), num(k, lang), num(n - k, lang))}</Tx>] : []; })}<Tx size={14} color={c.dim}>{t.cs.sameList}</Tx></View>}
           <View style={{ gap: 2 }}><Tx bold>{w.read(who)}</Tx><Tx testID="from-read">{counts((id) => gamesOf(snap, id, side))}</Tx><Tx size={14} color={c.dim}>{`${side === 'pro' ? w.readPro : w.readWhy} ${dates(whole)}`}</Tx></View>
           {side !== 'pro' && dates(all) === dates(whole) ? <Tx size={14}>{w.same(snap.patch.latest)}</Tx> : null}
         </Card>
@@ -120,20 +123,19 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
             <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={{ good: c.good, bad: c.bad, even: c.dim, maybe: c.dim }[laneIs(f.gold, f.n, Number(p))]}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.ex.lane.off(num(goldOff(f.n, Number(p)), lang))}</Tx></View></View>
             {f.n < SMALL ? <Small n={f.n} /> : null}<Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.latest, who)}</Tx>
           </Card>
-        )) : <NoData title={m.laneNone(who)} why={t.ex.lane.faceNot} />}
+        )) : <NoData title={m.laneNone(who)} why={`${t.cs.compare.faceMin(MIN.laneVs)} ${t.ex.lane.faceNot}`} />}
         {ownA || ownB ? <View style={{ gap: 2 }}><Tx testID="own-head" bold>{t.ex.lane.own}</Tx><Tx size={14} color={c.dim}>{t.ex.lane.ownNote}</Tx></View> : null}
         {ownA && ownB ? (
           <Card testID="own-lanes" style={{ gap: 8 }}>
             <Tx bold>{!pos ? m.laneOwn : ownA.p === pos && ownB.p === pos ? t.au.bothAs(t.posName[pos]) : t.au.eachAs}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
+            {fewer(A, ownA, x.a) || fewer(B, ownB, x.b) ? <View testID="own-first" style={{ gap: 6, borderLeftWidth: 3, borderLeftColor: c.old, paddingLeft: 12 }}><Tx bold size={15}>{t.cs.compare.first}</Tx>{fewer(A, ownA, x.a)}{fewer(B, ownB, x.b)}{x.a.n > ownA.l.n || x.b.n > ownB.l.n ? <Tx testID="own-clear" size={13} color={c.dim}>{t.pv.less.clear}</Tx> : null}</View> : null}
             <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
             {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
-            {([[A, ownA, x.a], [B, ownB, x.b]] as const).map(([h, o, y]) => (y.all > y.n || y.n > o.l.n ? <Tx key={h.id} testID="own-why" size={14}>{t.pv.less.own(h.name, num(y.all, lang), who, num(y.n, lang), t.posName[o.p], num(o.l.n, lang), num(y.n - o.l.n, lang))}</Tx> : null))}
-            {x.a.n > ownA.l.n || x.b.n > ownB.l.n ? <Tx testID="own-clear" size={13} color={c.dim}>{t.pv.less.clear}</Tx> : null}
             {[[A, ownA] as const, [B, ownB] as const].map(([h, o]) => (o.l.n < SMALL ? <Small key={h.id} n={o.l.n} of={h.name} /> : null))}
           </Card>
-        ) : ([[A, ownA, x.a.n], [B, ownB, x.b.n]] as const).map(([h, o, n]) => (o ? (
-          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}{o.l.n < SMALL ? <Small n={o.l.n} /> : null}</Card>
-        ) : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.sampleOf(num(n, lang), snap.patch.latest, who)} />))}
+        ) : ([[A, ownA, x.a], [B, ownB, x.b]] as const).map(([h, o, y]) => (o ? (
+          <Card key={h.id} style={{ gap: 6 }}><Tx bold>{`${h.name}, ${t.posName[o.p]}`}</Tx><Tx size={13} color={c.dim}>{t.sampleOf(num(o.l.n, lang), snap.patch.latest, who)}</Tx>{fewer(h, o, y)}{FACTS.map(([label, read]) => <View key={label} style={s.between}><Tx color={c.dim}>{label}</Tx><Tx bold>{read(o.l)}</Tx></View>)}{o.l.n < SMALL ? <Small n={o.l.n} /> : null}</Card>
+        ) : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.cs.compare.noLane(y.n, num(y.n, lang), who, y.role ? t.posName[y.role] : '', MIN.lane)} />))}
       </Section>
       <Section title={m.power} note={`${w.powerNote} ${t.ck.compare.min(MIN.length, MIN.matchup)}`} stamp={each}>
         <Card style={{ gap: 8 }}>
@@ -155,8 +157,8 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
 }
 /** Two heroes side by side. Every number carries its games. The two are in the address, so it can be shared and survives a reload. */
 export default function Compare({ a, b, from, pos: asked, list }: Extract<Route, { k: 'compare' }>) {
-  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(`/compare/${heroById.get(a)?.key}${b ? `/${heroById.get(b)?.key}` : ''}`))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), [art, setArt] = useState(171), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
-  const base = `/compare/${A?.key}${B ? `/${B.key}` : ''}`, view = asQuery({ pos: pos || '' }), put = (x: Partial<Extract<Route, { k: 'compare' }>>) => replace({ k: 'compare', a, ...(b ? { b } : {}), ...(pos ? { pos } : {}), ...(list ? { list } : {}), ...x }); useView(base, view);
+  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes)))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), [art, setArt] = useState(171), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
+  const base = addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes), view = asQuery({ pos: pos || '' }), put = (x: Partial<Extract<Route, { k: 'compare' }>>) => replace({ k: 'compare', a, ...(b ? { b } : {}), ...(pos ? { pos } : {}), ...(list ? { list } : {}), ...x }); useView(base, view);
   if (!A) return null;
   /** Two pictures side by side, never wider than half of the page: on the narrowest phones the second one was cut by the edge. */
   const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (

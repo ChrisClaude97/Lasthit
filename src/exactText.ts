@@ -5,7 +5,7 @@ const es = {
     `De ${all} ${who}: ${item} fue el primero en ${n}${other === '0' && none === '0' ? '' : `${none === '0' ? ' y' : ','} otro objeto grande en ${other}`}${none === '0' ? '' : ` y ninguno en ${none}`}. Cuenta como grande desde 2.000 de oro.`,
   /** The newest match read whole, next to the newest one with only its result: two dates of the same data. */
   last: (m: string, r: string) => `Última partida leída entera: ${m}. Las que solo traen el resultado llegan al ${r}: leer una entera tarda más, por eso estos números van unas horas por detrás`,
-  lastShort: (r: string) => `Leer una entera tarda más: las que solo traen el resultado llegan ya al ${r}.`, upTo: (p: string, d: string) => `Parche ${p}, partidas hasta el ${d}`,
+  lastShort: (r: string) => `Leer una entera tarda más: las que solo traen el resultado llegan ya al ${r}.`, upTo: (p: string, d: string) => `Parche ${p}, partidas leídas hasta el ${d}`,
   /** The two buttons of a hero with a position chosen. */
   of: (n: string, all: string) => `${n} de ${all}`,
   counted: (h: string, p: string, seen: string) => `En cada botón: sus partidas de ${p}, de todas las que tiene en cualquier posición. Las de 7k+ son las leídas enteras; con resultado hay ${seen} de ${h}.`,
@@ -35,7 +35,7 @@ const en: Exact = {
   big: (item, n, other, none, all, who) =>
     `Of ${all} ${who}: ${item} came first in ${n}${other === '0' && none === '0' ? '' : `${none === '0' ? ' and' : ','} another big item in ${other}`}${none === '0' ? '' : ` and none in ${none}`}. An item counts as big from 2,000 gold.`,
   last: (m, r) => `Newest match read whole: ${m}. The ones with only a result reach ${r}: reading one whole takes longer, so these numbers run some hours behind`,
-  lastShort: (r) => `Reading one whole takes longer: the ones with only a result already reach ${r}.`, upTo: (p, d) => `Patch ${p}, matches up to ${d}`,
+  lastShort: (r) => `Reading one whole takes longer: the ones with only a result already reach ${r}.`, upTo: (p, d) => `Patch ${p}, matches read up to ${d}`,
   of: (n, all) => `${n} of ${all}`,
   counted: (h, p, seen) => `On each button: its games as ${p}, out of all it has in any position. The 7k+ ones are those read whole; with a result there are ${seen} of ${h}.`,
   pros: (n, l) => (n === '0' ? 'No pro played it on this patch.' : n === '1' ? `Its only pro game: ${l}.` : `Its ${n} pro games: ${l}.`),

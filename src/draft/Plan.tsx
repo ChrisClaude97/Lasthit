@@ -95,7 +95,7 @@ const One = memo(function One({ seat, foes, names }: { seat: Seat; foes: Seat[];
   const p = useMemo(() => heroPlan(snap, hero, at, team, items, purposes), [snap, hero, at, team]), vs = against(snap, hero.id, team.map((h) => h.id)), place = t.posName[at], who = at ? ro.of(t.who[p.side], hero.name, place) : t.who[p.side], roles = rolesIn(snap, hero.id, p.side), row = roles.find((r) => r.pos === at);
   const goals = useAims(hero, p.side, at, foes), choose = (x: number) => (mine ? setDraft({ pos: x }) : setAsked(x));
   const good = p.duels.filter((x) => x.e.solid && x.e.lift > 0).slice(-2).reverse(), hard = p.duels.filter((x) => x.e.solid && x.e.lift < 0).slice(0, 2);
-  const tal = p.real ? p.b.tal.flatMap((l) => { const x = l.sides.find((y) => y.share !== null && y.share >= 0.5); return x ? [{ level: l.level, x }] : []; }) : [];
+  const tal = p.real ? p.b.tal.flatMap((l) => { const x = l.sides.find((y) => y.share !== null && y.share >= 0.5); return x ? [{ level: l.level, n: l.n, x }] : []; }) : [];
   return (
     <Card testID="hero-plan" style={{ gap: 18 }}>
       <View style={{ gap: 12 }}>
@@ -115,9 +115,10 @@ const One = memo(function One({ seat, foes, names }: { seat: Seat; foes: Seat[];
           <Block title={t.fx.foesNow}><AghsNow hero={hero} side={p.side} pos={at} foes={foes.map((x) => x.id)} b={p.b} /></Block>
         </View>
         <View style={two ? { flex: 1, gap: 22 } : { gap: 22 }}>
-          <Order hero={hero} x={p.learned} side={p.side} pos={at} names={names} />
+          <Order hero={hero} x={p.learned} side={p.side} pos={at} names={names} all={p.b.n} />
           {tal.length || p.tal.length ? <Block title={w.talents}>
-            {tal.map(({ level, x }) => <View key={level} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Head size={24} style={{ width: 28 }}>{String(level)}</Head><Talent hero={hero} t={x.t} size={30} /><Tx size={15} style={{ flex: 1 }}>{x.t[lang]}</Tx><Tx size={14} bold>{pct(x.share!, lang, 0)}</Tx></View>)}
+            {tal.length ? <Tx size={13} color={c.dim}>{t.cs.draft.talNote}</Tx> : null}
+            {tal.map(({ level, n, x }) => <View key={level} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Head size={24} style={{ width: 28 }}>{String(level)}</Head><Talent hero={hero} t={x.t} size={30} /><Tx size={15} style={{ flex: 1 }}>{x.t[lang]}</Tx><Tx testID="tal-of" size={14} bold style={{ textAlign: 'right' }}>{t.cs.draft.tal(pct(x.share!, lang, 0), num(x.n, lang), num(n, lang))}</Tx></View>)}
             {p.tal.map((x) => <TalentVs key={`${x.id}${x.foe}`} hero={hero} x={x} />)}
           </Block> : null}
           {hard.length || good.length ? <Block title={w.duels}>{([[w.hard, hard, c.bad], [w.good, good, c.good]] as const).map(([label, l, color]) => (l.length ? <View key={label} style={{ gap: 6 }}><Tx size={14} bold color={color}>{label}</Tx>{l.map((x) => <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Portrait hero={heroById.get(x.id)!} w={48} r={6} /><Tx size={15} style={{ flex: 1 }}>{w.duel(nameOf(x.id), pct(x.e.wr, lang), num(x.e.n, lang))}</Tx></View>)}</View> : null))}<Tx size={13} color={c.dim}>{ro.counters}</Tx></Block> : null}

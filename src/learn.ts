@@ -15,7 +15,7 @@ export const TOPICS = ['start', 'pick', 'lane', 'map', 'fight', 'data'] as const
 export type Topic = (typeof TOPICS)[number];
 export interface Example { hero?: number; text: string }
 export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[]; /** Today's tiers of neutral items. */ tiers?: Tier[] }
-export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map' | 'neutral' | 'draft'; example?: (x: Ctx) => Example | null }
+export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; /** Where the tip goes on: what the button says is what opens (src/screens/Learn.tsx). */ open?: 'camps' | 'goals' | 'map' | 'neutral' | 'draft' | 'scroll'; example?: (x: Ctx) => Example | null }
 
 /** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
 function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
@@ -74,7 +74,7 @@ export const CARDS: Card[] = [
     en: ['The courier brings your items', 'Do not walk back to base for every item. Buy from wherever you are and ask for the delivery: the courier brings it while you keep last hitting.'],
   },
   {
-    id: 'tp', topic: 'start',
+    id: 'tp', topic: 'start', open: 'scroll',
     es: ['Lleva siempre un teletransporte', 'El Pergamino de Teletransporte te lleva a cualquier estructura de tu equipo: para volver a tu línea, ayudar en otra o salvar una torre. No te muevas mientras lo usas, o se cancela.'],
     en: ['Always carry a teleport', 'A Town Portal Scroll takes you to any building of your team: to go back to your lane, help in another one or save a tower. Do not move while you use it, or it is canceled.'],
   },
@@ -93,7 +93,7 @@ export const CARDS: Card[] = [
     id: 'six', topic: 'start',
     es: ['Cuidado con el nivel 6', 'Al nivel 6 casi todos los héroes aprenden su definitiva, la habilidad más fuerte. Antes de pelear, mira qué nivel tiene el rival: si él ya es 6 y tú no, espera.'],
     en: ['Watch out for level 6', 'At level 6 almost every hero learns its ultimate, the strongest skill. Before you fight, look at the enemy level: if they are 6 and you are not, wait.'],
-    example: (x) => { const r = find(x, (h, b) => { const o = b.builds?.[0]?.order.find((y) => y[0] === 6), a = o && h.ab.find((y) => y.key === 'R' && y.id === o[1]); return a && o && o[2] / o[3] > 0.5 && { o, a, pos: b.role }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) aprende ${r.v.a.es} al nivel 6 en ${num(r.v.o[2], 'es')} de ${num(r.v.o[3], 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} (${x.pos[r.v.pos]}) learns ${r.v.a.en} at level 6 in ${num(r.v.o[2], 'en')} of ${num(r.v.o[3], 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) }; },
+    example: (x) => { const known = x.heroes.flatMap((h) => { const b = blocks(h, x.snap, x.items, 'ranked'), o = b.builds?.[0]?.order.find((y) => y[0] === 6), a = h.ab.find((y) => y.key === 'R'); return o && a ? [o[1] === a.id && o[2] / o[3] > 0.5] : []; }), n = known.filter(Boolean).length; return known.length < x.heroes.length / 2 ? null : { text: say(x, `En ${n} de los ${known.length} héroes con datos, más de la mitad de sus partidas de 7k+ suben la definitiva justo al nivel 6. Parche ${x.snap.patch.latest}.`, `On ${n} of the ${known.length} heroes with data, more than half of their 7k+ games learn the ultimate right at level 6. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'invisible', topic: 'start',
@@ -109,7 +109,7 @@ export const CARDS: Card[] = [
   // How to pick.
   {
     id: 'when', topic: 'pick',
-    es: ['Cuándo pickear tu héroe', 'Si varios héroes le ganan al tuyo, espera a ver al otro equipo y elígelo de los últimos. Si casi ninguno le gana claramente, puedes elegirlo pronto.'],
+    es: ['Cuándo elegir tu héroe', 'Si varios héroes le ganan al tuyo, espera a ver al otro equipo y elígelo de los últimos. Si casi ninguno le gana claramente, puedes elegirlo pronto.'],
     en: ['When to pick your hero', 'If several heroes beat yours, wait to see the other team and pick it late. If almost none clearly beats it, you can pick it early.'],
     example: (x) => { const r = beaten(x); return r && { hero: r.hero.id, text: say(x, `A ${r.hero.name} le ${r.bad.length === 1 ? 'gana' : 'ganan'} más de lo normal ${r.bad.length} ${r.bad.length === 1 ? 'héroe' : 'héroes'}: ${names(x, r.bad)}. ${ranked(x)}`, `${r.bad.length} ${r.bad.length === 1 ? 'hero beats' : 'heroes beat'} ${r.hero.name} more than usual: ${names(x, r.bad)}. ${ranked(x)}`) }; },
   },
@@ -155,13 +155,13 @@ export const CARDS: Card[] = [
     id: 'lasthit', topic: 'lane',
     es: ['Último golpe', 'El oro de cada unidad de la oleada se lo lleva quien da el golpe que la mata. Espera a que le quede poca vida y pega una sola vez.'],
     en: ['Last hit', "A creep's gold goes to whoever lands the killing blow. Wait until it is almost dead and hit it once."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} últimos golpes al minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} last hits at minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} ${r.v[1].lh[1] === 1 ? 'último golpe' : 'últimos golpes'} al minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} ${r.v[1].lh[1] === 1 ? 'last hit' : 'last hits'} at minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'deny', topic: 'lane',
     es: ['Denegar', 'Cuando a una unidad de tu propia oleada le queda poca vida, puedes matarla tú. El rival recibe menos experiencia y pierde ese último golpe.'],
     en: ['Deny', "When one of your own creeps is low, you can kill it yourself. The enemy gets less experience and loses that last hit."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} unidades de su oleada hasta el minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} creeps by minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} ${r.v[1].dn[1] === 1 ? 'unidad' : 'unidades'} de su oleada hasta el minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} ${r.v[1].dn[1] === 1 ? 'creep' : 'creeps'} by minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'positions', topic: 'lane',
@@ -186,10 +186,10 @@ export const CARDS: Card[] = [
     en: ['Drawing creeps', 'If you order an attack on an enemy hero with their creeps nearby, the creeps come for you. Use it to bring the lane closer to your side and last hit with less risk.'],
   },
   {
-    id: 'stack', topic: 'map', open: 'panel', timed: true,
+    id: 'stack', topic: 'map', open: 'camps', timed: true,
     es: ['Apilar campamentos', 'Un campamento de neutrales se llena cada minuto si está vacío. Si los sacas de su sitio justo antes, aparece otro grupo y luego hay el doble para farmear.'],
     en: ['Stacking camps', 'A neutral camp fills every minute if it is empty. Pull the creeps out just before that and a second group appears, so there is twice as much to farm later.'],
-    example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele apilar ${dec(r.v[1].stacks, 'es')} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually stacks ${dec(r.v[1].stacks, 'en')} per game. ${from(x, r.v[1].n, r.side)}`) }; },
+    example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele apilar ${dec(r.v[1].stacks, 'es')} ${r.v[1].stacks === 1 ? 'campamento' : 'campamentos'} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually stacks ${dec(r.v[1].stacks, 'en')} ${r.v[1].stacks === 1 ? 'camp' : 'camps'} per game. ${from(x, r.v[1].n, r.side)}`) }; },
   },
   {
     id: 'neutral', topic: 'map', open: 'neutral',
@@ -198,18 +198,18 @@ export const CARDS: Card[] = [
     example: crafts,
   },
   {
-    id: 'runes', topic: 'map', open: 'panel', timed: true,
+    id: 'runes', topic: 'map', open: 'goals', timed: true,
     es: ['Runas', 'De recompensa: al 0:00 y cada 4 minutos. De agua: al 2:00 y al 4:00. De poder: desde el 6:00, cada 2 minutos. Los santuarios de sabiduría se activan cada 7 minutos.'],
     en: ['Runes', 'Bounty: at 0:00 and every 4 minutes. Water: at 2:00 and 4:00. Power: from 6:00, every 2 minutes. Shrines of Wisdom activate every 7 minutes.'], example: checked,
   },
   {
-    id: 'roshan', topic: 'map', open: 'panel', timed: true,
+    id: 'roshan', topic: 'map', open: 'goals', timed: true,
     es: ['Roshan', 'Al morir deja el Aegis, que te revive una vez. Vuelve entre 8 y 11 minutos después de su primera muerte. Cada muerte le quita 1 minuto a esa espera, hasta quedar entre 5 y 8.'],
     en: ['Roshan', 'He drops the Aegis, which revives you once. He comes back 8 to 11 minutes after his first death. Every death takes 1 minute off that wait, down to 5 to 8.'],
     example: objective('roshan', 'El primer Roshan', 'The first Roshan'),
   },
   {
-    id: 'tormentor', topic: 'map', open: 'panel', timed: true,
+    id: 'tormentor', topic: 'map', open: 'goals', timed: true,
     es: ['Torturador', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
     en: ['Tormentor', "It appears at minute 15 and comes back 10 minutes after it falls. It reflects part of the damage it takes. From the second time on it drops an Aghanim's Shard."],
     example: objective('tormentor', 'El primer Torturador', 'The first Tormentor'),
@@ -252,7 +252,7 @@ export const CARDS: Card[] = [
     id: 'chain', topic: 'fight',
     es: ['Encadenar control', 'Si dos aturdimientos se solapan, se pierde tiempo. Espera a que el primero esté por terminar y entonces usa el siguiente.'],
     en: ['Chaining disables', 'If two stuns overlap, time is wasted. Wait until the first one is about to end, then use the next.'],
-    example: (x) => { const r = find(x, (h) => { const k = controls(h).filter((x) => x.secs); return k.length > 1 && k; }); return r && { hero: r.hero.id, text: say(x, `Al nivel máximo, el control de ${r.hero.name} suma ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'es', 2)} s si no se solapa: ${r.v.map((k) => k.a.es).join(', ')}. Parche ${x.snap.patch.latest}.`, `At max level, ${r.hero.name}'s disables add up to ${dec(r.v.reduce((a, k) => a + k.secs, 0), 'en', 2)} s if they don't overlap: ${r.v.map((k) => k.a.en).join(', ')}. Patch ${x.snap.patch.latest}.`) }; },
+    example: (x) => { const r = find(x, (h) => { const k = controls(h).filter((y) => y.secs >= 1); return k.length > 1 && k.sort((a, b) => b.secs - a.secs).slice(0, 2); }); const l = (lang: 'es' | 'en') => r!.v.map((k) => `${k.a[lang]}, ${dec(k.secs, lang, 2)} s`).join(lang === 'es' ? ', y ' : ', and '), sum = (lang: 'es' | 'en') => dec(r!.v.reduce((a, k) => a + k.secs, 0), lang, 2); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} tiene dos al nivel máximo: ${l('es')}. Uno detrás de otro son ${sum('es')} s; a la vez, solo ${dec(r.v[0].secs, 'es', 2)}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} has two at max level: ${l('en')}. One after the other they last ${sum('en')} s; at the same time, only ${dec(r.v[0].secs, 'en', 2)}. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'spike', topic: 'fight',

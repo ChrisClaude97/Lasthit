@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Page } from '../creators/parts';
 import { Changes, Newcomer, ToGuide } from '../hero/Changes';
 import { Portrait } from '../art';
-import { SearchBox, useHits, useQuery } from '../heroList';
+import { Nothing, SearchBox, useHits, useQuery } from '../heroList';
 import { blocks, variantsOf } from '../pick';
 import { heroes, items, useStore } from '../store';
 import { c, Card, Chip, day, Head, num, Row, s, Section, Tx, when } from '../ui';
@@ -43,7 +43,7 @@ export default function PatchPage({ hero }: { hero?: number }) {
     <Page title={`${t.patch} ${live.latest}`}>
       {known ? <SearchBox id="patch-search" value={q} onChange={setQ} placeholder={t.search} /> : null}
       {/* While somebody searches there is one list, with their own heroes in it: the same hero never comes twice. */}
-      {known && q.trim() ? <Section title={t.allChanges} note={t.valveText}><View testID="patch-hits" style={{ gap: 8 }}>{close}{hits.length ? <><Tx testID="count" size={14} color={c.dim}>{t.au.results(hits.length, heroes.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{hits.map(line)}</Card></> : <Tx color={c.dim}>{t.none}</Tx>}</View></Section> : <>
+      {known && q.trim() ? <Section title={t.allChanges} note={t.valveText}><View testID="patch-hits" style={{ gap: 8 }}>{close}{hits.length ? <><Tx testID="count" size={14} color={c.dim}>{t.au.results(hits.length, heroes.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{hits.map(line)}</Card></> : <Nothing clear={() => setQ('')} />}</View></Section> : <>
       {mine.length ? <Section title={t.yourChanges} note={t.valveText}><Card style={{ gap: 0, paddingVertical: 4 }}>{[...mine].sort((a, b) => Number(b.id === hero) - Number(a.id === hero)).map(line)}</Card></Section> : null}
       <Card style={{ gap: 10 }}>
         {live.seen ? <Tx>{t.seenAt(when(live.seen, lang))}</Tx> : null}

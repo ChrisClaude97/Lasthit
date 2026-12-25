@@ -13,7 +13,7 @@ const es = {
     even: 'Ni el largo de la partida ni la jungla favorecen claramente a un lado. Se decide en las líneas y en las peleas.',
   },
   chart: 'Puntos de victoria a favor de tu equipo según cuánto dura la partida', cuts: ['Menos de 25 min', '25 a 35', '35 a 45', '45 a 55', '55 o más'],
-  chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7.000 MMR o más. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
+  chartNote: (n: number) => `Suma de ${n} héroes, cada uno con sus partidas de 7k+. Nadie tiene bastantes partidas con estos dos equipos exactos, así que es una guía y no una probabilidad.`,
   unsure: 'Con estos héroes las diferencias son pequeñas y pueden ser casualidad. Por eso aquí el largo de la partida no decide el plan.',
   steps: 'Qué hacer', reading: 'Los números son reales. Los pasos son la lectura que LastHit hace de ellos, no una estadística.',
   todo: {

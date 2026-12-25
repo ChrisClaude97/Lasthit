@@ -24,7 +24,9 @@
   var link = /[?&]lang=(es|en)(?=[&#]|$)/.exec(location.search), tail = link ? '?lang=' + link[1] : '';
   if (link) en = link[1] === 'en'; else try { en = JSON.parse(localStorage.getItem('lh.prefs') || '{}').lang === 'en'; } catch (e) { /* In Spanish. */ }
   if (en) document.documentElement.lang = 'en';
+  /* Until here the words of this page stay hidden (public/index.html): somebody who reads in English saw them in Spanish for a moment. */
   if (en) [].forEach.call(document.querySelectorAll('#wait [data-en]'), function (x) { x.textContent = x.getAttribute('data-en'); });
+  document.documentElement.setAttribute('data-said', '');
   var links = [].slice.call(nav.querySelectorAll('a'));
   var light = function () { links.forEach(function (a) { if (a.getAttribute('href') === location.pathname) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }); };
   light();

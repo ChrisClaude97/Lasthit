@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { DidYouMean, search, SearchBox, useQuery } from './heroList';
+import { DidYouMean, Nothing, search, SearchBox, useQuery } from './heroList';
 import { total } from './stats';
 import { heroById, heroes, useStore } from './store';
 import type { Hero, Snapshot } from './types';
@@ -44,7 +44,7 @@ export function HeroPicker({ id }: { id: string }) {
     <View style={{ gap: 14 }}>
       <View style={{ gap: 2 }}><Tx bold size={18}>{t.me.heroesQ}</Tx><Tx size={14} color={c.dim}>{fav.length ? t.me.chosen(fav.length) : t.me.noHeroes}</Tx></View>
       <SearchBox id={id} value={q} onChange={setQ} placeholder={t.search} />
-      {q ? (() => { const x = search(q), hits = x.list.slice(0, 9); return hits.length ? <View style={{ gap: 10 }}>{x.close ? <DidYouMean list={hits.map((h) => h.name)} /> : null}<Grid>{hits.map((h) => <Tile key={h.id} hero={h} />)}</Grid></View> : <Tx color={c.dim}>{t.none}</Tx>; })() : (
+      {q ? (() => { const x = search(q), hits = x.list.slice(0, 9); return hits.length ? <View style={{ gap: 10 }}>{x.close ? <DidYouMean list={hits.map((h) => h.name)} /> : null}<Grid>{hits.map((h) => <Tile key={h.id} hero={h} />)}</Grid></View> : <Nothing clear={() => setQ('')} />; })() : (
         <>
           {mine.length ? <Grid>{mine.map((h) => <Tile key={h.id} hero={h} />)}</Grid> : null}
           <View style={{ gap: 10 }}>
