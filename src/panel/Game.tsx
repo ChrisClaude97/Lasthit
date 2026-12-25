@@ -102,7 +102,8 @@ export function How() {
   const { t, lang, foes } = useStore(), { match } = useMatch(), fast = foes.flatMap((id) => { const h = heroById.get(id), a = h && bigOf(h), n = a ? sooner(h, a) : 0; return n ? [t.pn.talent(h!.name, a![lang], n)] : []; });
   return <View style={{ gap: 8 }}>{fast.map((x) => <Tx key={x} testID="talent-note" size={14}>{x}</Tx>)}<Tx testID="how" size={14} color={c.dim}>{t.pn.how(num(BOUGHT.pairs, lang))}</Tx>{match ? null : <Tx size={14} color={c.dim}>{t.pn.still}</Tx>}</View>;
 }
+export const NOBODY = { foes: [], mates: [], me: undefined, rival: [], seat: {} };
 export function Fresh() {
-  const { t, setDraft } = useStore(), { match, end } = useMatch(), { foes, mates, me } = useStore(); if (!match && !foes.length && !mates.length && !me) return null;
-  return <View style={{ gap: 6 }}><Twice label={t.pn.fresh} onPress={() => { end(); setDraft({ foes: [], mates: [], me: undefined, rival: [], seat: {} }); }} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.pn.freshNote}</Tx></View>;
+  const { t, setDraft } = useStore(), { again, state } = useScan(), { match, end } = useMatch(), { foes, mates, me } = useStore(); if (!match && !foes.length && !mates.length && !me) return null;
+  return <View style={{ gap: 6 }}><Twice label={t.pn.fresh} onPress={() => { end(); setDraft(NOBODY); again(); }} /><Tx size={14} color={c.dim} style={{ textAlign: 'center' }}>{state === 'off' ? t.pn.freshNote : t.ky.freshOn}</Tx></View>;
 }

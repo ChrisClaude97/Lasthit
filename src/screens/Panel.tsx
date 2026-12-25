@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTitle } from '../address';
 import { APP_NAME } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import { useNav } from '../nav';
-import { Bosses, Enemies, Fresh, How, OldTimes, Soon, Start, Undo } from '../panel/Game';
+import { Bosses, Enemies, Fresh, How, NOBODY, OldTimes, Soon, Start, Undo } from '../panel/Game';
 import { PanelHero } from '../panel/Lane';
 import { PanelDraft } from '../panel/Pick';
 import { Auto } from '../scan/Auto';
@@ -13,6 +13,7 @@ import { canShare, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
+import { say } from '../toast';
 import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
 import { coming, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
@@ -22,22 +23,32 @@ import { useWide } from '../wide';
 type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'alerts';
 /** Keys only where there are keys. */
 const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
+/** The way out of the match, or of looking for one: on every tab, in the same corner. */
+const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
-  const { t, foes, me } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin } = useMatch(), g = t.gr, [steps, setSteps] = useState(false);
+  const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end } = useMatch(), { stop, state } = useScan(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
+  useEffect(() => { if (!match) setLeaving(false); }, [match]);
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: wide ? 92 : 68 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 16 : 12, minHeight: wide ? 92 : 68 }}>
         {match ? (
           <>
             <Unseen>{t.pn.title}</Unseen>
             <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
             <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : next)}</Tx>
-            <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: 54, height: 54, borderRadius: 27, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
+            <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
+            <Out label={q.a11y} open={leaving} size={size} tone={sound ? '#2A0B04' : c.hot} onPress={() => setLeaving(!leaving)} />
           </>
-        ) : <><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable></>}
+        ) : <><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable>{state === 'off' ? null : <Out label={t.ky.cancel} size={size} tone={c.hot} onPress={() => { stop(); say(t.ky.offDone); }} />}</>}
       </View>
+      {match && leaving ? (
+        <View testID="quit-ask" style={{ gap: 10, paddingHorizontal: 16, paddingVertical: 12, maxWidth: 640, backgroundColor: c.card }}>
+          <Tx bold>{q.ask}</Tx>
+          <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="bad" label={q.yes} onPress={() => { stop(); end(); setDraft(NOBODY); setLeaving(false); say(q.done); }} /></View><View style={{ flex: 1 }}><Button tone="plain" label={q.no} onPress={() => setLeaving(false)} /></View></View>
+        </View>
+      ) : null}
       {match && steps ? <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 12, maxWidth: 640 }}>{[-10, -1, 1, 10].map((d) => <Pressable key={d} testID={`step${d}`} accessibilityRole="button" accessibilityLabel={(d < 0 ? g.back : g.forward)(`${Math.abs(d)} s`)} onPress={() => shift(d)} style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 24, borderWidth: 1.5, borderColor: sound ? '#2A0B04' : c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={sound ? '#2A0B04' : c.ink}>{`${d < 0 ? '\u2212' : '+'}${Math.abs(d)} s`}</Tx></Pressable>)}</View> : null}
     </View>
   );

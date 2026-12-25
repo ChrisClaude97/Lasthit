@@ -93,14 +93,19 @@ function useScanner() {
   const [choosing, setChoosing] = useState(false);
   useEffect(() => { if (!host) return; host.bind(choosing ? [] : ACTS.flatMap((a) => { const b = keys.b[a]; return b ? [{ id: a, vk: vk(b.code), mod: (b.alt ? 1 : 0) | (b.ctrl ? 2 : 0) | (b.shift ? 4 : 0) }] : []; }), (l) => { if (!choosing) setBad(l as Act[]); }); }, [keys, choosing]);
 
+  /** Nobody looks any more, and what was seen is forgotten. What is already on the panel stays: the clock has its own way to end. */
+  const off = useCallback(() => { setEye(null); setState('off'); setFound(null); setFail(false); setWhy(null); setView(''); brain.current = mind(); told.current = null; seen.current = []; last.current = ''; synced.current = 0; }, []);
   return useMemo(() => ({
     state, found, fail, no, why, view, list, keys, bad, act,
     /** The browser asks which screen to look at. Whatever happens, the panel says it. */
     start: async () => {
-      setNo(null); const over = () => { setEye(null); setState('off'); setWhy(null); setView(''); }, e = await share(over).catch((x) => { console.warn('The screen was not shared', x); return 'failed' as const; });
+      if (host) { setNo(null); setEye(host.eye); setState('none'); return; }
+      setNo(null); const e = await share(off).catch((x) => { console.warn('The screen was not shared', x); return 'failed' as const; });
       if (typeof e === 'string') { setNo(e); return; } eye?.stop(); setWhy(null); setView(''); setEye(e); setState('none');
     },
-    stop: () => { eye?.stop(); if (!host) { setEye(null); setState('off'); setWhy(null); setView(''); } },
+    stop: () => { eye?.stop(); off(); },
+    /** Another match: whatever was known of the last one is forgotten, and it keeps looking. */
+    again: () => { brain.current = mind(); told.current = null; last.current = ''; synced.current = 0; setFound(null); wake.current(); },
     /** They say which side they play in: only needed when the picture doesn't tell. */
     pick: (side: 0 | 1) => { told.current = side; const f = brain.current.found; if (f) { brain.current = { ...brain.current, found: { ...f, side } }; setFound({ ...f, side }); } },
     /** They say who a portrait is, and from then on it is known on this device. */
@@ -110,7 +115,7 @@ function useScanner() {
       wake.current();
     },
     setKeys: (k: Keys) => setKeys(clean(k)), listen: (f: ((e: KeyboardEvent) => boolean) | null) => { listening.current = f; setChoosing(!!f); },
-  }), [state, found, fail, no, why, view, list, keys, bad, act, eye, setKeys]);
+  }), [state, found, fail, no, why, view, list, keys, bad, act, eye, off, setKeys]);
 }
 const Context = createContext<ReturnType<typeof useScanner> | null>(null);
 export const ScanProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useScanner()}>{children}</Context.Provider>;

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Image, Linking, View } from 'react-native';
+import { Image, Linking, Pressable, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { ChooseHero } from '../ChooseHero';
 import { WINDOWS } from '../config';
 import { useServer } from '../creators/api';
 import { Button } from '../creators/parts';
 import { useStore } from '../store';
+import { say } from '../toast';
 import { mmss, useMatch, useNow } from '../timer';
 import { c, Card, Head, s, Tx } from '../ui';
 import { canShare, host, KEYBOARD, TOP } from './eye';
@@ -18,26 +19,27 @@ const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, h
 export function Auto() {
   const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
-  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
-  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
+  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} />{host ? null : <Tx size={14} color={c.dim}>{k.choose}</Tx>}</Card>;
+  const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), leave = () => { stop(); say(match ? k.offClock : k.offDone); };
+  // Always in the first line of the card, whatever it is waiting for: nobody has to look for the way out.
+  const out = (label: string) => <Pressable testID="auto-cancel" accessibilityRole="button" onPress={leave} style={({ pressed }) => ({ minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: 16, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={15} color={c.hot}>{label}</Tx></Pressable>;
   // The game is on the screen and the match isn't yet: that is hero selection most times, and nothing is wrong.
   const wait = why === 'bar' && !fail;
   if (!found || (state === 'none' && !n)) return (
     <Card testID="auto" style={{ gap: 10 }}>
-      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx testID="auto-state" bold size={17} style={{ flex: 1 }}>{wait ? k.waiting : k.looking}</Tx></View>
+      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx testID="auto-state" bold size={17} style={{ flex: 1 }}>{wait ? k.waiting : k.looking}</Tx>{out(k.cancel)}</View>
       <Tx testID="auto-why" size={15} bold={!!why && !fail}>{fail ? k.fail : why ? k.why[why] : k.lookingNote}</Tx>
       {why && view ? <View testID="auto-view" style={{ gap: 6 }}><Image source={{ uri: view }} accessibilityLabel={k.sees} style={{ width: '100%', aspectRatio: (TOP.half * 2) / TOP.h, borderRadius: 6 }} /><Tx size={14} color={c.dim}>{k.sees}</Tx></View> : null}
       {wait ? <><Tx size={15}>{k.needs}</Tx>{host ? null : <Tx size={14} color={c.dim}>{k.stuck}</Tx>}</> : null}
-      {host ? null : <Button tone={wait ? 'plain' : undefined} label={k.again} onPress={start} />}{end}
+      {host ? null : <Button tone={wait ? 'plain' : undefined} label={k.again} onPress={start} />}
     </Card>
   );
   return (
     <Card testID="auto" style={{ gap: 12 }}>
-      <View style={[s.line, { gap: 10 }]}><Dot on={state === 'on'} /><View style={{ flex: 1 }}><Tx bold size={17}>{k.on}</Tx><Tx testID="auto-found" size={14} color={c.dim}>{`${k.heroes(n)}, ${found.clock ? k.clock(time) : k.noClock}`}</Tx></View></View>
+      <View style={[s.line, { gap: 10 }]}><Dot on={state === 'on'} /><View style={{ flex: 1 }}><Tx bold size={17}>{k.on}</Tx><Tx testID="auto-found" size={14} color={c.dim}>{`${k.heroes(n)}, ${found.clock ? k.clock(time) : k.noClock}`}</Tx></View>{out(k.stop)}</View>
       {found.side === null ? <View testID="ask-side" style={{ gap: 8 }}><Tx bold>{k.side}</Tx><View style={{ flexDirection: 'row', gap: 8 }}>{([0, 1] as const).map((x) => <View key={x} style={{ flex: 1 }}><Button tone="plain" label={x ? k.dire : k.radiant} onPress={() => pick(x)} /></View>)}</View><Tx size={14} color={c.dim}>{k.sideNote}</Tx></View> : null}
       {empty >= 0 && who < 0 ? <View testID="ask-who" style={{ gap: 8 }}><Tx bold>{k.who((empty % 5) + 1, team(empty))}</Tx><Tx size={14} color={c.dim}>{k.whoNote}</Tx><Button tone="plain" label={k.tell} onPress={() => setWho(empty)} /></View> : null}
       {who >= 0 ? <View style={{ gap: 10 }}><Tx bold>{k.who((who % 5) + 1, team(who))}</Tx><ChooseHero id="auto-who" taken={[...foes, ...mates, ...(me ? [me] : [])]} onPick={(id) => { name(who, id); setWho(-1); }} /><Button tone="plain" label={k.close} onPress={() => setWho(-1)} /></View> : null}
-      {end}
     </Card>
   );
 }
