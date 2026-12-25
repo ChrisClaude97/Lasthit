@@ -58,5 +58,5 @@ test('the summary says on top that the goals are in it', () => { for (const l of
 test('a comparison marks small samples in the lane and says what the pick rate is', () => { const f = read('src/screens/Compare.tsx'); assert.equal((f.match(/< SMALL/g) ?? []).length, 3); assert.match(f, /testID="pick-is"/); });
 test('a big button has a short name of its own', () => {
   const src = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).map((f) => read(`src/${f}`)).join('\n');
-  for (const id of ['panel-card', 'learn-card', 'my-change', 'option']) assert.match(src, new RegExp(`testID="${id}" accessibilityRole="button" (accessibilityLabel=|\\{\\.\\.\\.)`), id);
+  for (const id of ['panel-card', 'tip', 'my-change', 'option']) assert.match(src, new RegExp(`testID="${id}" accessibilityRole="button" (accessibilityLabel=|\\{\\.\\.\\.)`), id);
 });

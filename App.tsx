@@ -106,7 +106,7 @@ const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, bac
 const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);
 function Shell() {
-  const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [fresh, setFresh] = useState(0), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav: Nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
     settle: (p: Page) => { if (same(held.current[held.current.length - 2], p)) nav.back(); else nav.replace(p); },
@@ -136,7 +136,7 @@ function Shell() {
   useEffect(() => { if (loaded) here(); }, [loaded]);
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = deep ? sectionOf(stack[stack.length - 1]) : tab;
-  const pages = [<Home key="h" open={open} seeAll={() => setTab(1)} />, <Heroes key="l" open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
+  const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, <Whole key="r"><Draft open={open} /></Whole>, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
   // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
   const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
   // A link to a section opens that section first, like a shared guide does. The way in comes when they move on.

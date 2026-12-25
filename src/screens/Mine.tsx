@@ -1,16 +1,15 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
-import { GuideRow, Status } from '../creators/parts';
+import { useLoad, useServer, type GuideCard } from '../creators/api';
+import { Button, GuideRow, Status } from '../creators/parts';
 import { Bones, Portrait } from '../art';
 import { useNav } from '../nav';
-import { rising } from '../stats';
 import { heroById, useStore } from '../store';
 import type { Hero, Note } from '../types';
-import { c, Card, day, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
-import { Stamp } from '../Stamp';
+import { c, Card, NoData, s, Section, Tx } from '../ui';
+import { Full, useWide } from '../wide';
 
-const DAYS = 14, at = (d: string) => Date.parse(`${d}T12:00:00`) / 1000;
+const DAYS = 14;
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
 
 /** What Valve changed on their heroes. Tapping one opens its changes, not the front of the page. */
@@ -37,47 +36,26 @@ function MyChanges() {
     </Section>
   );
 }
-function MyGuides() {
-  const { t, fav } = useStore(), { data, error, load } = useLoad<{ list: GuideCard[] }>(`/api/guides?heroes=${[...fav].sort((a, b) => a - b).slice(0, 40).join(',')}&sort=new`), since = Date.now() / 1000 - DAYS * 86400;
-  const list = data?.list.filter((g) => g.at >= since).slice(0, 3);
+/** New guides, only from the creators they follow: the heading says so, and the server is who filters. */
+export function NewGuides() {
+  const { t } = useStore(), { me, state } = useServer(), { section } = useNav(), { data, error, load } = useLoad<{ list: GuideCard[]; follows: number }>(me ? '/api/guides?following=1&sort=new' : null), since = Date.now() / 1000 - DAYS * 86400;
+  const list = data?.list.filter((g) => g.at >= since).slice(0, 3), none = !me || data?.follows === 0, wait = me ? !data : state === 'wait';
   return (
-    <Section title={t.me.newGuides} note={list?.length ? t.me.newGuidesNote : undefined}>
-      {list?.length ? <View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : list ? <NoData title={t.me.noGuides} /> : <Status error={error} retry={load} />}
-    </Section>
-  );
-}
-function Rising({ open }: { open: (id: number) => void }) {
-  const { t, lang, snap, fav } = useStore(), list = useMemo(() => rising(snap, fav.filter((x) => heroById.has(x))), [snap, fav]);
-  return (
-    <Section title={t.me.rose} note={list?.length ? t.me.roseNote : undefined} stamp={list?.length ? <Stamp /> : undefined}>
-      {!list ? <NoData title={t.me.roseWait} /> : !list.length ? <NoData title={t.me.roseNone} /> : (
-        <Card style={{ gap: 2, paddingVertical: 8 }}>
-          {list.slice(0, 5).map(({ id, tr, on }) => {
-            const h = heroById.get(id); if (!h) return null;
-            return (
-              <Pressable key={id} testID="my-rise" accessibilityRole="button" onPress={() => open(id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start', paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
-                <Portrait hero={h} w={64} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Tx bold numberOfLines={2}>{h.name}</Tx>
-                  {on.slice(0, 3).map((e) => { const x = heroById.get(e.id)!; return <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Portrait hero={x} w={28} r={4} /><Tx size={14} style={{ flex: 1 }}>{t.me.beats(x.name, pct(e.wr, lang), num(e.n, lang), pts(e.lift, lang).slice(1))}</Tx></View>; })}
-                  <Tx size={13} color={c.dim}>{t.me.roseLine(pct(tr.a[1] / tr.a[0], lang), num(tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang), day(at(tr.cut), lang))}</Tx>
-                </View>
-                <Head size={24} color={c.bad}>{pts(tr.delta, lang)}</Head>
-              </Pressable>
-            );
-          })}
-        </Card>
+    <View testID="new-guides"><Section title={t.me.newGuides} note={list?.length ? t.me.newGuidesNote : t.me.newGuidesOf}>
+      {wait ? <Status error={error} retry={load} /> : list?.length ? <View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : (
+        <Card style={{ gap: 0 }}><Tx>{!me ? t.me.noFollowsOut : none ? t.me.noFollows : t.me.noGuides}</Tx><Link label={t.me.seeCreators} onPress={() => section(2)} /></Card>
       )}
-    </Section>
+    </Section></View>
   );
 }
-/** The part of the data these lists read is still on its way. */
+/** The part of the data the list reads is still on its way. */
 const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>{stuck ? null : <View style={{ gap: 12 }}><Bones n={2} /></View>}</Section>; };
-/** The first thing on the home screen: patch changes, new guides and counters on the rise, all for the person's own heroes. */
-export default function Mine({ open }: { open: (id: number) => void }) {
-  const { t, fav, loaded, full, needAll } = useStore(), { go } = useNav();
+/** The first thing on the home screen: the person's own heroes, and right with them what the patch changed on each. `shelf`: their pictures. */
+export default function Mine({ shelf }: { shelf: ReactNode }) {
+  const { t, fav, loaded, full, needAll } = useStore(), { go } = useNav(), wide = useWide();
   useEffect(() => { if (loaded && fav.length && !full) needAll(); }, [loaded, fav.length, full, needAll]);
   if (!loaded) return null;
-  if (!fav.length) return <Card><Tx>{t.me.chooseCard}</Tx><Link label={t.me.editHeroes} onPress={() => go({ k: 'picks' })} /></Card>;
-  return <>{full ? <MyChanges /> : <Wait title={t.me.changes} />}{CONNECTED ? <MyGuides /> : null}{full ? <Rising open={open} /> : <Wait title={t.me.rose} />}</>;
+  if (!fav.length) return <Full testID="my-heroes"><Section title={t.me.yourHeroes}><Card style={{ gap: 10 }}><Tx>{t.me.chooseCard}</Tx><View style={{ alignItems: 'flex-start' }}><Button label={t.me.editHeroes} onPress={() => go({ k: 'picks' })} /></View></Card></Section></Full>;
+  const half = wide ? { flex: 1, minWidth: 0 } : null;
+  return <Full testID="my-heroes" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 24 }}><View style={half}>{shelf}</View><View style={half}>{full ? <MyChanges /> : <Wait title={t.me.changes} />}</View></Full>;
 }

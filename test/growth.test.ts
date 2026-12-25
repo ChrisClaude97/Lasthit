@@ -4,7 +4,7 @@ import { readJson } from '../pipeline/files';
 import { FEATURES } from '../src/features';
 import * as growth from '../src/growth';
 import { strings } from '../src/i18n';
-import { cardOfDay, CARDS, TOPICS } from '../src/learn';
+import { cardOfDay, CARDS, DECK, TOPICS } from '../src/learn';
 import { lines } from '../src/news';
 import { alive, broken, checked, coming, PATCH, readClock, roshanBack, THINGS, warnings, type Thing } from '../src/timings';
 import type { Entry, Notes, Snapshot, StaticData } from '../src/types';

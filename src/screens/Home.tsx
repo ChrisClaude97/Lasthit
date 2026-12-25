@@ -21,7 +21,7 @@ import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
 import { LearnCard } from './Learn';
 import Kept from './Kept';
-import Mine from './Mine';
+import Mine, { NewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Card, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
@@ -48,21 +48,18 @@ function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; 
     </Section>
   );
 }
-function Top({ title, rows, show, open }: { title: string; rows: ReturnType<typeof meta>['picked']; show: 'wr' | 'pick'; open: (id: number) => void }) {
-  const { t, lang, snap } = useStore(), five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
+/** The three that win the most: the first three of the list in Heroes, where the whole meta lives. */
+function Top({ rows, open }: { rows: ReturnType<typeof meta>['winners']; open: (id: number) => void }) {
+  const { t, lang, snap } = useStore();
   return (
-    <View style={{ gap: 4 }}>
-      <Tx bold color={c.dim}>{title}</Tx>
-      {five.map((r) => {
+    <View testID="top" style={[s.card, { gap: 4 }]}>
+      {rows.slice(0, 3).map((r) => {
         const h = heroById.get(r.id)!, plays = playsOf(t, snap, r.id), pos = pickPos(snap, r.id);
         return (
-          <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={show === 'wr' ? t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang), plays) : t.pl.name.pick(h.name, pct(r.pick, lang), num(r.n, lang), plays)} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+          <Pressable key={r.id} testID="top-hero" accessibilityRole="button" accessibilityLabel={t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang), plays)} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
             <Portrait hero={h} w={60} />
-            <View style={{ flex: 1, gap: 3 }}>
-              <Tx bold numberOfLines={2}>{h.name}</Tx>{pos ? <Positions list={pos.v.map((p) => p.pos)} size={13} /> : <Tx testID="no-role" size={13} color={c.dim}>{t.pv.noPos}</Tx>}<Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx>
-              {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
-            </View>
-            <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
+            <View style={{ flex: 1, gap: 3 }}><Tx bold numberOfLines={2}>{h.name}</Tx>{pos ? <Positions list={pos.v.map((p) => p.pos)} size={13} /> : <Tx testID="no-role" size={13} color={c.dim}>{t.pv.noPos}</Tx>}<Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx></View>
+            <Head size={24} color={wrColor(r.wr!)}>{pct(r.wr!, lang)}</Head>
           </Pressable>
         );
       })}
@@ -96,29 +93,25 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       </Full>
       {q ? <Found q={q} onOpen={open} /> : (
         <>
+          {/* The owner's order: their heroes with what changed on them, new guides of who they follow, the hero of the week and the three that win the most. Everything else comes after. */}
+          <Mine shelf={<Shelf title={t.me.yourHeroes} ids={fav} why={me ? t.cl.favWhy : t.cl.favGuest} open={open} edit={() => go({ k: 'picks' })} />} />
+          {CONNECTED ? <NewGuides /> : null}
+          <HeroOfTheWeek open={open} />
+          <Section title={t.best} note={t.bestNote} stamp={<Stamp />}>
+            {m.winners.length ? <Top rows={m.winners} open={open} /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
+            <Pressable testID="see-meta" accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
+              <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
+            </Pressable>
+          </Section>
+          <LearnCard />
+          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>
           {wide ? null : <Row>
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
-          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>
-          <AskCard /><InstallCard /><SummaryCard />
-          <Kept />
-          <Mine open={open} />
-          <HeroOfTheWeek open={open} />
-          <LearnCard />
-          <Shelf title={t.me.yourHeroes} ids={fav} why={me ? t.cl.favWhy : t.cl.favGuest} open={open} edit={() => go({ k: 'picks' })} />
+          <AskCard /><SummaryCard /><Kept /><InstallCard />
           <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}
-          <Section title={t.meta} stamp={<Stamp />}>
-            <View style={[s.card, { gap: 20 }]}>
-              {m.winners.length ? <Top title={t.best} rows={m.winners} show="wr" open={open} /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
-              <Top title={t.picked} rows={m.picked} show="pick" open={open} />
-              <Tx size={13} color={c.dim}>{t.bestNote}</Tx>
-            </View>
-            <Pressable accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
-              <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
-            </Pressable>
-          </Section>
           <Full><Footer /></Full>
         </>
       )}

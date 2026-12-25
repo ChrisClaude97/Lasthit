@@ -10,7 +10,7 @@ export const es = {
   ofMatch: (ph: string, k: string, all: string, games: string, avg: string) => `${ph}: ${k} observadores. En toda la partida: ${all} en ${games} partidas, ${avg} por partida.`, ofGames: (all: string, games: string) => `${all} observadores en ${games} partidas.`,
   seeN: (n: number) => `Ver los ${n}`, draftHere: 'Guardado solo en este dispositivo.',
   /** What is kept without an account, said on the first page: people came back days later and didn't know why it was there. */
-  kept: { title: 'Solo en este dispositivo', why: 'Lo dejaste aquí sin cuenta. Se borra si borras los datos del navegador.', whyIn: 'Tus héroes están en tu cuenta. Esto otro, no.', fav: (n: number, l: string) => `${n === 1 ? 'Tu héroe' : 'Tus héroes'}: ${l}`, more: (n: number) => ` y ${n} más`, draft: (n: number) => `Una selección con ${n} ${n === 1 ? 'héroe' : 'héroes'}`, guide: (h: string, d: string) => `El borrador de tu guía${h ? ` de ${h}` : ''}, del ${d}`, change: 'Cambiar', open: 'Abrir', go: 'Seguir', drop: 'Borrar' },
+  kept: { title: 'Solo en este dispositivo', why: 'Lo dejaste aquí sin cuenta. Se borra si borras los datos del navegador.', whyIn: 'Tus héroes están en tu cuenta. Esto otro, no.', draft: (n: number) => `Una selección con ${n} ${n === 1 ? 'héroe' : 'héroes'}`, guide: (h: string, d: string) => `El borrador de tu guía${h ? ` de ${h}` : ''}, del ${d}`, open: 'Abrir', go: 'Seguir', drop: 'Borrar' },
   /** While the numbers are on their way. */
   slow: 'Tarda más de lo normal. El menú de abajo funciona mientras tanto.', slowWide: 'Tarda más de lo normal. El menú funciona mientras tanto.', again: 'Cargar otra vez',
   srcNone: (w: string, p: string) => `Esta pestaña todavía no tiene muestra suficiente de ${w} en el Parche ${p}`,
@@ -61,7 +61,7 @@ export const en: ClearText = {
   words: { title: 'Glossary', note: 'What you will hear in matches and what it means.', ours: (w) => `In LastHit: ${w}`, more: 'See more' },
   ofMatch: (ph, k, all, games, avg) => `${ph}: ${k} observers. In the whole match: ${all} in ${games} games, ${avg} per game.`, ofGames: (all, games) => `${all} observers in ${games} games.`,
   seeN: (n) => `See all ${n}`, draftHere: 'Kept only on this device.',
-  kept: { title: 'Only on this device', why: 'You left it here without an account. It goes away if you clear the browser data.', whyIn: 'Your heroes are in your account. This is not.', fav: (n, l) => `${n === 1 ? 'Your hero' : 'Your heroes'}: ${l}`, more: (n) => ` and ${n} more`, draft: (n) => `A draft with ${n} ${n === 1 ? 'hero' : 'heroes'}`, guide: (h, d) => `Your unpublished${h ? ` ${h}` : ''} guide, from ${d}`, change: 'Change', open: 'Open', go: 'Continue', drop: 'Delete' },
+  kept: { title: 'Only on this device', why: 'You left it here without an account. It goes away if you clear the browser data.', whyIn: 'Your heroes are in your account. This is not.', draft: (n) => `A draft with ${n} ${n === 1 ? 'hero' : 'heroes'}`, guide: (h, d) => `Your unpublished${h ? ` ${h}` : ''} guide, from ${d}`, open: 'Open', go: 'Continue', drop: 'Delete' },
   slow: 'It is taking longer than usual. The menu below works in the meantime.', slowWide: 'It is taking longer than usual. The menu works in the meantime.', again: 'Load again',
   srcNone: (w, p) => `This tab does not have enough ${w} on Patch ${p} yet`,
   srcRanked: (d) => `Source: OpenDota, 7k+ ranked games read whole${d}.`, srcPro: (d) => `Source: OpenDota, pro games${d}.`, srcAll: (d) => `Source: OpenDota, every 7k+ ranked game of this hero${d}.`,

@@ -1,19 +1,21 @@
 /**
- * Learn in 1 minute: one idea per card. The explanations follow Valve's own in-game glossary and patch notes;
+ * Learn in 1 minute: one idea per card. The explanations follow Valve's own in-game tutorial, glossary and patch notes, and the ones about picking are LastHit's advice, and the page says so;
  * the example under each one is a real number from the current patch, with its games, or nothing.
  */
-import { controls, edges } from './stats';
-import { blocks, rolesIn, type Side } from './pick';
+import { MIN } from './config';
+import { controls, edges, rate, total } from './stats';
+import { blocks, foesAt, rolesIn, type Side } from './pick';
 import { craftedBy, neutralOf, type Tier } from './neutral';
 import type { Farm, Hero, Item, Lang, Snapshot } from './types';
 import { pov } from './povText';
 import { clock, dec, num, pct } from './ui-text';
 
-export const TOPICS = ['lane', 'map', 'fight', 'data'] as const;
+/** First what somebody new needs, then how to pick. */
+export const TOPICS = ['start', 'pick', 'lane', 'map', 'fight', 'data'] as const;
 export type Topic = (typeof TOPICS)[number];
 export interface Example { hero?: number; text: string }
 export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[]; /** Today's tiers of neutral items. */ tiers?: Tier[] }
-export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map' | 'neutral'; example?: (x: Ctx) => Example | null }
+export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; open?: 'panel' | 'map' | 'neutral' | 'draft'; example?: (x: Ctx) => Example | null }
 
 /** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
 function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
@@ -42,7 +44,113 @@ const crafts = (x: Ctx): Example | null => {
   const { pos, n, top } = r.v, name = neutralOf(tiers, top.k)!.n[x.lang], p = pct(top.n / n, x.lang, 0); return { hero: r.hero.id, text: say(x, `De nivel 1, ${r.hero.name} (${x.pos[pos]}) elige sobre todo ${name}: en el ${p}, ${num(top.n, 'es')} de ${num(n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `In tier 1, ${r.hero.name} (${x.pos[pos]}) mostly takes ${name}: ${p}, ${num(top.n, 'en')} of ${num(n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) };
 };
 
+/** The first of their heroes, else of the most played, that at least one hero is proven to beat: who does, the clearest first, and how much it wins against everybody. */
+const beaten = (x: Ctx) => { const r = find(x, (h) => { const bad = edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift < 0), usual = rate(total(x.snap.heroes[h.id]?.br), MIN.bracket); return bad.length && usual !== null ? { bad, usual } : null; }); return r && { hero: r.hero, ...r.v }; };
+const names = (x: Ctx, l: { id: number }[]) => { const some = l.slice(0, 3).flatMap((e) => x.heroes.find((h) => h.id === e.id)?.name ?? []), left = l.length - some.length; return left ? say(x, `${some.join(', ')} y ${left} más`, `${some.join(', ')} and ${left} more`) : some.length < 2 ? some.join('') : `${some.slice(0, -1).join(', ')} ${say(x, 'y', 'and')} ${some[some.length - 1]}`; };
+const ranked = (x: Ctx) => say(x, `Parche ${x.snap.patch.latest}, partidas de 7k+.`, `Patch ${x.snap.patch.latest}, 7k+ games.`);
+
 export const CARDS: Card[] = [
+  // First steps. What the game itself teaches in its tutorial, said short.
+  {
+    id: 'few', topic: 'start',
+    es: ['Empieza con pocos héroes', 'Juega los mismos dos o tres hasta que sus habilidades te salgan sin pensar. Empieza por los fáciles: en Héroes, abre «Filtros» y elige «Dificultad: Fácil».'],
+    en: ['Start with a few heroes', 'Play the same two or three until you use their skills without thinking. Start with the easy ones: in Heroes, open "Filters" and choose "Difficulty: Easy".'],
+    example: (x) => { const n = x.heroes.filter((h) => h.cx === 1).length; return { text: say(x, `Valve marca como fáciles ${n} de los ${x.heroes.length} héroes del Parche ${x.snap.patch.latest}.`, `Valve marks ${n} of the ${x.heroes.length} heroes of Patch ${x.snap.patch.latest} as easy.`) }; },
+  },
+  {
+    id: 'ancient', topic: 'start',
+    es: ['Gana quien tira el Ancestro', 'El Ancestro es el edificio principal de cada base. Si cae, se acaba la partida, da igual quién mató más. Después de ganar una pelea, ve a por una torre.'],
+    en: ['Destroy the Ancient to win', 'The Ancient is the main building of each base. When it falls the game is over, no matter who got more kills. After you win a fight, go for a tower.'],
+    example: (x) => { const f = x.snap.game?.first.tower; return !f || f[0] < 100 ? null : { text: say(x, `La primera torre cae hacia el minuto ${clock(f[2])}, y el equipo que la tira gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `The first tower falls around minute ${clock(f[2])}, and the team that takes it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) }; },
+  },
+  {
+    id: 'tower', topic: 'start',
+    es: ['No te pongas bajo su torre', 'Una torre rival hace mucho daño. Acércate solo cuando las unidades de tu oleada van delante y ella les pega a ellas. Si te pega a ti, aléjate.'],
+    en: ['Stay out of their tower', 'An enemy tower hits very hard. Get close only when your creeps are in front and it is hitting them. If it starts hitting you, walk away.'],
+  },
+  {
+    id: 'courier', topic: 'start',
+    es: ['El mensajero trae tus compras', 'No vuelvas a la base por cada objeto. Compra desde donde estés y pide la entrega: el mensajero te lo lleva mientras tú sigues dando últimos golpes.'],
+    en: ['The courier brings your items', 'Do not walk back to base for every item. Buy from wherever you are and ask for the delivery: the courier brings it while you keep last hitting.'],
+  },
+  {
+    id: 'tp', topic: 'start',
+    es: ['Lleva siempre un teletransporte', 'El Pergamino de Teletransporte te lleva a cualquier estructura de tu equipo: para volver a tu línea, ayudar en otra o salvar una torre. No te muevas mientras lo usas, o se cancela.'],
+    en: ['Always carry a teleport', 'A Town Portal Scroll takes you to any building of your team: to go back to your lane, help in another one or save a tower. Do not move while you use it, or it is canceled.'],
+  },
+  {
+    id: 'heal', topic: 'start',
+    es: ['Cúrate sin volver a la base', 'Cada viaje a la base son oleadas que pierdes. Sal con Tango o un Bálsamo Curativo y úsalos con tiempo, antes de quedarte con poca vida.'],
+    en: ['Heal without going to base', 'Every trip to base costs you creep waves. Leave with Tango or a Healing Salve and use them early, before you are low.'],
+    example: (x) => { const r = find(x, (_h, b) => { const e = b.plan?.start.find((y) => y.k === 'tango' || y.k === 'flask'); return e && b.plan && { e, n: b.plan.n, pos: b.role }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) sale de la base con ${x.items[r.v.e.k].es} en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Cuesta ${num(x.items[r.v.e.k].c, 'es')} de oro. Parche ${x.snap.patch.latest}.`, `${r.hero.name} (${x.pos[r.v.pos]}) leaves base with ${x.items[r.v.e.k].en} in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. It costs ${num(x.items[r.v.e.k].c, 'en')} gold. Patch ${x.snap.patch.latest}.`) }; },
+  },
+  {
+    id: 'minimap', topic: 'start',
+    es: ['Mira el minimapa', 'Échale un ojo cada pocos segundos. Si el rival de tu línea desaparece, avisa a tu equipo y da un paso atrás hasta saber dónde está.'],
+    en: ['Look at the minimap', 'Check it every few seconds. If your lane rival disappears, tell your team and step back until you know where they are.'],
+  },
+  {
+    id: 'six', topic: 'start',
+    es: ['Cuidado con el nivel 6', 'Al nivel 6 casi todos los héroes aprenden su definitiva, la habilidad más fuerte. Antes de pelear, mira qué nivel tiene el rival: si él ya es 6 y tú no, espera.'],
+    en: ['Watch out for level 6', 'At level 6 almost every hero learns its ultimate, the strongest skill. Before you fight, look at the enemy level: if they are 6 and you are not, wait.'],
+    example: (x) => { const r = find(x, (h, b) => { const o = b.builds?.[0]?.order.find((y) => y[0] === 6), a = o && h.ab.find((y) => y.key === 'R' && y.id === o[1]); return a && o && o[2] / o[3] > 0.5 && { o, a, pos: b.role }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) aprende ${r.v.a.es} al nivel 6 en ${num(r.v.o[2], 'es')} de ${num(r.v.o[3], 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} (${x.pos[r.v.pos]}) learns ${r.v.a.en} at level 6 in ${num(r.v.o[2], 'en')} of ${num(r.v.o[3], 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) }; },
+  },
+  {
+    id: 'invisible', topic: 'start',
+    es: ['Contra héroes invisibles', 'Lo que no ves, no lo puedes atacar. Compra Polvo de la Revelación o pon un Guardián Centinela. Puede hacerlo cualquiera del equipo, no solo el soporte.'],
+    en: ['Against invisible heroes', 'You cannot attack what you do not see. Buy Dust of Appearance or place a Sentry Ward. Anybody on the team can do it, not only the support.'],
+    example: (x) => { const d = x.items.dust, w = x.items.ward_sentry; return !d || !w ? null : { text: say(x, `${d.es} cuesta ${num(d.c, 'es')} de oro y ${w.es}, ${num(w.c, 'es')}. Parche ${x.snap.patch.latest}.`, `${d.en} costs ${num(d.c, 'en')} gold and a ${w.en}, ${num(w.c, 'en')}. Patch ${x.snap.patch.latest}.`) }; },
+  },
+  {
+    id: 'ping', topic: 'start',
+    es: ['Avisa sin escribir', 'Alt y clic en el suelo o en el minimapa marca ese sitio para tu equipo. Alt y clic en una habilidad tuya dice si está lista. Un aviso a tiempo vale más que un reproche después.'],
+    en: ['Warn without typing', 'Alt and click on the ground or the minimap marks that place for your team. Alt and click on one of your skills says if it is ready. A warning in time beats blaming later.'],
+  },
+  // How to pick.
+  {
+    id: 'when', topic: 'pick',
+    es: ['Cuándo pickear tu héroe', 'Si varios héroes le ganan al tuyo, espera a ver al otro equipo y elígelo de los últimos. Si casi ninguno le gana claramente, puedes elegirlo pronto.'],
+    en: ['When to pick your hero', 'If several heroes beat yours, wait to see the other team and pick it late. If almost none clearly beats it, you can pick it early.'],
+    example: (x) => { const r = beaten(x); return r && { hero: r.hero.id, text: say(x, `A ${r.hero.name} le ${r.bad.length === 1 ? 'gana' : 'ganan'} más de lo normal ${r.bad.length} ${r.bad.length === 1 ? 'héroe' : 'héroes'}: ${names(x, r.bad)}. ${ranked(x)}`, `${r.bad.length} ${r.bad.length === 1 ? 'hero beats' : 'heroes beat'} ${r.hero.name} more than usual: ${names(x, r.bad)}. ${ranked(x)}`) }; },
+  },
+  {
+    id: 'check', topic: 'pick', open: 'draft',
+    es: ['Mira los rivales antes de cerrar', 'Antes de confirmar tu héroe, abre Selección y pon los que ya eligió el otro equipo. Si varios le ganan más de lo normal, elige otro de los tuyos.'],
+    en: ['Check the enemies before you lock', 'Before you confirm your hero, open Draft and add the ones the other team already picked. If several beat yours more than usual, pick another one of yours.'],
+    example: (x) => { const r = beaten(x), e = r?.bad[0], o = e && x.heroes.find((h) => h.id === e.id); return r && o ? { hero: r.hero.id, text: say(x, `Contra ${o.name}, ${r.hero.name} gana el ${pct(e.wr, 'es')} de ${num(e.n, 'es')} partidas. Contra todos gana el ${pct(r.usual, 'es')}. ${ranked(x)}`, `Against ${o.name}, ${r.hero.name} wins ${pct(e.wr, 'en')} of ${num(e.n, 'en')} games. Against everybody it wins ${pct(r.usual, 'en')}. ${ranked(x)}`) } : null; },
+  },
+  {
+    id: 'mix', topic: 'pick',
+    es: ['No repitas el daño de tu equipo', 'Si casi todo el daño de tu equipo es mágico, al rival le basta con comprar resistencia mágica. Mira qué tienen ya tus compañeros y elige a alguien que pegue distinto.'],
+    en: ["Don't repeat your team's damage", 'If almost all the damage of your team is magical, the enemy only needs to buy magic resistance. See what your teammates already have and pick somebody who hits in another way.'],
+    example: (x) => { const of = x.heroes.map((h) => new Set(h.ab.map((a) => a.dt))), m = of.filter((d) => d.has('Magical') && !d.has('Physical')).length, p = of.filter((d) => d.has('Physical') && !d.has('Magical')).length, two = of.filter((d) => d.has('Physical') && d.has('Magical')).length; return { text: say(x, `En el Parche ${x.snap.patch.latest}, las habilidades de ${m} héroes hacen daño mágico y no físico; las de ${p}, físico y no mágico; y las de ${two}, los dos.`, `In Patch ${x.snap.patch.latest}, the skills of ${m} heroes deal magical and no physical damage; ${p}, physical and no magical; and ${two}, both.`) }; },
+  },
+  {
+    id: 'yourlane', topic: 'pick',
+    es: ['Piensa en tu línea', 'Mira qué posición le falta a tu equipo y a quién tendrás enfrente los primeros diez minutos. El mismo héroe puede ganarle la línea a uno y perderla contra otro.'],
+    en: ['Think about your lane', 'See which position your team is missing and who you will face in the first ten minutes. The same hero can win the lane against one enemy and lose it against another.'],
+    example: (x) => { const r = find(x, (h, b) => { const l = foesAt(x.snap, h.id, 'ranked', b.role).filter((y) => y.n >= MIN.against).sort((p, q) => q.won - p.won); return l.length > 1 && l[0].won > l[l.length - 1].won && { pos: b.role, up: l[0], down: l[l.length - 1] }; }); if (!r) return null;
+      const line = (e: { id: number; n: number; won: number }) => { const n = x.heroes.find((h) => h.id === e.id)?.name ?? ''; return say(x, `el ${pct(e.won, 'es', 0)} contra ${n} (${num(e.n, 'es')} partidas)`, `${pct(e.won, 'en', 0)} against ${n} (${num(e.n, 'en')} games)`); };
+      return { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) gana la línea ${line(r.v.up)} y ${line(r.v.down)}. ${ranked(x)}`, `${r.hero.name} (${x.pos[r.v.pos]}) wins the lane ${line(r.v.up)} and ${line(r.v.down)}. ${ranked(x)}`) }; },
+  },
+  {
+    id: 'stop', topic: 'pick',
+    es: ['Que alguien pueda parar al rival', 'Sin aturdimientos ni otros controles, los rivales se escapan y pegan tranquilos. Si nadie de tu equipo puede parar a uno, elige a alguien que sí.'],
+    en: ['Somebody has to stop them', 'Without stuns or other disables, enemies get away and hit at ease. If nobody on your team can stop one, pick somebody who can.'],
+    example: (x) => { const n = x.heroes.filter((h) => controls(h).length).length; return { text: say(x, `${n} de los ${x.heroes.length} héroes del Parche ${x.snap.patch.latest} tienen al menos una habilidad de control.`, `${n} of the ${x.heroes.length} heroes of Patch ${x.snap.patch.latest} have at least one disabling skill.`) }; },
+  },
+  {
+    id: 'yours', topic: 'pick',
+    es: ['Mejor el que dominas', 'Un buen cruce suma pocos puntos, y solo si sabes usar al héroe. Entre uno que conoces bien y otro perfecto en los números que nunca has jugado, quédate con el que conoces.'],
+    en: ['Better the one you know', 'A good matchup adds a few points, and only if you can play the hero. Between one you know well and a perfect one on paper that you have never played, take the one you know.'],
+    example: (x) => { const l = x.heroes.flatMap((h) => edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift > 0).map((e) => e.lift)).sort((a, b) => a - b); return l.length < 10 ? null : { text: say(x, `De los ${l.length} cruces claramente favorables que medimos, la mitad suma ${dec(100 * l[l.length >> 1], 'es')} puntos o menos. ${ranked(x)}`, `Of the ${l.length} clearly good matchups we measured, half add ${dec(100 * l[l.length >> 1], 'en')} points or fewer. ${ranked(x)}`) }; },
+  },
+  {
+    id: 'ready', topic: 'pick',
+    es: ['Ten más de uno preparado', 'Cada héroe sale una sola vez por partida, y los equipos prohíben algunos. Lleva dos o tres listos para tu posición y no tendrás que improvisar.'],
+    en: ['Have more than one ready', 'Each hero can only be in the game once, and teams ban some of them. Have two or three ready for your position and you will not have to improvise.'],
+    example: (x) => { const all = x.snap.sources.pro.matches, bans = (h: Hero) => x.snap.heroes[h.id]?.ban?.[0] ?? 0, own = x.fav.flatMap((id) => x.heroes.find((h) => h.id === id && bans(h) >= 20) ?? [])[0], h = own ?? [...x.heroes].sort((a, b) => bans(b) - bans(a))[0]; return !h || all < 100 ? null : { hero: h.id, text: say(x, `Prohibieron a ${h.name} en ${num(bans(h), 'es')} de ${num(all, 'es')} partidas profesionales. Parche ${x.snap.patch.latest}.`, `${h.name} was banned in ${num(bans(h), 'en')} of ${num(all, 'en')} pro games. Patch ${x.snap.patch.latest}.`) }; },
+  },
   {
     id: 'lasthit', topic: 'lane',
     es: ['Último golpe', 'El oro de cada unidad de la oleada se lo lleva quien da el golpe que la mata. Espera a que le quede poca vida y pega una sola vez.'],
@@ -170,5 +278,7 @@ export const CARDS: Card[] = [
     example: (x) => ({ text: say(x, `Ahora mismo contamos ${num(x.snap.sources.ranked.matches, 'es')} partidas de 7k+ y ${num(x.snap.sources.pro.matches, 'es')} profesionales del Parche ${x.snap.patch.latest}.`, `Right now we count ${num(x.snap.sources.ranked.matches, 'en')} 7k+ and ${num(x.snap.sources.pro.matches, 'en')} pro games of Patch ${x.snap.patch.latest}.`) }),
   },
 ];
-/** A different card each day, the same for everybody. */
-export const cardOfDay = (now: number) => CARDS[Math.floor(now / 86_400_000) % CARDS.length];
+/** The order of the front page: every topic spread over the whole round, so two tips in a row are about different things. */
+export const DECK: Card[] = TOPICS.flatMap((k) => CARDS.filter((x) => x.topic === k).map((card, i, all) => ({ card, at: i / all.length }))).sort((a, b) => a.at - b.at).map((x) => x.card);
+/** Another card each day, the same for everybody, and another one each `turn`. */
+export const cardOfDay = (now: number, turn = 0) => DECK[(Math.floor(now / 86_400_000) + turn) % DECK.length];

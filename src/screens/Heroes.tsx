@@ -3,7 +3,7 @@ import { FlatList, Pressable, View } from 'react-native';
 import { DidYouMean, HeroLine, search, SearchBox, useQuery } from '../heroList';
 import { pickPos, wonAt } from '../pick';
 import { winners } from '../draft/options';
-import { rate, total } from '../stats';
+import { meta, rate, total } from '../stats';
 import { MIN, THIN } from '../config';
 import type { Hero } from '../types';
 import { Attribute, PosChip, Portrait } from '../art';
@@ -28,8 +28,9 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
     let rows = heroes.filter((h) => near.has(h) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
     if (pos) rows = rows.filter((h) => { const p = pickPos(snap, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
     // With a position, everything here is of that position: the order, the number and its games.
-    const first = pos ? new Map(winners(snap, pos).map((x, i) => [x.id, -i])) : null, of = (id: number) => (pos ? wonAt(snap, id, pos) ?? [0, 0] : total(snap.heroes[id]?.br));
-    const score = (id: number) => (sort !== 'wr' ? of(id)[0] : first ? first.get(id) ?? of(id)[0] / 1e6 - 1e6 : rate(of(id), MIN.bracket) ?? -1);
+    // Without one, the same order as the three on the front page: the ones hardly anybody picks go last.
+    const first = new Map((pos ? winners(snap, pos) : meta(snap).winners).map((x, i) => [x.id, -i])), of = (id: number) => (pos ? wonAt(snap, id, pos) ?? [0, 0] : total(snap.heroes[id]?.br));
+    const score = (id: number) => (sort !== 'wr' ? of(id)[0] : first.get(id) ?? (pos ? of(id)[0] / 1e6 : rate(of(id), MIN.bracket) ?? -1) - 1e6);
     return { hidden, close: found.close, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
   return (
@@ -49,12 +50,13 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           <Row>{[0, 1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => setPos(p)} />)}</Row>
           {more ? (
             <View style={s.card}>
-              <Group label={t.sort}>{(['wr', 'pick', 'name'] as const).map((x) => <Chip key={x} label={x === 'wr' ? t.byWr : x === 'pick' ? t.byPick : t.byName} on={sort === x} onPress={() => setSort(x)} />)}</Group>
               <Group label={t.attribute}>{(['', 'str', 'agi', 'int', 'all'] as const).map((x) => <Chip key={x} label={x ? t.attr[x] : t.all} icon={x ? <Attribute attr={x} /> : undefined} on={attr === x} onPress={() => setAttr(x)} />)}</Group>
               <Group label={t.complexity}>{[0, 1, 2, 3].map((x) => <Chip key={x} label={x ? t.cx[x] : t.all} on={cx === x} onPress={() => setCx(x)} />)}</Group>
             </View>
           ) : null}
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
+          {/* The whole meta lives here: the order is always in sight, not behind the filters. */}
+          <View testID="meta" style={{ gap: 8, paddingTop: 6 }}><Head h={2} size={25}>{t.meta}</Head><Row>{(['wr', 'pick', 'name'] as const).map((x) => <Chip key={x} label={x === 'wr' ? t.best : x === 'pick' ? t.picked : t.byName} on={sort === x} onPress={() => setSort(x)} />)}</Row>{pos || sort === 'name' ? null : <Tx testID="order" size={14}>{sort === 'wr' ? t.orderWr : t.orderPick}</Tx>}</View>
           <View style={{ gap: 2 }}>{pos ? <RoleStamp pos={pos} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View>
           <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}</View>
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}

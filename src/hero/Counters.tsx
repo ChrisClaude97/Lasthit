@@ -8,6 +8,7 @@ import { EdgeList, EdgeRow, Pending, useHero, type TabProps } from './shared';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
 import { heroes } from '../store';
+import Rising from './Rising';
 
 const LANE = 5, CHANGE = 3;
 
@@ -31,6 +32,7 @@ export default function Counters({ hero, open, to }: TabProps) {
       </Section>
       {vs.length ? <Tx testID="edge-legend" size={14} color={c.dim}>{`${w.legend} ${w.luck}`}</Tx> : null}
       <EdgeList title={t.worst} known={vs.length} stamp={stamp} {...leaning(vs, false)} onOpen={open} />
+      <Rising hero={hero} open={open} />
       <EdgeList title={t.good} known={vs.length} stamp={stamp} {...leaning(vs, true)} onOpen={open} />
       {vs.length > 12 ? every ? <Section title={w.allTitle} note={w.allNote} stamp={stamp}><Card testID="edges-all" style={{ gap: 2, paddingVertical: 8 }}>{vs.map((e) => <EdgeRow key={e.id} e={e} onOpen={open} />)}</Card></Section> : <View style={{ flexDirection: 'row' }}><Chip label={w.all(vs.length)} onPress={() => setEvery(true)} /></View> : null}
       {to ? <Section title={w.more} note={w.moreNote}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Chip label={w.lane} onPress={() => to(LANE)} /><Chip label={w.change} onPress={() => to(CHANGE)} /></View></Section> : null}
