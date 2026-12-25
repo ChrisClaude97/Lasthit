@@ -18,14 +18,14 @@ interface Box { w: number; h: number; r?: number; style?: StyleProp<ViewStyle>; 
 function Art({ path, fit = 'cover', children, ...box }: Box & { path: string; fit?: 'cover' | 'contain'; children: ReactNode }) {
   return <One key={`${path}|${useRound()}`} path={path} fit={fit} {...box}>{children}</One>;
 }
-/** A picture that doesn't come is asked for again this many times. If it is slow or lost, the letters stand in its place. */
-const TRIES = 2, SLOW = 6000;
+/** A picture that doesn't come is asked for again this many times, the first one right away and from the original. After this many milliseconds the letters or the key stand in its place: an empty box says nothing. */
+const TRIES = 2, SLOW = 350;
 /** What stands where a picture is on its way: a soft box that breathes, so it never reads as empty or broken. */
 export const Waiting = ({ style }: { style?: StyleProp<ViewStyle> }) => <View {...({ dataSet: { wait: '' } } as object)} style={[{ backgroundColor: c.line }, style]} />;
 /** Rows with the shape of what is coming: a picture, a name and a line under it. */
 export const Bones = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${[72, 50, 62][i % 3]}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${[43, 30, 37][i % 3]}%`, height: 11, borderRadius: 6 }} /></View></View>)}</>;
 function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: string; fit: 'cover' | 'contain'; children: ReactNode }) {
-  const src = usePicture(path), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [n, setN] = useState(0), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
+  const [n, setN] = useState(0), src = usePicture(path, n), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
   useEffect(() => { if (state !== 'wait') return; const id = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(id); }, [state]);
   const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); useEffect(() => () => clearTimeout(again.current), []);
   return (
@@ -35,7 +35,7 @@ function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: s
       {state === 'ok' ? null : state === 'bad' || slow || !src ? children : <Waiting style={{ width: w, height: h }} />}
       {src && state !== 'bad' ? (
         <Image key={n} source={{ uri: src }} resizeMode={fit} style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h } as ImageStyle, now === 'ok' ? null : { opacity: 0 }]}
-          onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); if (n < TRIES) again.current = setTimeout(() => setN(n + 1), 900 * (n + 1)); else { set('bad'); broken(path); } }} />
+          onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); if (n < TRIES) again.current = setTimeout(() => setN(n + 1), 900 * n); else { set('bad'); broken(path); } }} />
       ) : null}
     </View>
   );
@@ -59,7 +59,7 @@ const RENDER = 1.6;
  * Its size comes from the page itself, not from measuring it, so it can't be left without a picture. While the render arrives, or if it fails, the portrait fills the same place.
  */
 export function Banner({ hero, children }: { hero: Hero; children?: ReactNode }) {
-  const src = usePicture(picture.big(hero)), small = usePicture(picture.hero(hero)), [lost, setLost] = useState<string | null>(null), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+  const [far, setFar] = useState(0), src = usePicture(picture.big(hero), far), small = usePicture(picture.hero(hero), far), [lost, setLost] = useState<string | null>(null), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
     <View testID={`banner:${is}`} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
       <View style={all}><Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.34} /><Stop offset="1" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg></View>
@@ -67,7 +67,7 @@ export function Banner({ hero, children }: { hero: Hero; children?: ReactNode })
         {is === 'ok' ? null : small && lost !== small ? <Image testID="banner-small" source={{ uri: small }} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle} onError={() => { setLost(small); broken(picture.hero(hero)); }} />
           : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Mark w={224} h={126} text={letters(hero.name)} back={c[hero.attr]} /></View>}
         {src && is !== 'bad' ? <Image source={{ uri: src }} resizeMode="contain" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle, is === 'ok' ? null : { opacity: 0 }]}
-          onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}
+          onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); if (!far) return setFar(1); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}
       </View>
       {children}
     </View>
@@ -148,4 +148,4 @@ export const PosPick = ({ value, any, onPick, real }: { value: number; any: stri
   );
 };
 /** A skill outside Q, W, E and R, from Valve's patch notes. */
-export const Extra = ({ icon, size = 34 }: { icon: string; size?: number }) => <Art path={picture.extra(icon)} w={size} h={size} r={Math.round(size / 5)}><View style={{ width: size, height: size, backgroundColor: c.raised }} /></Art>;
+export const Extra = ({ icon, size = 34 }: { icon: string; size?: number }) => <Art path={picture.extra(icon)} w={size} h={size} r={Math.round(size / 5)}><View style={{ width: size, height: size, backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }}><Role of="Nuker" size={Math.round(0.5 * size)} /></View></Art>;

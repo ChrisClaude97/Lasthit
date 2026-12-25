@@ -9,7 +9,7 @@ import { Crosses, Sum, Why } from '../draft/Sum';
 import { MIN, THIN } from '../config';
 import { wonAt } from '../pick';
 import { against, perHero, spread, thin, type Suggestion } from '../stats';
-import { fewFrom, options, shown } from '../draft/options';
+import { options, shown } from '../draft/options';
 import { heroById, useStore } from '../store';
 import { c, Card, chosen, Head, num, pct, pts, Tx } from '../ui';
 
@@ -24,7 +24,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
   const out = (s: Side, id: number) => { setDraft(s === 'me' ? { me: undefined } : s === 'foes' ? { foes: foes.filter((x) => x !== id), rival: (rival ?? []).filter((x) => x !== id) } : { mates: mates.filter((x) => x !== id) }); setSide(s); };
   /** The same list as in the draft: there it is explained, here it is only chosen from. */
   const rows = useMemo(() => { const x = options(snap, foes, mates, pos); return { ...x, list: shown(x.list, (id) => heroById.get(id)!.name) }; }, [snap, foes, mates, pos]);
-  const mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.list.find((r) => r.id === open), seenVs = seen && foes.length ? against(snap, seen.id, foes) : null, seenAt = seen && pos ? wonAt(snap, seen.id, pos) : null, w = t.pl.pick;
+  const mine = me ? heroById.get(me) : undefined, vs = mine && foes.length ? against(snap, mine.id, foes) : null, seen = rows.list.find((r) => r.id === open), seenVs = seen && foes.length ? against(snap, seen.id, foes) : null, seenAt = seen && pos ? wonAt(snap, seen.id, pos) : null, w = t.pl.pick, big = rows.list.filter((r) => !thin(r)), few = rows.list.filter(thin), about = `${p.bestNote} ${t.ct.sumShort} ${pos ? w.bestRole(t.posName[pos], MIN.matchup) : w.bestNote}`;
 
   const slot = (s: Side, i: number) => {
     const h = heroById.get(lists[s][i]), on = side === s && i === lists[s].length;
@@ -34,8 +34,8 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
   const option = (r: Suggestion) => {
     const h = heroById.get(r.id)!, x = foes.length ? against(snap, r.id, foes) : null, on = open === r.id;
     return (
-      <Pressable testID="option" accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang))} aria-expanded={on} onPress={() => setOpen(on ? 0 : r.id)} style={({ pressed }) => ({ width: 132, borderRadius: 14, padding: 9, gap: 4, backgroundColor: c.card, borderWidth: 1.5, borderColor: on ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Portrait hero={h} w={56} r={6} /><View><Head size={22} color={r.score > 0 ? c.good : c.bad}>{thin(r) ? pts(Math.round(100 * r.score) / 100, lang).replace(/[.,]0$/, '') : pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{`±${pts(spread(snap, r), lang).slice(1)}`}</Tx></View></View>
+      <Pressable testID="option" accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang), pts(spread(snap, r), lang).slice(1))} aria-expanded={on} onPress={() => setOpen(on ? 0 : r.id)} style={({ pressed }) => ({ width: 132, borderRadius: 14, padding: 9, gap: 4, backgroundColor: c.card, borderWidth: 1.5, borderColor: on ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Portrait hero={h} w={56} r={6} /><View><Head size={22} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx size={13} color={c.dim}>{`±${pts(spread(snap, r), lang).slice(1)}`}</Tx></View></View>
         <Tx size={14} bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{x ? p.wins(pct(x.wr, lang, 0), num(x.n, lang)) : t.points}</Tx>{thin(r) ? <Tx testID="thin" size={13} bold color={c.hot}>{t.pl.small}</Tx> : null}
       </Pressable>
     );
@@ -54,8 +54,12 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
         </Card>
       ) : rows.list.length ? (
         <View testID="options" style={{ gap: 8 }}>
-          <View style={{ gap: 2 }}><Head h={2} size={24}>{w.bestTitle}</Head><Tx size={13} color={c.dim}>{`${p.bestNote} ${t.ct.sumShort} ${pos ? w.bestRole(t.posName[pos], MIN.matchup) : w.bestNote}`}</Tx>{fewFrom(rows.list) > 0 ? <Tx testID="few-from" size={13} color={c.dim}>{t.ct.fewAfter(fewFrom(rows.list))}</Tx> : null}{rows.list.some(thin) ? <Tx testID="tie" size={13} color={c.dim}>{t.au.tieShort}</Tx> : null}<Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{rows.list.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</ScrollView>
+          {([[big, w.bestTitle, `${t.pv.draft.order} ${about}`], [few, t.pv.draft.small, `${big.length ? '' : `${t.pv.draft.smallOnly} `}${few.length ? t.pv.draft.smallNote(pts(Math.max(...few.map((r) => spread(snap, r))), lang).slice(1)) : ''}${big.length ? '' : ` ${about}`}`]] as const).map(([l, title, note]) => (l.length ? (
+            <View key={title} testID={l === big ? 'best' : "few-from"} style={{ gap: 8 }}>
+              <View style={{ gap: 2 }}><Head h={2} size={24}>{title}</Head><Tx size={13} color={c.dim}>{note}</Tx></View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>{l.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</ScrollView>
+            </View>) : null))}
+          <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>
           {seen ? (
             <Card testID="numbers" style={{ gap: 6 }}>
               <Tx bold size={17}>{heroById.get(seen.id)!.name}</Tx><Sum r={seen} />{seenVs ? <><Tx testID="wins" bold>{w.wins(pct(seenVs.wr, lang))}</Tx><Why r={seen} foes={foes} /></> : null}

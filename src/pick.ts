@@ -20,8 +20,8 @@ export function pickPos(snap: Snapshot, id: number): { v: NonNullable<ReturnType
 }
 /** The positions a hero is really played in on one side, most played first. */
 export const rolesIn = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => rolesOf(source(snap, id, side)?.pos);
-/** The position a page opens with when nobody chose one: the one the hero is played in most. */
-export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => rolesIn(snap, id, side)[0]?.pos ?? 0;
+/** The position a page opens with when nobody chose one: the one the hero is played in most. On a side with too few games to tell, the one of the other side: the page then says what is missing there, and never runs out of a position to name. */
+export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id)) => (rolesIn(snap, id, side)[0] ?? rolesIn(snap, id, side === 'pro' ? 'ranked' : 'pro')[0])?.pos ?? 0;
 /** Games of a hero in one position, few or many. */
 export const gamesAt = (snap: Snapshot, id: number, side: Side, pos: number) => source(snap, id, side)?.pos?.find((r) => r[0] === pos)?.[1] ?? 0;
 /** Games and wins of a hero in one position in 7k+, from the matches read whole: only those say who played where. */

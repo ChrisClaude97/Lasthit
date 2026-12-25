@@ -4,7 +4,7 @@ import { APP_NAME } from '../config';
 import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
 import { Avatar, GuideRow, Icon, INK, PATHS } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
-import { search, Results, SearchBox, useQuery } from '../heroList';
+import { playsOf, search, Results, SearchBox, useQuery } from '../heroList';
 import { GoodLine, useGoods } from '../goodFacts';
 import { findGoods } from '../goods';
 import { goodText } from '../goodText';
@@ -13,7 +13,8 @@ import { useTitle } from '../address';
 import { useNav } from '../nav';
 import { InstallButton, InstallCard } from './Install';
 import { Cols, Full, useWide } from '../wide';
-import { Portrait } from '../art';
+import { Portrait, Positions } from '../art';
+import { pickPos } from '../pick';
 import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
@@ -56,17 +57,17 @@ function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; 
   );
 }
 function Top({ title, rows, show, open }: { title: string; rows: ReturnType<typeof meta>['picked']; show: 'wr' | 'pick'; open: (id: number) => void }) {
-  const { t, lang } = useStore(), five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
+  const { t, lang, snap } = useStore(), five = rows.slice(0, 5), most = Math.max(...five.map((r) => r.pick), 0.01);
   return (
     <View style={{ gap: 4 }}>
       <Tx bold color={c.dim}>{title}</Tx>
       {five.map((r) => {
-        const h = heroById.get(r.id)!;
+        const h = heroById.get(r.id)!, plays = playsOf(t, snap, r.id), pos = pickPos(snap, r.id);
         return (
-          <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={show === 'wr' ? t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang)) : t.pl.name.pick(h.name, pct(r.pick, lang), num(r.n, lang))} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
+          <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={show === 'wr' ? t.pl.name.hero(h.name, '', pct(r.wr!, lang), num(r.n, lang), plays) : t.pl.name.pick(h.name, pct(r.pick, lang), num(r.n, lang), plays)} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { minHeight: 54 }, pressed && { opacity: 0.6 }]}>
             <Portrait hero={h} w={60} />
             <View style={{ flex: 1, gap: 3 }}>
-              <Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx>
+              <Tx bold numberOfLines={2}>{h.name}</Tx>{pos ? <Positions list={pos.v.map((p) => p.pos)} size={13} /> : <Tx testID="no-role" size={13} color={c.dim}>{t.pv.noPos}</Tx>}<Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx>
               {show === 'pick' ? <View style={{ height: 4, borderRadius: 2, backgroundColor: c.raised }}><View style={{ height: 4, borderRadius: 2, backgroundColor: c.hot, width: `${(100 * r.pick) / most}%` }} /></View> : null}
             </View>
             <Head size={24} color={show === 'wr' ? wrColor(r.wr!) : c.ink}>{pct(show === 'wr' ? r.wr! : r.pick, lang)}</Head>
@@ -78,8 +79,8 @@ function Top({ title, rows, show, open }: { title: string; rows: ReturnType<type
 }
 /** What somebody typed on the front page: heroes and items. A name written right wins over the closest names of the other list, so "blink" is the dagger and never Clinkz. */
 function Found({ q, onOpen }: { q: string; onOpen: (id: number) => void }) {
-  const { lang } = useStore(), { all } = useGoods(), w = goodText[lang], h = search(q), g = findGoods(q, all), goods = g.close && (!h.close || h.list.length) ? [] : g.list.slice(0, 8), only = goods.length && !g.close && h.close;
-  if (!goods.length) return <Results q={q} onOpen={onOpen} />;
+  const { t, lang } = useStore(), { all } = useGoods(), w = goodText[lang], h = search(q), g = findGoods(q, all), goods = g.close && (!h.close || h.list.length) ? [] : g.list.slice(0, 8), only = goods.length && !g.close && h.close;
+  if (!goods.length) return <Results q={q} onOpen={onOpen} none={t.pv.nothing(q.trim())} />;
   const list = <Section title={w.homeItems}><Card style={{ gap: 0, paddingVertical: 4 }}>{goods.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></Section>;
   return only || !h.list.length ? <View testID="found" style={{ gap: 12 }}><Tx color={c.dim}>{w.noHero}</Tx>{list}</View> : <View testID="found" style={{ gap: 22 }}><Section title={w.homeHeroes}><Results q={q} onOpen={onOpen} /></Section>{list}</View>;
 }

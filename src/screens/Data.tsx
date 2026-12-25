@@ -19,7 +19,7 @@ function Pictures() {
     <Section title={t.pics.title} note={t.pics.note}>
       <Card style={{ gap: 10 }}>
         <Tx bold>{at !== null ? t.pics.saving(num(at, lang), all) : n === null ? t.pics.web(all) : n >= list.length ? t.pics.done(all) : t.pics.saved(num(n, lang), all)}</Tx>
-        {at === null && (n === null || n < list.length) ? <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Tx bold>{t.pics.save}</Tx></Pressable> : null}
+        {at === null && (n === null || n < list.length) ? <Pressable accessibilityRole="button" onPress={go} style={({ pressed }) => ({ minHeight: 48, borderRadius: 24, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}><Tx bold>{t.pics.save(n === null)}</Tx></Pressable> : null}
         <Tx size={14} color={c.dim}>{t.pics.wifi}</Tx>
       </Card>
     </Section>

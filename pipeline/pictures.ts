@@ -1,6 +1,6 @@
 /** Checks that every official picture the guide shows is really on Valve's server. Run alone: npm run pictures */
 import { pathToFileURL } from 'node:url';
-import { allPictures, CDN, picture, pictureCount } from '../src/images';
+import { allPictures, CDN, everyPicture, picture, pictureCount } from '../src/images';
 import type { Notes, StaticData } from '../src/types';
 import { readJson } from './files';
 
@@ -41,7 +41,8 @@ export async function pictures(facts: StaticData, notes: Notes | null, dc: (file
   return [...new Set(out)].map((x) => `Sin imagen oficial: ${x}. La app muestra sus iniciales.`);
 }
 async function main() {
-  const f: StaticData = readJson('src/data/static.json'), n: Notes = readJson('src/data/notes.json'), list = named(f), icons = [...new Set(Object.values(n.heroes).flat().flatMap((x) => (x.icon ? [picture.extra(x.icon)] : [])))];
+  const f: StaticData = readJson('src/data/static.json'), n: Notes = readJson('src/data/notes.json'); if (process.argv.includes('--list')) return void console.log(everyPicture(f, n).join('\n'));
+  const list = named(f), icons = [...new Set(Object.values(n.heroes).flat().flatMap((x) => (x.icon ? [picture.extra(x.icon)] : [])))];
   const gone = await missing([...new Set([...list.keys(), ...icons])]), c = pictureCount(f);
   console.log(`${c.heroes} heroes (portrait and large picture), ${c.skills} skills, ${c.items} items, ${icons.length} more skills from the patch notes: ${gone.length ? `${gone.length} missing: ${gone.map((p) => list.get(p) ?? p).join(', ')}` : 'none missing'}`);
   if (gone.length) process.exitCode = 1;

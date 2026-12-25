@@ -15,6 +15,7 @@ import { facts } from './factText';
 import { adds } from './addText';
 import { roleTexts } from './roleText';
 import { plain } from './plainText';
+import { pov } from './povText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
 const es = {
@@ -60,7 +61,7 @@ const es = {
 
     ultAt: (o: string | number) => `Definitiva al nivel ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, hacia el minuto ${t}`,
-    roleFew: (n: number) => (n ? `Sin rol claro: ${n} ${n === 1 ? 'partida leída' : 'partidas leídas'}` : 'Sin partidas leídas aún'), noData: 'No hay datos suficientes',
+    roleFew: (n: number) => (n ? `SIN DATO de posición: ${n} ${n === 1 ? 'partida leída' : 'partidas leídas'}` : 'SIN DATO de posición: sin partidas leídas aún'), noData: 'No hay datos suficientes',
     stamp: (p: string, n: string, more: string) => `Parche ${p}. Muestra: ${n} partidas de 7k+ (7.000 de MMR o más)${more}`, stampDays: (a: string, b: string) => (a === b ? `, del ${a}` : `, del ${a} al ${b}`), stampOf: (h: string) => `de ${h}`, stampDuel: (a: string, b: string) => `de ${a} contra ${b}`, stampTwo: (a: string, n: string, b: string) => `de ${a} y ${n} de ${b}`, stampPick: (p: string, a: string, b: string) => `Parche ${p}. ${a} de ${b} partidas de 7k+`, posFrom: (p: string) => `Posiciones: partidas de 7k+ del Parche ${p}. Si vienen de partidas profesionales, lo dice en el héroe.`,
     sample: (o: string | number) => `Muestra: ${o} partidas`, of: (a: string, b: string) => `${a} de ${b} partidas`,
     who: { ranked: 'partidas de 7k+', pro: 'partidas profesionales' }, byPos: (w: string) => `Posición en ${w}`,
@@ -137,7 +138,7 @@ const es = {
     thresholds: 'Cuándo callamos',
     thresholdsText: 'Si la muestra es pequeña, la app dice «No hay datos suficientes» en lugar de un número. No la rellena con rangos menores ni con parches viejos.',
     lang: 'Idioma',
-    pics: {title: 'Imágenes',note: 'Retratos de héroes, iconos de habilidades y de objetos: son de Valve y vienen de su servidor.',saved: (n: string,of: string) => `${n} de ${of} guardadas en este teléfono`,saving: (n: string,of: string) => `Guardando: ${n} de ${of}`,done: (of: string) => `Las ${of} imágenes están guardadas`,web: (of: string) => `La guía usa ${of} imágenes`,save: 'Guardar todas ahora (unos 50 MB)',wifi: 'Con Wi-Fi, la app del teléfono las guarda sola. Si una imagen no carga, ves las iniciales.'},
+    pics: {title: 'Imágenes',note: 'Retratos de héroes, iconos de habilidades y de objetos: son de Valve.',saved: (n: string,of: string) => `${n} de ${of} guardadas en este teléfono`,saving: (n: string,of: string) => `Guardando: ${n} de ${of}`,done: (of: string) => `Las ${of} imágenes están guardadas`,web: (of: string) => `La guía usa ${of} imágenes`,save: (web: boolean) => `Guardar todas ahora (unos ${web ? 6 : 50} MB)`,wifi: 'Con Wi-Fi, la app del teléfono las guarda sola. Si una imagen no carga, ves las iniciales.'},
     legal: 'Guía no oficial hecha por fans. No está afiliada a Valve ni cuenta con su respaldo. Dota 2 es una marca de Valve Corporation.',
     credit: 'Estadísticas: OpenDota. Imágenes, nombres y textos cortos del juego: Valve.',
     tabs: ['Resumen', 'Habilidades', 'Objetos', 'Situacional', 'Combos', 'Línea', 'Farmeo', 'Mapa', 'Rivales', 'Creadores'],
@@ -188,7 +189,7 @@ const es = {
     
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'No hay cruces con datos suficientes para esta selección.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'La Vara del Rey Negro (BKB) bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es, pv: pov.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -234,7 +235,7 @@ const en: Strings = {
 
     ultAt: (o: string | number) => `Ultimate at level ${o}`,
     itemAt: (o: string | number, t: string | number) => `${o}, around minute ${t}`,
-    roleFew: (n: number) => (n ? `No clear role: ${n} ${n === 1 ? 'game' : 'games'} read` : 'No games read yet'), noData: 'Not enough data',
+    roleFew: (n: number) => (n ? `NO DATA on position: ${n} ${n === 1 ? 'game' : 'games'} read` : 'NO DATA on position: no games read yet'), noData: 'Not enough data',
     stamp: (p: string, n: string, more: string) => `Patch ${p}. Sample: ${n} 7k+ games (7,000 MMR or more)${more}`, stampDays: (a: string, b: string) => (a === b ? `, from ${a}` : `, from ${a} to ${b}`), stampOf: (h: string) => `of ${h}`, stampDuel: (a: string, b: string) => `of ${a} against ${b}`, stampTwo: (a: string, n: string, b: string) => `of ${a} and ${n} of ${b}`, stampPick: (p: string, a: string, b: string) => `Patch ${p}. ${a} of ${b} 7k+ games`, posFrom: (p: string) => `Positions: 7k+ games of Patch ${p}. When they come from pro games, the hero says so.`,
     sample: (o: string | number) => `Sample: ${o} games`, of: (a: string, b: string) => `${a} of ${b} games`,
     who: { ranked: '7k+ games', pro: 'pro games' }, byPos: (w: string) => `Position in ${w}`,
@@ -311,7 +312,7 @@ const en: Strings = {
     thresholds: 'When we stay quiet',
     thresholdsText: 'If a sample is small, the app says "Not enough data" and shows no number. It never fills the gap with lower ranks or older patches.',
     lang: 'Language',
-    pics: {title: 'Pictures',note: 'Hero portraits, ability icons and item icons belong to Valve and come from its server.',saved: (n: string,of: string) => `${n} of ${of} saved on this phone`,saving: (n: string,of: string) => `Saving: ${n} of ${of}`,done: (of: string) => `All ${of} pictures are saved`,web: (of: string) => `The guide uses ${of} pictures`,save: 'Save them all now (about 50 MB)',wifi: 'On Wi-Fi, the phone app saves them by itself. If a picture does not load, you see initials.'},
+    pics: {title: 'Pictures',note: 'Hero portraits, ability icons and item icons belong to Valve.',saved: (n: string,of: string) => `${n} of ${of} saved on this phone`,saving: (n: string,of: string) => `Saving: ${n} of ${of}`,done: (of: string) => `All ${of} pictures are saved`,web: (of: string) => `The guide uses ${of} pictures`,save: (web: boolean) => `Save them all now (about ${web ? 6 : 50} MB)`,wifi: 'On Wi-Fi, the phone app saves them by itself. If a picture does not load, you see initials.'},
     legal: 'Unofficial fan guide. Not affiliated with or endorsed by Valve. Dota 2 is a trademark of Valve Corporation.',
     credit: 'Statistics: OpenDota. Pictures, names and short in-game text: Valve.',
     tabs: ['Overview', 'Skills', 'Items', 'Situational', 'Combos', 'Lane', 'Farm', 'Map', 'Counters', 'Creators'],
@@ -362,6 +363,6 @@ const en: Strings = {
     
     draftStart: 'Add at least one enemy or ally.', draftNone: 'No pairing has enough data for this selection.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'Black King Bar (BKB) blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en, pv: pov.en,
 };
 export const strings = { es, en };

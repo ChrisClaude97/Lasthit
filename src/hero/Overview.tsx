@@ -72,7 +72,7 @@ export default function Overview({ hero, to }: TabProps) {
             </Card>
             {d?.ban && pro ? <Card style={{ flex: 1, gap: 2 }}><Tx size={14} color={c.dim}>{t.au.pro.pick}</Tx><Head size={36}>{pct(d.ban[1] / pro, lang)}</Head><Tx size={13} color={c.dim}>{t.au.pro.picked(num(d.ban[1], lang), num(pro, lang), snap.patch.latest)}</Tx></Card> : null}
           </View>
-          {wr !== null ? <Tx size={14} color={c.dim}>{t.au.pro.ranked(pct(wr, lang), num(all[0], lang))}</Tx> : null}
+          {wr !== null ? <Tx size={14} color={c.dim}>{t.pv.proRate(pct(wr, lang), num(all[0], lang))}</Tx> : null}
         </View>
       ) : <View style={{ flexDirection: 'row', gap: 12 }}>
         {([[t.wr, wr, true, t.stamp(snap.patch.latest, num(all[0], lang), ` ${t.ct.withResult}`)], [t.pr, all[0] / snap.sources.ranked.matches, false, t.stampPick(snap.patch.latest, num(all[0], lang), num(snap.sources.ranked.matches, lang))]] as const).map(([label, v, tone, from]) => (

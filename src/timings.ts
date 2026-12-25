@@ -42,10 +42,17 @@ export function warnings(m: Pick<Match, 'roshan' | 'tormentor'>, from: number, t
   return coming(m, from + lead + 0.001, on).filter((x) => x.at - lead <= to);
 }
 /** "12:34", "12.34", "1234" or "12" as seconds. null if it isn't a time. */
+/** No match has lasted this many minutes. */
+export const LONGEST = 300;
 export function readClock(text: string): number | null {
   const m = /^\s*(\d{1,5})(?:\s*[:.,\s]\s*(\d{1,2}))?\s*$/.exec(text); if (!m) return null;
   if (m[2] === undefined && m[1].length > 2) return readClock(`${m[1].slice(0, -2)}:${m[1].slice(-2)}`);
-  const s = Number(m[2] ?? 0); return s < 60 ? Number(m[1]) * 60 + s : null;
+  const s = Number(m[2] ?? 0); return s < 60 && Number(m[1]) <= LONGEST ? Number(m[1]) * 60 + s : null;
+}
+/** Why a clock can't be read: it isn't written like one, or it is and one of its numbers is out of range. */
+export function clockFault(text: string): { k: 'shape' } | { k: 'secs' | 'mins'; n: number } | null {
+  if (readClock(text) !== null) return null; const m = /^\s*(\d{1,5})(?:\s*[:.,\s]\s*(\d{1,2}))?\s*$/.exec(text); if (!m) return { k: 'shape' };
+  const whole = m[2] === undefined && m[1].length > 2, secs = Number(whole ? m[1].slice(-2) : m[2] ?? 0), mins = Number(whole ? m[1].slice(0, -2) : m[1]); return secs > 59 ? { k: 'secs', n: secs } : { k: 'mins', n: mins };
 }
 
 type Seen = { obj: { t: number; k: string }[] | null }[];

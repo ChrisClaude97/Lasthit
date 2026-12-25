@@ -15,8 +15,6 @@ export function options(snap: Snapshot, foes: number[], mates: number[], pos: nu
 }
 /** As it goes on the screen: the ones with enough games keep their order and the small samples go by name, because an order between them would be chance. */
 export const shown = (list: Suggestion[], name: (id: number) => string) => [...list.filter((r) => !thin(r)), ...list.filter(thin).sort((a, b) => name(a.id).localeCompare(name(b.id)))];
-/** Where the small samples start in the list, when there are others above them. */
-export const fewFrom = (list: Suggestion[]) => { const i = list.findIndex(thin); return i > 0 && list.slice(i).every(thin) ? i : -1; };
 /**
  * Whoever wins most against anybody. With a position, only its games in that position count, never the ones of another: change the position and the list and its numbers change.
  * The ones with enough games go first, as in the other list. It doesn't look at the draft.

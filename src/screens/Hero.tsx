@@ -11,7 +11,7 @@ import Situational from '../hero/Situational';
 import { Always } from '../hero/Teach';
 import Skills from '../hero/Skills';
 import { From } from '../hero/Source';
-import { NoRole, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
+import { NoRole, OneSide, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site, useServer } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
 import { Copied, Icon, PATHS, useLink } from '../creators/parts';
@@ -35,13 +35,15 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
   const hero = heroById.get(id)!, base = `/h/${hero.key}`, { snap, t, lang, fav, toggleFav, visit } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; }), [picked, setPicked] = useState(() => { const x = asked || Number(fromQuery(start)('pos')); return [1, 2, 3, 4, 5].includes(x) ? x : 0; });
   /** The position on screen: the one they chose, or the one the hero is played in most. */
   const role = picked || mainRole(snap, id, side), real = rolesIn(snap, id, side), empty = !!role && !real.some((r) => r.pos === role);
+  /** The other side keeps the position on screen, so nobody loses it without noticing. */
+  const turn = (s: Side) => { if (role) setPicked(role); setSide(s); };
   const { me } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
   const on = fav.includes(id), Body = TABS[tab], link = useLink(), view = `${tab ? `/${SLUGS[tab]}` : ''}${asQuery({ pos: picked || '', side: side !== usual && (side === 'pro' ? 'pro' : '7k') })}`, url = `${site()}${base}${view}`;
   useView(base, view); useTitle(`${hero.name}${picked ? ` ${t.posName[picked]}` : ''}${tab ? `: ${t.tabs[tab]}` : ''}`);
   // Each hero is a page of its own: what the address says of the tab is only read when it opens.
   useEffect(() => visit(id), [id]);
   useEffect(() => page.current?.scrollTo({ y: 0, animated: false }), [id, tab]);
-  const wide = useWide(), sides = <Full style={{ gap: 12 }}>{tab < BOTH ? <><Roles hero={hero} side={side} role={role} set={setPicked} note={tab === COMBOS ? t.ro.combos : t.ro.note} /><Sides hero={hero} side={side} set={setSide} role={role} /></> : null}{empty && tab < BOTH && tab !== COMBOS ? null : <From hero={hero} tab={tab} />}</Full>;
+  const wide = useWide(), sides = <Full style={{ gap: 12 }}>{tab < BOTH ? <><Roles hero={hero} side={side} role={role} set={setPicked} note={tab === COMBOS ? t.ro.combos : t.ro.note} /><Sides hero={hero} side={side} set={turn} role={role} /></> : side === 'pro' ? <OneSide guides={tab > BOTH} back={() => turn('ranked')} /> : null}{empty && tab < BOTH && tab !== COMBOS ? null : <From hero={hero} tab={tab} />}</Full>;
   /** What the back arrow, the portrait, the star and the share button leave for the name: the whole name always fits. */
   const room = useWidth((w) => (wide ? 900 : w - (CONNECTED ? 226 : 178)));
   const go = (i: number) => { setTab(i); bar.current?.scrollTo({ x: Math.max(0, (left.current[i] ?? 0) - 90), animated: true }); };
@@ -93,7 +95,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           </Banner>
         )}
         {wide ? null : sides}
-        {empty && tab < BOTH && tab !== COMBOS ? <><NoRole hero={hero} side={side} role={role} set={setPicked} setSide={setSide} /><Always hero={hero} tab={tab} open={open} /></> : <Body key={`${side}${role}`} hero={hero} open={open} to={go} />}
+        {empty && tab < BOTH && tab !== COMBOS ? <><NoRole hero={hero} side={side} role={role} set={setPicked} setSide={turn} /><Always hero={hero} tab={tab} open={open} /></> : <Body key={`${side}${role}`} hero={hero} open={open} to={go} />}
         <GuideFeedback hero={id} tab={tab} />
       </Cols></RoleOf.Provider></SideOf.Provider></ScrollView>
     </View>

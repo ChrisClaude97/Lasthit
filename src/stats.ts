@@ -269,3 +269,10 @@ export function timeline(h: HeroView | undefined, items: Record<string, Item>) {
   if (h?.sight?.first != null && h.sight.n >= MIN.farm && h.sight.obs >= 3) rows.push({ at: Math.max(0, h.sight.first), kind: 'ward' });
   return rows.sort((a, b) => a.at - b.at);
 }
+
+/** The length a hero wins most at, against the rest of its own games together. `sure` only when the difference is more than chance: a hero that wins the same at any length has no best stretch. */
+export function bestLength(rows: Tally[], min = MIN.length) {
+  const l = rows.map(([n, w], i) => ({ i, n, w, wr: n ? w / n : 0 })).filter((r) => r.n >= min); if (l.length < 2) return null;
+  const top = l.reduce((a, r) => (r.wr > a.wr ? r : a)), n = l.reduce((a, r) => a + r.n, 0) - top.n, w = l.reduce((a, r) => a + r.w, 0) - top.w, rest = w / n;
+  return { i: top.i, wr: top.wr, rest, low: Math.min(...l.map((r) => r.wr)), sure: top.wr - rest > 1.96 * Math.sqrt(0.25 / top.n + 0.25 / n) };
+}

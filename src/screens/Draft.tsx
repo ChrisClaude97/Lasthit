@@ -51,7 +51,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   }, [side, lists, setDraft]);
   const out = (x: Side, id: number) => { setDraft(x === 'me' ? { me: undefined } : x === 'foes' ? { foes: foes.filter((y) => y !== id), rival: (rival ?? []).filter((y) => y !== id) } : { mates: mates.filter((y) => y !== id) }); setSide(x); };
   const team = (ids: number[]) => ids.map((id) => heroById.get(id)).filter(Boolean) as Hero[];
-  const full = best.all.filter((r) => !thin(r)), rows = useMemo(() => shown(best.list, (id) => heroById.get(id)!.name), [best]);
+  const full = best.all.filter((r) => !thin(r)), rows = useMemo(() => shown(best.list, (id) => heroById.get(id)!.name), [best]), big = rows.filter((r) => !thin(r)), small = rows.filter(thin), counts = pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote;
 
   const slot = (x: Side, i: number) => {
     const h = heroById.get(lists[x][i]), on = side === x && i === lists[x].length;
@@ -66,18 +66,20 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       </Pressable>
     );
   };
+  /** How far the points can be from the true ones, in points. */
+  const offOf = (r: Suggestion) => pts(spread(snap, r), lang).slice(1);
   const option = (r: Suggestion) => {
-    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), few = thin(r), off = pts(spread(snap, r), lang).slice(1), here = pos ? wonAt(snap, r.id, pos) : null, p = t.pl.pick;
+    const h = heroById.get(r.id)!, on = more === r.id, vs = foes.length ? against(snap, r.id, foes) : null, role = pickPos(snap, r.id), few = thin(r), off = offOf(r), here = pos ? wonAt(snap, r.id, pos) : null, p = t.pl.pick;
     return (
       <View testID="pick" style={{ paddingVertical: 10, gap: 6 }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang))} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(r.score, lang), off)} onPress={() => open(r.id)} style={({ pressed }) => [s.line, { alignItems: 'flex-start' }, pressed && { opacity: 0.6 }]}>
           <Portrait hero={h} w={76} />
           <View style={{ flex: 1, gap: 2 }}>
             <Tx bold size={17} numberOfLines={2}>{h.name}{fav.includes(r.id) ? <Tx color={c.hot}> {'\u2605'}</Tx> : null}</Tx>
             {role ? <Positions list={role.v.map((x) => x.pos)} /> : <Tx size={13} color={c.dim}>{t.me.noRole}</Tx>}
             {role?.side === 'pro' ? <Tx size={13} color={c.dim}>{t.posPro}</Tx> : null}
           </View>
-          <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{few ? pts(Math.round(100 * r.score) / 100, lang).replace(/[.,]0$/, '') : pts(r.score, lang)}</Head><Tx testID="plus-minus" size={13} color={c.dim}>{t.au.plus(off)}</Tx></View>
+          <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx testID="plus-minus" size={13} color={c.dim}>{t.au.plus(off)}</Tx></View>
         </Pressable>
         {few && !on ? null : <Sum r={r} />}
         {vs ? <View style={{ gap: 2 }}><Tx testID="wins" size={15} bold>{p.wins(pct(vs.wr, lang))}</Tx><Why r={r} foes={foes} /><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length, vs.known > 1 ? p.each(num(Math.floor(vs.n / vs.known), lang)) : '')}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
@@ -142,7 +144,10 @@ export default function Draft({ open }: { open: (id: number) => void }) {
       </Full>
       {!picks ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
-        {best.list.length ? <Section title={t.pl.pick.bestTitle} note={`${pos ? t.pl.pick.bestRole(t.posName[pos], MIN.matchup) : t.pl.pick.bestNote}${best.small ? '' : ` ${t.au.near}`}`} stamp={<View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{rows.map((r, i) => <Fragment key={r.id}>{thin(r) && (!i || !thin(rows[i - 1])) ? <View testID={i ? 'few-from' : 'all-few'} style={i ? { borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12, marginTop: 4 } : { paddingTop: 8 }}><Tx size={14} bold color={c.all}>{`${i ? `${t.ct.below} ` : ''}${t.au.tie(pts(Math.max(...rows.filter(thin).map((x) => spread(snap, x))), lang).slice(1))}`}</Tx></View> : null}{option(r)}</Fragment>)}</Card></Section> : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
+        {rows.length ? null : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
+        {/* Two lists with their own titles: one goes by points, the other by name. Under one title, the names read like an order that isn't there. */}
+        {big.length ? <Section title={t.pl.pick.bestTitle} note={`${t.pv.draft.order} ${counts} ${t.au.near}`} stamp={<View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="best" style={{ gap: 0, paddingVertical: 6 }}>{big.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
+        {small.length ? <Section title={t.pv.draft.small} note={`${big.length ? '' : `${t.pv.draft.smallOnly} `}${t.pv.draft.smallNote(offOf(small.reduce((a, r) => (spread(snap, r) > spread(snap, a) ? r : a))))}${big.length ? '' : ` ${counts}`}`} stamp={big.length ? null : <View style={{ gap: 2 }}><Stamp /><Tx size={13} color={c.dim}>{t.au.total}</Tx></View>}><Card testID="few-from" style={{ gap: 0, paddingVertical: 6 }}>{small.map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
       </Full>}
       {picks && usual.length ? <Section title={t.pl.pick.strong(pos ? t.posName[pos] : '')} note={pos ? t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang)) : t.pl.pick.strongAll} stamp={pos ? <RoleStamp pos={pos} /> : <Stamp />}><Card testID="strong" style={{ gap: 0, paddingVertical: 6 }}>{usual.map((x) => <HeroLine key={x.id} hero={heroById.get(x.id)!} pos={pos} onPress={() => open(x.id)} />)}</Card></Section> : null}
       <Full><View ref={results} style={{ gap: 24 }}>
@@ -153,7 +158,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
         <>
           <Full><Section title={t.tc.draft.how}><Card testID="how-points" style={{ gap: 8, maxWidth: 900 }}>
             {[...t.ct.sumHow, t.pl.pick.thinHow(num(THIN.draft, lang), taken.length, num(THIN.draft * taken.length, lang)), ...(foes.length ? [t.me.teamNote] : []), t.tc.draft.lane].map((x) => <Tx key={x} size={14}>{x}</Tx>)}
-            <Tx testID="who-is-out" size={14}>{t.au.out(best.list.length, best.all.length, heroes.length - taken.length, MIN.matchup, !!pos)}</Tx>
+            <Tx testID="who-is-out" size={14}>{t.pv.draft.out(heroes.length, taken.length, best.all.length, best.list.length, MIN.matchup, pos ? t.posName[pos] : '', best.all[0].known, best.list.some((r) => r.score <= 0))}</Tx>
           </Card></Section></Full>
           {full.length > 16 ? <Section title={t.pl.pick.worstTitle} stamp={<Stamp />}><Card style={{ gap: 0, paddingVertical: 6 }}>{full.slice(-4).reverse().map((r) => <Fragment key={r.id}>{option(r)}</Fragment>)}</Card></Section> : null}
         </>

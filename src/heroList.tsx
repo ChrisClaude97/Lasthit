@@ -4,7 +4,7 @@ import { pickPos, wonAt } from './pick';
 import { rate, thinRate, total } from './stats';
 import { MIN, THIN } from './config';
 import { heroes, useStore } from './store';
-import type { Hero } from './types';
+import type { Hero, Snapshot } from './types';
 import { Attribute, Portrait, Positions } from './art';
 import { c, fold, Head, num, pct, s, Tx, wrColor } from './ui';
 import { Stamp } from './Stamp';
@@ -62,13 +62,15 @@ export function SearchBox({ value, onChange, placeholder, id }: { value: string;
     </View>
   );
 }
+/** The positions of a hero in words, for whoever hears the list instead of seeing it. */
+export const playsOf = (t: ReturnType<typeof useStore>['t'], snap: Snapshot, id: number) => { const l = pickPos(snap, id)?.v.map((p) => t.posName[p.pos]); return l ? t.pv.plays(l.join(', ')) : t.pv.noPos; };
 /** A hero in a list. With a position, the big number is what it wins in that position and nowhere else, and what it wins in all of them goes apart, with its name. */
 export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The position of the list. */ pos?: number; onPress: () => void }) {
   const { snap, t, lang } = useStore(), w = t.pl.pick;
   const d = snap.heroes[hero.id], whole = total(d?.br), tally = at ? wonAt(snap, hero.id, at) ?? [0, 0] : whole, wr = rate(tally, MIN.bracket), every = rate(whole, MIN.bracket), pos = pickPos(snap, hero.id), n = num(tally[0], lang);
   const all = snap.sources.ranked.matches, few = wr !== null && thinRate(tally[0]);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.hero(hero.name, at ? t.posName[at] : '', wr === null ? '' : pct(wr, lang), n)} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, (!!at || few) && { flexWrap: 'wrap', rowGap: 2, paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.hero(hero.name, at ? t.posName[at] : '', wr === null ? '' : pct(wr, lang), n, at ? '' : playsOf(t, snap, hero.id))} onPress={onPress} style={({ pressed }) => [s.line, { minHeight: 68 }, (!!at || few) && { flexWrap: 'wrap', rowGap: 2, paddingVertical: 6 }, pressed && { opacity: 0.6 }]}>
       <Portrait hero={hero} w={78} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Tx bold size={17} numberOfLines={2} style={{ flexShrink: 1 }}>{hero.name}</Tx><Attribute attr={hero.attr} size={16} label={t.attr[hero.attr]} /></View>
@@ -86,7 +88,7 @@ export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The p
     </Pressable>
   );
 }
-export function Results({ q, onOpen, max = 8 }: { q: string; onOpen: (id: number) => void; max?: number }) {
+export function Results({ q, onOpen, max = 8, none }: { q: string; onOpen: (id: number) => void; max?: number; /** What it says when there is nothing: the front page looks for items too. */ none?: string }) {
   const { t } = useStore(), { hits: list, line } = useHits(q, max);
-  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx color={c.dim}>{t.none}</Tx>}</View>;
+  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Tx testID="nothing" color={c.dim}>{none ?? t.none}</Tx>}</View>;
 }

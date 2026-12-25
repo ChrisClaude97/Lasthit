@@ -67,7 +67,7 @@ export function web(o: WebOptions) {
       }
       const file = extname(path) ? inside(path) : null;
       if (file) {
-        const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /^\/(_expo|assets|data)\//.test(path) ? 'public, max-age=31536000, immutable' : 'no-cache' };
+        const head = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /^\/(_expo|assets|data)\//.test(path) ? 'public, max-age=31536000, immutable' : path.startsWith('/pic/') ? 'public, max-age=2592000' : 'no-cache' };
         if (/\.(js|css|json|svg|webmanifest|ttf)$/.test(file)) {
           r.setHeader('vary', 'accept-encoding');
           const takes = String(q.headers['accept-encoding'] ?? '');

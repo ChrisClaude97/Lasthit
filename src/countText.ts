@@ -10,8 +10,6 @@ const es = {
   talFew: (l: number, n: number, of: string, min: number) => `Nivel ${l}: ${n === 0 ? 'en ninguna' : n === 1 ? 'solo en 1' : `solo en ${n}`} de ${of} partidas llegaron a elegir aquí. Hacen falta ${min} para decir cuál va mejor, por eso no hay porcentajes.`,
   /** The sum behind the points of a pick. */
   sum: { base: 'en general', rest: 'con los que pusiste', total: (p: string) => `= ${p} puntos`, wins: (p: string, n: string) => `gana el ${p} en ${n} partidas`, none: 'sin datos: no suma ni resta', few: 'pocas partidas, pesa menos' },
-  /** Between the picks with enough games and the ones with few: why a lower number can be above a higher one. */ below: 'Con muestra pequeña. Van debajo aunque sumen más puntos, porque pueden cambiar mucho.',
-  fewAfter: (n: number) => (n === 1 ? 'El primero tiene muestra de sobra. Los demás tienen pocas partidas y van después aunque sumen más.' : `Los ${n} primeros tienen muestra de sobra. Los demás tienen pocas partidas y van después aunque sumen más.`),
   sumShort: 'Puntos: lo que gana en general más lo que suma o resta con los que pusiste.',
   sumHow: [
     'Los puntos son una suma. Primero, lo que ese héroe gana en general por encima del 50 %: si gana el 55,8 %, son +5,8. Después, lo que gana de más o de menos en cada cruce con los héroes que pusiste.',
@@ -42,8 +40,6 @@ const en: Strings = {
   tal: (l, n, of) => `Level ${l}: in ${n} of ${of} games they took one of these two.`, talRest: 'The percentages of each level come only from those. In the others the game ended before, or nobody took it.',
   talFew: (l, n, of, min) => `Level ${l}: ${n === 0 ? 'in none' : `only in ${n}`} of ${of} games they got to choose here. We need ${min} to say which one does better, so there are no percentages.`,
   sum: { base: 'overall', rest: 'with the ones you put in', total: (p) => `= ${p} points`, wins: (p, n) => `wins ${p} in ${n} games`, none: 'no data: adds nothing', few: 'few games, counts less' },
-  below: 'Small samples. They go below even with more points, because they can change a lot.',
-  fewAfter: (n) => (n === 1 ? 'The first one has plenty of games. The rest have few and come after even with more points.' : `The first ${n} have plenty of games. The rest have few and come after even with more points.`),
   sumShort: 'Points: what it wins overall plus what it adds or loses with the ones you put in.',
   sumHow: [
     'The points are a sum. First, what that hero wins overall above 50%: if it wins 55.8%, that is +5.8. Then, what it wins above or below that in each pairing with the heroes you put in.',

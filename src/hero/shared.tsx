@@ -2,7 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { MIN } from '../config';
 import { blocks, gamesAt, gamesOf, mainRole, rolesIn, type Side } from '../pick';
-import { margin, type Edge } from '../stats';
+import { margin, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Hero } from '../types';
 import { Portrait, Role } from '../art';
@@ -25,12 +25,24 @@ export function useHero(hero: Hero) {
 }
 /** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
 export function Sides({ hero, side, set, role = 0 }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number }) {
-  const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name;
+  const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name, told = !!role && !rolesIn(snap, hero.id, side).some((r) => r.pos === role);
   return (
     <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={num(n, lang)} pro={num(pro, lang)} />
-      {low ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
+      {role ? <Tx testID="side-count" size={13} color={c.dim}>{t.pv.counted(hero.name, t.posName[role], num(gamesOf(snap, hero.id, 'ranked'), lang), num(gamesOf(snap, hero.id, 'pro'), lang), num(total(snap.heroes[hero.id]?.br)[0], lang))}</Tx> : null}
+      {/* With nothing to show in that position, the card below already says it, with the way out. */}
+      {low && !told ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
       {side === 'ranked' && !low && n < MIN.variants ? <Tx size={14} color={c.dim}>{t.va.soon(MIN.variants)}</Tx> : null}
+    </View>
+  );
+}
+/** On a page that only has 7k+ games, or that has none: what happened to the choice of Pro, instead of leaving it out in silence. */
+export function OneSide({ guides, back }: { /** The guides of creators. */ guides: boolean; back: () => void }) {
+  const { t, lang, snap } = useStore(), w = t.pv.only;
+  return (
+    <View testID="one-side" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 6 }}>
+      {guides ? <Tx size={14}>{w.guides}</Tx> : <><Tx bold>{w.title}</Tx><Tx size={14}>{w.why(MIN.matchup, num(snap.sources.pro.matches, lang))}</Tx></>}
+      <View style={{ flexDirection: 'row' }}><Chip label={w.back} onPress={back} /></View>
     </View>
   );
 }
@@ -57,7 +69,18 @@ export function Roles({ hero, side, role, set, note }: { hero: Hero; side: Side;
 }
 /** Instead of the numbers when nobody plays the hero there: how many games there are, and where it does have a guide. The build of another position is never shown under this name. */
 export function NoRole({ hero, side, role, set, setSide }: { hero: Hero; side: Side; role: number; set: (p: number) => void; setSide?: (s: Side) => void }) {
-  const { t, lang, snap } = useStore(), n = gamesAt(snap, hero.id, side, role), real = rolesIn(snap, hero.id, side), other: Side = side === 'ranked' ? 'pro' : 'ranked', there = rolesIn(snap, hero.id, other).some((r) => r.pos === role);
+  const { t, lang, snap } = useStore(), n = gamesAt(snap, hero.id, side, role), real = rolesIn(snap, hero.id, side), other: Side = side === 'ranked' ? 'pro' : 'ranked', there = rolesIn(snap, hero.id, other).some((r) => r.pos === role), all = gamesOf(snap, hero.id, side), ban = snap.heroes[hero.id]?.ban, games = snap.sources.pro.matches;
+  // On this side no position has enough: another position is no way out, so it says so and leads to the side that does have a guide.
+  if (side === 'pro' && !real.length) {
+    const w = t.pv.noSide, rows = [1, 2, 3, 4, 5].map((p) => [t.posName[p], gamesAt(snap, hero.id, side, p)] as const).filter((r) => r[1]).sort((a, b) => b[1] - a[1]), lost = all - rows.reduce((a, r) => a + r[1], 0);
+    return (
+      <Card testID="no-side-data" style={{ gap: 12 }}>
+        <Head h={2} size={25}>{w.title(hero.name, num(all, lang))}</Head><Tx>{w.why(num(all, lang), [...rows.map(([p, k]) => `${p} ${num(k, lang)}`), ...(lost > 0 ? [w.unseen(num(lost, lang))] : [])].join(', '), MIN.position)}</Tx>
+        {all && ban ? <Tx testID="pro-picked" size={14} color={c.dim}>{w.picked(num(all, lang), num(games, lang), pct(all / games, lang), num(ban[0], lang))}</Tx> : null}
+        {there && setSide ? <View style={{ flexDirection: 'row' }}><Chip label={w.go(hero.name, t.posName[role], num(gamesAt(snap, hero.id, other, role), lang))} icon={<Role of={role} size={17} />} onPress={() => setSide(other)} /></View> : null}
+      </Card>
+    );
+  }
   return (
     <Card testID="no-role-data" style={{ gap: 12 }}>
       <Head h={2} size={25}>{t.ro.none(hero.name, t.posName[role])}</Head><Tx>{t.ro.noneWhy(num(n, lang), num(gamesOf(snap, hero.id, side), lang), t.who[side])}</Tx>
@@ -73,7 +96,7 @@ export const Pending = ({ title }: { title: string }) => {
 export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: ReactNode }) {
   const { t, lang } = useStore(), h = heroById.get(e.id)!;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang))} onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={t.pl.name.points(h.name, pts(e.lift, lang), pts(margin(e.n), lang).slice(1))} onPress={() => onOpen(e.id)} style={({ pressed }) => [s.line, pressed && { opacity: 0.6 }]}>
       <Portrait hero={h} w={64} />
       <View style={{ flex: 1 }}>
         <Tx bold numberOfLines={2}>{h.name}</Tx>

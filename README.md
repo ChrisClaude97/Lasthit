@@ -57,7 +57,7 @@ Rules the code follows:
 - **What do I pick?** (`src/screens/Draft.tsx`): hardly any match has that exact enemy team, so the win rate against it is every one-to-one game against each enemy, added up, with its count.
 - **Compare** (`src/screens/Compare.tsx`): two heroes side by side, always with games of the same patch and the same kind.
 - **Offline**: the numbers are inside the app and the last download is saved. On a phone all the official pictures are saved over Wi-Fi. In a browser, `public/sw.js` keeps the app and the pictures already seen. Creator guides need a connection.
-- **Pictures**: `npm run pictures` asks Valve's server for every portrait, skill, talent and item, and names any that is missing.
+- **Pictures**: `npm run pictures` asks Valve's server for every portrait, skill, talent and item, and names any that is missing. The website shows light copies from `public/pic` (`npm run pics` makes the ones that are missing, needs Python with Pillow) and falls back to Valve's original for a new one.
 
 ## The update job
 

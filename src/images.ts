@@ -1,7 +1,9 @@
-import type { Hero, Item, StaticData } from './types';
+import type { Hero, Item, Notes, StaticData } from './types';
 
 /** Valve's own picture server, with the paths OpenDota's data gives. `pipeline/pictures.ts` checks that every one exists. */
 export const CDN = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/';
+/** Our own light copy of a picture, for the website: about nine times smaller. `npm run pics` makes them; a picture without one comes from Valve. */
+export const light = (path: string) => `/pic/${path.replace(/\.png$/, '.webp')}`;
 export const picture = {
   hero: (h: { key: string }) => `heroes/${h.key}.png`, /** Cut out, with no background. */ big: (h: { key: string }) => `heroes/crops/${h.key}.png`,
   skill: (a: { code: string }) => `abilities/${a.code}.png`, /** `innate`: Valve drew one icon for the innate skills that have none of their own. */ extra: (icon: string) => (icon === 'innate' ? 'icons/innate_icon.png' : `abilities/${icon}.png`), item: (k: string) => `items/${k}.png`,
@@ -15,5 +17,10 @@ export function allPictures(d: { heroes: Hero[]; items: Record<string, Item> }, 
     ...(['str', 'agi', 'int', 'all'] as const).map(picture.attr), picture.stats, ...d.heroes.map(picture.hero), ...own.map(picture.big), ...skills(own),
     ...Object.keys(d.items).map(picture.item), ...skills(d.heroes), ...sides(d.heroes), ...d.heroes.map(picture.big),
   ])];
+}
+/** The same list plus what only the patch notes and the skill texts show: by its own icon when it has one, and by its code when it doesn't. */
+export function everyPicture(d: Pick<StaticData, 'heroes' | 'items'>, notes: Notes): string[] {
+  const texts = Object.values(notes.teach?.h ?? {}).flatMap((h) => [...Object.entries(h.s).map(([c, t]) => t.icon ?? c), ...[...h.up.shard, ...h.up.scepter].map((t) => t.icon ?? t.c)]), changes = Object.values(notes.heroes).flat().map((n) => n.icon);
+  return [...new Set([...allPictures(d), ...['innate', ...texts, ...changes].flatMap((i) => (i ? [picture.extra(i)] : []))])];
 }
 export const pictureCount = (d: Pick<StaticData, 'heroes' | 'items'>) => ({ heroes: d.heroes.length, skills: d.heroes.reduce((a, h) => a + h.ab.length + (h.more?.length ?? 0), 0), items: Object.keys(d.items).length });

@@ -18,13 +18,11 @@ const es = {
   own: (h: string, n: string, all: string, p: string, w: string) => `${h}: ${n} de sus ${all} ${w} son de ${p}, y la tabla cuenta solo esas.`, ownLane: (n: string) => ` En ${n} se ve bien quién tuvo enfrente en la línea.`,
   won: (w: string, n: string, p: string) => `Ganó ${w} de ${n} (${p})`, wonFew: (n: string) => `Con ${n} no se puede decir cuánto gana`,
   /** The page shows pro games and there are too few for a percentage. */
-  pro: { few: (n: string, min: number) => `Solo ${n === '1' ? '1 partida profesional' : `${n} partidas profesionales`}. Hacen falta ${min}.`, ranked: (p: string, n: string) => `En 7k+ gana el ${p} (${n} partidas).`, low: (min: number) => `La línea y el farmeo se enseñan desde ${min}, marcados como muestra pequeña. Con menos de 30 no damos objetivos.`,
+  pro: { few: (n: string, min: number) => `Solo ${n === '1' ? '1 partida profesional' : `${n} partidas profesionales`}. Hacen falta ${min}.`, low: (min: number) => `La línea y el farmeo se enseñan desde ${min}, marcados como muestra pequeña. Con menos de 30 no damos objetivos.`,
     title: 'Victorias profesionales', won: (w: string, n: string, p: string) => `Ganó ${w} de ${n} partidas profesionales del Parche ${p}.`, pick: 'Elegido por profesionales', picked: (a: string, b: string, p: string) => `Parche ${p}. ${a} de ${b} partidas profesionales.` },
   aimsFew: (n: string, p: string) => `Hay ${n === '1' ? '1 partida' : `${n} partidas`} de ${p} aquí. Con menos de 30 no damos objetivos.`,
   /** The picks whose order chance alone could change. */
-  tie: (m: string) => `Muestra pequeña: esto no es un orden. Salen por nombre, porque sus puntos todavía pueden moverse hasta ${m} arriba o abajo.`, tieShort: 'Los de muestra pequeña salen por nombre, sin orden: sus puntos todavía pueden cambiar mucho.',
   near: 'El ± es el margen de cada uno. Si dos se llevan menos que eso, trátalos como iguales.', plus: (m: string) => `±${m} puntos`,
-  out: (shown: number, all: number, of: number, min: number, pos: boolean) => `De ${of} héroes, ${all} tienen datos contra los que elegiste, y arriba salen ${shown}: los que suman puntos, 8 como mucho. ${pos ? 'Los demás no se juegan en esa posición o no llegan' : 'Los demás no llegan'} a ${min} partidas de 7k+ en algún cruce.`,
   dmg: { title: 'Tipo de daño de sus habilidades', kinds: { Magical: 'Mágico', Physical: 'Físico', Pure: 'Puro' }, none: 'ninguna', note: 'Cuenta habilidades, no lo que pegan. Los ataques normales son siempre daño físico, así que ese lo hace cualquier héroe.', pure: 'El daño puro no lo reduce ni la armadura ni la resistencia mágica.' },
   /** The page of the data. */
   window: (days: number, a: string, b: string) => `Son ${days} días contados hora a hora: del ${a} al ${b}. El primer día y el último están a medias, por eso en el calendario ves una fecha más.`,
@@ -69,12 +67,10 @@ const en: Strings = {
   lenPro: (all, h) => `It counts the ${all} 7k+ games of ${h} in all its positions, not the pro ones: there are too few of those to split by length. The line marks 50%.`,
   own: (h, n, all, p, w) => `${h}: ${n} of its ${all} ${w} are as ${p}, and the table counts only those.`, ownLane: (n) => ` In ${n} it is clear who was in front in the lane.`,
   won: (w, n, p) => `Won ${w} of ${n} (${p})`, wonFew: (n) => `${n} games can't say how often it wins`,
-  pro: { few: (n, min) => `Only ${n === '1' ? '1 pro game' : `${n} pro games`}. It takes ${min}.`, ranked: (p, n) => `In 7k+ it wins ${p} (${n} games).`, low: (min) => `Lane and farm show from ${min}, marked as a small sample. Below 30 we give no goals.`,
+  pro: { few: (n, min) => `Only ${n === '1' ? '1 pro game' : `${n} pro games`}. It takes ${min}.`, low: (min) => `Lane and farm show from ${min}, marked as a small sample. Below 30 we give no goals.`,
     title: 'Pro win rate', won: (w, n, p) => `Won ${w} of ${n} pro games of Patch ${p}.`, pick: 'Picked by pros', picked: (a, b, p) => `Patch ${p}. ${a} of ${b} pro games.` },
   aimsFew: (n, p) => `There ${n === '1' ? 'is 1 game' : `are ${n} games`} as ${p} here. Below 30 we give no goals.`,
-  tie: (m) => `Small sample: this is not an order. They are listed by name, because their points can still move up to ${m} up or down.`, tieShort: 'The small samples are listed by name, with no order: their points can still change a lot.',
   near: 'The ± is the margin of each one. If two are closer than that, treat them as equal.', plus: (m) => `±${m} points`,
-  out: (shown, all, of, min, pos) => `Of ${of} heroes, ${all} have data against the ones you chose, and ${shown} are shown above: the ones that add points, 8 at most. The rest ${pos ? "are not played in that position or don't have" : "don't have"} ${min} 7k+ games in some matchup.`,
   dmg: { title: 'Damage type of their skills', kinds: { Magical: 'Magical', Physical: 'Physical', Pure: 'Pure' }, none: 'none', note: 'It counts skills, not how much they hit. Plain attacks are always physical damage, so every hero deals that.', pure: 'Neither armor nor magic resistance reduces pure damage.' },
   window: (days, a, b) => `That is ${days} days counted hour by hour: from ${a} to ${b}. The first and the last day are not complete, so the calendar shows one more date.`,
   often: (days) => `The numbers are made again several times a day, every time new matches are read. Those come in and the ones older than ${days} days go out, so the total goes up and down. While the cut is the same, the total is the same on the whole site.`,

@@ -1,6 +1,7 @@
 /* Lets the browser version of LastHit open without a connection: the app itself, its fonts and the pictures already seen.
+   PIC: our light copies, all of them fit (6 MB). ART: Valve's originals, only for a picture without a copy.
    The numbers are kept by the app, not here. Nothing from /api/ is ever stored. */
-const APP = 'lasthit-app-3', ART = 'lasthit-art-1', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
+const APP = 'lasthit-app-3', PIC = 'lasthit-pic-1', ART = 'lasthit-art-2', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
 const fixed = (p) => p.startsWith('/_expo/') || p.startsWith('/assets/') || p.startsWith('/data/') || p === '/favicon.ico' || p === '/manifest.webmanifest' || p === '/icon-192.png';
 
 /** Every file the page names: the program, its fonts and the data it came with. */
@@ -15,7 +16,7 @@ self.addEventListener('install', (e) => {
   })());
 });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k.startsWith('lasthit-') && k !== APP && k !== ART) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('lasthit-') && k !== APP && k !== PIC && k !== ART) await caches.delete(k);
   await self.clients.claim();
 })()));
 /* The three kinds of notifications. What to say comes ready from the server, in the person's language. */
@@ -60,5 +61,6 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  if (fixed(u.pathname)) e.respondWith((async () => { const c = await caches.open(APP), had = await c.match(q.url); if (had) return had; const r = await fetch(q); if (r.ok) e.waitUntil(c.put(q.url, r.clone()).catch(() => {})); return r; })());
+  const pic = u.pathname.startsWith('/pic/');
+  if (pic || fixed(u.pathname)) e.respondWith((async () => { const c = await caches.open(pic ? PIC : APP), had = await c.match(q.url); if (had) return had; const r = await fetch(q); if (r.ok) e.waitUntil(c.put(q.url, r.clone()).catch(() => {})); return r; })());
 });

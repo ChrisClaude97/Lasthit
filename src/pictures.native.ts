@@ -22,7 +22,7 @@ addNetworkStateListener((n) => { const was = online; online = n.isInternetReacha
 /** Goes up when the connection comes back, so pictures that failed are tried again. */
 export const useRound = () => useSyncExternalStore((f) => shelf.onChange(f), () => shelf.round);
 /** The saved file. The first time, it is saved and then shown; if the phone can't save it, it comes straight from Valve. */
-export function usePicture(path: string): string | null {
+export function usePicture(path: string, _tries = 0): string | null {
   const [, again] = useState(0), saved = shelf.uri(path), [direct, setDirect] = useState(false);
   useEffect(() => { let on = true; if (!shelf.uri(path)) shelf.want(path).then((ok) => { if (on) { setDirect(!ok); again((n) => n + 1); } }); return () => { on = false; }; }, [path]);
   return saved ?? (direct ? CDN + path : null);

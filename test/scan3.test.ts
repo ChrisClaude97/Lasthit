@@ -6,7 +6,7 @@ import { readJson } from '../pipeline/files';
 import { counts } from '../src/countText';
 import { buildProblem, hasBuild } from '../src/creators';
 import { dataBuild } from '../src/creators/fromData';
-import { fewFrom, options } from '../src/draft/options';
+import { options } from '../src/draft/options';
 import { askedIn, noLang, withLang } from '../src/language';
 import { KINDS, START, started, UNASKED } from '../src/notify';
 import { addUp, edges, margin, shrink, thin } from '../src/stats';
@@ -86,11 +86,6 @@ test('texts say the same things in both languages, without a word left in Englis
   walk(counts.es, counts.en, 'counts');
   // In Spanish the game calls it Torturador.
   for (const [p, s] of src) if (!/glossary/.test(p)) for (const l of s.split('\n')) for (const m of l.matchAll(/'[^']*(?:\bel|\bEl|\bdel|\bal) Tormentor[^']*'/g)) assert.fail(`${p}: ${m[0]}`);
-});
-test('a lower number above a higher one is explained: the small samples start under a line', () => {
-  let seen = 0; const ids = facts.heroes.map((h) => h.id);
-  for (let i = 0; i < ids.length; i += 5) { const { list, small } = options(snap, [ids[i]], [], 0), at = fewFrom(list); if (at < 0) { assert.ok(small || list.every((r) => !thin(r)) || !list.length || list.slice(list.findIndex(thin)).some((r) => !thin(r))); continue; } seen++; assert.ok(list.slice(0, at).every((r) => !thin(r)) && list.slice(at).every(thin)); }
-  for (const f of ['src/screens/Draft.tsx', 'src/panel/Pick.tsx']) assert.match(readFileSync(f, 'utf8'), /testID=("few-from"|\{i \? 'few-from')/, f); assert.ok(seen > 0);
 });
 test('a page has one main title: components never make another one, and a hero card is not a title', () => {
   for (const f of ['src/art.tsx', 'src/hero/Overview.tsx', 'src/creators/BuildView.tsx']) assert.doesNotMatch(readFileSync(f, 'utf8'), /h=\{1\}/, f);
