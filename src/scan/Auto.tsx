@@ -20,13 +20,15 @@ export function Auto() {
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
   if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} /><Tx size={14} color={c.dim}>{k.choose}</Tx></Card>;
   const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), end = host ? null : <Button tone="plain" label={k.stop} onPress={stop} />;
+  // The game is on the screen and the match isn't yet: that is hero selection most times, and nothing is wrong.
+  const wait = why === 'bar' && !fail;
   if (!found || (state === 'none' && !n)) return (
     <Card testID="auto" style={{ gap: 10 }}>
-      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.looking}</Tx></View>
+      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx testID="auto-state" bold size={17} style={{ flex: 1 }}>{wait ? k.waiting : k.looking}</Tx></View>
       <Tx testID="auto-why" size={15} bold={!!why && !fail}>{fail ? k.fail : why ? k.why[why] : k.lookingNote}</Tx>
       {why && view ? <View testID="auto-view" style={{ gap: 6 }}><Image source={{ uri: view }} accessibilityLabel={k.sees} style={{ width: '100%', aspectRatio: (TOP.half * 2) / TOP.h, borderRadius: 6 }} /><Tx size={14} color={c.dim}>{k.sees}</Tx></View> : null}
-      {why === 'bar' ? <Tx size={14} color={c.dim}>{k.needs}</Tx> : null}
-      {host ? null : <Button label={k.again} onPress={start} />}{end}
+      {wait ? <><Tx size={15}>{k.needs}</Tx>{host ? null : <Tx size={14} color={c.dim}>{k.stuck}</Tx>}</> : null}
+      {host ? null : <Button tone={wait ? 'plain' : undefined} label={k.again} onPress={start} />}{end}
     </Card>
   );
   return (

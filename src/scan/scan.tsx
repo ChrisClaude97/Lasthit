@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { DATA_URL } from '../config';
+import { hold } from '../online';
 import { heroById, useStore } from '../store';
 import { useMatch, what } from '../timer';
 import { say } from '../toast';
@@ -35,6 +36,7 @@ function useScanner() {
   const [eye, setEye] = useState<Eye | null>(host?.eye ?? null), [state, setState] = useState<State>(host ? 'none' : 'off'), [found, setFound] = useState<Found | null>(null), [bad, setBad] = useState<Act[]>([]), [fail, setFail] = useState(false), [no, setNo] = useState<No | null>(null), [why, setWhy] = useState<Why>(null), [view, setView] = useState('');
   const brain = useRef<Mind>(mind()), told = useRef<0 | 1 | null>(null), seen = useRef<Seen[]>([]), wake = useRef<() => void>(() => {}), synced = useRef(0);
 
+  useEffect(() => { hold(!!eye && !host); return () => hold(false); }, [eye]);
   // One look after another, each when the last one has finished. Nothing runs while nobody looks.
   useEffect(() => {
     if (!eye) return; let live = true, timer: ReturnType<typeof setTimeout>, turn = 0, lost = 0, fit = PLAIN; // Not a timer: the browser makes those wait a whole second while the page is behind the game.
