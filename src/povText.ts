@@ -20,6 +20,21 @@ const es = {
   },
   nothing: (q: string) => `Ningún héroe ni objeto coincide con «${q}». Prueba con otra palabra.`,
   clock: { secs: (n: number) => `Los segundos llegan hasta 59 y pusiste ${n}. Por ejemplo: 12:30.`, mins: (most: number) => `El minuto llega hasta ${most}. Pon el del reloj del juego, por ejemplo 12:30.` },
+  /** The panel's own way to the rest of the app. */ menu: 'Menú',
+  /** Pictures that take a while. */ loading: 'Cargando imágenes…',
+  /** A search in the creators section: its results go above the page, never instead of it. */
+  find: {
+    title: (q: string) => `Resultados de «${q}»`, none: (q: string) => `Ningún héroe ni creador coincide con «${q}». Prueba con otra palabra.`, noHero: (q: string) => `Ningún héroe coincide con «${q}». Prueba con otra palabra.`, noPerson: (q: string) => `Ningún creador coincide con «${q}».`,
+    early: 'De momento aquí solo se encuentran héroes: ningún creador ha publicado todavía.', heroes: 'Abre las guías de ese héroe.',
+  },
+  /** Why a number counts fewer games than its role has. The reason goes next to the number, not somewhere else. */
+  less: {
+    lane: (n: string, all: string) => `${n} de sus ${all} partidas: las que tienen un rival claro en su línea al minuto 10`,
+    big: (left: string) => ` En ${left === '1' ? 'la otra' : `las otras ${left}`} no compró ninguno: cuenta como grande desde 2.000 de oro.`,
+    own: (h: string, all: string, w: string, n: string, p: string, lane: string, left: string) => `${h}: de sus ${all} ${w} leídas enteras, ${n} son de ${p}. La tabla cuenta ${left === '0' ? `esas ${n}.` : `${lane} de esas ${n}: en ${left === '1' ? 'la otra' : `las otras ${left}`} no hay un rival claro en su línea al minuto 10, y sin él no se puede decir quién la ganó.`}`,
+    clear: 'Rival claro: uno solo del rol contrario, en la misma línea y con su oro anotado. Falta, por ejemplo, cuando los soportes se cambian de línea.',
+    learn: (n: string, all: string) => `${n} de sus ${all}`, learnWhy: 'las que tienen un rival claro en su línea',
+  },
   plays: (l: string) => `se juega de ${l}`, noPos: 'SIN DATO de posición',
   /** A long list shows its first ones and the rest on demand. */
   list: { first: (n: number, all: number) => `Salen los ${n} primeros de ${all}, por nombre. Para ir directo a uno, escríbelo en el buscador de arriba.`, more: (n: number) => `+ Ver más (${n})`, less: '− Ver menos' },
@@ -43,6 +58,18 @@ const en: Words = {
   },
   nothing: (q) => `No hero or item matches “${q}”. Try another word.`,
   clock: { secs: (n) => `Seconds go up to 59 and you typed ${n}. For example: 12:30.`, mins: (most) => `Minutes go up to ${most}. Type the game clock, for example 12:30.` },
+  menu: 'Menu', loading: 'Loading pictures…',
+  find: {
+    title: (q) => `Results for “${q}”`, none: (q) => `No hero or creator matches “${q}”. Try another word.`, noHero: (q) => `No hero matches “${q}”. Try another word.`, noPerson: (q) => `No creator matches “${q}”.`,
+    early: 'For now you can only find heroes here: no creator has published yet.', heroes: "Opens that hero's guides.",
+  },
+  less: {
+    lane: (n, all) => `${n} of its ${all} games: the ones with a clear rival in the lane at minute 10`,
+    big: (left) => ` In the other ${left === '1' ? 'one' : left} it bought none: an item counts as big from 2,000 gold.`,
+    own: (h, all, w, n, p, lane, left) => `${h}: of its ${all} ${w} read whole, ${n} are as ${p}. The table counts ${left === '0' ? `those ${n}.` : `${lane} of those ${n}: in the other ${left === '1' ? 'one' : left} there is no clear rival in the lane at minute 10, and without one nobody can say who won it.`}`,
+    clear: 'A clear rival: exactly one enemy of the opposite role, in the same lane and with their gold recorded. There is none, for example, when supports swap lanes.',
+    learn: (n, all) => `${n} of its ${all}`, learnWhy: 'the ones with a clear rival in the lane',
+  },
   plays: (l) => `played as ${l}`, noPos: 'NO DATA on position',
   list: { first: (n, all) => `The first ${n} of ${all}, by name. To go straight to one, type it in the search box above.`, more: (n) => `+ See more (${n})`, less: '− See fewer' },
 };

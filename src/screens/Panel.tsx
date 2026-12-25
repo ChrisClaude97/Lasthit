@@ -4,6 +4,8 @@ import { useTitle } from '../address';
 import { APP_NAME } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
+import LangSwitch from '../LangSwitch';
+import { useMore, Who } from '../Menu';
 import { useNav } from '../nav';
 import { Bosses, Enemies, Fresh, How, NOBODY, OldTimes, Soon, Start, Undo } from '../panel/Game';
 import { PanelHero } from '../panel/Lane';
@@ -27,12 +29,13 @@ const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] :
 const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
-  const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end } = useMatch(), { stop, state } = useScan(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
+  const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end } = useMatch(), { stop, state } = useScan(), { back } = useNav(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
   useEffect(() => { if (!match) setLeaving(false); }, [match]);
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 16 : 12, minHeight: wide ? 92 : 68 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 14 : 12, minHeight: wide ? 92 : 68 }}>
+        {wide ? <Pressable testID="panel-back" accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable> : null}
         {match ? (
           <>
             <Unseen>{t.pn.title}</Unseen>
@@ -53,13 +56,17 @@ function Clock({ wide }: { wide: boolean }) {
     </View>
   );
 }
-/** The way out, always in sight: back, and the sections of the app. The match keeps running while they look at something else. On a phone all six fit, each one as wide as its word. */
-function Way({ wide }: { wide: boolean }) {
-  const { t } = useStore(), { back, section } = useNav(), all = [t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data];
+/** On a phone the panel has the bar of every page below, and on top what the rest of the app has on Home: back, the menu, the account and the language. The match keeps running while they look at something else. On a computer all of that is in the menu on the left. */
+function Way() {
+  const { t } = useStore(), { back, go } = useNav(), [open, setOpen] = useState(false), more = useMore().filter(([k]) => k !== 'panel');
   return (
-    <View testID="panel-nav" accessibilityRole={'navigation' as 'none'} accessibilityLabel={APP_NAME} style={{ flexDirection: 'row', alignItems: 'center', paddingRight: wide ? 12 : 4, backgroundColor: c.bg }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 46, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
-      {all.map((label, i) => <Pressable key={label} testID={`way-${i}`} accessibilityRole="button" onPress={() => section(i)} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: wide ? 12 : 2, flexGrow: wide ? 0 : 1, flexShrink: 1, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={wide ? 16 : 13} numberOfLines={1} color={c.hot}>{label}</Tx></Pressable>)}
+    <View testID="panel-nav" accessibilityRole={'navigation' as 'none'} accessibilityLabel={APP_NAME} style={{ backgroundColor: c.bg }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 8, paddingVertical: 3 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} style={{ lineHeight: 38 }}>‹</Tx></Pressable>
+        <Pressable testID="panel-more" accessibilityRole="button" aria-expanded={open} onPress={() => setOpen(!open)} style={({ pressed }) => ({ flex: 1, minHeight: 46, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={15} numberOfLines={1} color={c.hot}>{`${t.pv.menu} ${open ? '\u25B4' : '\u25BE'}`}</Tx></Pressable>
+        <Who small /><LangSwitch />
+      </View>
+      {open ? <View testID="panel-menu" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingBottom: 10 }}>{more.map(([k, label, p]) => <Chip key={k} label={label} onPress={() => go(p)} />)}</View> : null}
     </View>
   );
 }
@@ -93,7 +100,7 @@ export default function Panel() {
   useTitle(useStore().t.pn.title);
   return (
     <View testID="panel" style={{ flex: 1 }}>
-      <Way wide={wide} /><Clock wide={wide} />
+      {wide ? null : <Way />}<Clock wide={wide} />
       <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (

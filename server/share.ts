@@ -1,7 +1,8 @@
 import { buildFile, hasBuild } from '../src/creators';
-import { CDN, picture } from '../src/images';
+import { byPrice, goods } from '../src/goods';
+import { CDN, light, picture } from '../src/images';
 import { lostOf } from '../src/routes';
-import type { Lang, StaticData } from '../src/types';
+import type { Lang, Notes, StaticData } from '../src/types';
 import type { App } from './app';
 import type { Share } from './web';
 
@@ -20,8 +21,18 @@ const TAB_EN: Record<string, string> = { skills: 'Skills', items: 'Items', situa
 /** "Spanish / English" in the language the link asks for, or both when it asks for none: chat apps don't say which one their reader speaks. */
 export const only = (x: string, lang: Lang | null) => (lang ? x.split(' / ')[lang === 'en' ? 1 : 0] ?? x : x);
 const TAB: Record<string, string> = { skills: 'Habilidades', items: 'Objetos', situational: 'Situacional', combos: 'Combos', lane: 'Línea', farm: 'Farmeo', map: 'Mapa', counters: 'Rivales', guides: 'Creadores' };
-/** Title and picture of a shared guide, hero or creator. Only what anybody can see. */
-export const shares = (app: App, facts: () => StaticData) => async (path: string, ask: Lang | null = null): Promise<Share | null> => {
+/** How many pictures of the items page fit on a screen before anybody moves it. */
+const ROWS = 9;
+/** What the first screen of a page draws: a hero with its skills, the cheapest items or what the panel's two big buttons show. */
+export function firstPictures(path: string, facts: StaticData, notes: Notes | null, lang: Lang | null): string[] {
+  const hero = facts.heroes.find((h) => h.key === /^\/h\/([a-z_]{2,40})(?:\/|$)/.exec(path)?.[1]), at = path.replace(/\/$/, '');
+  if (hero) return [picture.hero(hero), picture.big(hero), picture.attr(hero.attr), ...hero.ab.map(picture.skill)].map(light);
+  if (at === '/items' && notes) return goods(facts.items, notes).filter((x) => ['use', 'one', 'up', 'part'].includes(x.kind)).sort(byPrice(lang ?? 'es')).slice(0, ROWS).map((x) => light(picture.item(x.k)));
+  return at === '/panel' ? ['aegis', 'aghanims_shard'].map((k) => light(picture.item(k))) : [];
+}
+/** Title and picture of a shared guide, hero or creator, and the pictures it opens with. Only what anybody can see. */
+export const shares = (app: App, facts: () => StaticData, notes: () => Notes | null = () => null) => { const said = titles(app, facts); return async (path: string, ask: Lang | null = null): Promise<Share | null> => { const s = await said(path, ask), first = s && !s.gone ? firstPictures(path, facts(), notes(), ask) : []; return s && first.length ? { ...s, first } : s; }; };
+const titles = (app: App, facts: () => StaticData) => async (path: string, ask: Lang | null = null): Promise<Share | null> => {
   const say = (x: string) => only(x, ask), tabs = ask === 'en' ? TAB_EN : TAB, gone: Share = { ...GONE, title: `${say('No encontrado / Not found')} | LastHit`, about: say(GONE.about) };
   const named = (k: string) => (ask === 'en' ? NAMES_EN[k] : undefined) ?? SECTIONS[k][0];
   if (lostOf(path, facts().heroes)) return gone;

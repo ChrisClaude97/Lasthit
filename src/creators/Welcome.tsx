@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Portrait, Role } from '../art';
+import { Bones, Portrait, Role } from '../art';
 import { linkTo } from '../link';
-import { useNav } from '../nav';
+import { useNav, useShown } from '../nav';
 import { heroById, heroes, items, useStore } from '../store';
 import { gamesOf, opens } from '../pick';
 import { c, Card, num, s, Section, Tx } from '../ui';
@@ -39,7 +39,9 @@ function Try() {
 }
 /** What a published guide looks like, whole, and what can be done with it. It says it is an example, and it has no made-up author, likes or comments. */
 export function Example() {
-  const { t, lang, snap, notes } = useStore(), w = t.cl.ex, m = t.au.maker, h = heroById.get(EXAMPLE.hero)!, pos = EXAMPLE.pos, x = useMemo(() => exampleGuide(snap, notes, h, items, lang), [snap, notes, h, lang]), [all, setAll] = useState(false);
+  const { t, lang, snap, notes, full, stuck, needAll } = useStore(), shown = useShown(), w = t.cl.ex, m = t.au.maker, h = heroById.get(EXAMPLE.hero)!, pos = EXAMPLE.pos, x = useMemo(() => exampleGuide(snap, notes, h, items, lang), [snap, notes, h, lang]), [all, setAll] = useState(false);
+  // Its text needs the hero's numbers, which come after the first part of the page. It asks for them at once instead of waiting its turn.
+  useEffect(() => { if (shown && !full) needAll(); }, [shown, full, needAll]);
   return (
     <Section title={w.title} note={w.note}>
       <Card testID="example-guide" style={{ gap: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: c.all }}>
@@ -48,7 +50,7 @@ export function Example() {
           <Portrait hero={h} w={112} />
           <View style={{ flex: 1, gap: 2 }}><Tx bold size={17} color={x ? c.ink : c.dim}>{x?.title ?? w.name}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Role of={pos} size={14} /><Tx size={14} color={c.dim}>{`${h.name}, ${t.posName[pos]}`}</Tx></View><Tx size={14} color={c.dim}>{w.by}</Tx></View>
         </View>
-        {x ? <View testID="example-body" style={{ gap: 12 }}><Tx bold color={c.dim}>{m.text}</Tx>{x.body.split('\n\n').map((p, i) => <Tx key={i} size={16} style={{ lineHeight: 25 }}>{p}</Tx>)}<Tx size={14} color={c.dim}>{m.long(x.words)}</Tx></View> : null}
+        {x ? <View testID="example-body" style={{ gap: 12 }}><Tx bold color={c.dim}>{m.text}</Tx>{x.body.split('\n\n').map((p, i) => <Tx key={i} size={16} style={{ lineHeight: 25 }}>{p}</Tx>)}<Tx size={14} color={c.dim}>{m.long(num(x.letters, lang), num(x.words, lang))}</Tx></View> : full || stuck ? null : <View testID="example-wait" role="status" style={{ gap: 10 }}><Tx size={14} color={c.dim}>{t.say.loadingAll}</Tx><Bones n={2} /></View>}
         {x ? <Pressable testID="example-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{all ? m.less : m.more}</Tx></Pressable> : null}
         {x && all ? <View testID="example-whole" style={{ gap: 22 }}><Tx size={14} color={c.dim}>{m.source}</Tx><BuildView hero={h} build={x.build} /><AghsView hero={h} build={x.build} />{x.build.neu ? <NeutralView build={x.build} /> : null}<SwapsView hero={h} build={x.build} onHero={() => {}} /></View> : null}
         <View testID="good-guide" style={{ gap: 5 }}><Tx bold>{m.good}</Tx>{m.goodList.map((y) => <View key={y} style={{ flexDirection: 'row', gap: 9 }}><Tx size={15} color={c.dim}>{'\u2022'}</Tx><Tx size={15} style={{ flex: 1 }}>{y}</Tx></View>)}</View>

@@ -9,7 +9,7 @@ import { Jump, usePlaces } from './Jump';
 import { Kit } from './Kit';
 import { NeutralBrief } from './Neutrals';
 import { Todo } from './Todo';
-import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, Tx, wrColor } from '../ui';
+import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, shown, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
 import { Pending, useHero, type TabProps } from './shared';
@@ -26,7 +26,7 @@ export default function Overview({ hero, to }: TabProps) {
   /** Pro games and wins, in all its positions. */
   const proOf = side === 'pro' ? (b.now?.pos ?? []).reduce((a, r) => [a[0] + r[1], a[1] + r[2]], [0, 0]) : [0, 0];
   /** What the percentages on the screen add up to: each one is rounded, so it can be 99 or 101. */
-  const sum = (pos ?? []).reduce((a, p) => a + Math.round(100 * p.share), 0) + (rest ? Math.round((100 * rest) / known) : 0);
+  const sum = (pos ?? []).reduce((a, p) => a + shown(p.share, 0), 0) + (rest ? shown(rest / known, 0) : 0);
   return (
     <>
       <Jump role={role} at={at} />
@@ -40,7 +40,7 @@ export default function Overview({ hero, to }: TabProps) {
                 {build.order.slice(0, 5).map(([, id], i) => <Point key={i} hero={hero} k={letterOf(hero, id)} size={48} />)}
               </View>
               {ult ? <Tx bold>{t.ultAt(ult[0])}</Tx> : null}
-              <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.`}</Tx>
+              <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.${build.tot < b.n ? ` ${t.va.noNine(num(b.n - build.tot, lang))}` : ''}`}</Tx>
             </View>
           </>
         ) : <NoData title={`${t.build}: ${t.noData.toLowerCase()}`} why={few(MIN.build)} />}
@@ -51,7 +51,7 @@ export default function Overview({ hero, to }: TabProps) {
               <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
-            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{t.pl.bigNote(num(first.n, lang), num(first.of, lang), role <= 3)}</Tx></View> : null}
+            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{`${t.pl.bigNote(num(first.n, lang), num(first.of, lang), role <= 3)}${first.of < b.n ? t.pv.less.big(num(b.n - first.of, lang)) : ''}`}</Tx></View> : null}
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
       </Card>

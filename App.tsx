@@ -55,6 +55,7 @@ import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';
 import { warmMap } from './src/map/RealMap';
 import { heroById, heroes, items, StoreProvider, useStore } from './src/store';
+import LateNote from './src/LateNote';
 import { Toasts } from './src/toast';
 import { c, day, Tx } from './src/ui';
 
@@ -147,7 +148,7 @@ function Shell() {
     <NavContext.Provider value={nav}>
       <Above>
         <View style={{ flex: 1, flexDirection: 'row' }}>
-        {wide && !front && !panel ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
+        {wide && !front ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
         <View style={{ flex: 1, minWidth: 0, ...(wide ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
           {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
           {panel ? null : <TimerBar />}
@@ -162,7 +163,7 @@ function Shell() {
           {/* Pages underneath stay as they were, so going back finds the same place. */}
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}>{DEEP.includes(p.k) ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
-          {front || panel || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 4, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {[t.home, t.heroes, t.cr.tab, t.draft, t.map, t.data].map((label, i) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { setStack([]); setTab(i); }} style={{ flexGrow: 1, minWidth: 44, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 28, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
@@ -172,7 +173,7 @@ function Shell() {
           </View></NoKeyboard>}
         </View>
         </View>
-        <InstallSheet /><AskSheet /><Toasts />
+        <LateNote /><InstallSheet /><AskSheet /><Toasts />
       </Above>
     </NavContext.Provider>
   );

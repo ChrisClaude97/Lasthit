@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
 import { CONNECTED, useLoad, useServer, type GuideCard } from '../creators/api';
-import { Avatar, GuideRow, Icon, INK, PATHS } from '../creators/parts';
+import { GuideRow } from '../creators/parts';
+import { Who } from '../Menu';
 import LangSwitch from '../LangSwitch';
 import { playsOf, search, Results, SearchBox, useQuery } from '../heroList';
 import { GoodLine, useGoods } from '../goodFacts';
@@ -31,15 +32,6 @@ import { useSaid } from '../say';
 function Featured() {
   const { t } = useStore(), { data } = useLoad<{ featured: GuideCard | null }>('/api/home');
   return data?.featured ? <Section title={t.cr.featured} note={t.cr.featuredNote}><GuideRow g={data.featured} /></Section> : null;
-}
-/** Their profile, or the way in, always on top. While the server wakes up it goes by how they were the last time on this device. */
-function Who() {
-  const { t, door } = useStore(), { me, state } = useServer(), { go } = useNav(), inside = !!me || (state !== 'ok' && door === 'in'); if (!CONNECTED) return null;
-  return (
-    <Pressable testID="who" accessibilityRole="button" onPress={() => go({ k: 'account' })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, height: 46, borderRadius: 23, paddingLeft: 9, paddingRight: 16, backgroundColor: inside ? c.raised : c.hot, opacity: pressed ? 0.7 : 1 })}>
-      {me ? <View style={{ borderRadius: 15, borderWidth: 1, borderColor: c.dim }}><Avatar by={me} size={28} /></View> : <Icon d={PATHS.person} size={24} color={inside ? c.ink : INK} />}<Tx bold color={inside ? c.ink : INK}>{inside ? t.cr.account : t.cr.signIn}</Tx>
-    </Pressable>
-  );
 }
 /** Heroes in a row. `why`: where the list comes from, so nobody wonders who chose them. */
 function Shelf({ title, ids, why, open, edit }: { title: string; ids: number[]; why: string; open: (id: number) => void; edit?: () => void }) {

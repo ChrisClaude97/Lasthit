@@ -48,7 +48,7 @@ test('Spanish screens don\'t say "build": only the file of Dota 2 has that name'
   for (const x of texts(strings.es)) assert.doesNotMatch(x.replace(/\.builds?\b/g, '').replace(/\$\{[^}]*\}/g, ''), /\bbuilds?\b/i, x);
 });
 test('the live panel has one button to start, and a way out to the rest of the app', () => {
-  const p = read('src/screens/Panel.tsx'), g = read('src/panel/Game.tsx'); assert.equal(p.match(/begin\(0\)/g)?.length, 1); assert.doesNotMatch(g, /begin\(0\)|label=\{g\.start\}/); assert.match(p, /testID="panel-nav"/); assert.match(p, /section\(i\)/);
+  const p = read('src/screens/Panel.tsx'), g = read('src/panel/Game.tsx'); assert.equal(p.match(/begin\(0\)/g)?.length, 1); assert.doesNotMatch(g, /begin\(0\)|label=\{g\.start\}/); assert.match(p, /testID="panel-nav"/); assert.match(p, /testID="panel-back"/);
 });
 test('the example guide says its buttons don\'t count, on the screen and when they are pressed, and its report sends nothing', () => {
   const f = read('src/creators/Welcome.tsx'); assert.match(f, /testID="example-note"/); assert.match(f, /example=\{x\.reported\}/); assert.match(read('src/creators/Report.tsx'), /if \(example\) return setDone\(true\);/);

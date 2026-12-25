@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
+import { useShown } from './nav';
 import { pickPos, wonAt } from './pick';
 import { rate, thinRate, total } from './stats';
 import { MIN, THIN } from './config';
@@ -45,7 +46,10 @@ export function useHits(q: string, max: number, keep: (h: Hero) => boolean = () 
   const all = q.trim() ? search(q) : { list: [], close: false }, hits = all.list.filter(keep).slice(0, max);
   return { hits, line: all.close && hits.length ? <DidYouMean list={hits.map((h) => h.name)} /> : null };
 }
-export const useQuery = () => useState('');
+/** What somebody is looking for on a page. It goes away with the page: coming back to a list shows all of it, not what an old search left. */
+export function useQuery() {
+  const shown = useShown(), [q, setQ] = useState(''); useEffect(() => { if (!shown) setQ(''); }, [shown]); return [q, setQ] as const;
+}
 
 export function SearchBox({ value, onChange, placeholder, id }: { value: string; onChange: (v: string) => void; placeholder: string; id: string }) {
   const { t } = useStore(), box = useTyped({ value, onChangeText: onChange }), whole = useRef<any>(null);

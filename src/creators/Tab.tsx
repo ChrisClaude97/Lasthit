@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { HeroLine, SearchBox, useHits } from '../heroList';
+import { HeroLine, SearchBox, useHits, useQuery } from '../heroList';
 import LangSwitch from '../LangSwitch';
 import { useTitle } from '../address';
 import { useNav, useShown } from '../nav';
@@ -24,16 +24,20 @@ function Corner() {
     </View>
   );
 }
-/** `none`: nobody has published yet, so there is nobody to find. */
-function Found({ q, none }: { q: string; none: boolean }) {
-  const { t } = useStore(), { go } = useNav(), [asked, setAsked] = useState(q), { hits: hero, line } = useHits(q, 5);
+/** What the search finds, above the page and never instead of it: a word that matches nothing says so and leaves everything else where it was. `early`: nobody has published yet, so only heroes can be found. */
+function Found({ q, early }: { q: string; early: boolean }) {
+  const { t } = useStore(), { go } = useNav(), w = t.pv.find, [asked, setAsked] = useState(q), { hits: hero, line } = useHits(q, 5);
   useEffect(() => { const x = setTimeout(() => setAsked(q), 300); return () => clearTimeout(x); }, [q]);
-  const { data, error, load } = useLoad<{ list: Person[] }>(!none && asked.trim().length > 1 ? `/api/search?q=${encodeURIComponent(asked.trim())}` : null);
+  const { data, error, load } = useLoad<{ list: Person[] }>(!early && asked.length > 1 ? `/api/search?q=${encodeURIComponent(asked)}` : null), people = data?.list ?? [], waits = !early && q.length > 1 && (asked !== q || !data);
   return (
-    <>
-      {hero.length ? <Section title={t.cr.heroesFound} note={none ? t.cl.meanwhile.found : undefined}>{line}<View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></Section> : null}
-      {none ? <Section title={t.cr.peopleFound}><Tx testID="nobody-yet" color={c.dim}>{t.cl.meanwhile.nobody}</Tx></Section> : asked.trim().length > 1 ? <Section title={t.cr.peopleFound}>{data ? (data.list.length ? <View>{data.list.map((p) => <PersonRow key={p.name} p={p} />)}</View> : <Tx color={c.dim}>{t.cr.nobody}</Tx>) : <Status error={error} retry={load} />}</Section> : null}
-    </>
+    <Section title={w.title(q)}>
+      <Card testID="creators-found" style={{ gap: 14 }}>
+        {hero.length ? <View style={{ gap: 6 }}><Tx bold>{t.cr.heroesFound}</Tx><Tx size={14} color={c.dim}>{w.heroes}</Tx>{line}<View>{hero.map((h) => <HeroLine key={h.id} hero={h} onPress={() => go({ k: 'guides', hero: h.id })} />)}</View></View> : null}
+        {people.length && !waits ? <View style={{ gap: 6 }}><Tx bold>{t.cr.peopleFound}</Tx><View>{people.map((p) => <PersonRow key={p.name} p={p} />)}</View></View> : null}
+        {waits ? <Status error={error} retry={load} /> : !hero.length && !people.length ? <Tx testID="no-match">{(early ? w.noHero : w.none)(q)}</Tx> : !people.length && !early ? <Tx color={c.dim}>{w.noPerson(q)}</Tx> : null}
+        {early ? <Tx testID="only-heroes" size={14} color={c.dim}>{w.early}</Tx> : null}
+      </Card>
+    </Section>
   );
 }
 /** Nobody has published yet. It says so, tells how it works and lets anybody try it, without an account and without made-up guides. */
@@ -50,7 +54,7 @@ function First() {
 }
 export default function CreatorsTab() {
   const shown = useShown(), wide = useWide();
-  const { t } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useState(''), [by, setBy] = useState<keyof Ranking>('top'), [seen, setSeen] = useState(shown);
+  const { t } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), find = q.trim(), [by, setBy] = useState<keyof Ranking>('top'), [seen, setSeen] = useState(shown);
   useEffect(() => { if (shown) setSeen(true); }, [shown]); useTitle(t.cr.title);
   const { data: rank, error, load } = useLoad<Ranking>(seen ? '/api/ranking' : null), home = useLoad<{ featured: GuideCard | null }>(seen ? '/api/home' : null);
   const list = rank?.[by] ?? [], empty = !!rank && !rank.top.length && !rank.week.length && !rank.fresh.length && !!home.data && !home.data.featured;
@@ -61,7 +65,8 @@ export default function CreatorsTab() {
         <Tx size={15} color={c.dim}>{t.cr.intro}</Tx>
         <SearchBox id="creator-search" value={q} onChange={setQ} placeholder={empty ? t.search : t.cr.search} />
       </Full>
-      {q ? <Found q={q} none={empty} /> : !rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
+      {find ? <Full><Found q={find} early={empty} /></Full> : null}
+      {!rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
           {empty ? <><First /><DataGuides /><Full><Example /></Full><Deal /></> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}

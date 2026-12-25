@@ -30,7 +30,7 @@ export default function Skills({ hero, to, open }: TabProps) {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{builds.map((x, i) => <Chip key={i} label={`${i ? t.alt : t.main}: ${t.ro.games(num(x.n, lang))}`} on={x === b} onPress={() => setPick(i)} />)}</View>
             {b.tot > builds.reduce((a, x) => a + x.n, 0) ? <Tx testID="other-orders" size={14} color={c.dim}>{t.otherOrders(num(b.tot, lang), builds.map((x) => num(x.n, lang)), num(b.tot - builds.reduce((a, x) => a + x.n, 0), lang))}</Tx> : null}
             <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(b.n, lang), num(b.tot, lang), pct(b.n / b.tot, lang, 0), who)}. ${t.buildWon(num(b.w, lang), num(b.n, lang), pct(b.w / b.n, lang, 0))}.`}</Tx>
-            <Ladder hero={hero} by="data" size={46} order={b.order.map((o) => letterOf(hero, o[1])).join('')} foot={(i) => { const [, , took, got] = b.order[i]; return got ? `${Math.round((100 * took) / got)}%` : ''; }} />
+            <Ladder hero={hero} by="data" size={46} order={b.order.map((o) => letterOf(hero, o[1])).join('')} foot={(i) => { const [, , took, got] = b.order[i]; return got ? pct(took / got, lang, 0) : ''; }} />
             {same && b === builds[0] ? <Tx testID="same-order" size={14}>{same}</Tx> : null}
             {b.order.some((o) => o[1] === STATS) ? <Tx size={14} color={c.dim}>{t.statsNote}</Tx> : null}
           </>

@@ -6,7 +6,7 @@ import type { Hero, Item, Lang, Notes, Snapshot } from '../types';
 import { dataBuild } from './fromData';
 
 export const EXAMPLE = { hero: 2, pos: 3 };
-export interface Sample { title: string; body: string; build: Build; words: number }
+export interface Sample { title: string; body: string; build: Build; words: number; /** As the editor and the server count them: spaces included. */ letters: number }
 export function exampleGuide(snap: Snapshot, notes: Notes, hero: Hero, items: Record<string, Item>, lang: Lang): Sample | null {
   const from = dataBuild(snap, hero, items, EXAMPLE.pos, tiersOf(notes)), ab = (k: string) => hero.ab.find((a) => a.key === k), [q, w, e, r] = ['Q', 'W', 'E', 'R'].map((k) => ab(k)?.[lang] ?? k), it = (k: string) => items[k]?.[lang] ?? k; if (!from) return null;
   // How much the ultimate hits, as Valve's file says it today.
@@ -27,5 +27,5 @@ export function exampleGuide(snap: Snapshot, notes: Notes, hero: Hero, items: Re
   const say = es ? { shard: 'Con él, la entrada también les pone el daño con el tiempo. Cómpralo cuando ya tengas con qué entrar.', scepter: 'Solo si te pegan varios con ataques normales. Contra magia, otra cosa va antes.', bkb: 'Si te sujetan con magia nada más entrar, cómprala antes que otro objeto de vida.', shiva: 'Contra dos o más que pegan con ataques: armadura para ti y ellos pegan más lento.' }
     : { shard: 'With it, going in also puts the damage over time on them. Buy it once you have a way to go in.', scepter: 'Only when several of them hit you with plain attacks. Against magic, something else goes first.', bkb: 'If magic holds you as soon as you go in, buy it before another health item.', shiva: 'Against two or more who hit with attacks: armor for you, and they attack more slowly.' };
   const build: Build = { ...from.build, aghs: { shard: { buy: 'yes', why: say.shard }, scepter: { buy: 'some', why: say.scepter } }, swaps: ([['black_king_bar', 'magic', say.bkb], ['shivas_guard', 'phys', say.shiva]] as const).filter(([k]) => items[k]).map(([x, vs, why]) => ({ k: 'item' as const, x, vs: [vs], why })) };
-  return { title: es ? 'Axe: entra primero y que nadie se vaya' : 'Axe: go in first and let nobody leave', body, build, words: body.split(/\s+/).length };
+  return { title: es ? 'Axe: entra primero y que nadie se vaya' : 'Axe: go in first and let nobody leave', body, build, words: body.split(/\s+/).length, letters: body.length };
 }

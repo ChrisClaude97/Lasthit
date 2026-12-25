@@ -6,6 +6,7 @@ import { controls, edges } from './stats';
 import { blocks, rolesIn, type Side } from './pick';
 import { craftedBy, neutralOf, type Tier } from './neutral';
 import type { Farm, Hero, Item, Lang, Snapshot } from './types';
+import { pov } from './povText';
 import { clock, dec, num, pct } from './ui-text';
 
 export const TOPICS = ['lane', 'map', 'fight', 'data'] as const;
@@ -26,8 +27,10 @@ function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number
 const say = (x: Ctx, es: string, en: string) => (x.lang === 'es' ? es : en);
 const who = (side: Side) => (side === 'ranked' ? { es: 'de 7k+', en: '7k+' } : { es: 'profesionales', en: 'pro' });
 const from = (x: Ctx, n: number, side: Side) => say(x, `Parche ${x.snap.patch.latest}, ${num(n, 'es')} partidas ${who(side).es}.`, `Patch ${x.snap.patch.latest}, ${num(n, 'en')} ${who(side).en} games.`);
+/** Lane numbers only count the games with a clear rival in front: the hero has more in that position, and the card says so instead of showing a smaller number nobody can match. */
+const fromLane = (x: Ctx, n: number, all: number, side: Side) => (n >= all ? from(x, n, side) : say(x, `Parche ${x.snap.patch.latest}, ${pov.es.less.learn(num(n, 'es'), num(all, 'es'))} partidas ${who(side).es}: ${pov.es.less.learnWhy}.`, `Patch ${x.snap.patch.latest}, ${pov.en.less.learn(num(n, 'en'), num(all, 'en'))} ${who(side).en} games: ${pov.en.less.learnWhy}.`));
 const farmOf = (x: Ctx, ok: (f: Farm) => boolean) => find(x, (_h, b) => b.farm && ok(b.farm) && ([b.role, b.farm] as const));
-const laneOf = (x: Ctx) => find(x, (_h, b) => b.lane && ([b.role, b.lane] as const));
+const laneOf = (x: Ctx) => find(x, (_h, b) => b.lane && ([b.role, b.lane, b.n] as const));
 const objective = (k: string, es: string, en: string) => (x: Ctx): Example | null => {
   const f = x.snap.game?.first[k]; if (!f || f[0] < 100) return null;
   return { text: say(x, `${es} cae hacia el minuto ${clock(f[2])}, y quien lo consigue gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `${en} falls around minute ${clock(f[2])}, and the team that gets it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) };
@@ -44,13 +47,13 @@ export const CARDS: Card[] = [
     id: 'lasthit', topic: 'lane',
     es: ['Último golpe', 'El oro de cada unidad de la oleada se lo lleva quien da el golpe que la mata. Espera a que le quede poca vida y pega una sola vez.'],
     en: ['Last hit', "A creep's gold goes to whoever lands the killing blow. Wait until it is almost dead and hit it once."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} últimos golpes al minuto 10. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} last hits at minute 10. ${from(x, r.v[1].n, r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} últimos golpes al minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} last hits at minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'deny', topic: 'lane',
     es: ['Denegar', 'Cuando a una unidad de tu propia oleada le queda poca vida, puedes matarla tú. El rival recibe menos experiencia y pierde ese último golpe.'],
     en: ['Deny', "When one of your own creeps is low, you can kill it yourself. The enemy gets less experience and loses that last hit."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} unidades de su oleada hasta el minuto 10. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} creeps by minute 10. ${from(x, r.v[1].n, r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} unidades de su oleada hasta el minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} creeps by minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'positions', topic: 'lane',
@@ -67,7 +70,7 @@ export const CARDS: Card[] = [
     id: 'lanewin', topic: 'lane',
     es: ['Ganar la línea', 'En esta app, una línea está ganada si al minuto 10 tienes más oro que tu rival de línea. No cuenta quién mató más.'],
     en: ['Winning the lane', 'In this app, a lane is won if you have more gold than your lane rival at minute 10. Kills are not what counts.'],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) ganó ${r.v[1].won} de ${r.v[1].n} líneas. Parche ${x.snap.patch.latest}, partidas ${who(r.side).es}.`, `${r.hero.name} (${x.pos[r.v[0]]}) won ${r.v[1].won} of ${r.v[1].n} lanes. Patch ${x.snap.patch.latest}, ${who(r.side).en} games.`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) ganó ${num(r.v[1].won, 'es')} de ${num(r.v[1].n, 'es')} líneas. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) won ${num(r.v[1].won, 'en')} of ${num(r.v[1].n, 'en')} lanes. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'aggro', topic: 'lane',

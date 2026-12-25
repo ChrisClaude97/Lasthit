@@ -62,6 +62,8 @@ export function Enemies({ tall, toDraft }: { tall: number; toDraft: () => void }
   if (!foes.length) return state === 'none' || state === 'on' ? null : <Card style={{ gap: 12 }}><Tx>{t.pn.noFoes}</Tx><Button label={t.pn.toDraft} onPress={toDraft} /></Card>;
   return <View style={{ gap: 8 }}>{match && !match.taps?.length ? <Tx size={14} color={c.dim}>{t.pn.foesNote}</Tx> : null}{list.map((x) => <View key={x.id} style={{ gap: 8 }}><Enemy id={x.id} n={x.n} tall={tall} onSeat={seat} />{who?.id === x.id && !keys.bar ? <View testID="seats" style={{ gap: 6 }}><Tx size={14} bold>{t.ky.seatTo(heroById.get(x.id)?.name ?? '')}</Tx><View style={{ flexDirection: 'row', gap: 6 }}>{[1, 2, 3, 4, 5].map((n) => <View key={n} style={{ flex: 1 }}><Chip label={String(n)} on={n === x.n} onPress={() => { setDraft({ seat: move(list, x.id, n) }); setOpen(0); }} /></View>)}</View></View> : null}</View>)}</View>;
 }
+/** What each one leaves when it falls: a picture says more than a dot of color. */
+const DROPS = { roshan: 'aegis', tormentor: 'aghanims_shard' } as const;
 function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
   const { t } = useStore(), { match, fell } = useMatch(), p = t.pn;
   const [look, left, note] = useNow(match, (now) => {
@@ -70,7 +72,7 @@ function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
     const at = n ? last + (k === 'roshan' ? roshanBack(n)[0] : TORMENTOR.again) : TORMENTOR.first; return `away|${mmss(Math.ceil(at - now))}|${n ? p.backAt(mmss(at)) : p.from(mmss(at))}`;
   }).split('|') as [Look, string, string];
   const name = p[k];
-  return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: TONE[k] }} />} label={look === 'away' ? t.gr.things[k] : name} sub={note} a11y={`${name}. ${note || left}`} off={look === 'away'} onPress={() => (match ? fell(k) : say(p.first))} />;
+  return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ borderRadius: 7, borderWidth: 2, borderColor: TONE[k] }}><ItemArt k={DROPS[k]} w={40} name={name} /></View>} label={look === 'away' ? t.gr.things[k] : name} sub={note} a11y={`${name}. ${note || left}`} off={look === 'away'} onPress={() => (match ? fell(k) : say(p.first))} />;
 }
 export const Bosses = ({ tall }: { tall: number }) => <View style={{ flexDirection: 'row', gap: 8 }}><Boss k="roshan" tall={tall} /><Boss k="tormentor" tall={tall} /></View>;
 /** Takes back the last thing marked, whatever it was. */

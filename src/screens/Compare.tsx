@@ -114,7 +114,8 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
             <Tx bold>{m.laneOwn}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
             <Both label={<View style={{ height: 1 }} />} a={{ text: t.posName[ownA.p] }} b={{ text: t.posName[ownB.p] }} />
             {FACTS.map(([label, read]) => <Both key={label} label={label} a={{ text: read(ownA.l) }} b={{ text: read(ownB.l) }} />)}
-            {([[A, ownA, x.a], [B, ownB, x.b]] as const).map(([h, o, y]) => (y.all > y.n || y.n > o.l.n ? <Tx key={h.id} testID="own-why" size={13} color={c.dim}>{`${t.au.own(h.name, num(y.n, lang), num(y.all, lang), t.posName[o.p], who)}${y.n > o.l.n ? t.au.ownLane(num(o.l.n, lang)) : ''}`}</Tx> : null))}
+            {([[A, ownA, x.a], [B, ownB, x.b]] as const).map(([h, o, y]) => (y.all > y.n || y.n > o.l.n ? <Tx key={h.id} testID="own-why" size={14}>{t.pv.less.own(h.name, num(y.all, lang), who, num(y.n, lang), t.posName[o.p], num(o.l.n, lang), num(y.n - o.l.n, lang))}</Tx> : null))}
+            {x.a.n > ownA.l.n || x.b.n > ownB.l.n ? <Tx testID="own-clear" size={13} color={c.dim}>{t.pv.less.clear}</Tx> : null}
             {[[A, ownA] as const, [B, ownB] as const].map(([h, o]) => (o.l.n < SMALL ? <Small key={h.id} n={o.l.n} of={h.name} /> : null))}
           </Card>
         ) : ([[A, ownA, x.a.n], [B, ownB, x.b.n]] as const).map(([h, o, n]) => (o ? (
@@ -131,7 +132,7 @@ function Body({ A, B }: { A: Hero; B: Hero }) {
           {([[A, x.a], [B, x.b]] as const).map(([h, y]) => { const k = y.big, at = y.role ? t.posName[y.role] : ''; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
               <Tx size={14} color={c.dim}>{`${t.pl.big}: ${h.name}${at ? ` (${at})` : ''}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(k.of, lang), at ? t.ro.of(who, h.name, at) : who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(k.of, lang), at ? t.ro.of(who, h.name, at) : who)}.${k.of < y.n ? t.pv.less.big(num(y.n - k.of, lang)) : ''}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>

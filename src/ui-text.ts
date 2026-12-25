@@ -1,8 +1,15 @@
 /** Numbers and dates in words, for screens and for everything that has no screen. */
 import type { Lang } from './types';
 
+/** The number of a percentage, as text and without its sign. Rounding never says "none" or "all" when it isn't so: 4 of 969 is 0.4, not 0, and 965 of 969 is 99.6, not 100. */
+const share = (v: number, d: number) => {
+  const x = 100 * v, n = x.toFixed(d); if (x <= 0 || x >= 100 || (Number(n) > 0 && Number(n) < 100)) return n;
+  const fine = x.toFixed(1); return Number(fine) <= 0 ? '<0.1' : Number(fine) >= 100 ? '>99.9' : fine;
+};
+/** What that text is worth, to add up what the screen shows. */
+export const shown = (v: number, d = 1) => Number(share(v, d).replace(/[<>]/, ''));
 /** The sign never goes to the next line alone. */
-export const pct = (v: number, lang: Lang, d = 1) => { const n = (100 * v).toFixed(d); return lang === 'es' ? `${n.replace('.', ',')}\u00a0%` : `${n}%`; };
+export const pct = (v: number, lang: Lang, d = 1) => { const n = share(v, d); return lang === 'es' ? `${n.replace('.', ',')}\u00a0%` : `${n}%`; };
 export const dec = (v: number, lang: Lang, d = 1) => { const n = String(Number(v.toFixed(d))); return lang === 'es' ? n.replace('.', ',') : n; };
 export const pts = (v: number, lang: Lang) => {
   const n = Math.round(1000 * v) / 10, text = Math.abs(n).toFixed(1).replace('.', lang === 'es' ? ',' : '.');

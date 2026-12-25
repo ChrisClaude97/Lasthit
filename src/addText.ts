@@ -14,8 +14,6 @@ const es = {
   lenTitle: 'Victorias según la duración, en todas sus posiciones',
   lenNote: (all: string, h: string, n: string, p: string, min: string) => `Es lo único de esta pestaña que no separa por rol: cuenta las ${all} partidas de 7k+ de ${h}, no solo las ${n} de ${p}. Separadas por rol, pocas duraciones llegan a ${min} partidas. La línea marca el 50 %.`,
   lenPro: (all: string, h: string) => `Cuenta las ${all} partidas de 7k+ de ${h} en todas sus posiciones, no las profesionales: de esas hay muy pocas para separarlas por duración. La línea marca el 50 %.`,
-  /** Compare: the switch says all the games of each one, and the table only those of its position. */
-  own: (h: string, n: string, all: string, p: string, w: string) => `${h}: ${n} de sus ${all} ${w} son de ${p}, y la tabla cuenta solo esas.`, ownLane: (n: string) => ` En ${n} se ve bien quién tuvo enfrente en la línea.`,
   won: (w: string, n: string, p: string) => `Ganó ${w} de ${n} (${p})`, wonFew: (n: string) => `Con ${n} no se puede decir cuánto gana`,
   /** The page shows pro games and there are too few for a percentage. */
   pro: { few: (n: string, min: number) => `Solo ${n === '1' ? '1 partida profesional' : `${n} partidas profesionales`}. Hacen falta ${min}.`, low: (min: number) => `La línea y el farmeo se enseñan desde ${min}, marcados como muestra pequeña. Con menos de 30 no damos objetivos.`,
@@ -43,7 +41,7 @@ const es = {
   },
   /** Creators: a whole example, how long a guide is, and what nobody told them before publishing. */
   maker: {
-    text: 'La explicación', long: (n: number) => `Este ejemplo tiene ${n} palabras. Una guía admite de 40 a 6.000 letras.`, more: 'Ver también sus habilidades, objetos, Aghanim y cambios', less: 'Cerrar el resto del ejemplo', source: 'Las habilidades y los objetos del ejemplo salen de los datos de Axe en Línea difícil. El texto lo escribió LastHit como muestra.',
+    text: 'La explicación', long: (n: string, w: string) => `Este ejemplo tiene ${n} letras (${w} palabras). Una guía admite de 40 a 6.000 letras, contando los espacios.`, more: 'Ver también sus habilidades, objetos, Aghanim y cambios', less: 'Cerrar el resto del ejemplo', source: 'Las habilidades y los objetos del ejemplo salen de los datos de Axe en Línea difícil. El texto lo escribió LastHit como muestra.',
     good: 'Qué tiene una buena guía', goodList: ['Dice para quién es y cuándo no conviene.', 'Explica el porqué de cada objeto, no solo la lista.', 'Dice qué cambias según el rival.', 'Se revisa cuando sale un parche.'],
     needs: 'Puedes escribirla y verla sin cuenta. Para publicarla hace falta una cuenta gratis.',
     copy: 'Guarda una copia', copyNote: 'Tu guía entera en texto: explicación, habilidades, objetos y cambios. Los comentarios y los me gusta no van.', copyAll: 'Copiar todo el texto', copyGet: 'Descargar (.txt)',
@@ -65,7 +63,6 @@ const en: Strings = {
   lenTitle: 'Win rate by match length, in all its positions',
   lenNote: (all, h, n, p, min) => `This is the only part of this tab that is not split by role: it counts the ${all} 7k+ games of ${h}, not only the ${n} as ${p}. Split by role, few lengths reach ${min} games. The line marks 50%.`,
   lenPro: (all, h) => `It counts the ${all} 7k+ games of ${h} in all its positions, not the pro ones: there are too few of those to split by length. The line marks 50%.`,
-  own: (h, n, all, p, w) => `${h}: ${n} of its ${all} ${w} are as ${p}, and the table counts only those.`, ownLane: (n) => ` In ${n} it is clear who was in front in the lane.`,
   won: (w, n, p) => `Won ${w} of ${n} (${p})`, wonFew: (n) => `${n} games can't say how often it wins`,
   pro: { few: (n, min) => `Only ${n === '1' ? '1 pro game' : `${n} pro games`}. It takes ${min}.`, low: (min) => `Lane and farm show from ${min}, marked as a small sample. Below 30 we give no goals.`,
     title: 'Pro win rate', won: (w, n, p) => `Won ${w} of ${n} pro games of Patch ${p}.`, pick: 'Picked by pros', picked: (a, b, p) => `Patch ${p}. ${a} of ${b} pro games.` },
@@ -83,7 +80,7 @@ const en: Strings = {
     each: { sphere: 'Blocks one spell aimed at you, then takes a while to come back', lotus_orb: 'While the shield lasts, it sends the spell back to whoever aims at you. You still take the damage' },
   },
   maker: {
-    text: 'The explanation', long: (n) => `This example has ${n} words. A guide takes from 40 to 6,000 letters.`, more: 'See its skills, items, Aghanim and changes too', less: 'Close the rest of the example', source: 'The skills and items of the example come from the data of Axe in the off lane. LastHit wrote the text as a sample.',
+    text: 'The explanation', long: (n, w) => `This example has ${n} letters (${w} words). A guide takes from 40 to 6,000 letters, spaces included.`, more: 'See its skills, items, Aghanim and changes too', less: 'Close the rest of the example', source: 'The skills and items of the example come from the data of Axe in the off lane. LastHit wrote the text as a sample.',
     good: 'What a good guide has', goodList: ['It says who it is for and when not to use it.', 'It explains the reason for each item, not only the list.', 'It says what you change against each enemy.', 'It is checked again when a patch comes out.'],
     needs: 'You can write it and see it without an account. To publish it you need a free account.',
     copy: 'Keep a copy', copyNote: 'Your whole guide as text: explanation, skills, items and changes. Comments and likes are not in it.', copyAll: 'Copy all the text', copyGet: 'Download (.txt)',

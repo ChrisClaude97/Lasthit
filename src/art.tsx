@@ -5,6 +5,7 @@ import { STATS } from './creators';
 import { picture } from './images';
 import { broken, usePicture, useRound } from './pictures';
 import { skillInTalent } from './stats';
+import { wait } from './late';
 import { items, useStore } from './store';
 import type { Ability, Hero } from './types';
 import { c, chosen, Chip, Head, KEYS, KeyCap, Tx } from './ui';
@@ -18,21 +19,23 @@ interface Box { w: number; h: number; r?: number; style?: StyleProp<ViewStyle>; 
 function Art({ path, fit = 'cover', children, ...box }: Box & { path: string; fit?: 'cover' | 'contain'; children: ReactNode }) {
   return <One key={`${path}|${useRound()}`} path={path} fit={fit} {...box}>{children}</One>;
 }
-/** A picture that doesn't come is asked for again this many times, the first one right away and from the original. After this many milliseconds the letters or the key stand in its place: an empty box says nothing. */
+/** A picture that doesn't come is asked for again this many times, the first one right away and from the original. After this many milliseconds the letters or the key that stand in its place take their full color, and the app says that pictures are on their way. */
 const TRIES = 2, SLOW = 350;
 /** What stands where a picture is on its way: a soft box that breathes, so it never reads as empty or broken. */
 export const Waiting = ({ style }: { style?: StyleProp<ViewStyle> }) => <View {...({ dataSet: { wait: '' } } as object)} style={[{ backgroundColor: c.line }, style]} />;
+/** The letters or the key of a picture from the very first moment, dim: a box with nothing inside reads as a picture that is missing. */
+const Soft = ({ children }: { children: ReactNode }) => <View {...({ dataSet: { wait: '' } } as object)} style={{ backgroundColor: c.line }}><View style={{ opacity: 0.45 }}>{children}</View></View>;
 /** Rows with the shape of what is coming: a picture, a name and a line under it. */
 export const Bones = ({ n = 3 }: { n?: number }) => <>{Array.from({ length: n }, (_, i) => <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Waiting style={{ width: 64, height: 36, borderRadius: 7 }} /><View style={{ flex: 1, gap: 8 }}><Waiting style={{ width: `${[72, 50, 62][i % 3]}%`, height: 14, borderRadius: 7 }} /><Waiting style={{ width: `${[43, 30, 37][i % 3]}%`, height: 11, borderRadius: 6 }} /></View></View>)}</>;
 function One({ path, fit, children, w, h, r = 8, style, label }: Box & { path: string; fit: 'cover' | 'contain'; children: ReactNode }) {
   const [n, setN] = useState(0), src = usePicture(path, n), [state, set] = useState<'wait' | 'ok' | 'bad'>('wait'), [slow, setSlow] = useState(false), now = src && opened.has(src) && state !== 'bad' ? 'ok' : state;
-  useEffect(() => { if (state !== 'wait') return; const id = setTimeout(() => setSlow(true), SLOW); return () => clearTimeout(id); }, [state]);
+  useEffect(() => { if (state !== 'wait') return; let off = () => {}; const id = setTimeout(() => { setSlow(true); off = wait(); }, SLOW); return () => { clearTimeout(id); off(); }; }, [state]);
   const again = useRef<ReturnType<typeof setTimeout> | undefined>(undefined); useEffect(() => () => clearTimeout(again.current), []);
   return (
     <View testID={`art:${now}:${path}`} accessible={!!label} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label} aria-hidden={label ? undefined : true}
       style={[{ width: w, height: h, borderRadius: r, overflow: 'hidden' }, style]}>
       {/* It stays below until this very picture is painted: a picture seen before still takes a moment on a new screen. */}
-      {state === 'ok' ? null : state === 'bad' || slow || !src ? children : <Waiting style={{ width: w, height: h }} />}
+      {state === 'ok' ? null : state === 'bad' || slow || !src ? children : <Soft>{children}</Soft>}
       {src && state !== 'bad' ? (
         <Image key={n} source={{ uri: src }} resizeMode={fit} style={[{ position: 'absolute', top: 0, left: 0, width: w, height: h } as ImageStyle, now === 'ok' ? null : { opacity: 0 }]}
           onLoad={() => { opened.add(src); set('ok'); }} onError={() => { opened.delete(src); if (n < TRIES) again.current = setTimeout(() => setN(n + 1), 900 * n); else { set('bad'); broken(path); } }} />
@@ -59,13 +62,13 @@ const RENDER = 1.6;
  * Its size comes from the page itself, not from measuring it, so it can't be left without a picture. While the render arrives, or if it fails, the portrait fills the same place.
  */
 export function Banner({ hero, children }: { hero: Hero; children?: ReactNode }) {
-  const [far, setFar] = useState(0), src = usePicture(picture.big(hero), far), small = usePicture(picture.hero(hero), far), [lost, setLost] = useState<string | null>(null), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
+  const [far, setFar] = useState(0), src = usePicture(picture.big(hero), far), small = usePicture(picture.hero(hero), far), [lost, setLost] = useState<string | null>(null), [has, setHas] = useState<string | null>(null), round = useRound(), [state, set] = useState<{ of: string; is: 'ok' | 'bad' } | null>(null), mark = `${src}|${round}`, is = src && opened.has(src) ? 'ok' : state?.of === mark ? state.is : 'wait', id = `glow-${hero.key}`, all = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
   return (
     <View testID={`banner:${is}`} style={{ borderRadius: 18, overflow: 'hidden', backgroundColor: c.card }}>
       <View style={all}><Svg width="100%" height="100%"><Defs><LinearGradient id={id} x1="0.5" y1="0" x2="0.5" y2="1"><Stop offset="0" stopColor={c[hero.attr]} stopOpacity={0.34} /><Stop offset="1" stopColor={c.card} stopOpacity={1} /></LinearGradient></Defs><Rect width="100%" height="100%" fill={`url(#${id})`} /></Svg></View>
       <View accessible accessibilityRole="image" accessibilityLabel={hero.name} style={{ width: '100%', aspectRatio: RENDER }}>
-        {is === 'ok' ? null : small && lost !== small ? <Image testID="banner-small" source={{ uri: small }} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle} onError={() => { setLost(small); broken(picture.hero(hero)); }} />
-          : <View style={[all, { alignItems: 'center', justifyContent: 'center' }]}><Mark w={224} h={126} text={letters(hero.name)} back={c[hero.attr]} /></View>}
+        {is === 'ok' || (small && has === small) ? null : <View testID="banner-name" style={[all, { alignItems: 'center', justifyContent: 'center', opacity: small && lost !== small ? 0.45 : 1 }]}><Mark w={224} h={126} text={letters(hero.name)} back={c[hero.attr]} /></View>}
+        {is !== 'ok' && small && lost !== small ? <Image testID="banner-small" source={{ uri: small }} resizeMode="contain" style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle} onLoad={() => setHas(small)} onError={() => { setLost(small); broken(picture.hero(hero)); }} /> : null}
         {src && is !== 'bad' ? <Image source={{ uri: src }} resizeMode="contain" style={[{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' } as ImageStyle, is === 'ok' ? null : { opacity: 0 }]}
           onLoad={() => { opened.add(src); set({ of: mark, is: 'ok' }); }} onError={() => { opened.delete(src); if (!far) return setFar(1); set({ of: mark, is: 'bad' }); broken(picture.big(hero)); }} /> : null}
       </View>
