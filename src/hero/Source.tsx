@@ -5,7 +5,7 @@ import { variantsOf } from '../pick';
 import { total } from '../stats';
 import { heroes, useStore } from '../store';
 import type { Hero } from '../types';
-import { c, day, num, Tx } from '../ui';
+import { c, day, moment, num, Tx } from '../ui';
 import { useHero } from './shared';
 
 const joined = (l: string[], lang: 'es' | 'en') => (l.length > 1 ? `${l.slice(0, -1).join(', ')} ${lang === 'es' ? 'y' : 'and'} ${l[l.length - 1]}` : l[0] ?? '');
@@ -19,7 +19,7 @@ export function From({ hero, tab }: { hero: Hero; tab: number }) {
   if (tab === GUIDES) return <Tx testID="from" size={14} color={c.dim}>{t.cl.tab[GUIDES]('', '', '', '')}</Tx>;
   const v = tab === 3 ? variantsOf(snap, hero.id, side, role) : null, n = [b.n, b.builds?.[0].tot, b.plan?.n, v?.n, b.dmg?.n, b.lane?.n, b.farm?.n, b.obj?.n ?? b.sight?.n, all][tab] ?? 0, who = tab === VERSUS ? t.who.ranked : own;
   const x = tab === VERSUS ? snap.sources.ranked : side === 'ranked' ? snap.sources.parsed : snap.sources.pro, days = x?.matches ? t.stampDays(day(x.from, lang), day(x.to, lang)) : '';
-  const from = tab === VERSUS ? t.cl.srcAll(days) : (ranked ? t.cl.srcRanked : t.cl.srcPro)(days), rules = DECIDES.includes(tab), enough = n >= (tab === VERSUS ? 1 : Math.min(MIN.proGames, tab === 1 ? MIN.build : MIN.lane)), low = b.n < MIN.proGames && tab !== VERSUS;
+  const from = tab === VERSUS ? t.cl.srcAll(days) : (ranked ? t.cl.srcRanked : t.cl.srcPro)(days), behind = ranked && tab !== VERSUS && x && x.to < snap.sources.ranked.to ? ` ${t.ex.lastShort(moment(snap.sources.ranked.to, lang))}` : '', rules = DECIDES.includes(tab), enough = n >= (tab === VERSUS ? 1 : Math.min(MIN.proGames, tab === 1 ? MIN.build : MIN.lane)), low = b.n < MIN.proGames && tab !== VERSUS;
   /** Its games read whole, one position after another: their sum is that number, and those are part of all its games. */
   const rk = snap.heroes[hero.id]?.rk, whole = rk?.n ?? 0, by = [...(rk?.pos ?? [])].filter((r) => r[1]).sort((x, y) => y[1] - x[1]), lost = whole - by.reduce((a, r) => a + r[1], 0), split = joined([...by.map((r) => `${t.posName[r[0]]} ${num(r[1], lang)}`), ...(lost > 0 ? [t.pl.count.unseen(num(lost, lang))] : [])], lang);
   /** Games of this position the tab leaves out: the ones that lack what it counts. */
@@ -34,7 +34,7 @@ export function From({ hero, tab }: { hero: Hero; tab: number }) {
     <View testID="from" style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: rules ? c.hot : c.line, paddingLeft: 12 }}>
       <Tx bold>{enough ? t.cl.srcTitle(num(n, lang), who, p, why ? num(b.n, lang) : undefined) : t.cl.srcNone(who, p)}</Tx>
       {enough && !low && side === 'ranked' && tab !== 4 && all > b.n ? <Tx testID="bases" size={14}>{tab === VERSUS ? t.pl.count.versus(num(all, lang), num(whole, lang), split) : t.pl.count.line(num(all, lang), num(whole, lang), split, num(b.n, lang), t.posName[role])}</Tx> : null}
-      <Tx size={14} color={c.dim}>{`${from}${tab === 4 ? ` ${t.cl.srcValve(p)}` : ''}`}</Tx>
+      <Tx size={14} color={c.dim}>{`${from}${behind}${tab === 4 ? ` ${t.cl.srcValve(p)}` : ''}`}</Tx>
       {why ? <Tx testID="why-fewer" size={14}>{why}</Tx> : null}
       {more.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14 }}>

@@ -5,7 +5,7 @@ import { useStore } from '../store';
 import type { Lang, Post } from '../types';
 import { c, chosen, Tx } from '../ui';
 import { useWide } from '../wide';
-import { LIFE as STAY, near, place, type Dot, type Side } from './places';
+import { apart, LIFE as STAY, near, place, type Dot, type Side } from './places';
 import { Badge, type Pin } from './RealMap';
 import { maps } from './text';
 
@@ -20,8 +20,10 @@ const long = (sec: number, lang: Lang) => (sec < 60 ? maps[lang].short(sec) : ti
 /** Words for a place: the camp or landmark beside it and whose side it is on. */
 export function where(at: Dot, lang: Lang): string {
   const w = maps[lang], n = near(at);
-  return 'mark' in n ? w.marks[n.mark] : 'camp' in n ? `${w.camps[n.camp]} (${w.sides[n.side]})` : `${w.lanes[n.lane]} (${n.side ? w.sides[n.side] : w.river})`;
+  return 'mark' in n ? w.marks[n.mark][n.low ? 1 : 0] : 'camp' in n ? `${w.camps[n.camp]} (${w.sides[n.side]})` : `${w.lanes[n.lane]} (${n.side ? w.sides[n.side] : w.river})`;
 }
+/** The same for a whole list: two spots beside the same place never get the same name. */
+export const places = (list: Dot[], lang: Lang): string[] => { const ways = apart(list, (at) => where(at, lang)); return list.map((at, i) => { const w = ways[i]; return `${where(at, lang)}${w === null ? '' : `, ${maps[lang].ways[w]}`}`; }); };
 /** One choice out of a few, all in one row when they fit. */
 export function Pickers<T extends string | number>({ label, list, on, set, tones }: { label: string; list: { k: T; name: string; icon?: ReactNode }[]; on: T; set: (k: T) => void; tones?: string[] }) {
   const wide = useWide();
@@ -61,4 +63,4 @@ export const full = (l: Post[], kind: number) => l.filter((p) => p[4] !== null &
 export const lifeOf = (kind: number) => time(LIFE[kind]);
 /** What a spot's own numbers say of how long it stays up. */
 export function stays(p: Post, kind: number, lang: Lang): string[] { const w = maps[lang]; return p[4] === null ? [] : [p[4] >= LIFE[kind] - 5 ? w.whole(time(LIFE[kind])) : w.falls(long(p[4], lang))]; }
-export const pinsOf = (l: Post[], tone: string, lang: Lang, box = false): Pin[] => l.map((p, i) => ({ box, at: dot(p), label: String(i + 1), color: tone, say: `${i + 1}. ${where(dot(p), lang)}` }));
+export const pinsOf = (l: Post[], tone: string, lang: Lang, box = false): Pin[] => { const names = places(l.map(dot), lang); return l.map((p, i) => ({ box, at: dot(p), label: String(i + 1), color: tone, say: `${i + 1}. ${names[i]}` })); };

@@ -1,7 +1,5 @@
 /** What a page says when somebody could not tell what it counts: the position kept when the side changes, a page with one side only, and where each number of a comparison comes from. */
 const es = {
-  /** Under the two buttons of a hero: they count one position, and the rest of its games is said apart. */
-  counted: (h: string, p: string, all: string, pro: string, seen: string) => `Los botones cuentan solo sus partidas de ${p}. En todas sus posiciones, ${h} tiene ${all} de 7k+ leídas enteras, de ${seen} con resultado, y ${pro} ${pro === '1' ? 'profesional' : 'profesionales'}.`,
   /** No position has enough pro games. */
   noSide: { title: (h: string, n: string) => (n === '0' ? `SIN DATO: ningún profesional jugó ${h} en este parche` : `SIN DATO: ${h} tiene ${n === '1' ? 'solo 1 partida profesional' : `solo ${n} partidas profesionales`} entre todos los roles`), why: (n: string, list: string, min: number) => (n === '0' ? 'No hay nada que contar, en ningún rol.' : `Son: ${list}. Con menos de ${min} en total no decimos en qué rol lo juegan ni qué objetos llevan. Cambiar de rol no ayuda: ninguno tiene suficientes.`), unseen: (n: string) => `sin posición clara ${n}`, go: (h: string, p: string, n: string) => `Ver la guía de 7k+ de ${h} ${p} (${n})`, picked: (a: string, b: string, r: string, ban: string) => `Elegido en ${a} de ${b} partidas profesionales (${r}). Baneado en ${ban}.` },
   /** Matchups only have 7k+ games. */
@@ -30,7 +28,6 @@ const es = {
   /** Why a number counts fewer games than its role has. The reason goes next to the number, not somewhere else. */
   less: {
     lane: (n: string, all: string) => `${n} de sus ${all} partidas: las que tienen un rival claro en su línea al minuto 10`,
-    big: (left: string) => ` En ${left === '1' ? 'la otra' : `las otras ${left}`} no compró ninguno: cuenta como grande desde 2.000 de oro.`,
     own: (h: string, all: string, w: string, n: string, p: string, lane: string, left: string) => `${h}: de sus ${all} ${w} leídas enteras, ${n} son de ${p}. La tabla cuenta ${left === '0' ? `esas ${n}.` : `${lane} de esas ${n}: en ${left === '1' ? 'la otra' : `las otras ${left}`} no hay un rival claro en su línea al minuto 10, y sin él no se puede decir quién la ganó.`}`,
     clear: 'Rival claro: uno solo del rol contrario, en la misma línea y con su oro anotado. Falta, por ejemplo, cuando los soportes se cambian de línea.',
     learn: (n: string, all: string) => `${n} de sus ${all}`, learnWhy: 'las que tienen un rival claro en su línea',
@@ -41,7 +38,6 @@ const es = {
 };
 export type Words = typeof es;
 const en: Words = {
-  counted: (h, p, all, pro, seen) => `The buttons count only its games as ${p}. In all its positions, ${h} has ${all} 7k+ games read whole, out of ${seen} with a result, and ${pro} pro ${pro === '1' ? 'game' : 'games'}.`,
   noSide: { title: (h, n) => (n === '0' ? `NO DATA: no pro has played ${h} on this patch` : `NO DATA: ${h} has ${n === '1' ? 'only 1 pro game' : `only ${n} pro games`} in all the roles together`), why: (n, list, min) => (n === '0' ? 'There is nothing to count, in any role.' : `They are: ${list}. With fewer than ${min} in total we don't say which role they play it in or which items they buy. Changing role doesn't help: none has enough.`), unseen: (n) => `no clear position ${n}`, go: (h, p, n) => `See the 7k+ guide of ${h} ${p} (${n})`, picked: (a, b, r, ban) => `Picked in ${a} of ${b} pro games (${r}). Banned in ${ban}.` },
   only: { title: 'You chose Pro, but matchups only have 7k+ data', why: (min, all) => `To talk about a matchup it takes ${min} games between the same two heroes, and the whole patch has ${all} pro games. Pro matchups: NO DATA. Everything below is 7k+. Your choice of Pro stays on in the other tabs.`, guides: 'You chose Pro. That changes the numbers of the other tabs, not these guides: creators write them.', back: 'Switch everything to 7k+' },
   proRate: (p, n) => `In 7k+ it wins ${p} counting all its positions (${n} games with a result).`,
@@ -65,7 +61,6 @@ const en: Words = {
   },
   less: {
     lane: (n, all) => `${n} of its ${all} games: the ones with a clear rival in the lane at minute 10`,
-    big: (left) => ` In the other ${left === '1' ? 'one' : left} it bought none: an item counts as big from 2,000 gold.`,
     own: (h, all, w, n, p, lane, left) => `${h}: of its ${all} ${w} read whole, ${n} are as ${p}. The table counts ${left === '0' ? `those ${n}.` : `${lane} of those ${n}: in the other ${left === '1' ? 'one' : left} there is no clear rival in the lane at minute 10, and without one nobody can say who won it.`}`,
     clear: 'A clear rival: exactly one enemy of the opposite role, in the same lane and with their gold recorded. There is none, for example, when supports swap lanes.',
     learn: (n, all) => `${n} of its ${all}`, learnWhy: 'the ones with a clear rival in the lane',

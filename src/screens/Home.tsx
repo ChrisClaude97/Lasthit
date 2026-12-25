@@ -106,11 +106,11 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
           </Section>
           <LearnCard />
           <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx></Pressable>
+          {CONNECTED && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
-          {CONNECTED && !guides.length ? <NoNewGuides /> : null}
           <AskCard /><SummaryCard /><Kept /><InstallCard />
           <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}

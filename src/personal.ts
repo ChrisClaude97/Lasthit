@@ -5,7 +5,7 @@ export const es = {
   ideas: (p: string) => `Los más jugados por profesionales en ${p}`, ideasAll: 'Los más elegidos en 7k+', ideaN: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
   done: 'Listo', settings: 'Ajustes', yourHeroes: 'Tus héroes', noHeroes: 'Todavía no has elegido héroes.', editHeroes: 'Elegir héroes', chooseCard: 'Elige los héroes que juegas. Los tendrás aquí arriba, con lo que les cambió el último parche.',
   changes: 'Cambios en tus héroes', changesNote: (p: string) => `Notas de Valve del Parche ${p}.`, noChanges: (p: string) => `Valve no cambió ninguno de tus héroes en el Parche ${p}.`, noNotes: (p: string) => `SIN DATO todavía: no tenemos las notas del Parche ${p}.`, seeAllChanges: 'Ver todos los cambios',
-  newGuides: 'Guías nuevas', newGuidesNote: 'De creadores que sigues, en los últimos 14 días.', newNone: 'Guías nuevas de creadores que sigues: ninguna por ahora.', seeCreators: 'Ver creadores', guidesFail: 'No pudimos cargar las guías. Revisa tu conexión.',
+  newGuides: 'Guías nuevas', newGuidesNote: 'De creadores que sigues, en los últimos 14 días.', newNone: 'Guías nuevas de creadores que sigues: ninguna', see: 'Ver', seeCreators: 'Ver creadores', guidesFail: 'No pudimos cargar las guías. Revisa tu conexión.',
   rose: 'Rivales más peligrosos esta semana', roseNote: (h: string) => `Estos héroes ya le ganan a ${h} más de lo normal. Además, en los últimos 7 días ganan más partidas que antes. Si el otro equipo tiene uno, juega con más cuidado.`, roseNone: (h: string) => `Ninguno por ahora. De los héroes que le ganan a ${h} más de lo normal, ninguno ha subido claramente en los últimos 7 días.`,
   roseWait: 'SIN DATO todavía: hacen falta dos semanas de datos de este parche.', rosePoints: 'puntos en 7 días',
   roseLine: (a: string, n0: string, w0: string, b: string, n1: string, w1: string) => `Contra todos: ganaba el ${a} (${n0} partidas, ${w0}) y ahora gana el ${b} (${n1} partidas, ${w1}).`, roseDays: (a: string, b: string) => `del ${a} al ${b}`, beats: (h: string, p: string, n: string) => `Contra ${h}: gana el ${p} de ${n} partidas.`,
@@ -18,7 +18,7 @@ export const es = {
   general: 'Victorias', overall: 'En general',
   bothBad: 'Difíciles para los dos', bothNote: 'Héroes que les ganan a ambos más de lo esperado. El número es la diferencia, y debajo van las partidas.', bothNone: 'Ningún héroe les gana claramente a los dos.', onlyOne: (h: string) => `Solo le cuestan a ${h}`, onlyNone: 'Ninguno demostrado.',
   lane: 'En la línea', laneDuel: (a: string, b: string, p: string) => `${a} contra ${b} como ${p}`, laneNone: (w: string) => `SIN DATO: hay muy pocas ${w} con estos dos héroes en la misma línea.`, laneOwn: 'Cada uno en su posición más jugada', samePatch: (w: string, p: string) => `Los dos con ${w} del Parche ${p}`, margin: (x: string) => `Margen: ±${x} puntos`, thin: 'Muestra pequeña: puede cambiar mucho.', thinLane: 'Muestra pequeña', thinTitle: 'Con pocas partidas todavía', thinNote: 'Menos de 1.000 partidas por cada héroe elegido. Van aparte para no ponerlos por encima de los que tienen más datos.', laneWon: 'Líneas ganadas', lh10: 'Últimos golpes, min 10', gold10: 'Oro total, min 10', xp10: 'Experiencia, min 10', samples: 'Partidas',
-  power: 'Momentos fuertes', at: (m: string) => `hacia el minuto ${m}`, boughtBy: (n: string, of: string, w: string) => `fue el primero en ${n} de ${of} ${w}`,
+  power: 'Momentos fuertes', at: (m: string) => `hacia el minuto ${m}`,
   offline: (d: string) => `Sin conexión. Ves los datos guardados, con partidas hasta el ${d}.`,
 };
 type Words = typeof es;
@@ -28,7 +28,7 @@ export const en: Words = {
   ideas: (p) => `Most played by pros as ${p}`, ideasAll: 'Most picked at 7k+', ideaN: (n) => (n === '1' ? '1 game' : `${n} games`),
   done: 'Done', settings: 'Settings', yourHeroes: 'Your heroes', noHeroes: 'You have not chosen any heroes yet.', editHeroes: 'Choose heroes', chooseCard: 'Choose the heroes you play. You will have them up here, with what the last patch changed on them.',
   changes: 'Changes to your heroes', changesNote: (p) => `Valve's notes for Patch ${p}.`, noChanges: (p) => `Valve did not change any of your heroes in Patch ${p}.`, noNotes: (p) => `NO DATA yet: we don't have the notes for Patch ${p}.`, seeAllChanges: 'See all changes',
-  newGuides: 'New guides', newGuidesNote: 'From creators you follow, in the last 14 days.', newNone: 'New guides from creators you follow: none for now.', seeCreators: 'See creators', guidesFail: 'We could not load the guides. Check your connection.',
+  newGuides: 'New guides', newGuidesNote: 'From creators you follow, in the last 14 days.', newNone: 'New guides from creators you follow: none', see: 'See', seeCreators: 'See creators', guidesFail: 'We could not load the guides. Check your connection.',
   rose: 'More dangerous enemies this week', roseNote: (h) => `These heroes already beat ${h} more than usual. On top of that, in the last 7 days they win more games than before. If the enemy team has one, play more carefully.`, roseNone: (h) => `None for now. Of the heroes that beat ${h} more than usual, none has clearly gone up in the last 7 days.`,
   roseWait: 'NO DATA yet: it takes two weeks of data from this patch.', rosePoints: 'points in 7 days',
   roseLine: (a, n0, w0, b, n1, w1) => `Against everybody: it used to win ${a} (${n0} games, ${w0}) and now it wins ${b} (${n1} games, ${w1}).`, roseDays: (a, b) => `${a} to ${b}`, beats: (h, p, n) => `Against ${h}: it wins ${p} of ${n} games.`,
@@ -41,6 +41,6 @@ export const en: Words = {
   general: 'Win rate', overall: 'Overall',
   bothBad: 'Counters of both', bothNote: 'Heroes that beat both more than expected. The number is the difference, with the games below it.', bothNone: 'No hero is a proven counter of both.', onlyOne: (h) => `Only hard for ${h}`, onlyNone: 'None proven.',
   lane: 'In the lane', laneDuel: (a, b, p) => `${a} against ${b} as ${p}`, laneNone: (w) => `NO DATA: there are very few ${w} with these two heroes in the same lane.`, laneOwn: 'Each one in their most played position', samePatch: (w, p) => `Both with ${w} of Patch ${p}`, margin: (x) => `Margin: ±${x} points`, thin: 'Small sample: it can still change a lot.', thinLane: 'Small sample', thinTitle: 'With few games so far', thinNote: 'Fewer than 1,000 games for each hero you chose. They go apart, so they are not placed above the ones with more data.', laneWon: 'Lanes won', lh10: 'Last hits, min 10', gold10: 'Total gold, min 10', xp10: 'Experience, min 10', samples: 'Games',
-  power: 'Strong moments', at: (m) => `around minute ${m}`, boughtBy: (n, of, w) => `it came first in ${n} of ${of} ${w}`,
+  power: 'Strong moments', at: (m) => `around minute ${m}`,
   offline: (d) => `Offline. You are seeing the saved data, with matches up to ${d}.`,
 };

@@ -15,6 +15,7 @@ import { facts } from './factText';
 import { adds } from './addText';
 import { roleTexts } from './roleText';
 import { plain } from './plainText';
+import { exact } from './exactText';
 import { pov } from './povText';
 
 /** All screen texts. Spanish is the default; English mirrors it key by key (TypeScript checks that). */
@@ -186,7 +187,7 @@ const es = {
     
     draftStart: 'Añade al menos un rival o un aliado.', draftNone: 'SIN DATO: ningún cruce de esta selección llega al mínimo de partidas.', draftHow: 'Las muestras pequeñas pesan menos. Es una guía estadística, no una garantía.',
     readFoe: 'Qué trae el rival', readMates: 'Qué trae tu equipo', nCtl: 'Habilidades de control', nBlocked: 'La Vara del Rey Negro (BKB) bloquea', nDmg: 'Mágico / físico / puro', nInv: 'Invisibilidad', nEva: 'Evasión', ofN: (a: number, b: number) => `${a} de ${b}`, answersTitle: 'Objetos que responden', because: 'Por',
-    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es, pv: pov.es,
+    cr: creators.es, me: personal.es, push: alerts.es, gr: growth.es, say: said.es, va: vary.es, ten: tenth.es, pn: panel.es, ky: scan.es, cl: clear.es, ct: counts.es, ex: exact.es, tc: teach.es, fx: facts.es, ne: neutralText.es, au: adds.es, ro: roleTexts.es, pl: plain.es, pv: pov.es,
 };
 export type Strings = typeof es;
 const en: Strings = {
@@ -357,6 +358,6 @@ const en: Strings = {
     
     draftStart: 'Add at least one enemy or ally.', draftNone: 'NO DATA: no pairing of this selection has the minimum of games.', draftHow: 'Small samples count less. This is a statistical guide, not a guarantee.',
     readFoe: 'What the enemy brings', readMates: 'What your team brings', nCtl: 'Control abilities', nBlocked: 'Black King Bar (BKB) blocks', nDmg: 'Magical / physical / pure', nInv: 'Invisibility', nEva: 'Evasion', ofN: (a: number, b: number) => `${a} of ${b}`, answersTitle: 'Items that answer it', because: 'Because of',
-    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en, pv: pov.en,
+    cr: creators.en, me: personal.en, push: alerts.en, gr: growth.en, say: said.en, va: vary.en, ten: tenth.en, pn: panel.en, ky: scan.en, cl: clear.en, ct: counts.en, ex: exact.en, tc: teach.en, fx: facts.en, ne: neutralText.en, au: adds.en, ro: roleTexts.en, pl: plain.en, pv: pov.en,
 };
 export const strings = { es, en };

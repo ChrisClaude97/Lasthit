@@ -8,10 +8,11 @@ import { HalfBars, useHero, type TabProps } from './shared';
 import { NeutralWay } from './Neutrals';
 import { Todo, type Do } from './Todo';
 import { Stamp } from '../Stamp';
+import { useBigSum } from '../bigSum';
 
 const MARK = [5, 10, 15, 20, 25, 30];
 export default function Farm({ hero }: TabProps) {
-  const { d, b, side, who, t, lang, iname, few, sample } = useHero(hero), plan = b.plan, x = b.farm, pos = b.role;
+  const { d, b, side, who, t, lang, iname, few, sample } = useHero(hero), bigSum = useBigSum(), plan = b.plan, x = b.farm, pos = b.role;
   const big = plan ? [...plan.early, ...plan.core].filter((e) => items[e.k].c >= 1000).sort((x, y) => x.at - y.at) : [];
   const w = t.tc.farm, lh = (i: number) => (x?.lh[i] == null ? '' : num(x.lh[i]!, lang)), first = b.big, of = (k: string) => pct(x!.src[k] ?? 0, lang, 0), from = (k: string) => x?.src[k] ?? 0;
   const src = Object.entries(x?.src ?? {}).filter(([, v]) => v >= 0.01).sort((a, b) => b[1] - a[1]), sum = src.reduce((a, [, v]) => a + shown(v, 0), 0), all = total(d?.br)[0];
@@ -19,7 +20,7 @@ export default function Farm({ hero }: TabProps) {
   const todo: Do[] = x ? [
     ...(pos <= 3 && lh(1) && lh(3) ? [{ what: w.pace(lh(1), lh(3)), why: w.paceWhy(hero.name, num(x.n, lang)) }] : []),
     ...(from('neutral') >= 0.15 ? [{ what: w.camps(of('neutral')), why: w.campsWhy }] : []), ...(from('lane') >= 0.3 && from('neutral') < 0.3 ? [{ what: w.waves(of('lane')), why: w.wavesWhy }] : []), ...(from('hero') >= 0.25 ? [{ what: w.kills(of('hero')), why: w.killsWhy }] : []),
-    ...(first ? [{ what: w.item(iname(first.k), clock(first.at)), why: `${w.itemWhy(num(first.n, lang), num(first.of, lang))}${first.of < b.n ? t.pv.less.big(num(b.n - first.of, lang)) : ''}` }] : []),
+    ...(first ? [{ what: w.item(iname(first.k), clock(first.at)), why: `${bigSum(first, b.n, who)} ${w.itemWhy}` }] : []),
     ...(x.stacks >= 1 ? [{ what: w.stack(dec(x.stacks, lang)), why: w.stackWhy }] : []),
   ] : [];
   return (

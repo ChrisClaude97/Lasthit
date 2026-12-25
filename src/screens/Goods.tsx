@@ -18,10 +18,10 @@ export default function Goods({ of }: { of?: string }) {
   return x ? <One x={x} /> : <List start={isGroup(of) ? of : undefined} lost={!!of && !isGroup(of)} />;
 }
 function One({ x }: { x: Good }) {
-  const { lang, notes } = useStore(), { go } = useNav(), w = goodText[lang], from = fromWhere(x, lang, useTiers());
+  const { lang, notes, t } = useStore(), { go } = useNav(), w = goodText[lang], from = fromWhere(x, lang, useTiers());
   return (
     <Page wide="read" title={x.n[lang]}>
-      <View style={[s.between, { gap: 16 }]}><GoodArt x={x} w={92} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={20}>{from ?? priceOf(x, lang)}</Tx>{x.n.en !== x.n.es && lang === 'es' ? <Tx color={c.dim}>{x.n.en}</Tx> : null}{x.who ? <Whom who={x.who} /> : null}</View></View>
+      <View style={[s.between, { gap: 16 }]}><GoodArt x={x} w={92} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={20}>{from ?? priceOf(x, lang)}</Tx>{lang === 'es' ? <Tx color={c.dim}>{x.n.en === x.n.es ? t.ex.goods.same : x.n.en}</Tx> : null}{x.who ? <Whom who={x.who} /> : null}</View></View>
       <Card><GoodFacts x={x} /></Card>
       <Tx size={13} color={c.dim}>{w.note(notes.teach?.v ?? '')}</Tx>
       <Row><Chip label={w.back} onPress={() => go({ k: 'items' })} />{x.kind === 'neutral' || x.kind === 'extra' ? <Chip label={w.nt.see} onPress={() => go({ k: 'items', of: 'neutral' })} /> : null}</Row>
@@ -30,6 +30,8 @@ function One({ x }: { x: Good }) {
 }
 function List({ start, lost }: { start?: Group; lost: boolean }) {
   const { lang, t, notes, snap } = useStore(), w = goodText[lang], { all } = useGoods(), [q, setQ] = useQuery(), [group, setGroup] = useState<Group>(() => { const was = viewAt('/items').slice(1); return start ?? (isGroup(was) ? was : 'all'); });
+  /** The dearest ones the game itself leaves in English, as an example. */
+  const same = useMemo(() => all.filter((x) => x.kind === 'up' && x.n.es === x.n.en).sort((a, b) => (b.c ?? 0) - (a.c ?? 0)).slice(0, 3).map((x) => x.n.es).join(', '), [all]);
   useView('/items', group === 'all' ? '' : `/${group}`);
   const found = useMemo(() => findGoods(q, all), [q, all]), rows = useMemo(() => {
     const kinds: Kind[] = group === 'all' ? ['use', 'one', 'up', 'part'] : [group as Kind], l = all.filter((x) => kinds.includes(x.kind)); return group === 'drop' ? l : [...l].sort(byPrice(lang));
@@ -39,7 +41,7 @@ function List({ start, lost }: { start?: Group; lost: boolean }) {
   return (
     <Page wide="read" title={w.title}>
       {lost ? <NoData title={w.lost} /> : null}
-      <Tx color={c.dim}>{w.note(notes.teach?.v ?? snap.patch.latest)}</Tx>
+      <Tx color={c.dim}>{`${w.note(notes.teach?.v ?? snap.patch.latest)}${lang === 'es' && same.length ? ` ${t.ex.goods.sameNote(same)}` : ''}`}</Tx>
       <SearchBox id="items-search" value={q} onChange={setQ} placeholder={w.search} />
       {there ? q.trim() ? (
         <View style={{ gap: 10 }}>

@@ -38,7 +38,10 @@ const es = {
   campTime: 'Segundos por partida junto a cada campamento', secs: (n: string) => `${n} s`,
   earlySum: (n: string, patch: string) => `${n} partidas profesionales del Parche ${patch}, hasta el minuto 10.`,
   camps: { small: 'Campamento pequeño', large: 'Campamento grande', ledge: 'Campamento sobre el río', stream: 'Campamento del arroyo', upper: 'Campamento junto a la base', mid: 'Campamento junto al medio', ancient: 'Campamento de ancestrales', triangle: 'Triángulo', rim: 'Campamento del borde', rim2: 'Campamento del borde, junto al santuario', far: 'Campamento del fondo', gate: 'Campamento junto a la puerta', high: 'Campamento junto al Torturador' } as Record<Camp, string>,
-  marks: { roshan: 'Junto a Roshan', power: 'Runa de poder', lotus: 'Estanque de lotos', tormentor: 'Torturador', wisdom: 'Santuario de sabiduría', bounty: 'Runa de recompensa', twin: 'Portal gemelo' } as Record<Mark, string>,
+  /** The two of each kind: the one further up on the map and the one further down. */
+  marks: { roshan: ['Foso de Roshan de arriba', 'Foso de Roshan de abajo'], power: ['Runa de poder de arriba', 'Runa de poder de abajo'], lotus: ['Estanque de lotos de arriba', 'Estanque de lotos de abajo'], tormentor: ['Torturador de arriba', 'Torturador de abajo'], wisdom: ['Santuario de sabiduría de Radiant', 'Santuario de sabiduría de Dire'], bounty: ['Runa de recompensa de Dire', 'Runa de recompensa de Radiant'], twin: ['Portal gemelo de arriba', 'Portal gemelo de abajo'] } as Record<Mark, [string, string]>,
+  /** Two spots beside the same place: which side of it each one is on. Up first, then clockwise. */
+  ways: ['por arriba', 'por arriba a la derecha', 'por la derecha', 'por abajo a la derecha', 'por abajo', 'por abajo a la izquierda', 'por la izquierda', 'por arriba a la izquierda'],
   lanes: { top: 'Zona de arriba', mid: 'Zona del medio', bottom: 'Zona de abajo' }, sides: { r: 'Radiant', d: 'Dire' } as Record<Side, string>, sidesNote: 'Los dos bandos: Radiant sale abajo a la izquierda y Dire arriba a la derecha. El juego en español los llama igual.', river: 'río',
 };
 export type MapText = typeof es;
@@ -79,7 +82,8 @@ const en: MapText = {
   campTime: 'Seconds a game beside each camp', secs: (n) => `${n} s`,
   earlySum: (n, patch) => `${n} pro matches of Patch ${patch}, up to minute 10.`,
   camps: { small: 'Small camp', large: 'Large camp', ledge: 'Camp above the river', stream: 'Stream camp', upper: 'Camp by the base', mid: 'Camp by mid', ancient: 'Ancients', triangle: 'Triangle', rim: 'Camp on the edge', rim2: 'Camp on the edge, by the shrine', far: 'Far camp', gate: 'Camp by the gate', high: 'Camp by the Tormentor' },
-  marks: { roshan: 'By Roshan', power: 'Power rune', lotus: 'Lotus pool', tormentor: 'Tormentor', wisdom: 'Shrine of Wisdom', bounty: 'Bounty rune', twin: 'Twin Gate' },
+  marks: { roshan: ['Top Roshan pit', 'Bottom Roshan pit'], power: ['Top power rune', 'Bottom power rune'], lotus: ['Top lotus pool', 'Bottom lotus pool'], tormentor: ['Top Tormentor', 'Bottom Tormentor'], wisdom: ['Radiant Shrine of Wisdom', 'Dire Shrine of Wisdom'], bounty: ['Dire bounty rune', 'Radiant bounty rune'], twin: ['Top Twin Gate', 'Bottom Twin Gate'] },
+  ways: ['upper side', 'upper right side', 'right side', 'lower right side', 'lower side', 'lower left side', 'left side', 'upper left side'],
   lanes: { top: 'Top area', mid: 'Mid area', bottom: 'Bottom area' }, sides: { r: 'Radiant', d: 'Dire' }, sidesNote: 'The two teams: Radiant starts at the bottom left and Dire at the top right.', river: 'river',
 };
 export const maps: Record<Lang, MapText> = { es, en };

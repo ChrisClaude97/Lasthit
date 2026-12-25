@@ -35,6 +35,8 @@ export function tagged(snap: Snapshot, pos: number) {
 /** The first expensive item of a hero in one position: the one it starts with in most games, in how many, and the middle minute. The goals, the summary, the farm page and the comparison all show this one, so they never disagree. */
 export interface Big { k: string; /** Games that started with it. */ n: number; /** Games with a first big item. */ of: number; at: number }
 export function firstBig(d: Pick<HeroBlocks, 'big'> | undefined, pos: number, items: Record<string, Item>): Big | null { const b = d?.big?.[String(pos)], l = b && b.n >= MIN.proGames ? b.l.find((x) => items[x[0]]) : undefined; return b && l ? { k: l[0], n: l[1], of: b.n, at: l[3] } : null; }
+/** What the games of a role started with, in three parts that add up to all of them: that item, another big one, and none. */
+export const bigParts = (b: Pick<Big, 'n' | 'of'>, all: number) => ({ n: b.n, other: b.of - b.n, none: Math.max(0, all - b.of) });
 /** What the data has of a hero in one position, and only there. Never what it does in another one. */
 export function viewOf(snap: Snapshot, id: number, side: Side, pos: number): HeroView | undefined { const d = source(snap, id, side); if (!d) return undefined; const { by, ...rest } = d; return { ...rest, ...by?.[pos], role: pos }; }
 

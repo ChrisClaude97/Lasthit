@@ -1,6 +1,8 @@
 /** New things in the app, by hand, newest first. Patches and data updates are not written here: they come from the daily job's log. */
 export interface Feature { day: string; es: string; en: string; /** Only in builds that know where the server is. */ server?: boolean }
 export const FEATURES: Feature[] = [
+  { day: '2026-12-25', es: 'Líneas favorables y difíciles con su margen: las que pueden ser casualidad van aparte, y las parejas también', en: 'Good and hard lanes with their margin: the ones that can be chance go apart, and so do the even ones' },
+  { day: '2026-12-25', es: 'El primer objeto grande dice en cuántas partidas fue otro y en cuántas ninguno, así que la suma da siempre el total', en: 'The first big item says in how many games it was another one and in how many there was none, so the sum always gives the total' },
   { day: '2026-12-25', es: 'Los puntos de Selección y del Panel se pueden sumar a mano: cada cruce dice lo normal, la diferencia y cuánto cuenta por sus partidas', en: 'You can add up the points of the Draft and the Panel by hand: each pairing says what is normal, the difference and how much it counts for its games' },
   { day: '2026-12-25', es: 'Comparar empieza con la lista que tenías filtrada en Héroes y mantiene la posición', en: 'Compare starts with the list you had filtered in Heroes and keeps the position' },
   { day: '2026-12-25', es: 'Inicio nuevo: tus héroes y sus cambios arriba del todo, después las guías nuevas de creadores que sigues, el héroe de la semana y los tres que más ganan. El meta completo está en Héroes', en: 'New front page: your heroes and their changes on top, then the new guides of creators you follow, the hero of the week and the three that win the most. The full meta is in Heroes' },

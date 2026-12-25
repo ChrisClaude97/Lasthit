@@ -9,12 +9,13 @@ import { ChooseHero } from '../ChooseHero';
 import { useView, viewAt } from '../address';
 import { asQuery, fromQuery, useNav, type Page as Route } from '../nav';
 import { blocks, foesAt, gamesOf, opens, rolesIn, type Side } from '../pick';
-import { bestLength, margin, met, pair, rate, shared, total, type Edge } from '../stats';
+import { bestLength, goldOff, laneIs, margin, met, pair, rate, shared, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import type { Hero, Lane, Tally } from '../types';
 import { Attribute, ItemArt, Portrait, Role } from '../art';
 import { c, Card, Chip, clock, day, gap, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
 import { Stamp } from '../Stamp';
+import { useBigSum } from '../bigSum';
 
 type Cell = { text: string; n?: string } | null;
 /** One fact of both heroes. The better one is brighter, only when `best` says so. */
@@ -48,7 +49,7 @@ function Choose({ skip, list, onPick }: { skip: number; list?: number[]; onPick:
   );
 }
 function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare both in, or 0: each in the one it plays most. */ pos: number }) {
-  const { t, lang, snap } = useStore(), { go } = useNav(), [side, setSide] = useState<Side>(() => (opens(snap, A.id) === 'pro' && opens(snap, B.id) === 'pro' ? 'pro' : 'ranked')), who = t.who[side], a = snap.heroes[A.id], b = snap.heroes[B.id], m = t.me;
+  const { t, lang, snap } = useStore(), { go } = useNav(), [side, setSide] = useState<Side>(() => (opens(snap, A.id) === 'pro' && opens(snap, B.id) === 'pro' ? 'pro' : 'ranked')), who = t.who[side], a = snap.heroes[A.id], b = snap.heroes[B.id], m = t.me, bigSum = useBigSum();
   /** A hero that isn't played there keeps its own position, and the page says so. */
   const plays = (h: Hero) => !!pos && rolesIn(snap, h.id, side).some((r) => r.pos === pos), as = (h: Hero) => blocks(h, snap, items, side, plays(h) ? pos : undefined);
   const x = useMemo(() => ({ a: as(A), b: as(B), s: shared(snap, A.id, B.id), duel: pair(snap, A.id, B.id, 'vs') }), [A, B, snap, side, pos]);
@@ -108,13 +109,15 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
       <Section title={m.lane} note={w.laneNote(who)}>
         <SideChips side={side} set={setSide} n={`${num(a?.rk?.n ?? 0, lang)} / ${num(b?.rk?.n ?? 0, lang)}`} pro={`${num(a?.ban?.[1] ?? 0, lang)} / ${num(b?.ban?.[1] ?? 0, lang)}`} />
         {pos ? [[A, x.a.role] as const, [B, x.b.role] as const].map(([h, r]) => (r === pos ? null : <Tx key={h.id} testID="not-as" size={14}>{t.au.notAs(h.name, t.posName[pos], t.posName[r])}</Tx>)) : null}
+        <Tx testID="face" bold>{t.ex.lane.face(A.name, B.name)}</Tx>
         {seen.length ? seen.map(({ p, f }) => (
           <Card key={p} style={{ gap: 6 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}><Role of={Number(p)} size={18} color={c.ink} /><Tx bold style={{ flex: 1 }}>{m.laneDuel(A.name, B.name, t.posName[Number(p)])}</Tx></View>
-            <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={f.gold > 0 ? c.good : c.bad}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.goldGap}</Tx></View></View>
+            <View style={s.between}><Tx style={{ flex: 1 }}>{t.laneRow(pct(f.won, lang, 0), num(f.n, lang))}</Tx><View style={{ alignItems: 'flex-end' }}><Head size={26} color={{ good: c.good, bad: c.bad, even: c.dim, maybe: c.dim }[laneIs(f.gold, f.n, Number(p))]}>{gap(f.gold, lang)}</Head><Tx size={13} color={c.dim}>{t.ex.lane.off(num(goldOff(f.n, Number(p)), lang))}</Tx></View></View>
             {f.n < SMALL ? <Small n={f.n} /> : null}<Tx size={13} color={c.dim}>{t.sampleOf(num(f.n, lang), snap.patch.latest, who)}</Tx>
           </Card>
-        )) : <NoData title={m.laneNone(who)} />}
+        )) : <NoData title={m.laneNone(who)} why={t.ex.lane.faceNot} />}
+        {ownA || ownB ? <View style={{ gap: 2 }}><Tx testID="own-head" bold>{t.ex.lane.own}</Tx><Tx size={14} color={c.dim}>{t.ex.lane.ownNote}</Tx></View> : null}
         {ownA && ownB ? (
           <Card testID="own-lanes" style={{ gap: 8 }}>
             <Tx bold>{!pos ? m.laneOwn : ownA.p === pos && ownB.p === pos ? t.au.bothAs(t.posName[pos]) : t.au.eachAs}</Tx><Tx size={13} color={c.dim}>{m.samePatch(who, snap.patch.latest)}</Tx>
@@ -138,7 +141,7 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
           {([[A, x.a], [B, x.b]] as const).map(([h, y]) => { const k = y.big, at = y.role ? t.posName[y.role] : ''; return (
             <View key={h.id} style={{ flex: 1 }}><Card style={{ gap: 6, padding: 13 }}>
               <Tx size={14} color={c.dim}>{`${t.pl.big}: ${h.name}${at ? ` (${at})` : ''}`}</Tx>
-              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${m.boughtBy(num(k.n, lang), num(k.of, lang), at ? t.ro.of(who, h.name, at) : who)}.${k.of < y.n ? t.pv.less.big(num(y.n - k.of, lang)) : ''}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+              {k ? <><ItemArt k={k.k} w={60} /><Tx bold>{items[k.k][lang]}</Tx><Tx size={14}>{m.at(clock(k.at))}</Tx><Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${bigSum(k, y.n, at ? t.ro.of(who, h.name, at) : who)}`}</Tx></> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             </Card></View>
           ); })}
         </View>

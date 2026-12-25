@@ -9,7 +9,7 @@ import { heroes, useStore } from '../store';
 import type { Snapshot } from '../types';
 import { c, Card, NoData, num, pct, Section, Tx } from '../ui';
 import { away, type Camp, type Side } from './places';
-import { dot, moment, Pickers, Row, Sides, Split, stays, TONES, where } from './parts';
+import { dot, moment, Pickers, Row, Sides, Split, stays, places, TONES } from './parts';
 import { RealMap } from './RealMap';
 import { lap } from './routes';
 import { maps } from './text';
@@ -27,6 +27,7 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
   const stops = lap(side, !!deep), eyes = (snap.game?.vision?.[side].obs[2][deep ? 2 : 0].l ?? []).filter((p) => stops.some((s) => away(s.at, dot(p)) <= COVER)).slice(0, 3), top = useMemo(() => fits(snap, !!deep), [snap, deep]);
   const tone = deep ? TONES[2] : TONES[0], name = (i: number) => { const s = stops[i]; return s.wave ? w.stops[s.wave] : `${w.camps[s.camp!]} (${w.sides[s.side]})`; }, walk = snap.game?.walks?.[side][role];
   const both = (z: 0 | 2) => (walk!.won[z] * walk!.n[0] + walk!.lost[z] * walk!.n[1]) / (walk!.n[0] + walk!.n[1]), more = walk && (['r', 'd'] as const).every((s) => Object.values(snap.game!.walks![s]).every((v) => v.won[2] > v.lost[2])); // Said only while the numbers say it.
+  const spots = places(eyes.map(dot), lang);
   return (
     <View style={{ gap: 32 }}>
       <Split
@@ -34,9 +35,9 @@ export function Farm({ side, setSide, plan = 0 }: { side: Side; setSide: (s: Sid
           <Sides on={side} set={(s) => { setOn(null); setSide(s); }} />
           <Pickers label={w.how} list={w.farmHow.map((x, k) => ({ k, name: x }))} on={deep} set={(k) => { setOn(null); setDeep(k); }} tones={[TONES[0], TONES[2]]} />
         </>}
-        map={<RealMap label={`${w.farmTitle}, ${w.farmHow[deep]}`} line={stops.map((s) => s.at)} pins={[...stops.map((s, i) => ({ at: s.at, label: String(i + 1), color: tone, say: `${i + 1}. ${name(i)}` })), ...eyes.map((p, i) => ({ at: dot(p), label: 'ABC'[i], color: c.all, say: `${'ABC'[i]}. ${where(dot(p), lang)}` }))]} on={on} pick={setOn} />}
+        map={<RealMap label={`${w.farmTitle}, ${w.farmHow[deep]}`} line={stops.map((s) => s.at)} pins={[...stops.map((s, i) => ({ at: s.at, label: String(i + 1), color: tone, say: `${i + 1}. ${name(i)}` })), ...eyes.map((p, i) => ({ at: dot(p), label: 'ABC'[i], color: c.all, say: `${'ABC'[i]}. ${spots[i]}` }))]} on={on} pick={setOn} />}
         under={<>
-        {eyes.length ? <Section title={w.cover} note={w.coverNote}><Card style={{ gap: 2 }}>{eyes.map((p, i) => <Row key={i} i={'ABC'[i]} tone={c.all} title={where(dot(p), lang)} on={on === stops.length + i} press={() => setOn(on === stops.length + i ? null : stops.length + i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, 0)}, ${w.at(moment(p[3], lang))}`, ...stays(p, 0, lang)]} />)}</Card></Section> : null}
+        {eyes.length ? <Section title={w.cover} note={w.coverNote}><Card style={{ gap: 2 }}>{eyes.map((p, i) => <Row key={i} i={'ABC'[i]} tone={c.all} title={spots[i]} on={on === stops.length + i} press={() => setOn(on === stops.length + i ? null : stops.length + i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, 0)}, ${w.at(moment(p[3], lang))}`, ...stays(p, 0, lang)]} />)}</Card></Section> : null}
         {top.length ? (
           <Section title={w.fit[deep]} note={w.fitNote[deep]}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{top.map((x) => { const h = heroes.find((y) => y.id === x.id)!; return (

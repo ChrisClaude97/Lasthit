@@ -6,6 +6,7 @@ import { Attribute, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
 import { useNav } from '../nav';
 import { useAims } from './Aims';
+import { useBigSum } from '../bigSum';
 import { Jump, usePlaces } from './Jump';
 import { Kit } from './Kit';
 import { NeutralBrief } from './Neutrals';
@@ -18,7 +19,7 @@ import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
 
 export default function Overview({ hero, to }: TabProps) {
-  const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav();
+  const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav(), bigSum = useBigSum();
   const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
@@ -52,7 +53,7 @@ export default function Overview({ hero, to }: TabProps) {
               <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
-            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{`${t.pl.bigNote(num(first.n, lang), num(first.of, lang), role <= 3)}${first.of < b.n ? t.pv.less.big(num(b.n - first.of, lang)) : ''}`}</Tx></View> : null}
+            {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{bigSum(first, b.n, who)}</Tx></View> : null}
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData}`} why={few(MIN.proGames)} />}
       </Card>
@@ -141,7 +142,7 @@ export default function Overview({ hero, to }: TabProps) {
       <Section title={t.trend}>
         {tr ? (
           <View style={{ gap: 2 }}>
-            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ${t.points} ${t.since} ${on(tr.cut)}`}</Head>
+            <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ±${pts(tr.off, lang).slice(1)} ${t.points} ${t.since} ${on(tr.cut)}`}</Head>
             <Tx testID="trend" size={14}>{`${tr.solid ? '' : `${t.noise}. `}${t.au.was(pct(tr.a[1] / tr.a[0], lang), t.ro.games(num(tr.a[0], lang)))} ${t.au.now(pct(tr.b[1] / tr.b[0], lang), t.ro.games(num(tr.b[0], lang)))}`}</Tx>
             <Tx size={14} color={c.dim}>{t.au.lately(snap.patch.latest, on(tr.cut), on(tr.to), on(tr.from), on(tr.end))}</Tx>
             {all[0] > tr.a[0] + tr.b[0] ? <Tx testID="trend-days" size={14} color={c.dim}>{t.au.whole(num(tr.a[0] + tr.b[0], lang), num(all[0], lang), num(all[0] - tr.a[0] - tr.b[0], lang))}</Tx> : null}

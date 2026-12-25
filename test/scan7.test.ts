@@ -18,7 +18,7 @@ const read = (f: string) => readFileSync(f, 'utf8'), snap: Snapshot = readJson('
 const screens = (readdirSync('src', { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f)).map((f) => [f, read(`src/${f}`)] as const);
 
 test('1. how fresh the numbers are is the newest match in them, never when the sums were made, and the sample says how long it really is', () => {
-  const stamp = read('src/Stamp.tsx'); assert.match(stamp, /t\.ct\.last\(moment\(.*snap\.sources\.ranked\)\.to, lang\)\)/); assert.doesNotMatch(stamp, /generatedAt/);
+  const stamp = read('src/Stamp.tsx'); assert.match(stamp, /t\.ct\.last\(moment\(snap\.sources\.ranked\.to, lang\)\)/); assert.doesNotMatch(stamp, /generatedAt/);
   // The hour of the sums is only on the data page, next to the match it comes after.
   for (const [f, s] of screens) if (f.endsWith('.tsx') && /(day|moment)\(snap\.generatedAt/.test(s)) assert.equal(f, 'screens/Data.tsx');
   assert.match(read('src/screens/Data.tsx'), /testID="last"[\s\S]*testID="made"[\s\S]*testID="window"/); assert.match(read('src/screens/Home.tsx'), /\$\{last\}/);

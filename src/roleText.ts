@@ -12,7 +12,7 @@ const es = {
   aims: (p: string) => `Objetivos de ${p}`, aimsNote: 'Lo que se hace en este rol, con sus números. Los pasos son la lectura de LastHit.', aimsVs: 'Con el rol y los rivales que pusiste.',
   aim: {
     hits: (v: string) => `Llega al minuto 10 con ${v} últimos golpes`, hitsWhy: (n: string) => `Es lo normal en este rol (${n}).`,
-    big: (i: string, at: string) => `Termina ${i} hacia el minuto ${at}`, bigWhy: (k: string, n: string) => `Es su primer objeto grande en ${k} de ${n} partidas de este rol.`,
+    big: (i: string, at: string) => `Termina ${i} hacia el minuto ${at}`,
     towers: 'Convierte cada pelea en una torre', towersWhy: (v: string, n: string) => `En este rol hace ${v} de daño a torres por partida (${n} partidas).`,
     fights: (p: string) => `Participa en ${p} de las peleas`, fightsWhy: (n: string) => `Es la media de este rol en ${n} partidas.`,
     camps: (p: string) => `Saca ${p} de tu oro de la jungla`, campsWhy: (n: string) => `Así reparte su oro este rol en ${n} partidas. Limpia campamentos entre oleada y oleada.`,
@@ -56,7 +56,7 @@ const en: RoleText = {
   aims: (p) => `Goals as ${p}`, aimsNote: 'What is done in this role, with its numbers. The steps are how LastHit reads them.', aimsVs: 'With the role and the enemies you put.',
   aim: {
     hits: (v) => `Reach minute 10 with ${v} last hits`, hitsWhy: (n) => `That is normal in this role (${n}).`,
-    big: (i, at) => `Finish ${i} around minute ${at}`, bigWhy: (k, n) => `It is the first big item in ${k} of ${n} games of this role.`,
+    big: (i, at) => `Finish ${i} around minute ${at}`,
     towers: 'Turn every fight into a tower', towersWhy: (v, n) => `In this role it deals ${v} damage to towers a game (${n} games).`,
     fights: (p) => `Be in ${p} of the fights`, fightsWhy: (n) => `That is the average of this role in ${n} games.`,
     camps: (p) => `Take ${p} of your gold from the jungle`, campsWhy: (n) => `That is how this role gets its gold in ${n} games. Clear camps between waves.`,

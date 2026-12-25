@@ -10,7 +10,7 @@ import { useNav } from '../nav';
 import { rolesIn } from '../pick';
 import { gamePlan, heroPlan, seats, type GamePlan, type Seat, type Todo } from '../plan';
 import { Block, GoodsList, Order, TalentVs } from './Build';
-import { against } from '../stats';
+import { against, beyond } from '../stats';
 import { heroById, items, purposes, useStore } from '../store';
 import type { Hero } from '../types';
 import { c, Card, Chip, chosen, clock, gap, Head, num, pct, pts, s, Section, Tx } from '../ui';
@@ -25,11 +25,12 @@ export function useSeats() {
 /** What to play for, and why. */
 export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
   const { snap, lang, t } = useStore(), w = drafts[lang], { go } = useNav(), two = useCount() > 1, g = useMemo(() => gamePlan(snap, us, them, items), [snap, us, them]); if (!g) return null;
-  const why = () => { const p = pts(Math.abs(g.reach?.late ?? 0), lang).slice(1), f = g.goal === 'time' ? g.ours[0] : g.theirs[0]; return g.why === 'none' ? w.why.even : g.why === 'length' ? (g.goal === 'early' ? w.why.longEarly(p) : w.why.longLate(p)) : (g.goal === 'time' ? w.why.farmTime : w.why.farmEarly)(nameOf(f.id), pct(f.camps, lang, 0), num(f.n, lang)); };
+  const ex = t.ex.plan, r = g.reach, bar = (i: number) => `${pts(r!.by[i], lang)} ±${pts(r!.offs[i], lang).slice(1)}${beyond(r!.by[i], r!.offs[i]) ? '' : ex.luck}`, other = !g.only ? '' : ` ${{ mid: () => ex.not25(bar(0)), soon: () => ex.not35(bar(1)), last: () => ex.not45(bar(3)), lateMid: () => ex.not55(bar(4)), slow: () => ex.noEarly(bar(0), bar(1)), long: () => ex.noLate(bar(3), bar(4)) }[g.only]()}`;
+  const why = () => { const p = `${pts(Math.abs(r?.late ?? 0), lang).slice(1)} ±${pts(r?.off ?? 0, lang).slice(1)}`, f = g.goal === 'time' ? g.ours[0] : g.theirs[0]; return g.why === 'none' ? w.why.even : g.why === 'length' ? `${g.goal === 'early' ? w.why.longEarly(p) : w.why.longLate(p)}${other}` : `${(g.goal === 'time' ? w.why.farmTime : w.why.farmEarly)(nameOf(f.id), pct(f.camps, lang, 0), num(f.n, lang))}${other}`; };
   return (
     <Section title={w.plan}>
       <Card testID="goal" style={two ? { flexDirection: 'row', gap: 40, padding: 22 } : { gap: 16 }}>
-        <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head h={3} size={36} color={c.hot}>{w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
+        <View style={[{ gap: 18 }, two && { flex: 1 }]}><View style={{ gap: 4 }}><Head h={3} size={36} color={c.hot}>{g.only ? ex[g.only] : w.goal[g.goal]}</Head><Tx>{why()}</Tx></View>{g.reach ? <Lengths g={g} /> : null}</View>
         <View style={[{ gap: 14 }, two && { flex: 1 }]}><View style={{ gap: 14 }}><Tx bold color={c.dim}>{w.steps}</Tx>{g.todo.map((x, i) => <Step key={x.k} n={i + 1} x={x} />)}</View>
         <Tx size={13} color={c.dim}>{`${w.reading} ${t.patch} ${snap.patch.latest}.`}</Tx>
         <View style={{ flexDirection: 'row' }}><Button tone="plain" label={w.map} onPress={() => go({ k: 'map', plan: g.goal === 'early' ? 2 : 0 })} /></View></View>
@@ -38,7 +39,7 @@ export function Goal({ us, them }: { us: Seat[]; them: Seat[] }) {
   );
 }
 function Step({ n, x }: { n: number; x: Todo }) {
-  const { lang } = useStore(), w = drafts[lang].todo, me = nameOf(x.id), foe = nameOf(x.foe), games = num(x.n ?? 0, lang), item = x.item ? items[x.item][lang] : '', at = clock(x.at ?? 0), gold = gap(x.v ?? 0, lang);
+  const { lang, t } = useStore(), w = drafts[lang].todo, me = nameOf(x.id), foe = nameOf(x.foe), games = num(x.n ?? 0, lang), item = x.item ? items[x.item][lang] : '', at = clock(x.at ?? 0), gold = t.ex.lane.pm(gap(x.v ?? 0, lang), num(x.off ?? 0, lang));
   const [title, why]: [string, string] = x.k === 'block' ? [w.block(foe), w.blockWhy(pct(x.v!, lang, 0))] : x.k === 'item' ? [w.item(at), w.itemWhy(foe, item, games)] : x.k === 'lane' ? [w.lane(me, foe), w.laneWhy(gold, games)] : x.k === 'worst' ? [w.worst(me, foe), w.worstWhy(gold, games)]
     : x.k === 'towers' ? [w.towers(me), w.towersWhy(num(x.v!, lang), games)] : x.k === 'spike' ? [w.spike(me, item), w.spikeWhy(at, games)] : x.k === 'rotate' ? [w.rotate, w.rotateWhy] : x.k === 'attack' ? [w.attack, w.attackWhy] : [w.defend, w.defendWhy];
   const face = heroById.get((x.k === 'lane' || x.k === 'worst' || x.k === 'towers' || x.k === 'spike' ? x.id : x.foe)!);
@@ -52,22 +53,22 @@ function Step({ n, x }: { n: number; x: Todo }) {
 }
 /** Five lengths of a match, and which side each one favors. */
 function Lengths({ g }: { g: GamePlan }) {
-  const { lang } = useStore(), w = drafts[lang], by = g.reach!.by, top = Math.max(0.05, ...by.map(Math.abs));
+  const { lang, t } = useStore(), w = drafts[lang], { by, offs } = g.reach!, sure = (i: number) => beyond(by[i], offs[i]), top = Math.max(0.05, ...by.map(Math.abs));
   return (
     <View testID="lengths" style={{ gap: 7 }}>
       <Tx size={14} bold>{w.chart}</Tx>
       {by.map((v, i) => (
-        <View key={i} accessible accessibilityLabel={`${w.cuts[i]}: ${pts(v, lang)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View key={i} accessible testID="length" accessibilityLabel={`${w.cuts[i]}: ${pts(v, lang)} ±${pts(offs[i], lang).slice(1)}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Tx size={13} color={c.dim} style={{ width: 98 }}>{w.cuts[i]}</Tx>
           <View style={{ flex: 1, flexDirection: 'row', height: 16 }}>
-            <View style={{ flex: 1, alignItems: 'flex-end', borderRightWidth: 1, borderRightColor: c.line }}>{v < 0 ? <View style={{ width: `${(-100 * v) / top}%`, height: 16, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, backgroundColor: c.bad }} /> : null}</View>
-            <View style={{ flex: 1 }}>{v > 0 ? <View style={{ width: `${(100 * v) / top}%`, height: 16, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: c.good }} /> : null}</View>
+            <View style={{ flex: 1, alignItems: 'flex-end', borderRightWidth: 1, borderRightColor: c.line }}>{v < 0 ? <View style={{ width: `${(-100 * v) / top}%`, height: 16, borderTopLeftRadius: 4, borderBottomLeftRadius: 4, backgroundColor: sure(i) ? c.bad : c.dim }} /> : null}</View>
+            <View style={{ flex: 1 }}>{v > 0 ? <View style={{ width: `${(100 * v) / top}%`, height: 16, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: sure(i) ? c.good : c.dim }} /> : null}</View>
           </View>
-          <Tx size={14} bold style={{ width: 52, textAlign: 'right' }}>{pts(v, lang)}</Tx>
+          <Tx size={14} bold style={{ width: 92, textAlign: 'right' }}>{pts(v, lang)}<Tx size={13} color={c.dim}>{` ±${pts(offs[i], lang).slice(1)}`}</Tx></Tx>
         </View>
       ))}
       {g.why === 'length' ? null : <Tx size={14} testID="unsure">{w.unsure}</Tx>}
-      <Tx size={13} color={c.dim}>{w.chartNote(g.reach!.heroes)}</Tx>
+      <Tx size={13} color={c.dim}>{`${t.ex.plan.bars} ${w.chartNote(g.reach!.heroes)}`}</Tx>
     </View>
   );
 }

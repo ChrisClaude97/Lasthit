@@ -5,7 +5,10 @@ import { useStore } from './store';
 import { c, day, moment, num, Tx } from './ui';
 
 /** When the newest match in the numbers was played, on this phone's clock. It is what says how fresh they are: the sums are made hours later, and that hour would make them look newer than they are. */
-export const useLast = (read = false) => { const { t, lang, snap } = useStore(); return t.ct.last(moment(((read && snap.sources.parsed) || snap.sources.ranked).to, lang)); };
+/** `read`: the newest one read whole. It is older than the newest with a result, and it says so: two dates called the same read like a mistake. */
+export const useLast = (read = false) => {
+  const { t, lang, snap } = useStore(), all = t.ct.last(moment(snap.sources.ranked.to, lang)), whole = snap.sources.parsed; return read && whole && whole.to < snap.sources.ranked.to ? t.ex.last(moment(whole.to, lang), moment(snap.sources.ranked.to, lang)) : all;
+};
 /** The house rule: every block of numbers says its patch and how many games it counts. This is the line for ranked games; pro games have `sample()`. `n`: only when the block counts fewer than all of them, with `of` saying which ones. */
 /** `read`: the block counts only the matches read whole, the ones that say who played where. */
 export function useStamp(read = false) {

@@ -24,7 +24,7 @@ const es = {
     pace: (a: string, b: string) => `Llega a ${a} últimos golpes al minuto 10 y a ${b} al minuto 20`, paceWhy: (h: string, n: string) => `Es el ritmo normal de ${h} en ${n} partidas. Si vas por debajo, farmea antes de pelear.`,
     camps: (p: string) => `Pasa por la jungla: el ${p} de su oro sale de campamentos`, campsWhy: 'Limpia los campamentos cercanos entre oleada y oleada, sin esperar en la línea.', waves: (p: string) => `Vive de las líneas: el ${p} de su oro sale de las oleadas`, wavesWhy: 'Coge cada oleada que quede libre antes de meterte en la jungla.', kills: (p: string) => `Participa en las peleas: el ${p} de su oro sale de matar héroes`, killsWhy: 'Farmear solo no le basta. Muévete con tu equipo cuando tenga sus habilidades listas.',
     stack: (n: string) => `Apila campamentos: ${n} por partida es lo normal`, stackWhy: 'Justo antes de que empiece un minuto nuevo, saca a los neutrales de su sitio: aparece otro grupo y luego hay el doble.',
-    item: (i: string, at: string) => `Ten ${i} hacia el minuto ${at}`, itemWhy: (k: string, n: string) => `Es su primer objeto grande en ${k} de ${n} partidas de este rol. Hasta entonces, farmear vale más que pelear sin motivo.`,
+    item: (i: string, at: string) => `Ten ${i} hacia el minuto ${at}`, itemWhy: 'Hasta entonces, farmear vale más que pelear sin motivo.',
   },
   draft: {
     ask: '¿En qué posición vas a jugar?', askWhy: 'Sin elegir, salen héroes de todas las posiciones.', any: 'Todas', chosen: (p: string) => `Solo salen héroes que se juegan de ${p}. Toca «Todas» para verlos todos.`, role: (p: string) => `Usar mi rol: ${p}`,
@@ -63,7 +63,7 @@ const en: Strings = {
     pace: (a, b) => `Reach ${a} last hits at minute 10 and ${b} at minute 20`, paceWhy: (h, n) => `That is the normal pace of ${h} in ${n} games. If you are behind it, farm before you fight.`,
     camps: (p) => `Go through the jungle: ${p} of its gold comes from camps`, campsWhy: 'Clear the nearby camps between waves instead of waiting in the lane.', waves: (p) => `It lives off the lanes: ${p} of its gold comes from lane creeps`, wavesWhy: 'Take every free wave before you go into the jungle.', kills: (p) => `Join the fights: ${p} of its gold comes from killing heroes`, killsWhy: 'Farming alone is not enough. Move with your team when its skills are ready.',
     stack: (n) => `Stack camps: ${n} a game is normal`, stackWhy: 'Right before a new minute starts, pull the neutrals out of their spot: another group appears and later there is twice as much.',
-    item: (i, at) => `Have ${i} around minute ${at}`, itemWhy: (k, n) => `It is its first big item in ${k} of ${n} games of this role. Until then, farming is worth more than fighting for nothing.`,
+    item: (i, at) => `Have ${i} around minute ${at}`, itemWhy: 'Until then, farming is worth more than fighting for nothing.',
   },
   draft: {
     ask: 'Which position will you play?', askWhy: 'Without one, heroes of every position show up.', any: 'All', chosen: (p) => `Only heroes played as ${p} show up. Tap "All" to see every one.`, role: (p) => `Use my role: ${p}`,

@@ -52,7 +52,7 @@ export function GoodFacts({ x, see }: { x: Good; see?: boolean }) {
 }
 /** One item of a list: its picture, its name, what it costs or where it comes from. Tapping it opens its page. */
 export function GoodLine({ x, first }: { x: Good; first?: boolean }) {
-  const { lang, both } = useStore(), { go } = useNav(), tiers = useTiers(), from = fromWhere(x, lang, tiers), other = lang === 'es' && both && x.n.en !== x.n.es ? x.n.en : null;
+  const { lang, both, t } = useStore(), { go } = useNav(), tiers = useTiers(), from = fromWhere(x, lang, tiers), other = lang !== 'es' ? null : x.n.en === x.n.es ? t.ex.goods.same : both ? x.n.en : null;
   return (
     <Pressable testID="good-line" accessibilityRole="button" accessibilityLabel={`${x.n[lang]}, ${from ?? priceOf(x, lang)}`} onPress={() => go({ k: 'items', of: x.k })} style={({ pressed }) => [s.line, { minHeight: 62, borderTopWidth: first ? 0 : 1, borderTopColor: c.line }, pressed && { opacity: 0.6 }]}>
       <GoodArt x={x} /><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Tx bold numberOfLines={2}>{x.n[lang]}</Tx>{other ? <Tx size={13} color={c.dim}>{other}</Tx> : null}{from ? <Tx size={14} color={c.dim}>{from}</Tx> : null}</View>

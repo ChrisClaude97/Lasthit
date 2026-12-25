@@ -9,7 +9,7 @@ import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
 import { MIN, THIN } from '../config';
 import { foesAt, opens, pickPos, rolesIn, wonAt } from '../pick';
-import { against, answers, margin, perHero, readTeam, spread, thin, type Suggestion } from '../stats';
+import { against, answers, goldOff, margin, perHero, readTeam, spread, thin, type Suggestion } from '../stats';
 import { General } from '../General';
 import { HeroLine } from '../heroList';
 import { useTitle, useView, viewAt } from '../address';
@@ -28,7 +28,7 @@ const Cause = ({ h, a }: { h: Hero; a: Ability }) => { const { lang } = useStore
 /** What there is of the lane against these enemies: it is not part of the points, so it goes in its own words. */
 function LaneOf({ hero, pos, foes }: { hero: Hero; pos: number; foes: number[] }) {
   const { t, lang, snap } = useStore(), w = t.tc.draft, rows = useMemo(() => foesAt(snap, hero.id, opens(snap, hero.id), pos).filter((x) => foes.includes(x.id)), [hero, pos, foes, snap]);
-  return <View testID="lane-of" style={{ gap: 2, paddingTop: 4 }}>{rows.length ? rows.map((x) => <Tx key={x.id} size={14}>{w.laneIs(heroById.get(x.id)!.name, gap(x.gold, lang), num(x.n, lang))}</Tx>) : <Tx size={13} color={c.dim}>{w.laneNone(MIN.laneVs)}</Tx>}</View>;
+  return <View testID="lane-of" style={{ gap: 2, paddingTop: 4 }}>{rows.length ? rows.map((x) => <Tx key={x.id} size={14}>{w.laneIs(heroById.get(x.id)!.name, t.ex.lane.pm(gap(x.gold, lang), num(goldOff(x.n, pos), lang)), num(x.n, lang))}</Tx>) : <Tx size={13} color={c.dim}>{w.laneNone(MIN.laneVs)}</Tx>}</View>;
 }
 export default function Draft({ open }: { open: (id: number) => void }) {
   const { snap, t, lang, both: names, foes, mates, me, rival, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
@@ -81,7 +81,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
           </View>
           <View style={{ alignItems: 'flex-end' }}><Head size={26} color={r.score > 0 ? c.good : c.bad}>{pts(r.score, lang)}</Head><Tx testID="plus-minus" size={13} color={c.dim}>{t.au.plus(off)}</Tx></View>
         </Pressable>
-        {few && !on ? null : <Sum r={r} />}
+        <Sum r={r} />
         {vs ? <View style={{ gap: 2 }}><Tx testID="wins" size={15} bold>{p.wins(pct(vs.wr, lang))}</Tx><Why r={r} foes={foes} /><Tx size={13} color={c.dim}>{`${t.me.winsN(num(vs.n, lang), vs.known, foes.length, vs.known > 1 ? p.each(num(Math.floor(vs.n / vs.known), lang)) : '')}. ${t.me.margin(pts(margin(vs.n), lang).slice(1))}`}</Tx></View> : null}
         {few ? <Tx testID="thin" size={13} bold color={c.hot}>{p.thin(num(perHero(r), lang), r.known === 1, num(THIN.draft, lang))}</Tx> : null}
         <General id={r.id} />

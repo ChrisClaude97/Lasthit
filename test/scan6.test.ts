@@ -57,9 +57,9 @@ test('6. a share that isn\'t zero never reads 0 %, and one that isn\'t whole nev
   for (const [id, s] of Object.entries(snap.heroes)) for (const side of ['ranked', 'pro'] as const) for (const x of (s as unknown as Record<string, { talents?: { l: { n: number }[] }[] }>)[side]?.talents ?? []) for (const y of x.l ?? []) if (y.n) assert.doesNotMatch(pct(y.n / 1e5, 'en', 0), /^0%$/, id);
 });
 test('6. where a block counts fewer games than the role, it says how many and why', () => {
-  for (const f of ['src/hero/Overview.tsx', 'src/hero/Farm.tsx', 'src/hero/Aims.tsx', 'src/screens/Compare.tsx']) assert.match(read(f), /less\.big\(/, f);
+  for (const f of ['src/hero/Overview.tsx', 'src/hero/Farm.tsx', 'src/hero/Aims.tsx', 'src/screens/Compare.tsx']) assert.match(read(f), /bigSum\(/, f);
   assert.match(read('src/hero/Overview.tsx'), /noNine\(/); assert.match(read('src/hero/Aims.tsx'), /less\.lane\(/);
-  for (const l of LANGS) { const t = strings[l].pv.less; assert.ok(whole(t.big('7')).includes(7), t.big('7')); assert.doesNotMatch(t.big('1'), /otras|other 1/); assert.match(t.big('7'), /2[.,]000/); }
+  for (const l of LANGS) { const x = strings[l].ex.big('X', '20', '3', '7', '30', 'games'); assert.ok(whole(x).includes(7), x); assert.match(x, /2[.,]000/); }
 });
 test('7. the search of Heroes, Draft and Creators is empty again after leaving the page', () => {
   const f = read('src/heroList.tsx'); assert.match(f, /export (const|function) useQuery/); assert.match(f, /useShown\(\)/); assert.match(read('src/screens/Heroes.tsx'), /useQuery\(\)/);

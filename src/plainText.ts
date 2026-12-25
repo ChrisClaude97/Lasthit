@@ -19,7 +19,7 @@ const es = {
     versus: (all: string, read: string, list: string) => `Esta página cuenta sus ${all} partidas de 7k+ con resultado, en todas sus posiciones: para un cruce basta con saber quién jugó y quién ganó. Por eso aquí el rol no cambia nada. De esas ${all}, ${read} están leídas enteras: ${list}.`,
     unseen: (n: string) => `sin posición clara ${n}`, others: 'Otras posiciones', othersWhy: (l: string) => `${l}. Son muy pocas para una guía propia.`,
   },
-  small: 'Muestra pequeña', big: 'Primer objeto grande', bigNote: (k: string, n: string, core: boolean) => `Es su primer objeto grande en ${k} de ${n} partidas de este rol.${core ? ' Es el mismo dato que sale en los objetivos.' : ''}`,
+  small: 'Muestra pequeña', big: 'Primer objeto grande',
   picked: (n: string) => `Elección: en cuántas de las ${n} partidas de 7k+ alguien jugó con ese héroe. Las dos cuentan todas sus posiciones.`, pickedShort: 'Elección: en cuántas partidas de 7k+ alguien lo jugó.',
   jump: { note: (p: string) => `Aquí están ${p ? `los objetivos de ${p}` : 'sus objetivos'}, qué mejoran el Fragmento y el Cetro de Aghanim, los objetos neutrales que más fabrica, los talentos, lo que cambia según el rival, el plan por minuto y con qué empieza.`, aims: 'Objetivos', aghs: 'Aghanim', neutral: 'Neutrales', talents: 'Talentos', situ: 'Según el rival', plan: 'Plan por minuto', base: 'Con qué empieza' },
   /** What a button is called for whoever hears the page instead of seeing it: whole, and short. */
@@ -46,7 +46,7 @@ const en: Strings = {
     versus: (all, read, list) => `This page counts its ${all} 7k+ games with a result, in all its positions: for a matchup it is enough to know who played and who won. That is why the role changes nothing here. Of those ${all}, ${read} are read whole: ${list}.`,
     unseen: (n) => `no clear position ${n}`, others: 'Other positions', othersWhy: (l) => `${l}. Too few for a guide of their own.`,
   },
-  small: 'Small sample', big: 'First big item', bigNote: (k, n, core) => `It is its first big item in ${k} of ${n} games of this role.${core ? ' It is the same number the goals show.' : ''}`,
+  small: 'Small sample', big: 'First big item',
   picked: (n) => `Pick rate: in how many of the ${n} 7k+ games somebody played that hero. Both count all their positions.`, pickedShort: 'Pick rate: in how many 7k+ games somebody played it.',
   jump: { note: (p) => `Here are ${p ? `the goals as ${p}` : 'its goals'}, what Aghanim's Shard and Scepter upgrade, the neutral items it crafts most, the talents, what changes with the enemy, the plan by minute and what it starts with.`, aims: 'Goals', aghs: "Aghanim's", neutral: 'Neutral items', talents: 'Talents', situ: 'By opponent', plan: 'Plan by minute', base: 'What it starts with' },
   name: { hero: (h, p, w, n, plays = '') => `${h}${p ? ` as ${p}` : ''}${plays ? `, ${plays}` : ''}${w ? `, wins ${w}` : ''}, ${n} ${n === '1' ? 'game' : 'games'}`, pick: (h, w, n, plays = '') => `${h}${plays ? `, ${plays}` : ''}, pick rate ${w}, ${n} games`, points: (h, p, m = '') => `${h}, ${p} points${m ? `, margin ±${m}` : ''}`, spot: (i, p) => `Spot ${i}: ${p}`, learn: (x) => `Learn: ${x}`, changes: (h, n) => `${h}: ${n === 1 ? '1 change' : `${n} changes`}` },

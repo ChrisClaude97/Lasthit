@@ -32,7 +32,7 @@ test('2. a side without data says how many games there are, in which positions, 
   assert.ok(none > 0, 'some hero still lacks pro games: with none left this test can go');
   // The switch keeps the position, and the numbers on it say what they count.
   const f = read('src/screens/Hero.tsx'); assert.match(f, /const turn = \(s: Side\) => \{ if \(role\) setPicked\(role\); setSide\(s\); \}/); assert.doesNotMatch(f.split('const turn')[1], /set=\{setSide\}|setSide=\{setSide\}/); assert.match(read('src/hero/shared.tsx'), /testID="side-count"/);
-  assert.match(strings.es.pv.counted('Necrophos', 'Medio', '1.038', '15', '1.791'), /solo sus partidas de Medio.*todas sus posiciones.*1\.038.*1\.791 con resultado.*15 profesionales/); assert.match(strings.es.pv.proRate('40,7 %', '1.791'), /todas sus posiciones \(1\.791 partidas con resultado\)/);
+  assert.match(strings.es.ex.counted('Necrophos', 'Medio', '1.791'), /sus partidas de Medio.*cualquier posición.*con resultado hay 1\.791 de Necrophos/); assert.match(strings.es.ex.pros('15', 'Medio 14, Línea difícil 1'), /^Sus 15 profesionales: Medio 14, Línea difícil 1\.$/); assert.match(strings.es.pv.proRate('40,7 %', '1.791'), /todas sus posiciones \(1\.791 partidas con resultado\)/);
 });
 test('3. matchups say out loud that Pro does not change them, and the reason is true', () => {
   // No two heroes can reach the least sample in pro games while the rarer of the two has been in fewer than that.

@@ -10,7 +10,7 @@ import Overview from '../hero/Overview';
 import Situational from '../hero/Situational';
 import { Always } from '../hero/Teach';
 import Skills from '../hero/Skills';
-import { From } from '../hero/Source';
+import { From, VERSUS } from '../hero/Source';
 import { NoRole, OneSide, RoleOf, Roles, SideOf, Sides, type TabProps } from '../hero/shared';
 import { CONNECTED, site, useServer } from '../creators/api';
 import HeroGuides from '../creators/HeroGuides';
@@ -57,7 +57,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
             <Head h={1} size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
-            <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.sources.ranked.to, lang)}`}</Tx>
+            <Tx size={13} color={c.dim} numberOfLines={2}>{t.ex.upTo(snap.patch.latest, day((tab === VERSUS ? snap.sources.ranked : side === 'pro' ? snap.sources.pro : snap.sources.parsed ?? snap.sources.ranked).to, lang))}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>

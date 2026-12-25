@@ -4,7 +4,7 @@ import { ItemArt } from '../art';
 import { useStore } from '../store';
 import { c, Card, NoData, num, pct, Section, Tx } from '../ui';
 import { CAMPS, type Camp, type Side } from './places';
-import { Both, dot, full, lifeOf, moment, Pickers, pinsOf, Row, Sides, Split, stays, TONES, where } from './parts';
+import { Both, dot, full, lifeOf, moment, Pickers, pinsOf, places, Row, Sides, Split, stays, TONES } from './parts';
 import { RealMap } from './RealMap';
 import { maps } from './text';
 
@@ -14,7 +14,7 @@ export interface See { kind: number; ph: number; zone: number }
 export function Vision({ side, setSide, see: { kind, ph, zone }, setSee }: { side: Side; setSide: (s: Side) => void; see: See; setSee: (x: See) => void }) {
   const { snap, lang } = useStore(), w = maps[lang], v = snap.game?.vision, [on, setOn] = useState<number | null>(null), set = (x: Partial<See>) => { setOn(null); setSee({ kind, ph, zone, ...x }); };
   if (!v) return <NoData title={w.noMap} />;
-  const by = v[side][kind ? 'sen' : 'obs'], z = by[ph][zone], good = full(z.l, kind), tone = TONES[zone];
+  const by = v[side][kind ? 'sen' : 'obs'], z = by[ph][zone], good = full(z.l, kind), tone = TONES[zone], names = places(z.l.map(dot), lang);
   return (
     <Split
       top={<>
@@ -28,7 +28,7 @@ export function Vision({ side, setSide, see: { kind, ph, zone }, setSee }: { sid
         <Tx testID="lasts" bold color={tone}>{w.lasts[kind]}</Tx>{good ? <Tx size={14} color={c.dim}>{w.proof(good, z.l.length, lifeOf(kind))}</Tx> : null}<Tx>{w.zoneWhy[zone]}</Tx>
       </View>
       <Section title={`${w.posts}, ${w.span[ph]}`} note={z.l.length ? w.postsNote : undefined}>
-        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={where(dot(p), lang)} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, kind)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
+        {z.l.length ? <Card testID="posts" style={{ gap: 2 }}>{z.l.map((p, i) => <Row key={i} i={i + 1} box={!!kind} tone={tone} title={names[i]} on={on === i} press={() => setOn(on === i ? null : i)} lines={[`${w.n(num(p[2], lang), p[2] === 1, kind)}, ${w.at(moment(p[3], lang))}`, ...stays(p, kind, lang)]} />)}</Card> : <NoData title={w.few} />}
         <Tx size={13} color={c.dim}>{`${w.sum(num(v.n, lang), snap.patch.latest, num(z.n, lang), kind)} ${w.credit}`}</Tx>
       </Section>
     </Split>

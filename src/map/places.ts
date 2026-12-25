@@ -47,12 +47,26 @@ export function campAt(at: Dot, far = 5): { side: Side; camp: Camp; d: number } 
   for (const side of ['r', 'd'] as const) for (const [camp, p] of Object.entries(CAMPS[side]) as [Camp, Dot][]) { const d = away(at, p); if (d <= far && (!best || d < best.d)) best = { side, camp, d }; }
   return best;
 }
-export type Near = { mark: Mark } | { side: Side; camp: Camp } | { lane: 'top' | 'mid' | 'bottom'; side: Side | null };
+/** `spot`: the landmark itself. `low`: there are two of each on the map, and this is the one further down. */
+export type Near = { mark: Mark; low: boolean; spot: Dot } | { side: Side; camp: Camp; spot: Dot } | { lane: 'top' | 'mid' | 'bottom'; side: Side | null };
 /** What a spot is next to, for the list under the map. Far from everything known, only its part of the map. */
 export function near(at: Dot): Near {
-  const camp = campAt(at, 8.5), mark = MARKS.map(([m, p]) => [m, away(at, p)] as const).sort((a, b) => a[1] - b[1])[0];
-  if (mark[1] <= 8.5 && (!camp || mark[1] <= camp.d)) return { mark: mark[0] };
-  if (camp) return { side: camp.side, camp: camp.camp };
+  const camp = campAt(at, 8.5), mark = MARKS.map(([m, p]) => [m, away(at, p), p] as const).sort((a, b) => a[1] - b[1])[0];
+  if (mark[1] <= 8.5 && (!camp || mark[1] <= camp.d)) return { mark: mark[0], low: MARKS.some(([m, p]) => m === mark[0] && p[1] < mark[2][1]), spot: mark[2] };
+  if (camp) return { side: camp.side, camp: camp.camp, spot: CAMPS[camp.side][camp.camp] };
   const across = at[0] - (100 - at[1]); // Along the river, from the top left corner to the bottom right one.
   return { lane: across < -26 ? 'top' : across > 26 ? 'bottom' : 'mid', side: groundOf(at) };
+}
+/** Which way a spot is from another one, in eight directions: 0 is up, and it goes clockwise. */
+export const wayTo = (from: Dot, at: Dot) => (Math.round(Math.atan2(at[0] - from[0], from[1] - at[1]) / (Math.PI / 4)) + 8) % 8;
+/** For a list of spots, what tells apart the ones beside the same landmark: which side of it each one is on. Null for a spot with a name of its own. */
+export function apart(list: Dot[], name: (at: Dot) => string): (number | null)[] {
+  const all = list.map(name), out: (number | null)[] = list.map(() => null);
+  for (const n of new Set(all)) {
+    const l = list.flatMap((at, i) => (all[i] === n ? [i] : [])); if (l.length < 2) continue;
+    const by = (from: (i: number) => Dot) => { const w = l.map((i) => wayTo(from(i), list[i])); return new Set(w).size === l.length ? w : null; };
+    const mid: Dot = [0, 1].map((k) => l.reduce((a, i) => a + list[i][k], 0) / l.length) as Dot, one = by((i) => { const x = near(list[i]); return 'spot' in x ? x.spot : mid; }) ?? by(() => mid);
+    l.forEach((i, k) => { out[i] = one ? one[k] : wayTo(mid, list[i]); });
+  }
+  return out;
 }

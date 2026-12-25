@@ -1,7 +1,7 @@
 import { across, CAMPS, goods, learned, talentsVs, TOWERS, type Goods, type Learned, type Pick } from './build';
 import { MIN } from './config';
 import { blocks, firstBig, opens, rolesIn, viewOf, type Side } from './pick';
-import { pair, type Edge } from './stats';
+import { beyond, goldOff, laneIs, pair, type Edge } from './stats';
 import type { Hero, Item, Purpose, Snapshot, StaticData } from './types';
 
 export interface Seat { id: number; /** 0 while no position has enough games. */ pos: number; /** How much of its games it plays there. */ share: number; /** Its number from 1 to 5 in this team, never the same as another hero's, even where it has no games. */ spot: number }
@@ -22,14 +22,15 @@ export function seats(snap: Snapshot, ids: number[], fixed: Record<number, numbe
 
 /** Match lengths compared: below 25, 25, 35, 45, and 55 or more. */
 const CUTS = 5;
-export interface Reach { /** Win points this team gains over its heroes' usual in each length, less the other team's. */ by: number[]; /** Late less early, and how much of that can be chance. */ late: number; off: number; heroes: number }
+export interface Reach { /** Win points this team gains over its heroes' usual in each length, less the other team's. */ by: number[]; /** How much of each one can be chance. */ offs: number[]; /** Late less early, and how much of that can be chance. */ late: number; off: number; heroes: number }
 /** Which team gains with a long game. Ten heroes added one by one: nobody has enough games with these exact teams. */
 export function reach(snap: Snapshot, us: number[], them: number[]): Reach | null {
   const one = (id: number) => { const l = snap.heroes[id]?.len; if (!l || l.length < CUTS || l.some((x) => x[1] < 1)) return null; const n = l.reduce((a, x) => a + x[1], 0), w = l.reduce((a, x) => a + x[2], 0) / n; if (n < MIN.length) return null; return l.map((x) => ({ n: x[1], d: x[2] / x[1] - w })); };
   const a = us.map(one).filter((x) => !!x), b = them.map(one).filter((x) => !!x); if (!a.length || !b.length) return null;
   const by = Array.from({ length: CUTS }, (_, i) => mean(a.map((x) => x[i].d)) - mean(b.map((x) => x[i].d))), join = (l: { n: number; d: number }[]) => { const n = l.reduce((s, x) => s + x.n, 0); return { n, d: l.reduce((s, x) => s + x.d * x.n, 0) / n }; };
   const gap = (x: { n: number; d: number }[]) => { const e = join(x.slice(0, 2)), l = join(x.slice(3)); return { d: l.d - e.d, v: 0.25 / e.n + 0.25 / l.n }; }, ga = a.map(gap), gb = b.map(gap);
-  return { by, late: mean(ga.map((x) => x.d)) - mean(gb.map((x) => x.d)), off: 1.96 * Math.sqrt(ga.reduce((s, x) => s + x.v, 0) / ga.length ** 2 + gb.reduce((s, x) => s + x.v, 0) / gb.length ** 2), heroes: a.length + b.length };
+  const offs = Array.from({ length: CUTS }, (_, i) => { const v = (l: { n: number }[][]) => l.reduce((s, x) => s + 0.25 / x[i].n, 0) / l.length ** 2; return 1.96 * Math.sqrt(v(a) + v(b)); });
+  return { by, offs, late: mean(ga.map((x) => x.d)) - mean(gb.map((x) => x.d)), off: 1.96 * Math.sqrt(ga.reduce((s, x) => s + x.v, 0) / ga.length ** 2 + gb.reduce((s, x) => s + x.v, 0) / gb.length ** 2), heroes: a.length + b.length };
 }
 const mean = (l: number[]) => l.reduce((a, x) => a + x, 0) / l.length;
 
@@ -44,32 +45,36 @@ export function farmers(snap: Snapshot, team: Seat[], items: Record<string, Item
 }
 /** `time`: nothing says that a long game helps, but one of ours needs calm minutes until its first big item. */
 export type Goal = 'early' | 'even' | 'late' | 'time';
-export interface Todo { k: 'block' | 'item' | 'lane' | 'worst' | 'towers' | 'spike' | 'rotate' | 'attack' | 'defend'; id?: number; foe?: number; at?: number; item?: string; v?: number; n?: number }
-export interface GamePlan { goal: Goal; /** What decides it. */ why: 'length' | 'farm' | 'none'; reach: Reach | null; theirs: Farmer[]; ours: Farmer[]; todo: Todo[] }
+export interface Todo { k: 'block' | 'item' | 'lane' | 'worst' | 'towers' | 'spike' | 'rotate' | 'attack' | 'defend'; id?: number; foe?: number; at?: number; item?: string; v?: number; /** Margin of `v`. */ off?: number; n?: number }
+/** `slow`: the reason to go early is their farm, and no early stretch is good by length. `long`: time is needed, but the last stretches aren't good either. */
+export type Stretch = 'mid' | 'soon' | 'lateMid' | 'last' | 'slow' | 'long';
+export interface GamePlan { goal: Goal; /** What decides it. */ why: 'length' | 'farm' | 'none'; reach: Reach | null; /** The stretch the goal points at, when only one of its two is good. */ only?: Stretch; theirs: Farmer[]; ours: Farmer[]; todo: Todo[] }
 /** Below this many win points a difference changes nothing somebody would notice. */
 const POINTS = 0.03;
 /** One jungle hero against another: from here up one of them clearly lives more off the camps. */
 const MORE = 0.03;
 /** With this much of its gold from camps, taking them away hurts whoever else farms. */
 const LIVES = 0.2;
-/** Gold between two heroes at minute 10 changes about this much from one game to the next. */
-const SWING = 1300;
 /** What to play for, from what these heroes really do in matches of 7,000 MMR or more. */
 export function gamePlan(snap: Snapshot, us: Seat[], them: Seat[], items: Record<string, Item>): GamePlan | null {
   if (!us.length || !them.length) return null;
-  const r = reach(snap, us.map((x) => x.id), them.map((x) => x.id)), theirs = farmers(snap, them, items), ours = farmers(snap, us, items), sure = !!r && Math.abs(r.late) > Math.max(r.off, POINTS), most = (l: Farmer[]) => l[0]?.camps ?? 0;
+  const r = reach(snap, us.map((x) => x.id), them.map((x) => x.id)), theirs = farmers(snap, them, items), ours = farmers(snap, us, items), sure = !!r && beyond(r.late, Math.max(r.off, POINTS)), most = (l: Farmer[]) => l[0]?.camps ?? 0;
   const goal: Goal = sure ? (r.late < 0 ? 'early' : 'late') : most(ours) > most(theirs) + MORE && ours[0].big ? 'time' : most(theirs) > Math.min(most(ours) + MORE, LIVES) ? 'early' : 'even', why = sure ? 'length' : goal === 'even' ? 'none' : 'farm';
   const todo: Todo[] = [], big = theirs.find((x) => x.big);
   if (theirs[0]) todo.push({ k: 'block', foe: theirs[0].id, v: theirs[0].camps, n: theirs[0].n });
   if (big && goal !== 'late' && goal !== 'time') todo.push({ k: 'item', foe: big.id, item: big.big!.k, at: big.big!.at, n: big.big!.n });
-  const lanes = us.flatMap((x) => { const d = gamesIn(snap, x.id, opens(snap, x.id)), l = x.pos ? d?.lane?.[x.pos] : undefined; return them.flatMap((y) => { const v = l && l.n >= MIN.lane && across(x.pos, y.pos) ? l.vs[y.id] : undefined; return v && v[0] >= MIN.laneVs ? [{ id: x.id, foe: y.id, n: v[0], v: v[2] }] : []; }); }).sort((a, b) => b.v - a.v);
-  const sureLane = lanes.filter((x) => Math.abs(x.v) > (1.96 * SWING) / Math.sqrt(x.n)), good = sureLane.find((x) => x.v > 0), bad = sureLane.reverse().find((x) => x.v < 0); if (good) todo.push({ k: 'lane', ...good }); if (bad) todo.push({ k: 'worst', ...bad });
+  const lanes = us.flatMap((x) => { const d = gamesIn(snap, x.id, opens(snap, x.id)), l = x.pos ? d?.lane?.[x.pos] : undefined; return them.flatMap((y) => { const v = l && l.n >= MIN.lane && across(x.pos, y.pos) ? l.vs[y.id] : undefined; return v && v[0] >= MIN.laneVs ? [{ id: x.id, foe: y.id, n: v[0], v: v[2], off: goldOff(v[0], x.pos), is: laneIs(v[2], v[0], x.pos) }] : []; }); }).sort((a, b) => b.v - a.v);
+  for (const [k, x] of [['lane', lanes.find((x) => x.is === 'good')], ['worst', [...lanes].reverse().find((x) => x.is === 'bad')]] as const) if (x) todo.push({ k, id: x.id, foe: x.foe, n: x.n, v: x.v, off: x.off });
   if (goal === 'early') {
     todo.push({ k: 'rotate' }); const t = us.flatMap((x) => { const o = viewOf(snap, x.id, opens(snap, x.id), x.pos)?.obj; return o && o.n >= MIN.farm && o.tower >= TOWERS ? [{ id: x.id, v: o.tower, n: o.n }] : []; }).sort((a, b) => b.v - a.v)[0]; if (t) todo.push({ k: 'towers', ...t }); todo.push({ k: 'attack' });
   } else {
     const core = ours.find((x) => x.big) ?? carry(snap, us, items); if (core?.big) todo.push({ k: 'spike', id: core.id, item: core.big.k, at: core.big.at, n: core.big.n }); todo.push({ k: goal === 'even' ? 'attack' : 'defend' });
   }
-  return { goal, why, reach: r, theirs, ours, todo };
+  // "Early" and "late" are two stretches each. When only one of them is good, the goal is that one, and the other is said with its number.
+  // Under zero as the screen shows it, in tenths. With both under zero, it is the least bad of the two.
+  const [a, b, , d, e] = (r?.by ?? []).map((v) => Math.round(1000 * v)), two = (x: number, y: number, first: Stretch, second: Stretch) => (x < 0 && y < 0 ? (x > y ? first : second) : x < 0 ? second : y < 0 ? first : undefined);
+  const only = goal === 'early' ? (why === 'farm' && a < 0 && b < 0 ? 'slow' : two(a, b, 'soon', 'mid')) : goal === 'late' ? two(d, e, 'lateMid', 'last') : goal === 'time' && d < 0 && e < 0 ? 'long' : undefined;
+  return { goal, why, reach: r, ...(only ? { only } : {}), theirs, ours, todo };
 }
 function carry(snap: Snapshot, team: Seat[], items: Record<string, Item>): Farmer | undefined {
   const c = team.find((x) => x.pos === 1) ?? team.find((x) => x.pos === 2), b = c && firstBig(gamesIn(snap, c.id, opens(snap, c.id)), c.pos, items);

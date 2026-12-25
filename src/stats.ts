@@ -55,6 +55,18 @@ export function fell(how: string, dead: number[]): [Fell, Fell, Fell] {
 const tenth = (v: number) => Math.round(1000 * v) + 0;
 /** A difference bigger than its margin, judged by the two numbers as the screen shows them: 2.9 with a margin of 2.9 is a tie, whatever the hidden decimals say, and a tie proves nothing. */
 export const beyond = (v: number, off: number) => Math.abs(tenth(v)) > tenth(off);
+/**
+ * How much the gold between two lane rivals moves from one game to the next, by position: the standard deviation inside each pair of heroes at minute 10,
+ * measured on 12,000 matches of 7.42 read whole (December 25, 2026): 985, 948 and 985 for the cores, 566 for both supports.
+ */
+const SWING = [0, 985, 950, 985, 570, 570];
+/** How far a mean gap of gold can be from the true one with these games. */
+export const goldOff = (n: number, pos: number) => Math.round((1.96 * SWING[pos]) / Math.sqrt(n));
+/** Under this much gold at minute 10, a lane is even whatever its sign. */
+export const EVEN = 150;
+export type LaneIs = 'good' | 'bad' | 'even' | 'maybe';
+/** The one rule for a lane against a rival, everywhere: good or hard only beyond its margin and with enough games. */
+export const laneIs = (gold: number, n: number, pos: number): LaneIs => (Math.abs(gold) < EVEN ? 'even' : n < THIN.lane || Math.abs(gold) <= goldOff(n, pos) ? 'maybe' : gold > 0 ? 'good' : 'bad');
 export interface Edge { id: number; kind: 'vs' | 'al'; n: number; wr: number; lift: number; solid: boolean }
 /** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error, at the precision of the screen. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {
