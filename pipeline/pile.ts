@@ -11,13 +11,13 @@ import type { RankedMatch } from './fetch';
 import { path } from './files';
 import type { High } from './high';
 import type { Rates } from './medals';
-import { crafted, unpack, type Parsed } from './parsed';
+import { says, unpack, type Parsed } from './parsed';
 
 export const DIR = path('cache/parsed');
 /** Every match once, the one that says more when it was read twice, none from before `from`, or null if there are none here. A file that can't be read is left out. */
 export function pile(patch: string, from = 0, dir = DIR, kind = ''): Parsed[] | null {
   if (!existsSync(dir)) return null; const out = new Map<number, Parsed>();
-  for (const f of readdirSync(dir)) if (f.startsWith(`${kind}${patch}-`) && f.endsWith('.gz')) try { for (const m of unpack(readFileSync(`${dir}/${f}`))) if (m[1] >= from) { const had = out.get(m[0]); if (!had || !crafted(had) || crafted(m)) out.set(m[0], m); } } catch (e) { console.log(`Left out ${f}: ${e instanceof Error ? e.message : e}`); }
+  for (const f of readdirSync(dir)) if (f.startsWith(`${kind}${patch}-`) && f.endsWith('.gz')) try { for (const m of unpack(readFileSync(`${dir}/${f}`))) if (m[1] >= from) { const had = out.get(m[0]); if (!had || says(m) >= says(had)) out.set(m[0], m); } } catch (e) { console.log(`Left out ${f}: ${e instanceof Error ? e.message : e}`); }
   return out.size ? [...out.values()] : null;
 }
 export const normal = (patch: string, from = 0, dir = DIR) => pile(patch, from, dir, 'norm-');

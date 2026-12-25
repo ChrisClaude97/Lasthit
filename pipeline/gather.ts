@@ -13,11 +13,11 @@ import { crawl, forget, habits, line, proof, readPeople, savePeople, watch, type
 import { bringKey, site } from './key';
 import { calls } from './opendota';
 import { medals, rates, type Asked } from './medals';
-import { collect, crafted, fair, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { collect, fair, finished, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
 /** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
-const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** Matches read before December 25 2026 that may be read once more, in all, for their neutral items: 50 cents. The new ones bring them already, and in 30 days the old ones are gone. */ AGAIN = 5000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** Matches read before December 25 2026 that may be read once more, in all: 5,000 for their neutral items and 5,000 for how they ended, 50 cents each. The new ones bring it all already, and in 30 days the old ones are gone. */ AGAIN = 10_000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
@@ -59,12 +59,12 @@ async function main() {
   // With enough of them it is known who plays most, and tomorrow's search starts there.
   if (more - got0 >= 2000) { habits(w, times, (more - got0) / known); keep(); } note();
 
-  // The neutral items of matches that were read before anybody kept them, for the heroes with the fewest first. Each one takes the place of what was read of it (pipeline/pile.ts).
+  // How matches ended that were read before anybody kept it, for the heroes with the fewest first. Each one takes the place of what was read of it (pipeline/pile.ts).
   let anew = 0; const again0 = reach.again ?? 0, back = Math.max(0, Math.min(AGAIN - again0, room(), arg('again', AGAIN)));
   if (back) {
-    if (part.length) { part = []; number++; } const good = (pile(patch.id, from) ?? []).filter((m) => whole(m) && fair(m)), done: Record<string, number> = {}; for (const m of good) if (crafted(m)) for (const x of m[5]) done[x[0]] = (done[x[0]] ?? 0) + 1;
-    const old: Waiting[] = good.filter((m) => !crafted(m)).map((m) => [m[0], m[1], m[4], m[5].map((x) => x[0])]), aside: Reach = { ...reach, have: done, bad: undefined, asked: 0 };
-    await collect(aside, old, facts, back, (list) => { if (list.length) { part.push(...list); anew += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } reach.again = again0 + aside.asked; note(); }, undefined, start + arg('read', 75) * MINUTE).then((x) => console.log(`Read ${x.got} matches once more for their neutral items with ${x.used} requests, ${old.length} still without them`), stopped); note();
+    if (part.length) { part = []; number++; } const good = (pile(patch.id, from) ?? []).filter((m) => whole(m) && fair(m)), done: Record<string, number> = {}; for (const m of good) if (finished(m)) for (const x of m[5]) done[x[0]] = (done[x[0]] ?? 0) + 1;
+    const old: Waiting[] = good.filter((m) => !finished(m)).map((m) => [m[0], m[1], m[4], m[5].map((x) => x[0])]), aside: Reach = { ...reach, have: done, bad: undefined, asked: 0 };
+    await collect(aside, old, facts, back, (list) => { if (list.length) { part.push(...list); anew += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } reach.again = again0 + aside.asked; note(); }, undefined, start + arg('read', 75) * MINUTE).then((x) => console.log(`Read ${x.got} matches once more for how they ended with ${x.used} requests, ${old.length} still without it`), stopped); note();
   }
 
   // 3. A few of every medal, the same of each, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
