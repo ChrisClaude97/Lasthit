@@ -3,7 +3,7 @@ import { DOCS, type Doc } from './legal';
 
 export type Page =
   | { k: 'hero'; id: number; /** The position its guide opens in. */ pos?: number } | { k: 'guides'; hero: number } | { k: 'guide'; id: number } | { k: 'user'; name: string }
-  | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** The hero of a guide written without an account: once in, it is published. */ hero?: number; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number; /** Who put the first hero there when they didn't choose it: their own list, or the app. */ from?: 'mine' | 'first' }
+  | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** The hero of a guide written without an account: once in, it is published. */ hero?: number; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number; /** Who put the first hero there when they didn't choose it: the list they had filtered, their own heroes, or the app. */ from?: 'list' | 'mine' | 'first'; /** The position both are compared in. Without it, each one in its own. */ pos?: number; /** The first heroes of the list they came from, to offer them. */ list?: number[] }
   | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'items'; /** One item by its key, or a group of them ('neutral'). */ of?: string } | { k: 'panel' } | { k: 'news' } | { k: 'map'; tab?: number; plan?: 0 | 2; /** 1: sentries. */ kind?: 0 | 1 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc }
   | { k: 'lost'; /** The address as they opened it. */ at: string; /** What it said where the name of a hero goes. */ hero?: string };
 const PLAIN = ['notices', 'mine', 'panel', 'learn', 'news', 'settings', 'account', 'install', 'patch', 'summary', 'following', 'picks', 'manage', 'owner', 'invite', 'write', 'map', 'items'] as const;
@@ -69,8 +69,8 @@ export function addressOf(p: Page | undefined, heroes: { id: number; key: string
     default: return PLAIN.find((x) => x === p?.k) ? `/${p!.k}` : '/';
   }
 }
-/** The whole link of a page: its address, and the position when it is a hero's guide in one of them. */
-export const linkOf = (p: Page, heroes: { id: number; key: string }[]) => `${addressOf(p, heroes)}${p.k === 'hero' && p.pos ? `?pos=${p.pos}` : ''}`;
+/** The whole link of a page: its address, and the position when it is a hero's guide or a comparison in one of them. */
+export const linkOf = (p: Page, heroes: { id: number; key: string }[]) => `${addressOf(p, heroes)}${(p.k === 'hero' || p.k === 'compare') && p.pos ? `?pos=${p.pos}` : ''}`;
 /** The tabs of a hero as they are written in its address, in the order of the screen. */
 export const SLUGS = ['', 'skills', 'items', 'situational', 'combos', 'lane', 'farm', 'map', 'counters', 'guides'];
 /** "?foes=axe,pudge&pos=2", leaving out what is empty. */

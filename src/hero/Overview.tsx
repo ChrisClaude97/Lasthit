@@ -1,3 +1,4 @@
+import { mainRole } from '../pick';
 import { View } from 'react-native';
 import { MIN } from '../config';
 import { rate, total, trend } from '../stats';
@@ -43,7 +44,7 @@ export default function Overview({ hero, to }: TabProps) {
               <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${t.buildShare(num(build.n, lang), num(build.tot, lang), pct(build.n / build.tot, lang, 0), who)}.${build.tot < b.n ? ` ${t.va.noNine(num(b.n - build.tot, lang))}` : ''}`}</Tx>
             </View>
           </>
-        ) : <NoData title={`${t.build}: ${t.noData.toLowerCase()}`} why={few(MIN.build)} />}
+        ) : <NoData title={`${t.build}: ${t.noData}`} why={few(MIN.build)} />}
         {plan ? (
           <>
             <View style={{ gap: 2 }}>
@@ -53,7 +54,7 @@ export default function Overview({ hero, to }: TabProps) {
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
             {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{`${t.pl.bigNote(num(first.n, lang), num(first.of, lang), role <= 3)}${first.of < b.n ? t.pv.less.big(num(b.n - first.of, lang)) : ''}`}</Tx></View> : null}
           </>
-        ) : <NoData title={`${t.itemsStart}: ${t.noData.toLowerCase()}`} why={few(MIN.proGames)} />}
+        ) : <NoData title={`${t.itemsStart}: ${t.noData}`} why={few(MIN.proGames)} />}
       </Card>
       {role ? <View ref={at.aims}>{goals.length ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : <Section title={t.ro.aims(t.posName[role])}><NoData title={t.noData} why={t.au.aimsFew(num(b.n, lang), t.posName[role])} /></Section>}</View> : null}
       <Kit hero={hero} />
@@ -120,7 +121,7 @@ export default function Overview({ hero, to }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
-      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id })} /></View>
+      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id, ...(role && role !== mainRole(snap, hero.id, side) ? { pos: role } : {}) })} /></View>
       <ChangesCard hero={hero} />
       <View ref={at.base}><BaseStats hero={hero} /></View>
       <Section title={t.profile} note={t.profileNote}>

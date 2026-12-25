@@ -26,6 +26,12 @@ export const mainRole = (snap: Snapshot, id: number, side: Side = opens(snap, id
 export const gamesAt = (snap: Snapshot, id: number, side: Side, pos: number) => source(snap, id, side)?.pos?.find((r) => r[0] === pos)?.[1] ?? 0;
 /** Games and wins of a hero in one position in 7k+, from the matches read whole: only those say who played where. */
 export const wonAt = (snap: Snapshot, id: number, pos: number): Tally | null => { const r = snap.heroes[id]?.rk?.pos?.find((x) => x[0] === pos); return r ? [r[1], r[2]] : null; };
+/** Whose are the games of one position: of the heroes often played there, which are the ones a list of that position shows, and of the ones that hardly ever go there. */
+export function tagged(snap: Snapshot, pos: number) {
+  const out = { all: 0, heroes: 0, theirs: 0, others: 0 };
+  for (const id of Object.keys(snap.heroes).map(Number)) { const n = wonAt(snap, id, pos)?.[0] ?? 0, on = pickPos(snap, id)?.v.some((x) => x.pos === pos); out.all += n; if (on) { out.heroes++; out.theirs += n; } else if (n) out.others++; }
+  return out;
+}
 /** The first expensive item of a hero in one position: the one it starts with in most games, in how many, and the middle minute. The goals, the summary, the farm page and the comparison all show this one, so they never disagree. */
 export interface Big { k: string; /** Games that started with it. */ n: number; /** Games with a first big item. */ of: number; at: number }
 export function firstBig(d: Pick<HeroBlocks, 'big'> | undefined, pos: number, items: Record<string, Item>): Big | null { const b = d?.big?.[String(pos)], l = b && b.n >= MIN.proGames ? b.l.find((x) => items[x[0]]) : undefined; return b && l ? { k: l[0], n: l[1], of: b.n, at: l[3] } : null; }

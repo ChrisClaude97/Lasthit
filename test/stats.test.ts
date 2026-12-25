@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { answers, controls, edge, pair, readTeam, shrink, situational, suggest, timeline } from '../src/stats';
+import { answers, controls, edge, pair, readTeam, situational, suggest, timeline, worth } from '../src/stats';
 import type { HeroView, Snapshot, StaticData } from '../src/types';
 
 const facts: StaticData = readJson('src/data/static.json');
@@ -25,7 +25,7 @@ test('draft: ranks every free hero, adds up its parts and never suggests a taken
   assert.ok(rows.every((r) => r.id !== WR && r.id !== 16));
   const r = rows[0];
   assert.equal(r.known, 2);
-  assert.ok(Math.abs(r.score - (r.base + r.parts.reduce((a, p) => a + shrink(p.e!), 0))) < 1e-9);
+  assert.ok(Math.abs(r.score - (r.base + r.parts.reduce((a, p) => a + worth(p.e!) / 1000, 0))) < 1e-9);
 });
 test('draft: says nothing when no pairing has data', () => {
   const bare: Snapshot = { ...s, heroes: Object.fromEntries(Object.entries(s.heroes).map(([id, h]) => [id, { br: h.br }])) };

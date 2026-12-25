@@ -14,7 +14,7 @@ const home = read('src/screens/Home.tsx'), page = home.slice(home.indexOf('expor
 const inOrder = (text: string, list: string[]) => { let at = -1; for (const k of list) { const next = text.indexOf(k, at + 1); assert.ok(next > at, `${k} is not after the one before`); at = next; } };
 
 test('the front page: my heroes with their changes, new guides, hero of the week, the three that win the most, and then the rest', () => {
-  inOrder(page, ['<Mine shelf=', '<NewGuides />', '<HeroOfTheWeek', 'title={t.best}', '{t.seeAll}', '<LearnCard />', 'testID="panel-card"', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
+  inOrder(page, ['<Mine shelf=', '<NewGuides list=', '<HeroOfTheWeek', 'title={t.best}', '{t.seeAll}', '<LearnCard />', 'testID="panel-card"', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
   assert.ok(page.indexOf('<Mine shelf=') < page.indexOf('<Chip '), 'nothing goes before their heroes');
   const mine = read('src/screens/Mine.tsx'), box = mine.slice(mine.indexOf('export default function Mine')); inOrder(box, ['{shelf}', '<MyChanges />']);
   assert.match(home, /rows\.slice\(0, 3\)/); assert.doesNotMatch(home, /t\.picked/, 'the most picked are in Heroes');

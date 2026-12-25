@@ -51,13 +51,17 @@ export function fell(how: string, dead: number[]): [Fell, Fell, Fell] {
   return [of(0), of(1), of(2)];
 }
 
+/** A tenth of a win point is the finest thing on the screen, as `pts` writes it. */
+const tenth = (v: number) => Math.round(1000 * v) + 0;
+/** A difference bigger than its margin, judged by the two numbers as the screen shows them: 2.9 with a margin of 2.9 is a tie, whatever the hidden decimals say, and a tie proves nothing. */
+export const beyond = (v: number, off: number) => Math.abs(tenth(v)) > tenth(off);
 export interface Edge { id: number; kind: 'vs' | 'al'; n: number; wr: number; lift: number; solid: boolean }
-/** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error. */
+/** Win points above what both heroes' usual win rates predict. Solid = outside a 95% margin of error, at the precision of the screen. */
 export function edge(a: Tally, b: Tally, t: Tally, kind: 'vs' | 'al'): Edge | null {
   if (t[0] < MIN.matchup || !a[0] || !b[0]) return null;
   const wr = t[1] / t[0], wa = a[1] / a[0], wb = b[1] / b[0];
   const lift = kind === 'vs' ? wr - (0.5 + wa - wb) : wr - (wa + wb - 0.5);
-  return { id: 0, kind, n: t[0], wr, lift, solid: Math.abs(lift) > 1.96 * Math.sqrt(0.25 / t[0]) };
+  return { id: 0, kind, n: t[0], wr, lift, solid: beyond(lift, margin(t[0])) };
 }
 export function edges(s: Snapshot, id: number, kind: 'vs' | 'al'): Edge[] {
   const h = s.heroes[id], mine = total(h?.br), out: Edge[] = [];
@@ -133,7 +137,8 @@ export function trend(s: Snapshot, id: number) {
   const days = s.history.filter((d) => d.patch === s.patch.id), sum = (l: typeof days) => l.reduce<Tally>(([n, w], d) => [n + (d.h[id]?.[0] ?? 0), w + (d.h[id]?.[1] ?? 0)], [0, 0]);
   if (days.length < 2 * LATELY) return null;
   const old = days.slice(0, -LATELY), late = days.slice(-LATELY), a = sum(old), b = sum(late); if (a[0] < MIN.bracket || b[0] < MIN.bracket) return null;
-  const delta = b[1] / b[0] - a[1] / a[0], off = Math.sqrt(0.25 / a[0] + 0.25 / b[0]); return { from: old[0].day, /** The last day before `cut`. */ end: old[old.length - 1].day, cut: late[0].day, to: late[LATELY - 1].day, a, b, delta, solid: Math.abs(delta) > 1.96 * off, sure: Math.abs(delta) > 3 * off };
+  // The difference of the two percentages as they are on the screen, right next to it.
+  const raw = b[1] / b[0] - a[1] / a[0], delta = (tenth(b[1] / b[0]) - tenth(a[1] / a[0])) / 1000, off = Math.sqrt(0.25 / a[0] + 0.25 / b[0]); return { from: old[0].day, /** The last day before `cut`. */ end: old[old.length - 1].day, cut: late[0].day, to: late[LATELY - 1].day, a, b, delta, /** How far chance alone can move it, 95 of 100 times. */ off: 1.96 * off, solid: beyond(delta, 1.96 * off), sure: Math.abs(raw) > 3 * off };
 }
 export function meta(s: Snapshot) {
   const matches = s.sources.ranked.matches, rows = Object.entries(s.heroes).map(([id, h]) => { const t = total(h.br); return { id: Number(id), n: t[0], pick: matches ? t[0] / matches : 0, wr: rate(t, MIN.bracket) }; });
@@ -177,19 +182,13 @@ export function answers(team: Hero[]): { purpose: Purpose; why: { h: Hero; a: Ab
   return list.filter(([, why]) => why.length).map(([purpose, why]) => ({ purpose, why: [...why].sort((a, b) => (b.a.ctl?.s.at(-1) ?? 0) - (a.a.ctl?.s.at(-1) ?? 0)) }));
 }
 
-/** Small samples pull towards zero: a 300-game gap counts about a third, a 6,000-game gap almost whole. */
-export const shrink = (e: Edge) => e.lift * (e.n / (e.n + 600));
+/** How much a pairing counts, in percent: 300 games count a third, 600 half and 6,000 almost whole. */
+export const weight = (n: number) => Math.round((100 * n) / (n + 600));
 /**
- * A sum in tenths of a point, ready for the screen: the total and the first part are the ones shown elsewhere, and the rest
- * takes the leftover tenths, so whoever adds up what they see gets the total they see.
+ * What a pairing adds, in tenths of a point: the difference on the screen times the percentage on the screen. Worked out from the
+ * rounded numbers on purpose, so whoever does the sum with what they see gets what they see. It can only pull towards zero.
  */
-export function addUp(total: number, base: number, parts: number[]): { total: number; base: number; parts: number[] } {
-  const T = Math.round(1000 * total) + 0, B = Math.round(1000 * base) + 0, low = parts.map((p) => Math.floor(1000 * p)), left = T - B - low.reduce((a, x) => a + x, 0);
-  // A pairing without data never gets a tenth.
-  const by = parts.map((p, i) => [i, 1000 * p - low[i]] as const).filter(([i]) => parts[i] !== 0).sort((a, b) => b[1] - a[1]);
-  if (by.length) for (let k = 0; k < left; k++) low[by[k % by.length][0]]++;
-  return { total: T, base: B, parts: low };
-}
+export const worth = (e: Pick<Edge, 'lift' | 'n'>) => { const v = (tenth(e.lift) * weight(e.n)) / 100; return Math.sign(v) * Math.round(Math.abs(v)) + 0; };
 /** Games behind a suggestion for each hero that was put, on average. The rule and the mark on the screen use this number, so both always say the same. */
 export const perHero = (r: Pick<Suggestion, 'parts'>) => { const l = r.parts.flatMap((p) => (p.e ? [p.e.n] : [])); return l.length ? Math.floor(l.reduce((a, n) => a + n, 0) / l.length) : 0; };
 /** So few games per pairing that the result can still change a lot. */
@@ -201,6 +200,8 @@ export const margin = (n: number) => 1.96 * Math.sqrt(0.25 / n);
 /** How far the points of a suggestion can be from the true ones: every pairing counts for as much as it weighs in the sum. */
 export const spread = (s: Snapshot, r: Pick<Suggestion, 'id' | 'parts'>) => 1.96 * Math.sqrt(0.25 / Math.max(1, total(s.heroes[r.id]?.br)[0]) + r.parts.reduce((a, p) => a + (p.e ? (p.e.n / (p.e.n + 600)) ** 2 * (0.25 / p.e.n) : 0), 0));
 export interface Suggestion { id: number; score: number; base: number; known: number; asked: number; parts: { id: number; kind: 'vs' | 'al'; e: Edge | null }[] }
+/** The same sum with every decimal, only to order two heroes with the same points. */
+const fine = (r: Suggestion) => r.base + r.parts.reduce((a, p) => a + (p.e ? (p.e.lift * p.e.n) / (p.e.n + 600) : 0), 0);
 export function suggest(s: Snapshot, foes: number[], mates: number[], pos: number, roles = (id: number) => positions(s.heroes[id])): Suggestion[] {
   const taken = new Set([...foes, ...mates]), asked = foes.length + mates.length;
   if (!asked) return [];
@@ -212,10 +213,11 @@ export function suggest(s: Snapshot, foes: number[], mates: number[], pos: numbe
       ...foes.map((f) => ({ id: f, kind: 'vs' as const, e: pair(s, id, f, 'vs') })),
       ...mates.map((m) => ({ id: m, kind: 'al' as const, e: pair(s, id, m, 'al') })),
     ];
-    const base = (rate(total(s.heroes[id]?.br), MIN.bracket) ?? 0.5) - 0.5;
+    // Everything in the tenths of the screen: what it wins overall plus what each pairing adds is the score, with nothing hidden in between.
+    const base = tenth((rate(total(s.heroes[id]?.br), MIN.bracket) ?? 0.5) - 0.5);
     const known = parts.filter((p) => p.e);
-    return { id, base, known: known.length, asked, parts, score: base + known.reduce((a, p) => a + shrink(p.e!), 0) };
-  }).filter((r) => r.known > 0).sort((a, b) => b.known - a.known || b.score - a.score);
+    return { id, base: base / 1000, known: known.length, asked, parts, score: known.reduce((a, p) => a + worth(p.e!), base) / 1000 };
+  }).filter((r) => r.known > 0).sort((a, b) => b.known - a.known || b.score - a.score || fine(b) - fine(a));
 }
 
 /**
@@ -233,7 +235,8 @@ export function against(s: Snapshot, id: number, foes: number[]) {
 export function why(s: Snapshot, id: number, foes: number[]): { wr: number; base: number; foes: number; cross: number } | null {
   const mine = rate(total(s.heroes[id]?.br), MIN.bracket), x = against(s, id, foes); if (mine === null || !x) return null;
   const rows = foes.flatMap((f) => { const e = pair(s, id, f, 'vs'), r = rate(total(s.heroes[f]?.br)); return e && r !== null ? [[e.n, r]] : []; }), usual = rows.reduce((a, [n, r]) => a + n * r, 0) / x.n;
-  const { total: wr, base, parts } = addUp(x.wr, mine, [0.5 - usual || 1e-12, x.wr - mine - (0.5 - usual) || 1e-12]); return { wr: wr / 1000, base: base / 1000, foes: parts[0] / 1000, cross: parts[1] / 1000 };
+  // The matchup keeps its own rounding, because the same number is on the card of each enemy. The strength of the enemies takes the leftover tenth.
+  const wr = tenth(x.wr), base = tenth(mine), cross = tenth(x.wr - mine - (0.5 - usual)); return { wr: wr / 1000, base: base / 1000, foes: (wr - base - cross) / 1000, cross: cross / 1000 };
 }
 export type Trend = NonNullable<ReturnType<typeof trend>>;
 export interface Rise { id: number; tr: Trend; on: Edge[] }

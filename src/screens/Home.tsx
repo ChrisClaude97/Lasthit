@@ -21,11 +21,11 @@ import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
 import { LearnCard } from './Learn';
 import Kept from './Kept';
-import Mine, { NewGuides } from './Mine';
+import Mine, { NewGuides, NoNewGuides, useNewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Card, Chip, day, Head, NoData, num, pct, Row, s, Section, Tx, Unseen, wrColor } from '../ui';
-import { Stamp, useCut } from '../Stamp';
+import { Stamp, useLast } from '../Stamp';
 import { useSaid } from '../say';
 
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
@@ -75,14 +75,14 @@ function Found({ q, onOpen }: { q: string; onOpen: (id: number) => void }) {
 }
 export default function Home({ open, seeAll }: { open: (id: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), cut = useCut(), panel = useSaid(t.pn.title);
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
         <Unseen>{t.ct.homeTitle}</Unseen>
         {wide ? null : <View style={s.between}><Head size={42} style={{ flex: 1 }}>{APP_NAME}</Head><InstallButton /><Who /></View>}
         <View style={{ gap: 4 }}>
-          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${cut} (${t.ct.clock}). ${t.madeOf}`}</Tx>
+          <Tx size={14} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
           <View style={[s.between, { gap: 14 }]}>
             <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
             {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><LangSwitch /></>}
@@ -93,12 +93,13 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
       </Full>
       {q ? <Found q={q} onOpen={open} /> : (
         <>
-          {/* The owner's order: their heroes with what changed on them, new guides of who they follow, the hero of the week and the three that win the most. Everything else comes after. */}
+          {/* The owner's order: their heroes with what changed on them, new guides of who they follow, the hero of the week and the three that win the most. Everything else comes after.
+              Without new guides that place is of the hero of the week, and one line below the main blocks says there are none. */}
           <Mine shelf={<Shelf title={t.me.yourHeroes} ids={fav} why={me ? t.cl.favWhy : t.cl.favGuest} open={open} edit={() => go({ k: 'picks' })} />} />
-          {CONNECTED ? <NewGuides /> : null}
+          {guides.length ? <NewGuides list={guides} /> : null}
           <HeroOfTheWeek open={open} />
           <Section title={t.best} note={t.bestNote} stamp={<Stamp />}>
-            {m.winners.length ? <Top rows={m.winners} open={open} /> : <NoData title={`${t.best}: ${t.noData.toLowerCase()}`} />}
+            {m.winners.length ? <Top rows={m.winners} open={open} /> : <NoData title={`${t.best}: ${t.noData}`} />}
             <Pressable testID="see-meta" accessibilityRole="button" onPress={seeAll} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}>
               <Tx bold size={17} color="#2A0B04">{t.seeAll}</Tx>
             </Pressable>
@@ -109,6 +110,7 @@ export default function Home({ open, seeAll }: { open: (id: number) => void; see
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
           </Row>}
+          {CONNECTED && !guides.length ? <NoNewGuides /> : null}
           <AskCard /><SummaryCard /><Kept /><InstallCard />
           <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}

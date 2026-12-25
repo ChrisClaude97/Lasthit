@@ -16,7 +16,7 @@ const es = {
   map: 'Objetos neutrales: para qué sirve limpiar campamentos', mapNote: 'Al limpiar entero un campamento de la jungla cae Neutralita: 2 para quien la recoge y 1 para un compañero. En los ancestrales, 3 y 2.', hero: 'En la guía de cada héroe, en Objetos, está cuáles elige más en cada posición.',
   mine: {
     title: 'Objetos neutrales (opcional)', note: (max: number) => `Marca hasta ${max} por nivel, del que más te gusta al que menos: en la partida solo salen unos cuantos. El porcentaje es lo que se fabrica en esta posición.`, why: 'Por qué o cuándo (opcional)', hint: 'Ejemplo: el primero si vas ganando la línea',
-    none: 'De esta posición aún no hay porcentajes en este nivel: SIN DATO.', of: (n: string) => `Porcentaje de las ${n} partidas de esta posición que fabricaron uno de este nivel.`, shown: 'Objetos neutrales recomendados', shownNote: (p: string) => `El orden lo pone su autor: toma el primero que te ofrezca el juego. Lo que hace cada uno es texto de Valve, parche ${p}.`, gone: 'Ya no está en este parche.', empty: 'No has marcado objetos neutrales. Si lo dejas así, tu guía sale sin esa parte.',
+    none: 'SIN DATO: de esta posición aún no hay porcentajes en este nivel.', of: (n: string) => `Porcentaje de las ${n} partidas de esta posición que fabricaron uno de este nivel.`, shown: 'Objetos neutrales recomendados', shownNote: (p: string) => `El orden lo pone su autor: toma el primero que te ofrezca el juego. Lo que hace cada uno es texto de Valve, parche ${p}.`, gone: 'Ya no está en este parche.', empty: 'No has marcado objetos neutrales. Si lo dejas así, tu guía sale sin esa parte.',
   },
 };
 export type NeutralStrings = typeof es;
@@ -37,7 +37,7 @@ const en: NeutralStrings = {
   map: 'Neutral items: what clearing camps is for', mapNote: 'Clearing a whole jungle camp drops Madstone: 2 for whoever picks it up and 1 for a teammate. In ancient camps, 3 and 2.', hero: 'The guide of each hero, under Items, has which ones it takes most in every position.',
   mine: {
     title: 'Neutral items (optional)', note: (max) => `Mark up to ${max} per tier, from the one you like most to the least: a match only offers a few. The percentage is what this position crafts.`, why: 'Why or when (optional)', hint: 'Example: the first one if you are winning the lane',
-    none: 'No percentages for this position in this tier yet: NO DATA.', of: (n) => `Share of the ${n} games of this position that crafted one of this tier.`, shown: 'Recommended neutral items', shownNote: (p) => `The order is the author's: take the first one the game offers you. What each one does is Valve's text, patch ${p}.`, gone: 'It is no longer in this patch.', empty: "You haven't marked neutral items. If you leave it like this, your guide goes out without that part.",
+    none: 'NO DATA: no percentages for this position in this tier yet.', of: (n) => `Share of the ${n} games of this position that crafted one of this tier.`, shown: 'Recommended neutral items', shownNote: (p) => `The order is the author's: take the first one the game offers you. What each one does is Valve's text, patch ${p}.`, gone: 'It is no longer in this patch.', empty: "You haven't marked neutral items. If you leave it like this, your guide goes out without that part.",
   },
 };
 export const neutralText = { es, en };

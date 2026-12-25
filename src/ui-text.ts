@@ -24,6 +24,10 @@ export const day = (sec: number, lang: Lang) => {
   const d = new Date(1000 * sec);
   return lang === 'es' ? `${d.getDate()} ${MES[d.getMonth()]} ${d.getFullYear()}` : `${MON[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
 };
+/** A day of the data ("2026-11-25") without its year, for two stretches of the same month side by side. */
+export const shortDay = (d: string, lang: Lang) => day(Date.parse(`${d}T12:00:00`) / 1000, lang).replace(/,? \d{4}$/, '');
+/** Days, hours and minutes between two moments: how long a sample really is. */
+export const lasts = (from: number, to: number) => { const m = Math.max(0, Math.floor(to / 60) - Math.floor(from / 60)); return [Math.floor(m / 1440), Math.floor((m % 1440) / 60), m % 60] as const; };
 /** Day and time on this phone's clock. */
 export const moment = (sec: number, lang: Lang) => { const d = new Date(1000 * sec); return `${day(sec, lang)}, ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 export const fold = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');

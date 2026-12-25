@@ -63,7 +63,7 @@ export default function Lane({ hero, open }: TabProps) {
         {line ?? (q.trim() && !hits.length ? <Tx color={c.dim}>{t.none}</Tx> : null)}
         {hits.map((h) => {
           const r = foes.find((x) => x.id === h.id);
-          return r ? <Rows key={h.id} rows={[r]} onOpen={open} line={sample(l.n)} /> : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.laneFew(MIN.laneVs)} />;
+          return r ? <Rows key={h.id} rows={[r]} onOpen={open} line={sample(l.n)} /> : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.laneFew(MIN.laneVs)} />;
         })}
       </Section>
       <Section title={t.laneGood}>{list((r) => r.gold > 0)}</Section>

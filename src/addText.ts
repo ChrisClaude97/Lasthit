@@ -5,10 +5,12 @@ const es = {
   days: (a: string, b: string) => `Del ${a} al ${b}`, before: (a: string, b: string) => `Antes, del ${a} al ${b}`, apart: 'Son dos tramos distintos: ninguna partida cuenta en los dos.',
   lately: (p: string, a: string, b: string, from: string, to: string) => `Parche ${p}, partidas de 7k+. Compara del ${a} al ${b} con los días de antes, del ${from} al ${to}: ninguna partida cuenta en los dos.`,
   was: (a: string, n: string) => `Antes ganaba el ${a} (${n}).`, now: (b: string, n: string) => `Ahora gana el ${b} (${n}).`,
-  whole: (n: string, all: string, left: string) => `Solo entran días completos: ${n} de sus ${all} partidas. ${left === '1' ? 'La otra es' : `Las otras ${left} son`} de días a medias.`,
+  whole: (n: string, all: string, left: string) => `Se compara por días: entran ${n} de sus ${all} partidas. ${left === '1' ? 'La otra es' : `Las otras ${left} son`} de un día que todavía tiene pocas.`,
   round: (x: number) => `Suman ${x} % porque cada número está redondeado.`, roundGold: (x: number) => `Suman ${x} %: cada número está redondeado y no salen las fuentes de menos del 1 %.`,
   /** Under a list of one position. `n`: hero games in it. `read`: matches read whole, of everybody. */
   role: (p: string, n: string, read: string) => `Aquí cuentan solo ${p}: ${n} veces que alguien jugó de eso en esas ${read} partidas. Son unas dos por partida, y no justo dos, porque la posición se calcula por la línea y el oro.`,
+  /** The list has only the heroes really played there, so its numbers add up to less than the total above. */
+  tagged: (k: number, p: string, theirs: string, n: string, rest: string, more: number) => `La lista enseña solo ${k === 1 ? 'el héroe que se juega' : `los ${k} héroes que se juegan`} a menudo de ${p}: en 1 de cada 10 de sus partidas o más, o en 1 de cada 20 si son 30 al menos. Suman ${theirs} de esas ${n}.${more ? ` Las otras ${rest} son de ${more === 1 ? 'un héroe que casi nunca va' : `${more} héroes que casi nunca van`} ahí.` : ''}`,
   total: 'Es el total de partidas de 7k+, en todas las posiciones. Cada cruce cuenta muchas menos: el número va en su tarjeta.',
   atStart: 'al empezar', start: 'salida',
   lenTitle: 'Victorias según la duración, en todas sus posiciones',
@@ -23,8 +25,8 @@ const es = {
   near: 'El ± es el margen de cada uno. Si dos se llevan menos que eso, trátalos como iguales.', plus: (m: string) => `±${m} puntos`,
   dmg: { title: 'Tipo de daño de sus habilidades', kinds: { Magical: 'Mágico', Physical: 'Físico', Pure: 'Puro' }, none: 'ninguna', note: 'Cuenta habilidades, no lo que pegan. Los ataques normales son siempre daño físico, así que ese lo hace cualquier héroe.', pure: 'El daño puro no lo reduce ni la armadura ni la resistencia mágica.' },
   /** The page of the data. */
-  window: (days: number, a: string, b: string) => `Son ${days} días contados hora a hora: del ${a} al ${b}. El primer día y el último están a medias, por eso en el calendario ves una fecha más.`,
-  often: (days: number) => `Los números se rehacen varias veces al día, cada vez que se leen partidas nuevas. Entran esas y salen las de hace más de ${days} días, así que el total sube y baja. Mientras el corte sea el mismo, el total es el mismo en toda la web.`,
+  window: (d: number, h: number, m: number, a: string, b: string, most: number) => `Son ${d === 1 ? '1 día' : `${d} días`}${h || m ? `, ${h} h y ${m} min` : ''}, de la primera partida a la última: del ${a} al ${b}. Lo más viejo que guardamos es de hace ${most} días. El primer día y el último están a medias.`,
+  often: (days: number) => `Los números se rehacen varias veces al día, cada vez que se leen partidas nuevas. Entran esas y salen las de hace más de ${days} días, así que el total sube y baja. Hasta la siguiente vez, el total es el mismo en toda la web.`,
   results: (n: number, all: number) => (n === all ? `Los ${all} héroes` : `${n === 1 ? '1 héroe' : `${n} héroes`} de ${all}`), end: (n: number, all: number) => (n === all ? `Fin de la lista: los ${all} héroes.` : `Fin de la lista: ${n === 1 ? '1 héroe' : `${n} héroes`} de ${all}.`),
   /** What each filter that is on says, and the way to take them all off. */
   clear: 'Quitar filtros',
@@ -32,6 +34,9 @@ const es = {
   cardEnd: 'Es la última tarjeta.', restart: 'Volver a la primera',
   /** Compare: where the hero that is already there comes from. */
   mine: (h: string, here: boolean) => `De Mis héroes${here ? ', guardados en este dispositivo' : ''}: ${h}. Toca una imagen para cambiar de héroe.`, firstOne: (h: string) => `Empezamos con ${h}. Toca su imagen para cambiarlo.`,
+  /** Where the comparison starts and who it offers, always said: a hero of theirs in the middle of a filtered list looked like part of it. */
+  listOne: (h: string) => `${h} es el primero de la lista filtrada que tenías en Héroes. Toca su imagen para cambiarlo.`, ofList: 'De la lista que tenías en Héroes', ofMine: 'Mis héroes', ofRecent: 'Vistos hace poco',
+  as: (p: string) => `Comparas de ${p}, la posición que tenías elegida. Cambian la línea, el oro y el primer objeto grande. Lo demás cuenta todas sus posiciones.`, asOwn: 'Ver a cada uno en su posición más jugada', bothAs: (p: string) => `Los dos de ${p}`, eachAs: 'Cada uno en la posición que ves', notAs: (h: string, p: string, own: string) => `${h} casi no se juega de ${p}: aquí ves sus números de ${own}.`,
   /** Panel, before anything is chosen. */
   order: 'Primero elige tu héroe. El reloj empieza cuando la partida llegue a 0:00.',
   /** What the item does about the skills under it, in Valve's sense. One line for the reason; Linken's Sphere and Lotus Orb do different things, so each says its own. */
@@ -55,9 +60,10 @@ const en: Strings = {
   days: (a, b) => `${a} to ${b}`, before: (a, b) => `Before, ${a} to ${b}`, apart: 'They are two separate stretches: no game counts in both.',
   lately: (p, a, b, from, to) => `Patch ${p}, 7k+ games. Compares ${a} to ${b} with the days before, ${from} to ${to}: no game counts in both.`,
   was: (a, n) => `Before, it won ${a} (${n}).`, now: (b, n) => `Now it wins ${b} (${n}).`,
-  whole: (n, all, left) => `Only full days count: ${n} of its ${all} games. ${left === '1' ? 'The other one is' : `The other ${left} are`} from days that are not complete.`,
+  whole: (n, all, left) => `It compares day by day: ${n} of its ${all} games are in. ${left === '1' ? 'The other one is' : `The other ${left} are`} from a day that still has few.`,
   round: (x) => `They add up to ${x}% because every number is rounded.`, roundGold: (x) => `They add up to ${x}%: every number is rounded and sources under 1% are not listed.`,
   role: (p, n, read) => `Only ${p} counts here: ${n} times somebody played it in those ${read} matches. That is about two per match, and not exactly two, because the position is worked out from lane and gold.`,
+  tagged: (k, p, theirs, n, rest, more) => `The list shows only the ${k === 1 ? 'hero' : `${k} heroes`} often played as ${p}: in 1 of every 10 of their games or more, or in 1 of every 20 if those are at least 30. They add up to ${theirs} of those ${n}.${more ? ` The other ${rest} are of ${more === 1 ? 'one hero that almost never goes' : `${more} heroes that almost never go`} there.` : ''}`,
   total: 'It is the total of 7k+ games, in every position. Each matchup counts far fewer: the number is on its card.',
   atStart: 'at the start', start: 'start',
   lenTitle: 'Win rate by match length, in all its positions',
@@ -69,11 +75,13 @@ const en: Strings = {
   aimsFew: (n, p) => `There ${n === '1' ? 'is 1 game' : `are ${n} games`} as ${p} here. Below 30 we give no goals.`,
   near: 'The ± is the margin of each one. If two are closer than that, treat them as equal.', plus: (m) => `±${m} points`,
   dmg: { title: 'Damage type of their skills', kinds: { Magical: 'Magical', Physical: 'Physical', Pure: 'Pure' }, none: 'none', note: 'It counts skills, not how much they hit. Plain attacks are always physical damage, so every hero deals that.', pure: 'Neither armor nor magic resistance reduces pure damage.' },
-  window: (days, a, b) => `That is ${days} days counted hour by hour: from ${a} to ${b}. The first and the last day are not complete, so the calendar shows one more date.`,
-  often: (days) => `The numbers are made again several times a day, every time new matches are read. Those come in and the ones older than ${days} days go out, so the total goes up and down. While the cut is the same, the total is the same on the whole site.`,
+  window: (d, h, m, a, b, most) => `That is ${d === 1 ? '1 day' : `${d} days`}${h || m ? `, ${h} h and ${m} min` : ''}, from the first match to the last: from ${a} to ${b}. The oldest we keep is from ${most} days ago. The first and the last day are not complete.`,
+  often: (days) => `The numbers are made again several times a day, every time new matches are read. Those come in and the ones older than ${days} days go out, so the total goes up and down. Until the next time, the total is the same on the whole site.`,
   results: (n, all) => (n === all ? `All ${all} heroes` : `${n === 1 ? '1 hero' : `${n} heroes`} of ${all}`),
   clear: 'Clear filters', cardEnd: 'This is the last card.', restart: 'Back to the first one',
   mine: (h, here) => `From My heroes${here ? ', saved on this device' : ''}: ${h}. Tap a picture to change the hero.`, firstOne: (h) => `We start with ${h}. Tap the picture to change it.`,
+  listOne: (h) => `${h} is the first one of the filtered list you had in Heroes. Tap the picture to change it.`, ofList: 'From the list you had in Heroes', ofMine: 'My heroes', ofRecent: 'Seen recently',
+  as: (p) => `You are comparing as ${p}, the position you had chosen. The lane, the gold and the first big item change. The rest counts all their positions.`, asOwn: 'See each one in their most played position', bothAs: (p) => `Both as ${p}`, eachAs: 'Each one in the position you see', notAs: (h, p, own) => `${h} is hardly ever played as ${p}: these are the numbers as ${own}.`,
   order: 'Choose your hero first. The clock starts when the match reaches 0:00.',
   reply: {
     why: { immune: 'Turn it on before the spell reaches you. While it lasts, its effects do nothing to you.', dispel: 'Use it with the effect already on you and it takes it off.', strongDispel: 'It takes it off when damage from a player drops your health a lot.', reflect: 'It only works against spells aimed at you, one by one.', sight: 'It lets you see invisible heroes.', pierce: 'Your attacks can hit even when they would be evaded.' },

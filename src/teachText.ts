@@ -30,10 +30,10 @@ const es = {
     ask: '¿En qué posición vas a jugar?', askWhy: 'Sin elegir, salen héroes de todas las posiciones.', any: 'Todas', chosen: (p: string) => `Solo salen héroes que se juegan de ${p}. Toca «Todas» para verlos todos.`, role: (p: string) => `Usar mi rol: ${p}`,
     how: 'Cómo se calcula',
     out: (n: number, of: number, min: number, pos: boolean) => `Por qué faltan héroes: de ${of}, ${n} tienen datos aquí. ${pos ? 'Los demás no se juegan en esa posición o no llegan' : 'Los demás no llegan'} a ${min} partidas de 7k+ en algún cruce con los que elegiste.`,
-    lane: 'La línea va aparte: no entra en los puntos. Toca «Ver partidas por héroe» y sale lo que hay.', laneIs: (r: string, g: string, n: string) => `En su línea contra ${r}: ${g} de oro al minuto 10 (${n} partidas)`, laneNone: (min: number) => `En su línea: ninguno de estos rivales llega a ${min} partidas.`,
+    lane: 'La línea va aparte: no entra en los puntos. Toca «Ver partidas por héroe» y sale lo que hay.', laneIs: (r: string, g: string, n: string) => `En su línea contra ${r}: ${g} de oro al minuto 10 (${n} partidas)`, laneNone: (min: number) => `En su línea: SIN DATO. Ninguno de estos rivales llega a ${min} partidas.`,
   },
   panel: {
-    seat: (p: string, h: string) => `No dijiste tu posición: usamos ${p}, la que más se juega con ${h}.`, seatNot: (p: string, w: string, h: string) => `Elegiste ${w}, pero no hay partidas suficientes de ${h} ahí. Esto es de ${p}.`, seatMine: (p: string) => `Posición: ${p}, la que elegiste.`, tapSeat: '¿Juegas en otra? Tócala:',
+    seat: (p: string, h: string) => `No dijiste tu posición: usamos ${p}, la que más se juega con ${h}.`, seatNot: (p: string, w: string, h: string) => `Elegiste ${w}, pero de ${h} ahí es SIN DATO: faltan partidas. Esto es de ${p}.`, seatMine: (p: string) => `Posición: ${p}, la que elegiste.`, tapSeat: '¿Juegas en otra? Tócala:',
     early: (at: string) => `Vas por el ${at} y la ulti llega al nivel 6. ¿Seguro? Toca otra vez.`, hide: 'Ocultar el reloj', hidden: 'Reloj oculto. Sigue contando en el Panel.',
   },
 };
@@ -69,10 +69,10 @@ const en: Strings = {
     ask: 'Which position will you play?', askWhy: 'Without one, heroes of every position show up.', any: 'All', chosen: (p) => `Only heroes played as ${p} show up. Tap "All" to see every one.`, role: (p) => `Use my role: ${p}`,
     how: 'How it is worked out',
     out: (n, of, min, pos) => `Why heroes are missing: of ${of}, ${n} have data here. The rest ${pos ? "are not played in that position or don't have" : "don't have"} ${min} 7k+ games in some pairing with the ones you chose.`,
-    lane: 'The lane goes apart: it is not part of the points. Tap "See games per hero" for what there is.', laneIs: (r, g, n) => `In its lane against ${r}: ${g} gold at minute 10 (${n} games)`, laneNone: (min) => `In its lane: none of these enemies has ${min} games.`,
+    lane: 'The lane goes apart: it is not part of the points. Tap "See games per hero" for what there is.', laneIs: (r, g, n) => `In its lane against ${r}: ${g} gold at minute 10 (${n} games)`, laneNone: (min) => `In its lane: NO DATA. None of these enemies has ${min} games.`,
   },
   panel: {
-    seat: (p, h) => `You didn't say your position: we use ${p}, the most played one with ${h}.`, seatNot: (p, w, h) => `You chose ${w}, but there aren't enough games of ${h} there. This is from ${p}.`, seatMine: (p) => `Position: ${p}, the one you chose.`, tapSeat: 'Playing another one? Tap it:',
+    seat: (p, h) => `You didn't say your position: we use ${p}, the most played one with ${h}.`, seatNot: (p, w, h) => `You chose ${w}, but ${h} there is NO DATA: too few games. This is from ${p}.`, seatMine: (p) => `Position: ${p}, the one you chose.`, tapSeat: 'Playing another one? Tap it:',
     early: (at) => `It is ${at} and the ultimate comes at level 6. Sure? Tap again.`, hide: 'Hide the clock', hidden: 'Clock hidden. It keeps counting in the Panel.',
   },
 };

@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useLoad, useServer, type GuideCard } from '../creators/api';
-import { Button, GuideRow, Status } from '../creators/parts';
+import { Button, GuideRow } from '../creators/parts';
 import { Bones, Portrait } from '../art';
 import { useNav } from '../nav';
 import { heroById, useStore } from '../store';
@@ -36,17 +36,20 @@ function MyChanges() {
     </Section>
   );
 }
-/** New guides, only from the creators they follow: the heading says so, and the server is who filters. */
-export function NewGuides() {
-  const { t } = useStore(), { me, state } = useServer(), { section } = useNav(), { data, error, load } = useLoad<{ list: GuideCard[]; follows: number }>(me ? '/api/guides?following=1&sort=new' : null), since = Date.now() / 1000 - DAYS * 86400;
-  const list = data?.list.filter((g) => g.at >= since).slice(0, 3), none = !me || data?.follows === 0, wait = me ? !data : state === 'wait';
-  return (
-    <View testID="new-guides"><Section title={t.me.newGuides} note={list?.length ? t.me.newGuidesNote : t.me.newGuidesOf}>
-      {wait ? <Status error={error} retry={load} /> : list?.length ? <View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : (
-        <Card style={{ gap: 0 }}><Tx>{!me ? t.me.noFollowsOut : none ? t.me.noFollows : t.me.noGuides}</Tx><Link label={t.me.seeCreators} onPress={() => section(2)} /></Card>
-      )}
-    </Section></View>
-  );
+/** New guides, only from the creators they follow: the server is who filters. Empty for a guest, for who follows nobody and while the answer comes. */
+export function useNewGuides() {
+  const { me } = useServer(), { data } = useLoad<{ list: GuideCard[] }>(me ? '/api/guides?following=1&sort=new' : null), since = Date.now() / 1000 - DAYS * 86400;
+  return me ? data?.list.filter((g) => g.at >= since).slice(0, 3) ?? [] : [];
+}
+/** With guides, the second thing of the front page. */
+export function NewGuides({ list }: { list: GuideCard[] }) {
+  const { t } = useStore();
+  return <View testID="new-guides"><Section title={t.me.newGuides} note={t.me.newGuidesNote}><View style={{ gap: 10 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View></Section></View>;
+}
+/** Without any, one line further down: the best place of the page is not for saying that there is nothing. */
+export function NoNewGuides() {
+  const { t } = useStore(), { section } = useNav();
+  return <View testID="no-new-guides" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx size={14} color={c.dim} style={{ flex: 1 }}>{t.me.newNone}</Tx><Link label={t.me.seeCreators} onPress={() => section(2)} /></View>;
 }
 /** The part of the data the list reads is still on its way. */
 const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>{stuck ? null : <View style={{ gap: 12 }}><Bones n={2} /></View>}</Section>; };

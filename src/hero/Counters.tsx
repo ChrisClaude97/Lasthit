@@ -27,7 +27,7 @@ export default function Counters({ hero, open, to }: TabProps) {
           const e = pair(snap, hero.id, h.id, 'vs');
           return e ? (
             <Card key={h.id} style={{ gap: 4 }}><EdgeRow e={e} onOpen={open} /><Tx color={c.dim}>{e.solid ? (e.lift > 0 ? t.edgeUp : t.edgeDown) : t.noise}</Tx></Card>
-          ) : <NoData key={h.id} title={`${h.name}: ${t.noData.toLowerCase()}`} why={t.pairFew(num(met(snap, hero.id, h.id, 'vs'), lang), MIN.matchup)} />;
+          ) : <NoData key={h.id} title={`${h.name}: ${t.noData}`} why={t.pairFew(num(met(snap, hero.id, h.id, 'vs'), lang), MIN.matchup)} />;
         })}
       </Section>
       {vs.length ? <Tx testID="edge-legend" size={14} color={c.dim}>{`${w.legend} ${w.luck}`}</Tx> : null}

@@ -57,7 +57,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
             <Head h={1} size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
-            <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.generatedAt, lang)}`}</Tx>
+            <Tx size={13} color={c.dim} numberOfLines={room < 160 ? 2 : 1}>{`${t.patch} ${snap.patch.latest}, ${day(snap.sources.ranked.to, lang)}`}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>

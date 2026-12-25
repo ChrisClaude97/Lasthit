@@ -7,8 +7,8 @@ import { useTitle } from '../address';
 import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
-import { c, Card, Chip, day, Head, moment, num, Section, Tx } from '../ui';
-import { useCut } from '../Stamp';
+import { c, Card, Chip, day, Head, lasts, moment, num, Section, Tx } from '../ui';
+import { useLast } from '../Stamp';
 import { Cols, Full, useWide } from '../wide';
 
 /** Official pictures kept on the phone, so the guide looks the same without a connection. */
@@ -26,8 +26,8 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp, status } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, old = Math.floor((Date.now() / 1000 - snap.generatedAt) / 86400); useTitle(t.data);
-  const cutText = useCut(), cuts = status.log.flatMap((e) => (e.k === 'data' && e.high ? [e] : []));
+  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp, status } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, ranked = snap.sources.ranked, old = Math.floor((Date.now() / 1000 - (ranked.to || snap.generatedAt)) / 86400), [d, h, m] = lasts(ranked.from, ranked.to); useTitle(t.data);
+  const last = useLast(), cuts = status.log.flatMap((e) => (e.k === 'data' && e.high ? [e] : []));
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
       <Tx bold>{title}</Tx><Head size={30}>{`${num(s.matches, lang)} ${t.matches}`}</Head>
@@ -44,14 +44,15 @@ export default function Data() {
         <Card style={{ gap: 18 }}>
           <View>
             <Tx bold>{`${t.patch} ${snap.patch.latest}`}</Tx>
-            <Tx size={14} color={c.dim}>{`${cutText} (${t.ct.clock}). ${t.state[origin]}.`}</Tx>
+            <Tx testID="last" size={15}>{`${last} (${t.ct.clock}).`}</Tx>
+            <Tx testID="made" size={14} color={c.dim}>{`${t.ct.made(moment(snap.generatedAt, lang), t.ct.hours(Math.floor((snap.generatedAt - ranked.to) / 3600)))} ${t.state[origin]}.`}</Tx>
             {snap.patch.latest !== snap.patch.id ? <Tx testID="letter" size={14} color={c.dim}>{t.cl.letter(snap.patch.latest, snap.patch.id)}</Tx> : null}
             {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
             {offline ? <Tx size={14} color={c.bad}>{t.offline}</Tx> : null}
             {old >= STALE_DAYS ? <Tx size={14} color={c.bad}>{t.stale(old)}</Tx> : null}
           </View>
-          <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={snap.sources.ranked} />
-          <Tx testID="window" size={14} color={c.dim}>{t.au.window(WINDOW, moment(snap.sources.ranked.from, lang), moment(snap.sources.ranked.to, lang))}</Tx>
+          <Src title={t.rankedSrc} what={[t.srcRanked, read?.matches ? t.srcRead(num(read.matches, lang)) : ''].filter(Boolean).join(' ')} s={ranked} />
+          <Tx testID="window" size={14} color={c.dim}>{t.au.window(d, h, m, moment(ranked.from, lang), moment(ranked.to, lang), WINDOW)}</Tx>
           <Src title={t.proSrc} what={t.srcPro} s={snap.sources.pro} />
           <Tx size={14} color={c.dim}>{t.srcMine}</Tx>
           <View testID="cuts" style={{ gap: 6 }}>

@@ -33,6 +33,11 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
     const score = (id: number) => (sort !== 'wr' ? of(id)[0] : first.get(id) ?? (pos ? of(id)[0] / 1e6 : rate(of(id), MIN.bracket) ?? -1) - 1e6);
     return { hidden, close: found.close, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
+  /** With the list filtered or searched, comparing starts with what is on it, in its position. Only with the whole list does it start with one of their heroes. */
+  const compare = () => {
+    const l = active || q.trim() ? list.slice(0, 7).map((h) => h.id) : [], own = fav.find((x) => heroById.has(x)), at = pos ? { pos } : {};
+    go(l.length ? { k: 'compare', a: l[0], from: 'list', ...at, list: l } : { k: 'compare', a: own ?? list[0]?.id ?? heroes[0].id, from: own ? 'mine' : 'first', ...at });
+  };
   return (
     <FlatList key={cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 40 } : undefined} data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
       renderItem={({ item }) => (cols > 1 ? <View style={{ flex: 1, maxWidth: `${100 / cols}%` }}><HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} /></View> : <HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} />)}
@@ -41,7 +46,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <View style={s.between}>
             <Head h={1} size={36}>{t.heroes}</Head>
-            <Pressable accessibilityRole="button" onPress={() => { const own = fav.find((x) => heroById.has(x)); go({ k: 'compare', a: own ?? list[0]?.id ?? heroes[0].id, from: own ? 'mine' : 'first' }); }} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
+            <Pressable accessibilityRole="button" onPress={compare} style={{ minHeight: 44, justifyContent: 'center', marginLeft: 'auto', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.me.compare}</Tx></Pressable>
             <Pressable accessibilityRole="button" aria-expanded={more} onPress={() => setMore(!more)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}>
               <Tx bold color={c.hot}>{active ? `${t.filters} (${active})` : t.filters}</Tx>
             </Pressable>
@@ -57,7 +62,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           {status.soon?.map((h) => <View key={h.id} style={[s.card, { flexDirection: 'row', alignItems: 'center' }]}><Portrait hero={{ ...h, attr: 'all' } as Hero} w={96} /><View style={{ flex: 1, gap: 2 }}><Tx bold size={17}>{h.name}</Tx><Tx size={14} bold color={c.all}>{`${t.soonTag}, ${t.patch} ${status.live.latest}`}</Tx><Tx color={c.dim}>{t.noData}</Tx></View></View>)}
           {/* The whole meta lives here: the order is always in sight, not behind the filters. */}
           <View testID="meta" style={{ gap: 8, paddingTop: 6 }}><Head h={2} size={25}>{t.meta}</Head><Row>{(['wr', 'pick', 'name'] as const).map((x) => <Chip key={x} label={x === 'wr' ? t.best : x === 'pick' ? t.picked : t.byName} on={sort === x} onPress={() => setSort(x)} />)}</Row>{pos || sort === 'name' ? null : <Tx testID="order" size={14}>{sort === 'wr' ? t.orderWr : t.orderPick}</Tx>}</View>
-          <View style={{ gap: 2 }}>{pos ? <RoleStamp pos={pos} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View>
+          <View style={{ gap: 2 }}>{pos ? <RoleStamp pos={pos} list /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{t.pl.pick.strongRole(t.posName[pos], num(THIN.draft, lang))}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View>
           <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}</View>
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}

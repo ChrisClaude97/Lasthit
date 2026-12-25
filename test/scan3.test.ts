@@ -9,8 +9,7 @@ import { dataBuild } from '../src/creators/fromData';
 import { options } from '../src/draft/options';
 import { askedIn, noLang, withLang } from '../src/language';
 import { KINDS, START, started, UNASKED } from '../src/notify';
-import { addUp, edges, margin, shrink, thin } from '../src/stats';
-import { pts } from '../src/ui-text';
+import { beyond, edges, margin, thin, weight, worth } from '../src/stats';
 import { gamesAt, rolesIn } from '../src/pick';
 import { roleBlocks } from './roles';
 import type { Snapshot, StaticData, Status } from '../src/types';
@@ -28,31 +27,20 @@ test('the cut on screen is the one of the numbers, and every earlier cut keeps i
 });
 
 test('the points of a pick are a sum that adds up to what is on the screen', () => {
-  const ids = facts.heroes.map((h) => h.id); let seen = 0;
+  const ids = facts.heroes.map((h) => h.id), t = (v: number) => Math.round(1000 * v) + 0; let seen = 0;
   for (let i = 0; i + 4 < ids.length; i += 7) for (const [foes, mates] of [[[ids[i]], []], [[ids[i], ids[i + 1]], [ids[i + 2]]], [ids.slice(i, i + 5), []]] as [number[], number[]][]) for (const r of options(snap, foes, mates, 0).list) {
-    const x = addUp(r.score, r.base, r.parts.map((p) => (p.e ? shrink(p.e) : 0))); seen++;
-    assert.equal(x.base + x.parts.reduce((a, b) => a + b, 0), x.total);
-    assert.equal(pts(x.total / 1000, 'es'), pts(r.score, 'es')); assert.equal(pts(x.base / 1000, 'es'), pts(r.base, 'es'));
-    r.parts.forEach((p, k) => { if (!p.e) assert.equal(x.parts[k], 0); else assert.ok(Math.abs(x.parts[k] - 1000 * shrink(p.e)) < 1.51); });
+    // What the hero wins in general, plus every pairing, in the same tenths the screen shows: nothing is hidden in a rounding.
+    seen++; assert.equal(t(r.base) + r.parts.reduce((a, p) => a + (p.e ? worth(p.e) : 0), 0), t(r.score)); assert.ok(!Object.is(r.score, -0));
+    for (const { e } of r.parts) if (e) { const d = t(e.lift), w = worth(e); assert.ok(Math.abs(w) <= Math.abs(d) && (w === 0 || Math.sign(w) === Math.sign(d)), 'a pairing goes towards zero, never away from it'); assert.ok(Math.abs(w - (d * weight(e.n)) / 100) <= 0.5, 'and anybody can do the sum with what is on the screen'); }
   }
-  assert.ok(seen > 100, String(seen));
-  assert.deepEqual(addUp(0.048, 0.058, [-0.0104]), { total: 48, base: 58, parts: [-10] });
-  // Any numbers, not only the ones of today: the data changes every day.
-  let r = 7; const next = () => (r = (r * 48271) % 2147483647) / 2147483647;
-  for (let i = 0; i < 20_000; i++) {
-    const base = (next() - 0.5) * 0.2, parts = Array.from({ length: 1 + Math.floor(next() * (i % 2 ? 9 : 2)) }, () => (next() < 0.2 ? 0 : (next() - 0.5) * 0.1)); if (!parts.some((p) => p !== 0)) continue;
-    const total = base + parts.reduce((a, b) => a + b, 0), x = addUp(total, base, parts); assert.equal(x.base + x.parts.reduce((a, b) => a + b, 0), x.total); assert.equal(x.total + 0, Math.round(1000 * total) + 0); assert.equal(x.base + 0, Math.round(1000 * base) + 0);
-    parts.forEach((p, k) => { if (p === 0) assert.equal(x.parts[k], 0); else assert.ok(Math.abs(x.parts[k] - 1000 * p) < 2.01, `${x.parts[k]} ${1000 * p}`); });
-  }
-  // Just under zero is zero, not minus zero.
-  assert.ok(Object.is(addUp(-0.0002, 0.001, [-0.0012]).total, 0));
+  assert.ok(seen > 100, String(seen)); assert.deepEqual([0, 200, 300, 600, 1800].map(weight), [0, 25, 33, 50, 75]);
 });
 
 test('the games with a skill order are never more than the games read whole', () => {
   for (const h of facts.heroes) for (const { side, pos, d } of roleBlocks(snap, h.id)) if (d.skills?.length) assert.ok(d.skills[0].tot <= gamesAt(snap, h.id, side, pos), `${h.name} ${pos}: ${d.skills[0].tot}`);
 });
 test('a matchup is clear only outside its margin, and the minimum is still 300 games', () => {
-  for (const h of facts.heroes) for (const k of ['vs', 'al'] as const) for (const e of edges(snap, h.id, k)) { assert.ok(e.n >= 300); assert.equal(e.solid, Math.abs(e.lift) > margin(e.n)); }
+  for (const h of facts.heroes) for (const k of ['vs', 'al'] as const) for (const e of edges(snap, h.id, k)) { assert.ok(e.n >= 300); assert.equal(e.solid, beyond(e.lift, margin(e.n))); }
 });
 
 test('the language travels in the address and in nothing else of it', () => {

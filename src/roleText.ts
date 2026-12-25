@@ -40,7 +40,7 @@ const es = {
     was: (a: string, n: string, of: string, b: string) => `Puntos al nivel 9: ${b}. Lo normal en este rol es ${a} (${n} de ${of} partidas).`,
   },
   talent: (h: string, a: string, b: string, n: string) => `Contra ${h} ${a} en vez de ${b} (${n} partidas)`,
-  draft: { off: 'Sin dato', auto: 'La que más encaja', only: (h: string) => `Roles reales de ${h}`, real: (h: string, l: string) => `${h} se juega de ${l}. Los demás roles no tienen muestra.`, lost: (h: string, p: string) => `${h} no tiene muestra de ${p}. Elige uno de sus roles:`, general: (w: string, n: string) => `Gana el ${w} en todas sus posiciones (${n} partidas de 7k+ con resultado).`, seat: (p: string, s: string) => `${p}, el rol que más encaja aquí: ${s} de sus partidas.`, mine: (p: string) => `${p}, el que elegiste.`, open: 'Ver qué cambia contra unos rivales', full: (h: string, p: string) => `Guía de ${h} ${p}` },
+  draft: { off: 'SIN DATO', auto: 'La que más encaja', only: (h: string) => `Roles reales de ${h}`, real: (h: string, l: string) => `${h} se juega de ${l}. Los demás roles no tienen muestra.`, lost: (h: string, p: string) => `${h} no tiene muestra de ${p}. Elige uno de sus roles:`, general: (w: string, n: string) => `Gana el ${w} en todas sus posiciones (${n} partidas de 7k+ con resultado).`, seat: (p: string, s: string) => `${p}, el rol que más encaja aquí: ${s} de sus partidas.`, mine: (p: string) => `${p}, el que elegiste.`, open: 'Ver qué cambia contra unos rivales', full: (h: string, p: string) => `Guía de ${h} ${p}` },
 };
 export type RoleText = typeof es;
 const en: RoleText = {
@@ -84,6 +84,6 @@ const en: RoleText = {
     was: (a, n, of, b) => `Points at level 9: ${b}. Normal in this role is ${a} (${n} of ${of} games).`,
   },
   talent: (h, a, b, n) => `Against ${h} ${a} instead of ${b} (${n} games)`,
-  draft: { off: 'No data', auto: 'Best fit', only: (h) => `Real roles of ${h}`, real: (h, l) => `${h} is played as ${l}. The other roles have no sample.`, lost: (h, p) => `${h} has no sample as ${p}. Choose one of its roles:`, general: (w, n) => `Wins ${w} in all its positions (${n} 7k+ games with a result).`, seat: (p, s) => `${p}, the role that fits best here: ${s} of its games.`, mine: (p) => `${p}, the one you chose.`, open: 'See the build against some enemies', full: (h, p) => `Guide of ${h} ${p}` },
+  draft: { off: 'NO DATA', auto: 'Best fit', only: (h) => `Real roles of ${h}`, real: (h, l) => `${h} is played as ${l}. The other roles have no sample.`, lost: (h, p) => `${h} has no sample as ${p}. Choose one of its roles:`, general: (w, n) => `Wins ${w} in all its positions (${n} 7k+ games with a result).`, seat: (p, s) => `${p}, the role that fits best here: ${s} of its games.`, mine: (p) => `${p}, the one you chose.`, open: 'See the build against some enemies', full: (h, p) => `Guide of ${h} ${p}` },
 };
 export const roleTexts = { es, en };

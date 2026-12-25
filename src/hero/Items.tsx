@@ -45,7 +45,7 @@ function List({ hero, rows, all, time = true }: { hero: Hero; rows: Bought[]; al
               <Tx bold>{time ? when(e.at, t) : pct(e.share, lang, 0)}</Tx>
             </View>
             <Bar v={e.share} />
-            <Tx size={13} color={c.dim}>{time ? `${t.of(num(e.n, lang), num(all, lang))} (${pct(e.share, lang, 0)}). ${t.wr}: ${e.wr === null ? t.noData.toLowerCase() : pct(e.wr, lang, 0)}` : t.of(num(Math.round(e.share * all), lang), num(all, lang))}</Tx>
+            <Tx size={13} color={c.dim}>{time ? `${t.of(num(e.n, lang), num(all, lang))} (${pct(e.share, lang, 0)}). ${t.wr}: ${e.wr === null ? t.noData : pct(e.wr, lang, 0)}` : t.of(num(Math.round(e.share * all), lang), num(all, lang))}</Tx>
           </View>
         </Opens>
       ))}

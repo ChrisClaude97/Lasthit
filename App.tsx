@@ -80,7 +80,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'patch': return <PatchPage hero={p.hero} />;
     case 'settings': return <Settings />;
     case 'summary': return <Summary />;
-    case 'compare': return <Compare a={p.a} b={p.b} from={p.from} />;
+    case 'compare': return <Compare {...p} />;
     case 'learn': return <Learn card={p.card} />;
     case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel />;
@@ -150,7 +150,7 @@ function Shell() {
         <View style={{ flex: 1, flexDirection: 'row' }}>
         {wide && !front ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
         <View style={{ flex: 1, minWidth: 0, ...(wide ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
-          {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.generatedAt, lang))}</Tx></View>}
+          {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.sources.ranked.to, lang))}</Tx></View>}
           {panel ? null : <TimerBar />}
           {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>

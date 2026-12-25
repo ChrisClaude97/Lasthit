@@ -1,4 +1,4 @@
-import { LATELY, trend } from './stats';
+import { trend, type Trend } from './stats';
 import type { Entry, Snapshot } from './types';
 
 export type Week = Extract<Entry, { k: 'week' }> & { cut: string };
@@ -6,13 +6,16 @@ export type Week = Extract<Entry, { k: 'week' }> & { cut: string };
 export const weekOf = (at: number) => Math.floor((at / 86400 - 4) / 7);
 /** Only the ones made from matches of 7,000 MMR or more. */
 const isWeek = (e: Entry): e is Week => e.k === 'week' && !!e.cut;
-const move = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * 86_400_000).toISOString().slice(0, 10);
-/** The last day of each of the two stretches the week compares: the one of the days before, and the one of its own seven. */
-export function ends(w: Week, s: Snapshot) {
-  const days = s.history.filter((d) => d.patch === w.id).map((d) => d.day), i = days.indexOf(w.cut);
-  return { before: (i > 0 ? days[i - 1] : undefined) ?? move(w.cut, -1), last: w.to ?? (i >= 0 ? days[i + LATELY - 1] : undefined) ?? move(w.cut, LATELY - 1) };
-}
 export const latestWeek = (log: Entry[]) => log.find(isWeek) ?? null;
+/**
+ * The hero of the week as it goes on the front page, with the numbers of today: the last seven days of the data against the days before in the same
+ * sample. The log only says who was chosen on Monday. Its numbers are of that day, so a few days later they would be of a week that is over and of
+ * days that are no longer in the sample. When the one chosen isn't clearly going up any more, the clearest rise of today takes its place.
+ */
+export function weekNow(s: Snapshot, log: Entry[]): { hero: number; tr: Trend } | null {
+  const up = (hero: number) => { const tr = trend(s, hero); return tr?.solid && tr.delta > 0 ? { hero, tr } : null; }, w = latestWeek(log), own = w?.id === s.patch.id ? up(w.hero) : null; if (own) return own;
+  return Object.keys(s.heroes).map(Number).flatMap((hero) => up(hero) ?? []).sort((a, b) => b.tr.delta - b.tr.off - (a.tr.delta - a.tr.off))[0] ?? null;
+}
 
 /**
  * Hero of the week: the one whose win rate at 7,000 MMR or more rose most in the last seven days against the days before, among those that
