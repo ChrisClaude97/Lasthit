@@ -14,6 +14,8 @@ import type { Hero } from '../types';
 
 const PARTS = ['builds', 'plan', 'lane', 'farm', 'obj', 'sight', 'change'] as const;
 type Part = (typeof PARTS)[number];
+/** How many heroes the list shows before somebody asks for the rest. */
+export const FIRST = 10;
 /** One hero of the list. It lives outside the page on purpose: inside, every time the page was drawn again the line was a new one, and a tap in progress was lost. */
 function Line({ hero: h, n, on, press }: { hero: Hero; n: number; on: boolean; press: () => void }) {
   const { t } = useStore(), fresh = !n && !!h.fresh;
@@ -30,12 +32,12 @@ function Line({ hero: h, n, on, press }: { hero: Hero; n: number; on: boolean; p
 }
 /** What the newest patch is, what already uses its games, and what Valve changed on each hero. The person's own heroes go first. */
 export default function PatchPage({ hero }: { hero?: number }) {
-  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), { live } = status, { go } = useNav();
+  const { t, lang, snap, status, notes, late, fav } = useStore(), [q, setQ] = useQuery(), [open, setOpen] = useState(hero ?? 0), [whole, setWhole] = useState(false), { live } = status, { go } = useNav();
   const table = useMemo(() => {
     const [rk, pro] = (['ranked', 'pro'] as const).map((side) => { const all = heroes.map((h) => ({ ...blocks(h, snap, items, side), change: variantsOf(snap, h.id, side) })); return (k: Part) => all.filter((b) => b[k]).length; });
     return PARTS.map((k, i) => ({ name: t.partNames[i], rk: rk(k), pro: pro(k) }));
   }, [snap, t]);
-  const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => !fav.includes(h.id)), { hits, line: close } = useHits(q, heroes.length);
+  const known = notes.patch === live.id, count = (id: number) => notes.heroes[id]?.length ?? 0, rows = known ? heroes : [], told = t.changesOf(rows.filter((h) => count(h.id)).length, heroes.length), mine = rows.filter((h) => fav.includes(h.id)), rest = rows.filter((h) => !fav.includes(h.id)).sort((a, b) => Number(b.id === hero) - Number(a.id === hero)), shown = whole ? rest : rest.slice(0, FIRST), { hits, line: close } = useHits(q, heroes.length);
   const line = (h: Hero) => <Line key={h.id} hero={h} n={count(h.id)} on={open === h.id} press={() => setOpen(open === h.id ? 0 : h.id)} />;
   return (
     <Page title={`${t.patch} ${live.latest}`}>
@@ -62,7 +64,11 @@ export default function PatchPage({ hero }: { hero?: number }) {
         <Card testID="patch-innate" style={{ gap: 10 }}><Tx>{t.fx.inPatchNote}</Tx><Tx>{t.fx.facets}</Tx><Row><Chip label={goodText[lang].nt.see} onPress={() => go({ k: 'items', of: 'neutral' })} /><Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.fx.seeGoals} onPress={() => go({ k: 'map', tab: 3 })} /></Row></Card>
       </Section>
       <Section title={mine.length ? t.otherChanges : t.allChanges} note={known ? `${told}${mine.length ? '' : ` ${t.valveText}`}` : undefined}>
-        {known ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rest.map(line)}</Card> : <Tx color={c.dim}>{t.noNotes}</Tx>}
+        {known ? <>
+          {rest.length > FIRST && !whole ? <Tx testID="patch-first" size={14} color={c.dim}>{t.pv.list.first(FIRST, rest.length)}</Tx> : null}
+          <Card testID="patch-others" style={{ gap: 0, paddingVertical: 4 }}>{shown.map(line)}
+            {rest.length > FIRST ? <Pressable testID="patch-more" accessibilityRole="button" aria-expanded={whole} onPress={() => setWhole(!whole)} style={({ pressed }) => ({ minHeight: 52, justifyContent: 'center', alignItems: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold color={c.hot}>{whole ? t.pv.list.less : t.pv.list.more(rest.length - FIRST)}</Tx></Pressable> : null}
+          </Card></> : <Tx color={c.dim}>{t.noNotes}</Tx>}
       </Section></>}
     </Page>
   );

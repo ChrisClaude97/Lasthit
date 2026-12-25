@@ -21,6 +21,8 @@ const es = {
   nothing: (q: string) => `Ningún héroe ni objeto coincide con «${q}». Prueba con otra palabra.`,
   clock: { secs: (n: number) => `Los segundos llegan hasta 59 y pusiste ${n}. Por ejemplo: 12:30.`, mins: (most: number) => `El minuto llega hasta ${most}. Pon el del reloj del juego, por ejemplo 12:30.` },
   plays: (l: string) => `se juega de ${l}`, noPos: 'SIN DATO de posición',
+  /** A long list shows its first ones and the rest on demand. */
+  list: { first: (n: number, all: number) => `Salen los ${n} primeros de ${all}, por nombre. Para ir directo a uno, escríbelo en el buscador de arriba.`, more: (n: number) => `+ Ver más (${n})`, less: '− Ver menos' },
 };
 export type Words = typeof es;
 const en: Words = {
@@ -42,5 +44,6 @@ const en: Words = {
   nothing: (q) => `No hero or item matches “${q}”. Try another word.`,
   clock: { secs: (n) => `Seconds go up to 59 and you typed ${n}. For example: 12:30.`, mins: (most) => `Minutes go up to ${most}. Type the game clock, for example 12:30.` },
   plays: (l) => `played as ${l}`, noPos: 'NO DATA on position',
+  list: { first: (n, all) => `The first ${n} of ${all}, by name. To go straight to one, type it in the search box above.`, more: (n) => `+ See more (${n})`, less: '− See fewer' },
 };
 export const pov = { es, en };

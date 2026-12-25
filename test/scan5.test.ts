@@ -78,3 +78,11 @@ test('10. every list of heroes shows the positions of the 128, or says there is 
   assert.match(read('src/screens/Home.tsx'), /<Positions list=.*testID="no-role"/); assert.match(read('src/heroList.tsx'), /<Positions list=.*testID="no-role"/); assert.match(read('src/screens/Draft.tsx'), /<Positions list=.*t\.me\.noRole/);
   for (const [l, w] of [['es', /^SIN DATO/], ['en', /^NO DATA/]] as const) { const t = strings[l]; for (const x of [t.roleFew(0), t.roleFew(3), t.me.noRole, t.pv.noPos]) assert.match(x, w); assert.match(t.pl.name.hero('Chen', '', '55 %', '900', t.pv.plays('A, B')), /A, B/); }
 });
+test('11. the patch page shows ten heroes and the rest on demand, and the one a link asks for goes first', () => {
+  const f = read('src/screens/Patch.tsx'); assert.match(f, /export const FIRST = 10;/); assert.match(f, /shown = whole \? rest : rest\.slice\(0, FIRST\)/); assert.match(f, /shown\.map\(line\)/); assert.doesNotMatch(f, /rest\.map\(line\)/); assert.match(f, /testID="patch-more"/); assert.match(f, /Number\(b\.id === hero\)/);
+  assert.equal(strings.es.pv.list.more(117), '+ Ver más (117)'); assert.match(strings.es.pv.list.first(10, 127), /10 primeros de 127/); assert.match(strings.en.pv.list.first(10, 127), /first 10 of 127/);
+});
+test('12. the neutral items of a summary say what they do on the same card, and nothing sends the reader away', () => {
+  const f = read('src/hero/Neutrals.tsx'), brief = f.slice(f.indexOf('export function NeutralBrief'), f.indexOf('export function NeutralWay')); assert.match(brief, /testID="brief-does"[^>]*>\{flat\(g!\.d\[lang\]\)\}/); assert.doesNotMatch(brief, /onSee|onPress|<Chip/);
+  for (const t of notes.neutral!.tiers) for (const x of t.items) for (const l of LANGS) assert.ok(x.d![l].trim().length > 8, `${x.k} ${l}`);
+});

@@ -2,7 +2,7 @@
 const es = {
   /** Whose games a block counts: "partidas de 7k+ de Abaddon Soporte 5". */ of: (w: string, h: string, p: string) => `${w} de ${h} ${p}`,
   ask: 'Rol', note: 'Todo lo de esta guía cuenta solo las partidas del rol que elijas: objetivos, objetos, habilidades, talentos, línea y mapa.', chip: (n: string, s: string) => `${n} (${s})`, games: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
-  few: (n: string, min: number, p: string, w: string) => `Hay ${n} ${w} en el Parche ${p}. Hacen falta al menos ${min}.`, split: (n: string, p: string, w: string) => `Hay ${n} ${w} en el Parche ${p}, repartidas entre varias opciones. Ninguna llega a la muestra mínima.`,
+  few: (n: string, min: number, p: string, w: string) => `${n === '0' ? 'Todavía no hay ninguna: 0' : `Hay ${n}`} ${w} en el Parche ${p}. Hacen falta al menos ${min}.`, split: (n: string, p: string, w: string) => `Hay ${n} ${w} en el Parche ${p}, repartidas entre varias opciones. Ninguna llega a la muestra mínima.`,
   none: (h: string, p: string) => `SIN DATO: ${h} de ${p}`, noneWhy: (n: string, all: string, w: string) => `${n === '0' ? 'Nadie lo juega ahí' : `Solo ${n} de sus ${all} ${w} ${n === '1' ? 'es' : 'son'} en esa posición`}. No alcanza para decir qué comprar ni qué subir, y no ponemos lo de otro rol en su lugar.`, noneGo: 'Sí tiene guía de:',
   side: (h: string, p: string, w: string) => `Mira ${w} de ${h} ${p}`,
   won: (p: string, w: string, n: string, r: string) => `De ${p} ganó ${w} de ${n} partidas leídas enteras (${r}).`, everywhere: 'en todas sus posiciones',
@@ -46,7 +46,7 @@ export type RoleText = typeof es;
 const en: RoleText = {
   of: (w, h, p) => `${w} of ${h} ${p}`,
   ask: 'Role', note: 'Everything in this guide counts only the games of the role you choose: goals, items, skills, talents, lane and map.', chip: (n, s) => `${n} (${s})`, games: (n) => (n === '1' ? '1 game' : `${n} games`),
-  few: (n, min, p, w) => `There are ${n} ${w} on Patch ${p}. It takes at least ${min}.`, split: (n, p, w) => `There are ${n} ${w} on Patch ${p}, split between several choices. None of them reaches the minimum sample.`,
+  few: (n, min, p, w) => `${n === '0' ? 'There are none yet: 0' : `There are ${n}`} ${w} on Patch ${p}. It takes at least ${min}.`, split: (n, p, w) => `There are ${n} ${w} on Patch ${p}, split between several choices. None of them reaches the minimum sample.`,
   none: (h, p) => `NO DATA: ${h} as ${p}`, noneWhy: (n, all, w) => `${n === '0' ? 'Nobody plays it there' : `Only ${n} of its ${all} ${w} ${n === '1' ? 'is' : 'are'} in that position`}. It is not enough to say what to buy or skill, and we don't put another role's build in its place.`, noneGo: 'It does have a guide as:',
   side: (h, p, w) => `See ${w} of ${h} ${p}`,
   won: (p, w, n, r) => `As ${p} it won ${w} of ${n} games read whole (${r}).`, everywhere: 'in all its positions',

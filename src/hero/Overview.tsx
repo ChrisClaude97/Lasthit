@@ -58,7 +58,7 @@ export default function Overview({ hero, to }: TabProps) {
       {role ? <View ref={at.aims}>{goals.length ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : <Section title={t.ro.aims(t.posName[role])}><NoData title={t.noData} why={t.au.aimsFew(num(b.n, lang), t.posName[role])} /></Section>}</View> : null}
       <Kit hero={hero} />
       <View ref={at.aghs}><Aghs hero={hero} brief onSee={to ? () => to(1) : undefined} /></View>
-      <View ref={at.neutral}><NeutralBrief hero={hero} onSee={to ? () => to(2) : undefined} /></View>
+      <View ref={at.neutral}><NeutralBrief hero={hero} /></View>
       <View ref={at.talents}><Talents hero={hero} /></View>
       <View ref={at.situ}><SituationalCard hero={hero} to={to} /></View>
       {side === 'pro' ? (

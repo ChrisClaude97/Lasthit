@@ -12,7 +12,7 @@ const es = {
   no: 'SIN DATO.', soon: (who: string) => `SIN DATO todavía de qué neutrales eligen: LastHit empezó a leerlos el 25 de diciembre de 2026 y aún no tiene ${who} con ese detalle. Lo que hace cada uno sí está completo.`,
   sample: (n: string, who: string, all: string) => `${n} de ${all} ${who} traen este detalle: se lee desde el 25 de diciembre de 2026.`,
   other: (who: string, item: string, share: string) => `En ${who} sí hay dato: el que más elige es ${item}, ${share}.`,
-  all: (n: number) => `Qué hace cada uno de los ${n}`, shut: 'Cerrar la lista', every: 'Todos los de este nivel', see: 'Todos los objetos neutrales y sus mejoras', does: 'Qué hace cada uno', short: 'Neutrales',
+  all: (n: number) => `Qué hace cada uno de los ${n}`, shut: 'Cerrar la lista', every: 'Todos los de este nivel', see: 'Todos los objetos neutrales y sus mejoras', short: 'Neutrales',
   map: 'Objetos neutrales: para qué sirve limpiar campamentos', mapNote: 'Al limpiar entero un campamento de la jungla cae Neutralita: 2 para quien la recoge y 1 para un compañero. En los ancestrales, 3 y 2.', hero: 'En la guía de cada héroe, en Objetos, está cuáles elige más en cada posición.',
   mine: {
     title: 'Objetos neutrales (opcional)', note: (max: number) => `Marca hasta ${max} por nivel, del que más te gusta al que menos: en la partida solo salen unos cuantos. El porcentaje es lo que se fabrica en esta posición.`, why: 'Por qué o cuándo (opcional)', hint: 'Ejemplo: el primero si vas ganando la línea',
@@ -33,7 +33,7 @@ const en: NeutralStrings = {
   no: 'NO DATA.', soon: (who) => `NO DATA yet on which neutral items are chosen: LastHit started reading them on December 25, 2026 and has no ${who} with that detail so far. What each one does is complete.`,
   sample: (n, who, all) => `${n} of ${all} ${who} have this detail: it is read since December 25, 2026.`,
   other: (who, item, share) => `In ${who} there is data: it takes ${item} most, ${share}.`,
-  all: (n) => `What each of the ${n} does`, shut: 'Close the list', every: 'All of this tier', see: 'Every neutral item and its enchantments', does: 'What each one does', short: 'Neutral items',
+  all: (n) => `What each of the ${n} does`, shut: 'Close the list', every: 'All of this tier', see: 'Every neutral item and its enchantments', short: 'Neutral items',
   map: 'Neutral items: what clearing camps is for', mapNote: 'Clearing a whole jungle camp drops Madstone: 2 for whoever picks it up and 1 for a teammate. In ancient camps, 3 and 2.', hero: 'The guide of each hero, under Items, has which ones it takes most in every position.',
   mine: {
     title: 'Neutral items (optional)', note: (max) => `Mark up to ${max} per tier, from the one you like most to the least: a match only offers a few. The percentage is what this position crafts.`, why: 'Why or when (optional)', hint: 'Example: the first one if you are winning the lane',

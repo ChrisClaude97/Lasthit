@@ -72,21 +72,20 @@ export function Neutrals({ hero }: { hero: Hero }) {
     </View>
   );
 }
-/** On the summary: the one this position crafts most in each tier, and the way to the whole block. */
-export function NeutralBrief({ hero, onSee }: { hero: Hero; onSee?: () => void }) {
+/** On the summary: the one this position crafts most in each tier with what it does under its picture, to read it in the middle of a match without leaving the page. */
+export function NeutralBrief({ hero }: { hero: Hero }) {
   const { b, role, who, few, t, lang, notes } = useHero(hero), w = neutralText[lang], tiers = tiersOf(notes), x = craftedBy(b, tiers), n = (v: number) => num(v, lang); if (!tiers.length) return null;
   return (
     <View testID="neutral-brief">
       <Section title={role ? w.of(hero.name, t.posName[role]) : w.title} note={w.what(tiers.length)}>
-        <Card style={{ gap: 14 }}>
+        <Card style={{ gap: 18 }}>
           {x ? null : <><TierTable /><Tx size={14} color={c.dim}>{b.n < MIN.neutral ? `${w.no} ${few(MIN.neutral)}` : w.soon(who)}</Tx></>}
           {!x ? null : tiers.map((y, i) => { const z = x.t[i], top = z?.l?.[0], g = top && neutralOf(tiers, top.k); return (
-            <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-              {top ? <ItemArt k={top.k} w={48} name={g!.n.es} /> : <View style={{ width: 48 }} />}
-              <View style={{ flex: 1, gap: 1 }}><Tx size={13} bold color={c.dim}>{`${w.tier(i + 1)}, ${w.since(mmss(y.at))}`}</Tx>{top ? <><Tx bold>{g!.n[lang]}</Tx><Tx size={13} color={c.dim}>{w.share(pct(top.n / z!.n, lang, 0), n(top.n), n(z!.n))}</Tx></> : <Tx size={14} color={c.dim}>{w.few(n(z.n), MIN.neutral)}</Tx>}</View>
+            <View key={i} testID={`brief-${i + 1}`} style={{ flexDirection: 'row', gap: 12, alignItems: top ? 'flex-start' : 'center' }}>
+              {top ? <ItemArt k={top.k} w={56} name={g!.n.es} /> : <View style={{ width: 56 }} />}
+              <View style={{ flex: 1, gap: 2 }}><Tx size={13} bold color={c.dim}>{`${w.tier(i + 1)}, ${w.since(mmss(y.at))}`}</Tx>{top ? <><Tx bold size={17}>{g!.n[lang]}</Tx>{g!.d ? <Tx testID="brief-does" size={15}>{flat(g!.d[lang])}</Tx> : null}<Tx size={13} color={c.dim}>{w.share(pct(top.n / z!.n, lang, 0), n(top.n), n(z!.n))}</Tx></> : <Tx size={14} color={c.dim}>{w.few(n(z.n), MIN.neutral)}</Tx>}</View>
             </View>); })}
         </Card>
-        {onSee ? <View style={{ flexDirection: 'row' }}><Chip label={w.does} onPress={onSee} /></View> : null}
       </Section>
     </View>
   );
