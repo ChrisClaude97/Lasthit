@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTitle } from '../address';
-import { APP_NAME } from '../config';
+import { APP_NAME, OVER_OPEN } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
@@ -13,7 +13,7 @@ import { PanelDraft } from '../panel/Pick';
 import { Auto } from '../scan/Auto';
 import { useServer } from '../creators/api';
 import { OverPage } from '../overlay/OverPage';
-import { canShare, host, KEYBOARD } from '../scan/eye';
+import { canShare, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
@@ -96,8 +96,8 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  // The row over the game is being tried: it is in the program for Windows, and on the website only the owner sees where it is set up.
-  const { me } = useServer(), trying = KEYBOARD && (!!host?.over || !!me?.owner);
+  // The row over the game is being tried: only the owner's account has it, in the program and on the website.
+  const { me } = useServer(), trying = KEYBOARD && (OVER_OPEN || !!me?.owner);
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Foes = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;

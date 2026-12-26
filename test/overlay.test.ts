@@ -1,8 +1,9 @@
 /** The row of timers over the game: only what the clock, Valve's times and the person's own keys say. */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
+import { OVER_OPEN } from '../src/config';
 import { cells, following, FREE, MOST, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
 import { en, es, words } from '../src/overlay/text';
 import { bigOf, levels, markBehind, moved, sooner, span, step, tapped, undone, without } from '../src/panel/live';
@@ -89,4 +90,11 @@ test("the notice is clear in both languages: timers the person marks, and nothin
 });
 test('the program for Windows only draws: nothing of it reads or touches the game', () => {
   for (const f of ['Over', 'Eye', 'Program']) assert.doesNotMatch(readFileSync(`windows/${f}.cs`, 'utf8'), /ReadProcessMemory|OpenProcess|WriteProcessMemory|CreateRemoteThread|SetWindowsHook|gamestate_integration/i, f); assert.match(readFileSync('windows/Over.cs', 'utf8'), /Native\.Through/);
+});
+
+test('the row is only for the owner until they open it', () => {
+  assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
+  assert.match(src('src/overlay/Over.tsx'), /over = OVER_OPEN \|\| me\?\.owner \? host\?\.over : undefined/); assert.match(src('src/screens/Panel.tsx'), /trying = KEYBOARD && \(OVER_OPEN \|\| !!me\?\.owner\)/);
+  // Nothing that is published opens it.
+  for (const f of ['package.json', 'Dockerfile', 'render.yaml', 'app.json']) if (existsSync(`${import.meta.dirname}/../${f}`)) assert.ok(!src(f).includes('EXPO_PUBLIC_OVER'), f);
 });

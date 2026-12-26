@@ -9,6 +9,8 @@ export const DATA_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 /** The program for Windows (windows/), built by .github/workflows/windows.yml. Only the owner sees the button until it is proven in a real match. */
 export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.exe';
+/** The row over Dota 2 is only for the owner's account until they have tried it in a real match and say yes. Only the proof on Windows builds it open. */
+export const OVER_OPEN = process.env.EXPO_PUBLIC_OVER === '1';
 export const STALE_DAYS = 3;
 /** A new patch takes over with this many ranked matches of 7,000 MMR or more read whole: a day or two. */
 export const ENOUGH_RANKED = 3000;

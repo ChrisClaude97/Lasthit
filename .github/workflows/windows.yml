@@ -21,7 +21,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund
           npx expo export -p web
           node --import tsx scripts/pack.mjs
-        env: { EXPO_PUBLIC_API_URL: '/', CI: '1' }
+        env: { EXPO_PUBLIC_API_URL: '/', EXPO_PUBLIC_OVER: '1', CI: '1' }
       - name: Prove it
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
