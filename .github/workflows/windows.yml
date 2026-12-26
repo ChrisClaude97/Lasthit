@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       publish: { description: Offer it to download if the proof passes, type: boolean, default: false }
+      cost: { description: 'Instead of the proof, measure what each part costs the game', type: boolean, default: false }
 permissions:
   contents: write
 jobs:
@@ -25,13 +26,13 @@ jobs:
       - name: Prove it
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
-          node check.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
+          node ${{ inputs.cost && 'fps.cjs' || 'check.cjs' }} ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
         run: for f in page panel screen lost moved failed; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
       - name: Offer it
-        if: ${{ inputs.publish }}
+        if: ${{ inputs.publish && !inputs.cost }}
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

@@ -118,7 +118,7 @@ namespace LastHit
             try
             {
                 // Behind the game the page has to go on counting, and its voice has to sound without a click first.
-                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --autoplay-policy=no-user-gesture-required" + (log == null ? "" : " --remote-debugging-port=9333"));
+                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required" + (log == null ? "" : " --remote-debugging-port=9333"));
                 await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "web"), options));
                 var web = view.CoreWebView2;
                 web.Settings.UserAgent += " LastHitWindows/" + Application.ProductVersion.Split('+')[0];

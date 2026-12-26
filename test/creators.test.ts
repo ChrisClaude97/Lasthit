@@ -117,6 +117,9 @@ test('heroes and positions are kept in the account, cleaned, and nobody else see
   assert.equal(JSON.stringify((await s.call('GET', '/api/users/Creador1')).body).includes('prefs'), false);
   const k = await s.call('PATCH', '/api/me', a.token, { keys: { b: { '1ult': { code: 'Numpad1' }, '3back': { code: 'KeyG', ctrl: true, more: 'x' }, '9ult': { code: 'KeyA' }, '2bkb': { code: 'Escape' } }, bar: true, other: 'x'.repeat(5000) } });
   assert.deepEqual([k.body.keys, k.body.prefs], [{ b: { '1ult': { code: 'Numpad1' }, '3back': { code: 'KeyG', ctrl: true } }, bar: true }, { fav: [74, 14], roles: [2] }], 'only known keys, and the heroes stay'); assert.deepEqual((await s.call('GET', '/api/state', a.token)).body.me.keys, k.body.keys);
+  // The row over the game: its place, its size, what it shows and its keys stay in the account, and nothing else gets in.
+  const own = { b: { less: { code: 'NumpadSubtract' }, hide: { code: 'NumpadMultiply' } }, bar: true, over: { on: true, size: 125, x: -700, y: 420, show: ['power', 'ult'], all: true } }, o = await s.call('PATCH', '/api/me', a.token, { keys: { ...own, over: { ...own.over, junk: 'x' } } });
+  assert.deepEqual([o.body.keys, (await s.call('GET', '/api/state', a.token)).body.me.keys], [own, own]);
 });
 test('comments: filter, daily limit, no copies, no floods, and the author can delete theirs', async () => {
   const s = await start(), a = await s.join('Creador1'), b = await s.join('Lector1'), g = (await s.call('POST', '/api/guides', a.token, guide())).body.id;
