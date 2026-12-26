@@ -30,4 +30,6 @@
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\lib\net462\Microsoft.Web.WebView2.WinForms.dll" LogicalName="Microsoft.Web.WebView2.WinForms.dll" Visible="false" />
     <EmbeddedResource Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" LogicalName="WebView2Loader.dll" Visible="false" />
   </ItemGroup>
+  <!-- What proves the program is not part of it. -->
+  <ItemGroup><Compile Remove="test/**" /></ItemGroup>
 </Project>
