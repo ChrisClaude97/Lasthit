@@ -5,7 +5,7 @@ import { png } from '../pipeline/png';
 import { actOf, clean, EMPTY, give, keyName, PAD, pressed, usedByDota, vk } from '../src/scan/keys';
 import { look, mind, next, teams, type Look } from '../src/scan/match';
 import { laneOf, move, rivals } from '../src/scan/order';
-import { blank, bytes, clockIn, DIGIT, DIGITS, FACE, fitted, Grey, heroesIn, mineIn, rows, search, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
+import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, Grey, heroesIn, mineIn, rows, search, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
 import { es, en } from '../src/scan/text';
 
 const HERE = import.meta.dirname, read = (f: string) => JSON.parse(readFileSync(`${HERE}/${f}`, 'utf8')), facts = read('../src/data/static.json'), marks = read('../src/data/marks.json') as Marks;
@@ -41,14 +41,16 @@ test('every hero has its mark, and every mark is of the size the reader expects'
 });
 const names = (s: string) => s.split(' ').map((k) => (k === '?' ? 0 : id(k)));
 for (const H of [1080, 1440, 900]) test(`eight pictures of 7.42 games on a screen ${H} dots tall: heroes, clock, side and own hero`, () => {
-  let right = 0, mine = 0, blind = 0; const all = Object.values(SCREENS).flatMap((x) => names(x.all)).filter(Boolean).length;
+  let right = 0, mine = 0, blind = 0, wrong = 0; const all = Object.values(SCREENS).flatMap((x) => names(x.all)).filter(Boolean).length;
   for (const [name, x] of Object.entries(SCREENS)) {
     const { pic, top, low } = strip(name, H), seen = heroesIn(top, set);
     names(x.all).forEach((h, i) => { if (seen[i].id) { assert.equal(seen[i].id, h, `${name}, place ${i + 1}`); right++; } });
     const clock = clockIn(top, digits); assert.ok(clock === x.clock || clock === null, `clock of ${name}: ${clock}`); if (clock === null) blind++; assert.equal(sideIn(top, pic), x.side, `side of ${name}`);
+    // The one that is counted is recognized even when it can't be read, and another time isn't taken for it.
+    assert.ok(clockIs(top, digits, x.clock), `the clock of ${name} is not recognized`); wrong += [2, 5, 13, 60, 300].filter((d) => clockIs(top, digits, x.clock + d)).length;
     const me = mineIn(low, seen.map((s) => s.id || s.best), marks.owners, skills); if (me && x.me) { assert.equal(me.id, id(x.me), name); mine++; }
   }
-  assert.ok(right >= all - 2, `${right} of ${all}`); assert.ok(mine >= 4, `${mine} of 5`); assert.ok(blind <= (H < 1080 ? 1 : 0), `${blind} clocks not read`);
+  assert.ok(right >= all - 2, `${right} of ${all}`); assert.ok(mine >= 4, `${mine} of 5`); assert.ok(blind <= (H < 1080 ? 1 : 0), `${blind} clocks not read`); assert.ok(wrong <= 2, `${wrong} of 40 wrong times taken for the right one`);
 });
 test('a portrait with the name of the player over it is still known', () => {
   const { pic } = strip('radiant-late'), data = Uint8Array.from(pic.data); for (let y = 21; y < 33; y++) for (let x = 0; x < pic.w; x++) if ((x * 7 + y * 3) % 11 < 5 && (x < 350 || x > 540)) data.fill(235, (y * pic.w + x) * 4, (y * pic.w + x) * 4 + 3);

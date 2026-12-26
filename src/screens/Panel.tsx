@@ -11,7 +11,9 @@ import { Bosses, Enemies, Fresh, How, NOBODY, OldTimes, Soon, Start, Undo } from
 import { PanelHero } from '../panel/Lane';
 import { PanelDraft } from '../panel/Pick';
 import { Auto } from '../scan/Auto';
-import { canShare, KEYBOARD } from '../scan/eye';
+import { useServer } from '../creators/api';
+import { OverPage } from '../overlay/OverPage';
+import { canShare, host, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
@@ -22,7 +24,7 @@ import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '.
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
 
-type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'alerts';
+type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'over' | 'alerts';
 /** Keys only where there are keys. */
 const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
 /** The way out of the match, or of looking for one: on every tab, in the same corner. */
@@ -72,7 +74,7 @@ function Way() {
 }
 function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void }) {
   const { t } = useStore();
-  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : x === 'over' ? t.ov.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 function Alerts() {
@@ -94,14 +96,16 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
+  // The row over the game is being tried: it is in the program for Windows, and on the website only the owner sees where it is set up.
+  const { me } = useServer(), trying = KEYBOARD && (!!host?.over || !!me?.owner);
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Foes = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
-  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
+  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   useTitle(useStore().t.pn.title);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
+      <Tabs list={['game', ...SIDE.flatMap((x) => (x === 'alerts' && trying ? (['over', x] as Tab[]) : [x]))]} tab={tab} set={setTab} />
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (
         <View testID={tab === 'game' ? 'whole-game' : 'beside'} style={{ flex: 1, flexDirection: 'row' }}>

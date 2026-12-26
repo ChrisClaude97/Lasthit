@@ -25,11 +25,11 @@ jobs:
       - name: Prove it
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
-          node check.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/7ab506.png).Path
+          node check.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
-        run: for f in keys panel screen; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
+        run: for f in page panel screen lost moved failed; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
       - name: Offer it
         if: ${{ inputs.publish }}
         shell: bash

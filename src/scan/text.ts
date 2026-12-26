@@ -1,6 +1,8 @@
 /** Texts of the panel that fills itself in, and of its keys. */
 import type { Act } from './keys';
 const kinds = (a: string, u: string, b: string, r: string) => (a.endsWith('ult') ? u : a.endsWith('bkb') ? b : r);
+/** What the keys of the row over the game do. */
+const hands = { pick: ['Elegir otro temporizador', 'Choose another timer'], drop: ['Quitar el temporizador elegido', 'Remove the chosen timer'], less: ['Quitarle 5 segundos', 'Take 5 seconds off'], more: ['Sumarle 5 segundos', 'Add 5 seconds'], level: ['Cambiar el nivel de la ulti', 'Change the level of the ultimate'], hide: ['Ocultar todo el overlay', 'Hide the whole overlay'] } as Record<string, [string, string] | undefined>;
 export const es = {
   // Looking at the screen
   title: 'Detectar mi partida', note: 'LastHit lee los héroes y el reloj de la barra de arriba del juego y llena el panel solo. La imagen se mira en tu computadora: no se guarda ni se envía.',
@@ -18,7 +20,7 @@ export const es = {
   onlyFront: 'En el navegador funcionan cuando esta página está delante. Para usarlas dentro del juego hace falta LastHit para Windows.',
   order: '¿Quién es el rival 1?', byRole: 'Por posición (1 a 5)', byBar: 'Como salen arriba', orderNote: 'La posición sale de dónde se juega más cada héroe. Si no acierta, toca su número en Partida y cámbialo.', pos: (n: number) => `Rival ${n}`, press: 'Pulsa una tecla', none: 'Sin tecla', clear: 'Quitar', cancel: 'Cancelar', usePad: 'Usar el teclado numérico', padNote: 'Del 1 al 5 la ulti de cada rival, con Ctrl su BKB y con Alt su recompra. 7 Roshan, 8 Torturador, 0 deshacer. Con Bloq Num encendido.', clearAll: 'Quitar todas',
   dota: (k: string) => `${k} también la usa Dota 2. Mientras la tengas aquí, el juego puede no recibirla.`, taken: (k: string) => `Windows no me deja usar ${k}: otro programa la tiene. Escoge otra.`, cant: 'Esa tecla no se puede usar.', shiftPad: 'Con Mayús, Windows cambia los números de la derecha. Usa Ctrl o Alt.',
-  act: (a: Act) => (a === 'roshan' ? 'Murió Roshan' : a === 'tormentor' ? 'Cayó el Torturador' : a === 'undo' ? 'Deshacer lo último' : `${kinds(a, 'Ulti', 'BKB', 'Recompra')} del rival ${a[0]}`), a11y: (a: string, k: string) => `${a}. ${k}. Toca para cambiarla.`,
+  act: (a: Act) => (a === 'roshan' ? 'Murió Roshan' : a === 'tormentor' ? 'Cayó el Torturador' : a === 'undo' ? 'Deshacer lo último' : hands[a] ? hands[a]![0] : `${kinds(a, 'Ulti', 'BKB', 'Recompra')} del rival ${a[0]}`), a11y: (a: string, k: string) => `${a}. ${k}. Toca para cambiarla.`,
   undone: 'Deshecho', nobody: (n: number) => `Todavía no hay rival ${n}.`, seat: (h: string, n: number) => `${h}: rival ${n}. Toca para cambiar su posición.`, seatTo: (h: string) => `¿En qué posición juega ${h}?`,
 };
 export const en: typeof es = {
@@ -35,6 +37,6 @@ export const en: typeof es = {
   onlyFront: 'In the browser they work while this page is in front. To use them inside the game you need LastHit for Windows.',
   order: 'Who is enemy 1?', byRole: 'By position (1 to 5)', byBar: 'As shown at the top', orderNote: "The position is where each hero is played most. If it's wrong, tap its number in Match and change it.", pos: (n) => `Enemy ${n}`, press: 'Press a key', none: 'No key', clear: 'Remove', cancel: 'Cancel', usePad: 'Use the number pad', padNote: '1 to 5 for the ultimate of each enemy, with Ctrl its BKB and with Alt its buyback. 7 Roshan, 8 Tormentor, 0 undo. With Num Lock on.', clearAll: 'Remove all',
   dota: (k) => `Dota 2 uses ${k} too. While you have it here, the game may not get it.`, taken: (k) => `Windows doesn't let me use ${k}: another program has it. Choose another one.`, cant: "That key can't be used.", shiftPad: 'With Shift, Windows changes the numbers on the right. Use Ctrl or Alt.',
-  act: (a) => (a === 'roshan' ? 'Roshan died' : a === 'tormentor' ? 'Tormentor fell' : a === 'undo' ? 'Undo the last one' : `Enemy ${a[0]}: ${kinds(a, 'ultimate', 'BKB', 'buyback')}`), a11y: (a, k) => `${a}. ${k}. Tap to change it.`,
+  act: (a) => (a === 'roshan' ? 'Roshan died' : a === 'tormentor' ? 'Tormentor fell' : a === 'undo' ? 'Undo the last one' : hands[a] ? hands[a]![1] : `Enemy ${a[0]}: ${kinds(a, 'ultimate', 'BKB', 'buyback')}`), a11y: (a, k) => `${a}. ${k}. Tap to change it.`,
   undone: 'Undone', nobody: (n) => `There is no enemy ${n} yet.`, seat: (h, n) => `${h}: enemy ${n}. Tap to change its position.`, seatTo: (h) => `Which position does ${h} play?`,
 };

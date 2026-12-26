@@ -5,7 +5,7 @@
 import { MIN } from '../config';
 import { power } from '../pick';
 import { answers, itemPlan, skillsOf } from '../stats';
-import { FIXED, TORMENTOR, type Match, type Thing } from '../timings';
+import { FIXED, TORMENTOR, type Marked, type Match, type Thing } from '../timings';
 import type { Ability, Farm, Hero, HeroView, Item, Purpose, Variants, When } from '../types';
 
 export type Key = 'ult' | 'bkb' | 'back';
@@ -32,10 +32,10 @@ export function sooner(h: Hero, a: Ability): number {
   return 0;
 }
 /** How long until it is back: the soonest and the latest. They only differ while nobody said the level of the skill. */
-export function span(h: Hero, k: Key, items: Record<string, Item>, level = 0): [number, number] | null {
+export function span(h: Hero, k: Key, items: Record<string, Item>, level = 0, talent = false): [number, number] | null {
   if (k === 'back') return [BUYBACK, BUYBACK];
   if (k === 'bkb') { const cd = items.black_king_bar?.cd; return cd ? [cd, cd] : null; }
-  const a = bigOf(h), l = a ? secs(a) : []; if (!l.length) return null;
+  const a = bigOf(h), less = a && talent ? sooner(h, a) : 0, l = a ? secs(a).map((x) => Math.max(1, x - less)) : []; if (!l.length) return null;
   if (level && l.length > 1) { const v = l[Math.min(level, l.length) - 1]; return [v, v]; }
   return [Math.min(...l), Math.max(...l)];
 }
@@ -65,6 +65,25 @@ export const lastMark = (m: Match): Mark | null => marksOf(m)[0] ?? null;
 export function without(m: Match, x: Mark): Match {
   if (x.k === 'tap') { const i = (m.taps ?? []).findIndex((y) => y.id === x.tap.id && y.k === x.tap.k && y.at === x.tap.at); return i < 0 ? m : { ...m, taps: m.taps!.filter((_, j) => j !== i) }; }
   const i = m[x.k].indexOf(x.at); return i < 0 ? m : { ...m, [x.k]: m[x.k].filter((_, j) => j !== i) };
+}
+
+/** What the person decides, as it is now. */
+const marked = (m: Match): Marked => ({ roshan: m.roshan, tormentor: m.tormentor, taps: m.taps, lv: m.lv, tal: m.tal, off: m.off });
+/** How many steps back it remembers. */
+const STEPS = 20;
+/** The same match after a change that can be undone. Nothing changed: nothing to undo. */
+export const step = (m: Match, next: Match): Match => (next === m ? m : { ...next, past: [...(m.past ?? []).slice(1 - STEPS), marked(m)] });
+/** Undoes the last change, whatever it was: a mark, one taken away, a correction or a level. The clock is left alone. */
+export function undone(m: Match): Match { const past = m.past ?? [], x = past[past.length - 1]; return x ? { ...m, ...x, past: past.slice(0, -1) } : m; }
+/** A mark that was made late or early: `sec` more or less until it ends. Never in the future, and never before the match. */
+export function moved(m: Match, x: Mark, sec: number, now: number): Match {
+  const at = Math.min(now, Math.max(0, x.at + sec)); if (at === x.at) return m;
+  if (x.k === 'tap') return { ...m, taps: (m.taps ?? []).map((y) => (y.id === x.tap.id && y.k === x.tap.k && y.at === x.tap.at ? { ...y, at } : y)) };
+  return { ...m, [x.k]: m[x.k].map((v) => (v === x.at ? at : v)).sort((a, b) => a - b) };
+}
+/** The mark behind one of the squares of the row: the last one of that enemy and that skill, or the last death. */
+export function markBehind(m: Match, id: string): Mark | null {
+  return marksOf(m).find((x) => (x.k === 'tap' ? `${x.tap.id}${x.tap.k}` : x.k) === id) ?? null;
 }
 
 /** One stretch of the farm route: what is normal when it ends, how much of it comes in this stretch, the items that arrive in it and what the map gives. */

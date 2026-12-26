@@ -3,7 +3,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
-import { lastMark, returned, span, tapped, tooSoon, without, type Key, type Mark, type Tap } from './panel/live';
+import { lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
 import { clockOf, coming, THINGS, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
@@ -21,7 +21,7 @@ const nameOf = (t: Strings, x: Next) => (x.kind === 'may' ? t.gr.roshMay : x.kin
 export const sentence = (t: Strings, list: Next[], lead: number) => t.gr.sayIn(list.map((x, i) => { const w = x.kind === 'may' ? t.gr.sayMay : x.kind === 'sure' ? t.gr.saySure : t.gr.say[x.k]; return i && x.k !== 'roshan' && x.k !== 'tormentor' ? w[0].toLowerCase() + w.slice(1) : w; }).join(t.gr.sayAnd), lead);
 
 /** How long until what an enemy used is back, with the level the person marked. */
-export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroById.get(x.id); return h ? span(h, x.k, items, m.lv?.[x.id]) : null; };
+export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroById.get(x.id); return h ? span(h, x.k, items, m.lv?.[x.id], m.tal?.includes(x.id)) : null; };
 export const what = (t: Strings, k: Key) => (k === 'ult' ? t.pn.big : k === 'bkb' ? t.pn.bkb : t.pn.back);
 function useTimer() {
   const { t, lang } = useStore(), [match, setMatch] = useState<Match | null>(null), [setup, setSetup] = useState<Setup>(START), [last, setLast] = useState<{ text: string; at: number } | null>(null), ready = useRef(false);
@@ -47,7 +47,7 @@ function useTimer() {
     return () => { clearInterval(id); try { deactivateKeepAwake(KEY)?.catch?.(() => {}); } catch { /* It was not on. */ } };
   }, [running, match, setup, t, warn]);
   return useMemo(() => {
-    const edit = (fn: (m: Match, clock: number) => Match) => setMatch((m) => (m ? fn(m, clockOf(m, Date.now())) : m));
+    const edit = (fn: (m: Match, clock: number) => Match) => setMatch((m) => (m ? fn(m, clockOf(m, Date.now())) : m)), /** The same for what the person marks: it can be undone. */ mark = (fn: (m: Match, clock: number) => Match) => edit((m, now) => step(m, fn(m, now)));
     return {
       match, setup, last, warn,
       begin: (clock = 0) => setMatch({ zero: Date.now() - clock * 1000, held: null, roshan: [], tormentor: [] }),
@@ -58,13 +58,14 @@ function useTimer() {
       }),
       shift: (sec: number) => edit((m) => (m.held !== null ? { ...m, held: Math.max(0, m.held + sec) } : { ...m, zero: Math.min(Math.max(Date.now(), m.zero), m.zero - sec * 1000) })),
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),
-      fell: (k: 'roshan' | 'tormentor') => edit((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => edit((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
+      fell: (k: 'roshan' | 'tormentor') => mark((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => mark((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
       tap: (id: number, k: Key) => {
         const now = match ? clockOf(match, Date.now()) : 0, twice = asked.current?.id === id && asked.current.k === k && Date.now() - asked.current.at < 8000;
         if (match && tooSoon(match, id, k, now) && !twice) { asked.current = { id, k, at: Date.now() }; /* On the clock, without a sound: a note over the buttons would hide the one to tap. */ setLast({ text: k === 'bkb' ? t.tc.panel.noBkb : t.tc.panel.early, at: Date.now() }); return; }
-        if (asked.current) setLast(null); asked.current = null; edit((m, now) => ({ ...m, taps: tapped(m.taps ?? [], { id, k, at: now }) })); },
-      /** The clock over the other pages, put away until the next match. It keeps counting. */ hide: () => { setMatch((m) => (m ? { ...m, hid: true } : m)); tell(t.tc.panel.hidden); }, level: (id: number, n: number) => edit((m) => ({ ...m, lv: { ...m.lv, [id]: n } })),
-      takeBack: () => edit((m) => { const x = lastMark(m); return x ? without(m, x) : m; }), /** Any mark, not only the last one. */ drop: (x: Mark) => edit((m) => without(m, x)),
+        if (asked.current) setLast(null); asked.current = null; mark((m, now) => { const taps = tapped(m.taps ?? [], { id, k, at: now }); return taps === m.taps ? m : { ...m, taps }; }); },
+      /** The clock over the other pages, put away until the next match. It keeps counting. */ hide: () => { setMatch((m) => (m ? { ...m, hid: true } : m)); tell(t.tc.panel.hidden); }, level: (id: number, n: number) => mark((m) => ({ ...m, lv: { ...m.lv, [id]: n } })), /** They saw that this enemy has the talent for it, or not. */ talent: (id: number, on: boolean) => mark((m) => ({ ...m, tal: [...(m.tal ?? []).filter((x) => x !== id), ...(on ? [id] : [])] })),
+      takeBack: () => mark((m) => { const x = lastMark(m); return x ? without(m, x) : m; }), /** Any mark, not only the last one. */ drop: (x: Mark) => mark((m) => without(m, x)),
+      /** The last thing they did, whatever it was. */ back: () => edit(undone), /** More or fewer seconds left for one mark. */ move: (x: Mark, sec: number) => mark((m, now) => moved(m, x, sec, now)), /** One kind of thing put away until the next match. */ away: (k: Thing) => mark((m) => ({ ...m, off: [...(m.off ?? []), k] })),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };
   }, [match, setup, last, warn, t]);

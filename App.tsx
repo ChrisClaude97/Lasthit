@@ -49,6 +49,7 @@ import { Whole } from './src/Whole';
 import { useWide, useWidth } from './src/wide';
 import { useRoom } from './src/keyboard';
 import { followNew, keepOffline, useOnline } from './src/online';
+import { OverProvider } from './src/overlay/Over';
 import { ScanProvider } from './src/scan/scan';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
@@ -187,5 +188,5 @@ const LETTERS = { SofiaSans_400Regular: web(SofiaSans_400Regular), SofiaSans_700
 export default function App() {
   const [ready, failed] = useFonts(LETTERS), [late, setLate] = useState(false);
   useEffect(() => { if (Platform.OS !== 'web') return; const id = setTimeout(() => setLate(true), PATIENCE); return () => clearTimeout(id); }, []);
-  return ready || failed || late ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><ScanProvider><StatusBar style="light" /><Shell /></ScanProvider></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  return ready || failed || late ? <Safe page="app" drafts><SafeAreaProvider><StoreProvider><ApiProvider><AlertsProvider><TimerProvider><ScanProvider><OverProvider><StatusBar style="light" /><Shell /></OverProvider></ScanProvider></TimerProvider></AlertsProvider></ApiProvider></StoreProvider></SafeAreaProvider></Safe> : <View style={{ flex: 1, backgroundColor: c.bg }} />;
 }

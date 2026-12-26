@@ -9,30 +9,35 @@ import { Grey, type Pic } from './see';
 /** Measures of the two pieces on a screen 1080 dots tall: half its width, and from where to where. */
 export const TOP = { half: 500, y: 0, h: 90 }, LOW = { half: 240, y: 900, h: 120 };
 export interface Shot { at: number; pic: Pic; top: Frame; low: Frame | null }
-export interface Eye { /** null: nothing to see right now. */ look(low: boolean): Promise<Shot | null>; stop(): void; /** They picked a page of the browser, not the game. */ page?: boolean }
+/** The clock alone, for the short looks in between. */
+export const CLOCK = 40;
+export interface Eye { /** null: nothing to see right now. `clock`: only a small piece around the clock. */ look(low: boolean, clock?: boolean): Promise<Shot | null>; /** Whether it can look at the clock alone. */ quick?: boolean; stop(): void; /** They picked a page of the browser, not the game. */ page?: boolean }
 /** Why there is nothing to look at: they closed the question, the computer doesn't let the browser, or it failed. */
 export type No = 'closed' | 'system' | 'failed';
 /** The Windows program. `v`: which one. */
-export interface Host { v: string; eye: Eye; bind(keys: { id: string; vk: number; mod: number }[], done: (bad: string[]) => void): void; onKey(f: (id: string) => void): () => void; pin(on: boolean): void }
+export interface Host { v: string; eye: Eye; bind(keys: { id: string; vk: number; mod: number }[], done: (bad: string[]) => void): void; onKey(f: (id: string) => void): () => void; pin(on: boolean): void; /** The transparent window over the game: from version 1.1. It only shows the picture it is given. */ over?: Over }
+/** What the program tells about the game's window, in dots of the screen: its size, and whether it is there. */
+export interface Over { watch(game: (g: { w: number; h: number; on: boolean }) => void, moved: (p: { x: number; y: number; w: number }) => void): () => void; /** From the top left corner of the game. null: nothing on the screen. */ paint(p: { png: string; x: number; y: number } | null): void; /** While it is on, the row can be dragged with the mouse. */ move(on: boolean): void }
 
 const frame = (pic: Pic, s: number, half: number, y: number): Frame => ({ g: new Grey(pic), s, cx: half * s, top: -y * s });
 /** Bytes the program sends: blue, green, red and nothing, row by row. */
 function unpack(b64: string, w: number, h: number): Pic { const s = atob(b64), data = new Uint8Array(w * h * 4); for (let i = 0; i < data.length; i += 4) { data[i] = s.charCodeAt(i + 2); data[i + 1] = s.charCodeAt(i + 1); data[i + 2] = s.charCodeAt(i); data[i + 3] = 255; } return { w, h, data }; }
 
 interface Bridge { postMessage(x: unknown): void; addEventListener(k: 'message', f: (e: { data: unknown }) => void): void }
-type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string };
+type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string } | { k: 'game'; w: number; h: number; on: boolean } | { k: 'moved'; x: number; y: number; w: number };
 function open(): Host | null {
   const b = typeof window === 'undefined' ? undefined : (window as unknown as { chrome?: { webview?: Bridge } }).chrome?.webview, v = /LastHitWindows\/([\d.]+)/.exec(typeof navigator === 'undefined' ? '' : navigator.userAgent)?.[1]; if (!b || !v) return null;
-  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null;
-  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { waits.get(x.n)?.(x); waits.delete(x.n); } });
+  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1;
+  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
   return {
     v, bind: (keys, done) => { bound = done; b.postMessage({ k: 'bind', keys }); }, onKey: (f) => { ears.add(f); return () => { ears.delete(f); }; }, pin: (on) => b.postMessage({ k: 'pin', on }),
+    ...(new11 ? { over: { watch: (game, moved) => { told = { game, moved }; b.postMessage({ k: 'watch', on: true }); return () => { told = null; b.postMessage({ k: 'watch', on: false }); }; }, paint: (p) => b.postMessage({ k: 'over', ...(p ?? { png: null }) }), move: (on) => b.postMessage({ k: 'move', on }) } } : {}),
     eye: {
-      stop() {},
-      look: (low) => new Promise((done) => {
+      stop() {}, quick: new11,
+      look: (low, clock) => new Promise((done) => {
         const id = ++n, late = setTimeout(() => { waits.delete(id); done(null); }, 4000);
-        waits.set(id, (x) => { clearTimeout(late); if (!x.seen || !x.top) { done(null); return; } const pic = unpack(x.top, TOP.half * 2, TOP.h); done({ at: Date.now(), pic, top: frame(pic, 1, TOP.half, TOP.y), low: x.low ? frame(unpack(x.low, LOW.half * 2, LOW.h), 1, LOW.half, LOW.y) : null }); });
-        b.postMessage({ k: 'look', n: id, low });
+        waits.set(id, (x) => { clearTimeout(late); if (!x.seen || !x.top) { done(null); return; } const half = clock ? CLOCK : TOP.half, pic = unpack(x.top, half * 2, TOP.h); done({ at: Date.now(), pic, top: frame(pic, 1, half, TOP.y), low: x.low ? frame(unpack(x.low, LOW.half * 2, LOW.h), 1, LOW.half, LOW.y) : null }); });
+        b.postMessage({ k: 'look', n: id, low, ...(clock ? { clock } : {}) });
       }),
     },
   };

@@ -109,6 +109,16 @@ export function clockIn({ g, s, cx, top }: Frame, digits: Float32Array): number 
   }
   return time;
 }
+/** Whether the clock on the screen can be the one that is counted here, at second `sec`: easier than reading it from nothing, for a small or blurred screen. Without a clock there, or with another time, it says no. */
+export function clockIs({ g, s, cx, top }: Frame, digits: Float32Array, sec: number, least = 0.66, near = 0.06): boolean {
+  const v = Math.abs(Math.round(sec)), m = Math.floor(v / 60); if (m > 99) return false; const want = [...(m > 9 ? [Math.floor(m / 10)] : []), m % 10, Math.floor((v % 60) / 10), v % 10], n = DIGIT.w * DIGIT.h, buf = new Float32Array(n);
+  for (const h of TALL) for (const dy of NUDGE) {
+    const w = h * 0.8; let sum = 0, ok = true;
+    PLACES[want.length - 3].forEach((x, i) => { if (!ok) return; let own = -1, other = -1; for (const dx of ASIDE) { level(g.patch(cx + (x + dx - w / 2) * s, top + (25 + dy + (9 - h) / 2) * s, w * s, h * s, DIGIT.w, DIGIT.h, buf)); for (let k = 0; k < 10; k++) { const q = dot(buf, digits, k * n); if (k === want[i]) own = Math.max(own, q); else other = Math.max(other, q); } } sum += own / want.length; if (own < other - near) ok = false; });
+    if (ok && sum >= least) return true;
+  }
+  return false;
+}
 /** Which of these heroes is the one at the bottom of the screen, by the icons of its skills. Two icons at least, or one that can't be anything else. */
 export function mineIn({ g, s, cx, top }: Frame, among: number[], owners: number[], skills: Float32Array, far = 10): { id: number; v: number } | null {
   const n = SKILL.w * SKILL.h, mine = owners.flatMap((id, i) => (among.includes(id) ? [i] : [])), best = new Map<number, [v: number, x: number]>(), buf = new Float32Array(n), size = ICON.size * (1 - 2 * ICON.cut), pad = ICON.size * ICON.cut;

@@ -61,6 +61,25 @@ export function next(m: Mind): number {
   if (!f.clock || f.clock.still) return 1.5;
   return f.ids.includes(0) || f.side === null ? 4 : 20;
 }
+/** The clock on the screen can't be read any more. `sec`: what it said when it was last read, at `at`. `off`: the portraits aren't there either. */
+export interface Lost { sec: number; at: number; off: boolean }
+/** Seconds between two looks at the clock alone, and how long (ms) it may go unread before it counts as lost: a flash or a menu over it lasts less. */
+export const QUICK = 5, PATIENT = 8_000;
+/** Follows whether the clock that is counted here is still the one on the screen. */
+export function watchClock() {
+  let good: { sec: number; at: number } | null = null, off = false, game = 0;
+  const x = {
+    /** Looks in a row that didn't read it, or read another time. */ missed: 0,
+    /** `is`: whether the picture can be of that second, for a screen where it can't be read outright. */
+    take(l: { at: number; clock: number | null }, f: Found | null, there: boolean, is?: (sec: number) => boolean): Lost | null {
+      if (!f?.clock || f.match !== game) { game = f?.match ?? 0; good = null; off = false; x.missed = 0; if (!f?.clock) return null; }
+      const due = f.clock.still ? f.clock.sec : f.clock.sec + (l.at - f.clock.at) / 1000;
+      if (l.clock !== null ? Math.abs(Math.abs(l.clock) - Math.abs(due)) <= 1.6 : is && [0, -1, 1].some((d) => is(Math.round(due) + d))) { good = { sec: due, at: l.at }; off = false; x.missed = 0; return null; }
+      x.missed++; good ??= { sec: f.clock.sec, at: f.clock.at }; off = !there; return x.missed >= 2 && l.at - good.at > PATIENT ? { ...good, off } : null;
+    },
+  };
+  return x;
+}
 /** How the panel gets it: rivals, the others of your team, and you. Before the side is known there are no rivals to show. */
 export function teams(f: Found): { foes: number[]; mates: number[]; me?: number } | null {
   if (f.side === null) return null; const [a, b] = [f.ids.slice(0, 5), f.ids.slice(5)], [us, them] = f.side ? [b, a] : [a, b];

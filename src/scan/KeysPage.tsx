@@ -6,12 +6,12 @@ import { useStore } from '../store';
 import { what } from '../timer';
 import { c, Card, Chip, Head, Row, Section, Tx } from '../ui';
 import { ForWindows } from './Auto';
-import { EMPTY, give, KINDS, keyName, MORE, PAD, pressed, RIVALS, usedByDota, type Act } from './keys';
+import { ACTS, EMPTY, give, HANDS, KINDS, keyName, MORE, PAD, pressed, RIVALS, sameKey, usedByDota, type Act } from './keys';
 import { useScan } from './scan';
 
-/** Each person's own keys: rival by rival, and what else can be marked. A tap on one, then the key. */
-export function KeysPage() {
-  const { t, lang } = useStore(), k = t.ky, { me } = useServer(), { keys, setKeys, bad, listen } = useScan(), [on, setOn] = useState<Act | null>(null), [note, setNote] = useState<string | null>(null);
+/** Choosing a key: a tap on what it does, then the key. */
+function useChoose() {
+  const { t, lang } = useStore(), k = t.ky, { keys, setKeys, bad, listen } = useScan(), [on, setOn] = useState<Act | null>(null), [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (!on) { listen(null); return; }
     listen((e) => {
@@ -30,6 +30,17 @@ export function KeysPage() {
       </Pressable>
     );
   };
+  const Below = <>{on ? <Row>{keys.b[on] ? <Chip label={k.clear} on={false} onPress={() => { setKeys(give(keys, on, null)); setOn(null); }} /> : null}<Chip label={k.cancel} on={false} onPress={() => setOn(null)} /></Row> : null}{note ? <Tx testID="key-note" bold size={14} color={c.all}>{note}</Tx> : null}</>;
+  return { Cell, Below, setNote };
+}
+const Taken = ({ list }: { list: Act[] }) => { const { t, lang } = useStore(), { keys, bad } = useScan(); return <>{bad.map((a) => (keys.b[a] && list.includes(a) ? <Tx key={a} bold size={14} color={c.bad}>{t.ky.taken(keyName(keys.b[a]!, lang))}</Tx> : null))}</>; };
+/** Some of the keys on their own, for another page. */
+export function KeyCells<A extends Act>({ list, names }: { list: A[]; names: (a: A) => string }) {
+  const { Cell, Below } = useChoose(); return <><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((a) => <View key={a} style={{ flexBasis: '30%', flexGrow: 1, minWidth: 100, flexDirection: 'row' }}>{Cell({ a, label: names(a) })}</View>)}</View>{Below}<Taken list={list} /></>;
+}
+/** Each person's own keys: rival by rival, and what else can be marked. A tap on one, then the key. */
+export function KeysPage() {
+  const { t } = useStore(), k = t.ky, { me } = useServer(), { keys, setKeys } = useScan(), { Cell, Below, setNote } = useChoose();
   return (
     <View testID="keys" style={{ gap: 22 }}>
       <ForWindows />
@@ -38,13 +49,11 @@ export function KeysPage() {
           <View style={{ flexDirection: 'row', gap: 8 }}><View style={{ width: 62 }} />{KINDS.map((x) => <Tx key={x} bold size={14} color={c.dim} style={{ flex: 1, textAlign: 'center' }}>{what(t, x)}</Tx>)}</View>
           {RIVALS.map((r) => <View key={r} style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Tx bold size={15} style={{ width: 62 }}>{k.pos(r)}</Tx>{KINDS.map((x) => <Cell key={x} a={`${r}${x}`} />)}</View>)}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>{MORE.map((a) => <Cell key={a} a={a} label={k.act(a)} />)}</View>
-          {on ? <Row>{keys.b[on] ? <Chip label={k.clear} on={false} onPress={() => { setKeys(give(keys, on, null)); setOn(null); }} /> : null}<Chip label={k.cancel} on={false} onPress={() => setOn(null)} /></Row> : null}
-          {note ? <Tx testID="key-note" bold size={14} color={c.all}>{note}</Tx> : null}
-          {bad.map((a) => (keys.b[a] ? <Tx key={a} bold size={14} color={c.bad}>{k.taken(keyName(keys.b[a]!, lang))}</Tx> : null))}
+          {Below}<Taken list={ACTS} />
         </Card>
-        <Card style={{ gap: 10 }}><Button tone="plain" label={k.usePad} onPress={() => { setKeys({ ...keys, b: PAD }); setNote(null); }} /><Tx size={14} color={c.dim}>{k.padNote}</Tx>{Object.keys(keys.b).length ? <Button tone="plain" label={k.clearAll} onPress={() => setKeys({ ...EMPTY, ...(keys.bar ? { bar: true } : {}) })} /> : null}</Card>
+        <Card style={{ gap: 10 }}><Button tone="plain" label={k.usePad} onPress={() => { setKeys({ ...keys, b: { ...Object.fromEntries(HANDS.flatMap((a) => (keys.b[a] && !Object.values(PAD).some((x) => sameKey(x, keys.b[a])) ? [[a, keys.b[a]]] : []))), ...PAD } }); setNote(null); }} /><Tx size={14} color={c.dim}>{k.padNote}</Tx>{Object.keys(keys.b).length ? <Button tone="plain" label={k.clearAll} onPress={() => setKeys({ ...keys, b: EMPTY.b })} /> : null}</Card>
       </Section>
-      <Card style={{ gap: 10 }}><Head h={2} size={22}>{k.order}</Head><Row><Chip label={k.byRole} on={!keys.bar} onPress={() => setKeys({ b: keys.b })} /><Chip label={k.byBar} on={!!keys.bar} onPress={() => setKeys({ b: keys.b, bar: true })} /></Row><Tx size={14} color={c.dim}>{k.orderNote}</Tx></Card>
+      <Card style={{ gap: 10 }}><Head h={2} size={22}>{k.order}</Head><Row><Chip label={k.byRole} on={!keys.bar} onPress={() => setKeys({ ...keys, bar: undefined })} /><Chip label={k.byBar} on={!!keys.bar} onPress={() => setKeys({ ...keys, bar: true })} /></Row><Tx size={14} color={c.dim}>{k.orderNote}</Tx></Card>
     </View>
   );
 }

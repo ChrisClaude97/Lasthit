@@ -1,0 +1,98 @@
+using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Windows.Forms;
+
+namespace LastHit
+{
+    /// <summary>
+    /// A transparent window on top of the game that shows a small picture the panel gives it, and nothing else. Clicks and keys go through it to the game.
+    /// It is an ordinary window of this program: nothing is put inside the game, and the game isn't asked anything.
+    /// </summary>
+    sealed class Over : NativeWindow, IDisposable
+    {
+        static readonly int Me = Process.GetCurrentProcess().Id;
+        readonly Timer clock = new Timer { Interval = 500 };
+        readonly Action<object> tell;
+        readonly Action<string> note;
+        Rectangle? game; Size size; Point at; bool has, shown, watching, moving; Point? grip; string told = "";
+        /// <summary>For the build's proof: how many pictures, and how long the slowest took.</summary>
+        public int Painted { get; private set; } public double Slowest { get; private set; }
+
+        public Over(Action<object> tell, Action<string> note)
+        {
+            this.tell = tell; this.note = note;
+            CreateHandle(new CreateParams { Caption = "LastHit overlay", Style = unchecked((int)Native.Popup), ExStyle = Native.Layered | Native.Through | Native.NoActivate | Native.ToolWindow | Native.TopMost });
+            clock.Tick += (_, __) => Follow();
+        }
+        public void Dispose() { clock.Dispose(); if (Handle != IntPtr.Zero) DestroyHandle(); }
+
+        /// <summary>From here on it follows the game's window: where it is, and whether it is in front.</summary>
+        public void Watch(bool on) { watching = on; told = ""; clock.Enabled = on; if (on) Follow(); else { has = false; Show(false); } }
+        void Follow()
+        {
+            // Without the game, and only while the person is choosing its place, the main screen stands in for it.
+            var found = Eye.Game(); game = found ?? (moving ? Screen.PrimaryScreen.Bounds : (Rectangle?)null);
+            var now = game is Rectangle g ? $"{g.Width} {g.Height} {found != null}" : "none";
+            if (now != told) { told = now; tell(new { k = "game", w = game?.Width ?? 0, h = game?.Height ?? 0, on = found != null }); }
+            Place();
+        }
+        /// <summary>The game in front, this program in front, or whatever is in front being on another screen. Over the browser or the desktop there is nothing to see.</summary>
+        bool InFront()
+        {
+            var front = Native.GetForegroundWindow(); if (front == IntPtr.Zero || moving) return true; var dota = Eye.Window(); if (front == dota) return true;
+            Native.GetWindowThreadProcessId(front, out var id); return id == Me || (dota != IntPtr.Zero && Screen.FromHandle(front).DeviceName != Screen.FromHandle(dota).DeviceName);
+        }
+        void Place()
+        {
+            if (!(watching && has && game is Rectangle g && InFront())) { Show(false); return; }
+            if (grip == null) Native.SetWindowPos(Handle, Native.OnTop, g.X + at.X, g.Y + at.Y, 0, 0, Native.NoSize | Native.NoActivateMove); Show(true);
+        }
+        void Show(bool on) { if (on == shown) return; shown = on; Native.ShowWindow(Handle, on ? Native.ShowNoActivate : Native.Hide); }
+
+        /// <summary>The picture, already drawn by the panel, and its place from the top left corner of the game. None: nothing on the screen.</summary>
+        public void Paint(string? png, int x, int y)
+        {
+            if (png == null) { has = false; Show(false); return; }
+            var watch = Stopwatch.StartNew(); if (grip == null) at = new Point(x, y);
+            using (var from = new MemoryStream(Convert.FromBase64String(png))) using (var picture = new Bitmap(from)) Put(picture);
+            has = true; Place(); Painted++; Slowest = Math.Max(Slowest, watch.Elapsed.TotalMilliseconds);
+        }
+        void Put(Bitmap picture)
+        {
+            size = picture.Size; IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), bits, sheet = IntPtr.Zero;
+            try
+            {
+                var info = new Native.BitmapInfo { Size = 40, Width = size.Width, Height = -size.Height, Planes = 1, BitCount = 32 };
+                sheet = Native.CreateDIBSection(screen, ref info, 0, out bits, IntPtr.Zero, 0); if (sheet == IntPtr.Zero) return;
+                using (var into = new Bitmap(size.Width, size.Height, size.Width * 4, PixelFormat.Format32bppPArgb, bits)) using (var g = Graphics.FromImage(into)) { g.CompositingMode = System.Drawing.Drawing2D.CompositingMode.SourceCopy; g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor; g.DrawImage(picture, new Rectangle(Point.Empty, size)); g.Flush(); }
+                var old = Native.SelectObject(mem, sheet); var s = new Native.Extent { W = size.Width, H = size.Height }; var zero = new Native.Point(); var how = new Native.Blend { Alpha = 255, Format = 1 };
+                Native.UpdateLayeredWindow(Handle, screen, IntPtr.Zero, ref s, mem, ref zero, 0, ref how, 2); Native.SelectObject(mem, old);
+            }
+            finally { if (sheet != IntPtr.Zero) Native.DeleteObject(sheet); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen); }
+        }
+
+        /// <summary>While the person chooses its place the window takes the mouse. The rest of the time it lets everything through.</summary>
+        public void Move(bool on)
+        {
+            moving = on; grip = null; var x = Native.GetWindowLong(Handle, Native.ExStyle); Native.SetWindowLong(Handle, Native.ExStyle, on ? x & ~Native.Through : x | Native.Through); note($"moving {on}"); if (watching) Follow();
+        }
+        protected override void WndProc(ref Message m)
+        {
+            switch (m.Msg)
+            {
+                case 0x0021: m.Result = (IntPtr)3; return; // The mouse never takes the game out of the front.
+                case 0x0084: m.Result = (IntPtr)(moving ? 1 : -1); return;
+                case 0x0201: if (moving) { grip = Cursor.Position; Native.SetCapture(Handle); } return;
+                case 0x0200:
+                    if (grip is Point p && game is Rectangle g) { var c = Cursor.Position; at.Offset(c.X - p.X, c.Y - p.Y); grip = c; Native.SetWindowPos(Handle, Native.OnTop, g.X + at.X, g.Y + at.Y, 0, 0, Native.NoSize | Native.NoActivateMove); }
+                    return;
+                case 0x0202: if (grip != null) { grip = null; Native.ReleaseCapture(); tell(new { k = "moved", x = at.X, y = at.Y, w = size.Width }); } return;
+            }
+            base.WndProc(ref m);
+        }
+    }
+}

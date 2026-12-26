@@ -7,10 +7,10 @@ import { useMatch, what } from '../timer';
 import { say } from '../toast';
 import { speak } from '../voice';
 import { host, marksFile, onKeys, share, show, type Eye, type No } from './eye';
-import { ACTS, actOf, clean, EMPTY, pressed, vk, type Act, type Keys } from './keys';
-import { look, mind, next, playing, teams, type Found, type Mind } from './match';
+import { ACTS, actOf, clean, EMPTY, HANDS, pressed, vk, type Act, type Hand, type Keys } from './keys';
+import { look, mind, next, playing, QUICK, teams, watchClock, type Found, type Lost, type Mind } from './match';
 import { laneOf, rivals, type Rival } from './order';
-import { blank, bytes, clockIn, DIGIT, DIGITS, FACE, fitted, heroesIn, mineIn, PLAIN, rows, search, sideIn, SKILL, type Marks, type Seen, type Set } from './see';
+import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, heroesIn, mineIn, PLAIN, rows, search, sideIn, SKILL, type Marks, type Seen, type Set } from './see';
 
 /** `off`: nobody asked to look. `none`: looking, and no match on the screen. `on`: a match is there. */
 export type State = 'off' | 'none' | 'on';
@@ -32,31 +32,37 @@ async function load(): Promise<Kit> {
 function teach(set: Set, id: number, v: Float32Array) { if (v.length !== FACE.w * FACE.h) return; const f = new Float32Array(set.faces.length + v.length); f.set(set.faces); f.set(v, set.faces.length); set.faces = f; set.heroes = [...set.heroes, id]; }
 
 function useScanner() {
-  const { t, lang, snap, foes, seat, keys: mine, setKeys, setDraft } = useStore(), { match, sync, tap, fell, takeBack, setup } = useMatch(), keys = mine ?? EMPTY;
-  const [eye, setEye] = useState<Eye | null>(host?.eye ?? null), [state, setState] = useState<State>(host ? 'none' : 'off'), [found, setFound] = useState<Found | null>(null), [bad, setBad] = useState<Act[]>([]), [fail, setFail] = useState(false), [no, setNo] = useState<No | null>(null), [why, setWhy] = useState<Why>(null), [view, setView] = useState('');
-  const brain = useRef<Mind>(mind()), told = useRef<0 | 1 | null>(null), seen = useRef<Seen[]>([]), wake = useRef<() => void>(() => {}), synced = useRef(0);
+  const { t, lang, snap, foes, seat, keys: mine, setKeys, setDraft } = useStore(), { match, sync, tap, fell, back, setup } = useMatch(), keys = mine ?? EMPTY;
+  const [eye, setEye] = useState<Eye | null>(host?.eye ?? null), [state, setState] = useState<State>(host ? 'none' : 'off'), [found, setFound] = useState<Found | null>(null), [bad, setBad] = useState<Act[]>([]), [fail, setFail] = useState(false), [no, setNo] = useState<No | null>(null), [why, setWhy] = useState<Why>(null), [view, setView] = useState(''), [lost, setLost] = useState<Lost | null>(null);
+  const hand = useRef<((a: Hand) => void) | null>(null), brain = useRef<Mind>(mind()), told = useRef<0 | 1 | null>(null), seen = useRef<Seen[]>([]), wake = useRef<() => void>(() => {}), synced = useRef(0);
 
   useEffect(() => { hold(!!eye && !host); return () => hold(false); }, [eye]);
   // One look after another, each when the last one has finished. Nothing runs while nobody looks.
   useEffect(() => {
-    if (!eye) return; let live = true, timer: ReturnType<typeof setTimeout>, turn = 0, lost = 0, fit = PLAIN; // Not a timer: the browser makes those wait a whole second while the page is behind the game.
+    if (!eye) return; let live = true, timer: ReturnType<typeof setTimeout>, turn = 0, blind = 0, fit = PLAIN; const read = watchClock(); // Not a timer: the browser makes those wait a whole second while the page is behind the game.
     const rest = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
     const once = async () => {
       let wait = 5;
       try {
-        const k = await (kit ??= load()), m = brain.current, needs = !m.found || m.found.me === null, shot = await eye.look(needs); if (!live) return; setFail(false);
+        const k = await (kit ??= load()), m = brain.current, needs = !m.found || m.found.me === null, known = !!m.found?.clock && !m.found.ids.includes(0) && m.found.side !== null;
+        // In between, only the clock: a pause or a clock that is gone shows in seconds, and it costs the computer next to nothing.
+        if (eye.quick && known && read.missed < 2 && fit === PLAIN && ++turn % 5) {
+          const shot = await eye.look(false, true); if (!live) return; setFail(false); const l = { at: shot?.at ?? Date.now(), seats: seen.current, side: null, mine: null, clock: shot ? clockIn(shot.top, k.digits) : null }, now = shot ? look(m, l) : m;
+          brain.current = now; if (now.found) setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); setLost(read.take(l, now.found, !!shot, (sec) => !!shot && clockIs(shot.top, k.digits, sec))); timer = setTimeout(once, (read.missed ? 1.5 : Math.min(QUICK, next(now))) * 1000); return;
+        }
+        const shot = await eye.look(needs); if (!live) return; setFail(false);
         if (shot) {
           const black = blank(shot.top); let at = fitted(shot.top, fit), seats = heroesIn(at, k.set), clock = clockIn(at, k.digits); turn++;
           // Nobody in the usual place: a window with its title or another shape of screen has the bar somewhere else. Not at every look: it is a second of work, in small pieces.
-          if (!playing({ seats, clock }) && !black && lost++ % 3 === 0) { const x = await search(shot.top, k.set, k.digits, rest); if (!live) return; if (x) { fit = x; at = fitted(shot.top, x); seats = heroesIn(at, k.set); clock = clockIn(at, k.digits); } }
+          if (!playing({ seats, clock }) && !black && blind++ % 3 === 0) { const x = await search(shot.top, k.set, k.digits, rest); if (!live) return; if (x) { fit = x; at = fitted(shot.top, x); seats = heroesIn(at, k.set); clock = clockIn(at, k.digits); } }
           // The skills hang from the bottom of the picture, not from the top.
           const ids = seats.map((x) => x.id).filter(Boolean), low = shot.low && { ...shot.low, s: shot.low.s * fit.size, top: shot.low.top + 1080 * (1 - fit.size) * shot.low.s }, own = low && ids.length > 1 ? mineIn(low, ids, k.owners, k.skills, turn % 3 === 2 ? 40 : 10) : null, l = { at: shot.at, seats, side: sideIn(at, shot.pic), mine: own?.id ?? null, clock };
-          if (playing(l)) { lost = 0; setWhy(null); setView(''); } else if (!m.found) { setWhy(eye.page ? 'page' : black ? 'black' : 'bar'); setView(show(shot.pic)); }
+          if (playing(l)) { blind = 0; setWhy(null); setView(''); } else if (!m.found) { setWhy(eye.page ? 'page' : black ? 'black' : 'bar'); setView(show(shot.pic)); }
           if (playing(l)) seen.current = seats;
           const was = m.found?.match, now = look(m, l); if (now.found && now.found.match !== was) told.current = null;
           if (now.found && told.current !== null) now.found = { ...now.found, side: told.current };
-          brain.current = now; setState(playing(l) ? 'on' : now.found && now.empty < 3 ? 'on' : 'none'); setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); wait = next(now);
-        } else { brain.current = { ...m, empty: m.empty + 1, last: null }; if (brain.current.empty > 1) setState('none'); if (!m.found) { setWhy('gone'); setView(''); } }
+          brain.current = now; setState(playing(l) ? 'on' : now.found && now.empty < 3 ? 'on' : 'none'); setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); const gone = read.take(l, now.found, playing(l), (sec) => clockIs(at, k.digits, sec)); setLost(gone); wait = !eye.quick || !now.found?.clock ? next(now) : gone ? QUICK : read.missed ? 1.5 : Math.min(QUICK, next(now));
+        } else { setLost(read.take({ at: Date.now(), clock: null }, m.found, false)); brain.current = { ...m, empty: m.empty + 1, last: null }; if (brain.current.empty > 1) setState('none'); if (!m.found) { setWhy('gone'); setView(''); } }
       } catch (e) { kit = null; console.warn('The screen could not be read', e); if (live) setFail(true); wait = 15; }
       if (live) timer = setTimeout(once, wait * 1000);
     };
@@ -77,11 +83,12 @@ function useScanner() {
   const list = useMemo<Rival[]>(() => rivals(snap, foes, seat, keys.bar), [snap, foes, seat, keys.bar]);
   /** One press: the mark goes in with the second of the game it was made, and the voice says what it understood. */
   const act = useCallback((a: Act) => {
+    if ((HANDS as string[]).includes(a)) { hand.current?.(a as Hand); return; }
     if (!match) { say(t.pn.first); return; } const done = (text: string) => { say(text); if (setup.voice) speak(text, lang); };
-    if (a === 'undo') { takeBack(); done(t.ky.undone); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a]); return; }
+    if (a === 'undo') { back(); done(t.ky.undone); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a]); return; }
     const n = Number(a[0]), k = a.slice(1) as 'ult' | 'bkb' | 'back', x = list.find((r) => r.n === n); if (!x) { say(t.ky.nobody(n)); return; }
     tap(x.id, k); done(t.pn.of(what(t, k), heroById.get(x.id)?.name ?? ''));
-  }, [match, list, t, lang, setup.voice, tap, fell, takeBack]);
+  }, [match, list, t, lang, setup.voice, tap, fell, back]);
   const doing = useRef(act); doing.current = act; const listening = useRef<((e: KeyboardEvent) => boolean) | null>(null), now = useRef(keys); now.current = keys;
   useEffect(() => host?.onKey((id) => { if (!listening.current && (ACTS as string[]).includes(id)) doing.current(id as Act); }), []);
   useEffect(() => onKeys((e) => {
@@ -94,9 +101,9 @@ function useScanner() {
   useEffect(() => { if (!host) return; host.bind(choosing ? [] : ACTS.flatMap((a) => { const b = keys.b[a]; return b ? [{ id: a, vk: vk(b.code), mod: (b.alt ? 1 : 0) | (b.ctrl ? 2 : 0) | (b.shift ? 4 : 0) }] : []; }), (l) => { if (!choosing) setBad(l as Act[]); }); }, [keys, choosing]);
 
   /** Nobody looks any more, and what was seen is forgotten. What is already on the panel stays: the clock has its own way to end. */
-  const off = useCallback(() => { setEye(null); setState('off'); setFound(null); setFail(false); setWhy(null); setView(''); brain.current = mind(); told.current = null; seen.current = []; last.current = ''; synced.current = 0; }, []);
+  const off = useCallback(() => { setEye(null); setState('off'); setFound(null); setLost(null); setFail(false); setWhy(null); setView(''); brain.current = mind(); told.current = null; seen.current = []; last.current = ''; synced.current = 0; }, []);
   return useMemo(() => ({
-    state, found, fail, no, why, view, list, keys, bad, act,
+    state, found, fail, no, why, view, list, keys, bad, act, lost, hand,
     /** The browser asks which screen to look at. Whatever happens, the panel says it. */
     start: async () => {
       if (host) { setNo(null); setEye(host.eye); setState('none'); return; }
@@ -105,7 +112,7 @@ function useScanner() {
     },
     stop: () => { eye?.stop(); off(); },
     /** Another match: whatever was known of the last one is forgotten, and it keeps looking. */
-    again: () => { brain.current = mind(); told.current = null; last.current = ''; synced.current = 0; setFound(null); wake.current(); },
+    again: () => { brain.current = mind(); told.current = null; last.current = ''; synced.current = 0; setFound(null); setLost(null); wake.current(); },
     /** They say which side they play in: only needed when the picture doesn't tell. */
     pick: (side: 0 | 1) => { told.current = side; const f = brain.current.found; if (f) { brain.current = { ...brain.current, found: { ...f, side } }; setFound({ ...f, side }); } },
     /** They say who a portrait is, and from then on it is known on this device. */
@@ -115,7 +122,7 @@ function useScanner() {
       wake.current();
     },
     setKeys: (k: Keys) => setKeys(clean(k)), listen: (f: ((e: KeyboardEvent) => boolean) | null) => { listening.current = f; setChoosing(!!f); },
-  }), [state, found, fail, no, why, view, list, keys, bad, act, eye, off, setKeys]);
+  }), [state, found, fail, no, why, view, list, keys, bad, act, lost, eye, off, setKeys]);
 }
 const Context = createContext<ReturnType<typeof useScanner> | null>(null);
 export const ScanProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useScanner()}>{children}</Context.Provider>;

@@ -1,15 +1,22 @@
 /** The keys each person chooses for the live panel: what each one marks, and how it is written, kept and shown. */
+import { tidy, type Overlay } from '../overlay/cells';
 import type { Key } from '../panel/live';
 
 export interface Bind { /** The browser's name of the key: "Numpad1", "KeyG", "F9". */ code: string; ctrl?: true; alt?: true; shift?: true }
+/** For the row over the game: go to the next square, take it away, five seconds less or more, the level of that ultimate, and hide or show everything. */
+export type Hand = 'pick' | 'drop' | 'less' | 'more' | 'level' | 'hide';
 /** `1ult` to `5back`: rival 1 to 5. Then Roshan, the Tormentor and take back the last one. */
-export type Act = `${1 | 2 | 3 | 4 | 5}${Key}` | 'roshan' | 'tormentor' | 'undo';
-export interface Keys { b: Partial<Record<Act, Bind>>; /** Rivals in the order of the top bar instead of by role. */ bar?: true }
-export const RIVALS = [1, 2, 3, 4, 5] as const, KINDS: Key[] = ['ult', 'bkb', 'back'], MORE = ['roshan', 'tormentor', 'undo'] as const;
-export const ACTS: Act[] = [...RIVALS.flatMap((r) => KINDS.map((k) => `${r}${k}` as Act)), ...MORE];
+export type Act = `${1 | 2 | 3 | 4 | 5}${Key}` | 'roshan' | 'tormentor' | 'undo' | Hand;
+export interface Keys { b: Partial<Record<Act, Bind>>; /** Rivals in the order of the top bar instead of by role. */ bar?: true; /** The row over the game: only once they changed something of it. */ over?: Overlay }
+export const RIVALS = [1, 2, 3, 4, 5] as const, KINDS: Key[] = ['ult', 'bkb', 'back'], MORE = ['roshan', 'tormentor', 'undo'] as const, HANDS: Hand[] = ['pick', 'drop', 'less', 'more', 'level', 'hide'];
+export const ACTS: Act[] = [...RIVALS.flatMap((r) => KINDS.map((k) => `${r}${k}` as Act)), ...MORE, ...HANDS];
 export const EMPTY: Keys = { b: {} };
 /** A set to start from: the number pad, with Ctrl for Black King Bar and Alt for the buyback. */
 export const PAD: Keys['b'] = { ...Object.fromEntries(RIVALS.flatMap((r) => [[`${r}ult`, { code: `Numpad${r}` }], [`${r}bkb`, { code: `Numpad${r}`, ctrl: true }], [`${r}back`, { code: `Numpad${r}`, alt: true }]])), roshan: { code: 'Numpad7' }, tormentor: { code: 'Numpad8' }, undo: { code: 'Numpad0' } };
+/** The rest of the number pad, for the row over the game. */
+export const PAD_OVER: Partial<Record<Hand, Bind>> = { pick: { code: 'Numpad9' }, drop: { code: 'NumpadDecimal' }, less: { code: 'NumpadSubtract' }, more: { code: 'NumpadAdd' }, level: { code: 'NumpadDivide' }, hide: { code: 'NumpadMultiply' } };
+/** Puts those keys, without taking any from what it already does. */
+export const withOver = (k: Keys): Keys => ({ ...k, b: { ...k.b, ...Object.fromEntries(Object.entries(PAD_OVER).filter(([, x]) => !Object.values(k.b).some((y) => sameKey(x, y)))) } });
 
 const PLAIN: Record<string, number> = { Space: 0x20, PageUp: 0x21, PageDown: 0x22, End: 0x23, Home: 0x24, ArrowLeft: 0x25, ArrowUp: 0x26, ArrowRight: 0x27, ArrowDown: 0x28, Insert: 0x2d, Delete: 0x2e, NumpadMultiply: 0x6a, NumpadAdd: 0x6b, NumpadSubtract: 0x6d, NumpadDecimal: 0x6e, NumpadDivide: 0x6f, Semicolon: 0xba, Equal: 0xbb, Comma: 0xbc, Minus: 0xbd, Period: 0xbe, Slash: 0xbf, Backquote: 0xc0, BracketLeft: 0xdb, Backslash: 0xdc, BracketRight: 0xdd, Quote: 0xde, IntlBackslash: 0xe2, Pause: 0x13 };
 /** The number Windows gives that key, or 0 when it can't be used. */
@@ -33,7 +40,7 @@ const DOTA = /^(Key[QWEDFRASHMBTGYZXCVNOPUILK]|Digit[1-7]|F[1-8]|Space|Backquote
 export const usedByDota = (b: Bind) => !b.ctrl && !b.alt && !b.shift && DOTA.test(b.code);
 /** Only what we know, whatever the server or an old version kept. */
 export function clean(x: unknown): Keys {
-  const v = x as { b?: Record<string, { code?: unknown; ctrl?: unknown; alt?: unknown; shift?: unknown }>; bar?: unknown } | null, b: Keys['b'] = {};
+  const v = x as { b?: Record<string, { code?: unknown; ctrl?: unknown; alt?: unknown; shift?: unknown }>; bar?: unknown; over?: unknown } | null, b: Keys['b'] = {};
   for (const a of ACTS) { const y = v?.b?.[a]; if (y && typeof y.code === 'string' && vk(y.code)) b[a] = { code: y.code, ...(y.ctrl ? { ctrl: true as const } : {}), ...(y.alt ? { alt: true as const } : {}), ...(y.shift ? { shift: true as const } : {}) }; }
-  return { b, ...(v?.bar ? { bar: true as const } : {}) };
+  return { b, ...(v?.bar ? { bar: true as const } : {}), ...(v?.over && typeof v.over === 'object' ? { over: tidy(v.over) } : {}) };
 }

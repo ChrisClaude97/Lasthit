@@ -76,6 +76,7 @@ namespace LastHit
         readonly string start, place;
         readonly bool spanish;
         readonly string? log;
+        readonly Over over;
         bool looking;
 
         public Panel(string start, bool spanish, string? log)
@@ -84,7 +85,7 @@ namespace LastHit
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); MinimumSize = new Size(420, 480); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); Put();
+            Controls.Add(view); over = new Over(Tell, Note); Put();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -103,7 +104,7 @@ namespace LastHit
         }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
-            Free();
+            Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
             base.OnFormClosing(e);
@@ -143,6 +144,10 @@ namespace LastHit
                 case "bind": Bind(x); break;
                 case "pin": TopMost = x.TryGetValue("on", out var on) && on is true; break;
                 case "look": _ = Look(x); break;
+                // The row of timers over the game: the panel draws it, this program only puts it on the screen.
+                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); break;
+                case "over": over.Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
+                case "move": over.Move(x.TryGetValue("on", out var v) && v is true); break;
                 case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
                 case "end": if (log != null) Close(); break;
             }
@@ -170,12 +175,12 @@ namespace LastHit
         /// <summary>Copies the strip at the top of the game, and the one of the skills when asked. One at a time, away from the window's own thread.</summary>
         async Task Look(Dictionary<string, object> x)
         {
-            var n = x.TryGetValue("n", out var a) && a is int i ? i : 0; var low = x.TryGetValue("low", out var b) && b is true;
+            var n = x.TryGetValue("n", out var a) && a is int i ? i : 0; var low = x.TryGetValue("low", out var b) && b is true; var clock = x.TryGetValue("clock", out var c) && c is true;
             if (looking) { Tell(new { k = "shot", n, seen = false }); return; }
             looking = true;
             try
             {
-                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
+                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, clock ? 40 : 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
                 Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1] });
             }
             finally { looking = false; }
