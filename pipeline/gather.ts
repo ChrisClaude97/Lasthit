@@ -14,10 +14,11 @@ import { bringKey, site } from './key';
 import { calls } from './opendota';
 import { medals, rates, type Asked } from './medals';
 import { collect, fair, finished, given, GOAL, pack, unpack, whole, type Parsed, type Reach, type Waiting } from './parsed';
+import { looking, pace } from './pace';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
-/** Requests a month: 100 cost one cent, so this is 15 dollars at the very most. A normal month is far below. */
-const MONTH = 150_000, /** The most in one day. */ MOST = 30_000, /** The most in one day to find matches. What is left goes to reading them. */ LOOK = 3000, /** Matches read before December 25 2026 that may be read once more, in all: 5,000 for their neutral items and 5,000 for how they ended, 50 cents each. The new ones bring it all already, and in 30 days the old ones are gone. */ AGAIN = 10_000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIRST = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+/** What a day may take is in pipeline/pace.ts: 15 dollars a month at the very most, shared out evenly. */
+const /** Matches read before December 25 2026 that may be read once more, in all: 5,000 for their neutral items and 5,000 for how they ended, 50 cents each. The new ones bring it all already, and in 30 days the old ones are gone. */ AGAIN = 10_000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIND = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
@@ -35,8 +36,8 @@ async function main() {
   if (reach.day !== today) { reach.day = today; reach.asked = 0; reach.looked = 0; reach.sought = 0; } if (reach.month !== month) { reach.month = month; reach.spent = 0; }
   // The first time, the file with the matches is small or isn't there.
   const first = (get('high.pack') ? unpack<High>(get('high.pack')!).length : 0) < FEW;
-  const month0 = reach.spent ?? 0, day0 = reach.asked, room = () => Math.min(MONTH - month0, (first ? FIRST + MOST : MOST) - day0, arg('budget', FIRST + MOST)) - calls, note = () => { reach.asked = day0 + calls; reach.spent = month0 + calls; put('reach.json', JSON.stringify(reach)); };
-  if (room() <= 0) return console.log(`Today's or this month's requests are used up: ${day0} today, ${month0} this month`);
+  const month0 = reach.spent ?? 0, day0 = reach.asked, day = pace(month0 - day0, start, first), room = () => Math.min(day - day0, arg('budget', day)) - calls, note = () => { reach.asked = day0 + calls; reach.spent = month0 + calls; put('reach.json', JSON.stringify(reach)); };
+  if (room() <= 0) return console.log(`Today's requests are used up: ${day0} of ${day}, ${month0} this month`); console.log(`Today: ${day} requests at most, ${day0} already made`);
   // Nothing older than the window, and nothing of another patch, is ever used again.
   const from = Math.max(patch.since, now - WINDOW * 86400), files = () => readdirSync(DIR).filter((f) => f.endsWith('.gz'));
   for (const f of files()) if (!f.replace(/^norm-/, '').startsWith(`${patch.id}-`) || unpack(readFileSync(`${DIR}/${f}`)).every((m) => m[1] < from)) rmSync(`${DIR}/${f}`);
@@ -47,15 +48,16 @@ async function main() {
   const keep = () => { const p = savePeople(w); if (p) put('people.lock', p); put('high.pack', pack([...w.high.values()])); put('samples.json', JSON.stringify(w.samples)); note(); }, stopped = (e: unknown) => console.log(`Stopped: ${e instanceof Error ? e.message : e}`);
   await watch(w, now).then((x) => console.log(`Live: ${x.live} ranked matches with their real average, ${x.got} new ones measured`), stopped); keep();
   const p = proof(w.samples); console.log(`Measured in: ${['eu', 'sea'].map((g) => `${g} ${line(w.samples, g)?.toFixed(0) ?? 'not yet'}`).join(', ')}. Checked against ${p.n} real averages: ${p.taken} taken for 7k or more, ${p.wrong} wrongly. Real minus ours: ${p.off.length ? `${Math.min(...p.off)} to ${Math.max(...p.off)}` : '-'}`);
-  const look0 = Math.max(0, Math.min(room(), arg('find', (first ? FIRST : LOOK) - (reach.sought ?? 0))));
+  const look0 = Math.max(0, Math.min(room(), arg('find', (first ? FIND : looking(day)) - (reach.sought ?? 0))));
   await crawl(w, now - WINDOW * 86400, now, look0, keep, undefined, start + arg('look', 40) * MINUTE).then((x) => { reach.sought = (reach.sought ?? 0) + x.used; console.log(`Looked with ${x.used} requests: ${x.more} matches of 7k or more found, ${w.high.size} in all, ${w.people.size} players looked up, ${[...w.people.values()].filter((q) => q.rank).length} on the leaderboard, ${x.open} matches undecided`); }, stopped); keep();
 
   // 2. The ones with the heroes that need it, whole. Counted again every time, only the ones that count.
   const have = (reach.have = {} as Record<string, number>), read = new Set<number>(); reach.n = 0; for (const m of pile(patch.id, from) ?? []) { read.add(m[0]); reach.n++; if (whole(m) && fair(m)) for (const x of m[5]) have[x[0]] = (have[x[0]] ?? 0) + 1; }
   const bad = new Set(reach.bad), wait: Waiting[] = [...w.high.values()].filter((h) => h[6] && h[1] >= from && !read.has(h[0]) && !bad.has(h[0])).map((h) => [h[0], h[1], IMMORTAL, h[7]]);
   let part: Parsed[] = [], number = files().filter((f) => f.startsWith(`${patch.id}-${today}-`)).length, more = 0; const file = () => `${patch.id}-${today}-${String(number).padStart(2, '0')}.gz`;
+  // What the matches of each medal need today is kept for them: a day with less doesn't leave the personal summary without its part.
   const times = new Map<number, number>(), known = w.high.size, got0 = more;
-  await collect(reach, wait, facts, room(), (list) => { if (list.length) { part.push(...list); more += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } note(); }, undefined, start + arg('read', 75) * MINUTE, (ids) => { for (const id of ids) times.set(id, (times.get(id) ?? 0) + 1); }).then((x) => console.log(`Read ${x.got} matches whole with ${x.used} requests, ${wait.length} left that no hero needs or that wait`), stopped);
+  await collect(reach, wait, facts, Math.max(0, room() - Math.max(0, NORMAL - (reach.looked ?? 0))), (list) => { if (list.length) { part.push(...list); more += list.length; put(file(), pack(part)); if (part.length >= FULL) { part = []; number++; } } note(); }, undefined, start + arg('read', 75) * MINUTE, (ids) => { for (const id of ids) times.set(id, (times.get(id) ?? 0) + 1); }).then((x) => console.log(`Read ${x.got} matches whole with ${x.used} requests, ${wait.length} left that no hero needs or that wait`), stopped);
   // With enough of them it is known who plays most, and tomorrow's search starts there.
   if (more - got0 >= 2000) { habits(w, times, (more - got0) / known); keep(); } note();
 
