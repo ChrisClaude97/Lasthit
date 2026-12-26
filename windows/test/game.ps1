@@ -23,7 +23,7 @@ public class Game : Form {
     if (!blind) for (int k = 0; k < text.Length; k++) { int i = "0123456789:".IndexOf(text[k]), w = i > 9 ? 4 : 9; g.DrawImage(digits, new RectangleF(c + (at[k] - w / 2f) * s, 23 * s, w * s, 13 * s), new RectangleF(i * 40 + (40 - w * 4) / 2, 2, w * 4, 52), GraphicsUnit.Pixel); }
     // Somebody walking, so that every picture is another one.
     double now = run.Elapsed.TotalMilliseconds; g.FillEllipse(Brushes.Gold, c + (float)Math.Sin(now / 700) * 260 * s, 560 * s, 34 * s, 34 * s);
-    if (frames++ > 0) worst = Math.Max(worst, now - last); last = now;
+    if (frames++ > 0) { worst = Math.Max(worst, now - last); if (now - last > 40) File.AppendAllText(log, "gap " + (long)(DateTime.UtcNow - new DateTime(1970, 1, 1)).TotalMilliseconds + " " + (now - last).ToString("0") + "\r\n"); } last = now;
     if ((int)(now / 1000) != second) { if (second >= 0) File.AppendAllText(log, "second " + frames + " " + worst.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "\r\n"); second = (int)(now / 1000); frames = 0; worst = 0; blind = File.Exists(log + ".blind"); }
     System.Threading.Thread.Sleep(4); BeginInvoke((Action)Invalidate);
   }

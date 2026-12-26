@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { png } from '../pipeline/png';
 import { actOf, clean, EMPTY, give, keyName, PAD, pressed, usedByDota, vk } from '../src/scan/keys';
-import { look, mind, next, teams, type Look } from '../src/scan/match';
+import { look, mind, next, QUICK, teams, type Look } from '../src/scan/match';
 import { laneOf, move, rivals } from '../src/scan/order';
 import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, Grey, heroesIn, mineIn, rows, search, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
 import { es, en } from '../src/scan/text';
@@ -125,4 +125,18 @@ test('keys: names, numbers of Windows and presses', () => {
   const e = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }; assert.equal(pressed({ ...e, code: 'ControlLeft', ctrlKey: true }), null); assert.deepEqual(pressed({ ...e, code: 'Numpad3', altKey: true }), { code: 'Numpad3', alt: true });
   assert.equal(actOf({ b: PAD }, { code: 'Numpad3', alt: true }), '3back'); assert.equal(actOf({ b: PAD }, { code: 'Numpad3', shift: true }), null); assert.equal(new Set(Object.values(PAD).map((b) => JSON.stringify(b))).size, 18);
   assert.ok(usedByDota({ code: 'KeyQ' })); assert.ok(!usedByDota({ code: 'Numpad1' })); assert.ok(Object.values(PAD).every((b) => !usedByDota(b)));
+});
+
+test('the clock here is the one of the game to a fraction of a second, and a pause does not break it', () => {
+  const seats = Array.from({ length: 10 }, (_, i) => ({ id: i + 1, v: 0.95, next: 0, best: i + 1, cut: new Float32Array(0) })), off: number[] = [];
+  for (let g = 0; g < 60; g++) {
+    // The game's second changes at any point, and the looks never fall at the same point of it.
+    const zero = -600_000 - g * 137.3; let m = mind(), at = 0;
+    for (let i = 1; i < 14; i++) { const real = (at - zero) / 1000; m = look(m, { at, clock: Math.floor(real), seats, side: 0, mine: 1 }); const k = m.found?.clock; if (i > 6) { assert.ok(k && !k.still); off.push(Math.abs(k.sec + (k.slack ?? 1) / 2 + (at - k.at) / 1000 - real)); } at += (QUICK - ((i * 0.618) % 1)) * 1000; }
+  }
+  assert.ok(Math.max(...off) < 0.35, `at most ${Math.max(...off).toFixed(2)} s`);
+  // Thirty seconds of pause: told, and right again two looks after it.
+  let m = mind(); const game = (t: number) => (t < 30_000 ? 600.4 + t / 1000 : t < 60_000 ? 630.4 : 570.4 + t / 1000); let still = 0, last = 9;
+  for (let at = 0, i = 1; at < 75_000; at += Math.min(QUICK - ((i++ * 0.618) % 1), next(m)) * 1000) { m = look(m, { at, clock: Math.floor(game(at)), seats, side: 0, mine: 1 }); const k = m.found?.clock; if (k?.still) still++; else if (k) last = Math.abs(k.sec + (k.slack ?? 1) / 2 + (at - k.at) / 1000 - game(at)); }
+  assert.ok(still > 5); assert.ok(last < 0.35, `${last}`);
 });

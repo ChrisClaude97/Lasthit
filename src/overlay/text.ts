@@ -14,7 +14,7 @@ export const es = {
   when: 'Cuántas runas', two: 'Las dos próximas', all: 'Todas', whenNote: 'El borde se pone dorado a 30 segundos y naranja a 10.',
   keys: 'Teclas del overlay', keysNote: 'Todas funcionan con el juego delante. Sin elegir ninguno, actúan sobre lo último que marcaste.', pad: 'Usar el teclado numérico', padNote: '9 elegir, punto quitar, − y + corregir 5 segundos, / nivel de la ulti, * ocultar todo. No cambia las teclas que ya tienes.',
   hands: { pick: 'Elegir otro', drop: 'Quitar', less: '5 s menos', more: '5 s más', level: 'Nivel de la ulti', hide: 'Ocultar todo' } as Record<Hand, string>,
-  fps: 'Si notas que el juego baja de FPS, ocúltalo con tu tecla y dímelo.', only: 'Esto se ve en LastHit para Windows. Aquí solo puedes prepararlo.', test: 'En prueba: solo lo ves tú.',
+  fps: 'Si notas que el juego baja de FPS, ocúltalo con tu tecla y dímelo.', only: 'Esto se ve en LastHit para Windows. Aquí solo puedes prepararlo.', old: (v: string) => `Tienes LastHit para Windows ${v}. El overlay necesita la versión 1.1: descárgala, cierra esta y abre la nueva.`, test: 'En prueba: solo lo ves tú.',
   // On the row itself, in capitals
   names: { power: 'RUNA DE PODER', bounty: 'BOUNTY', water: 'RUNA DE AGUA', wisdom: 'SABIDURÍA', roshan: 'ROSHAN', tormentor: 'TORTURADOR', ult: 'ULTI', bkb: 'BKB', back: 'RECOMPRA' } as Record<Show, string>,
   level: (n: number) => (n ? `NIVEL ${n}` : 'NIVEL ?'), may: 'QUIZÁ', here: { roshan: 'VIVO', tormentor: 'LISTO', bkb: 'LISTA', ult: 'LISTA', back: 'LISTA' } as Partial<Record<Show, string>>,
@@ -36,7 +36,7 @@ export const en: typeof es = {
   when: 'How many runes', two: 'The next two', all: 'All of them', whenNote: 'The edge turns gold at 30 seconds and orange at 10.',
   keys: 'Keys of the overlay', keysNote: 'They all work with the game in front. With none chosen, they act on the last thing you marked.', pad: 'Use the number pad', padNote: "9 choose, point remove, − and + correct 5 seconds, / level of the ultimate, * hide everything. It doesn't change the keys you already have.",
   hands: { pick: 'Choose another', drop: 'Remove', less: '5 s less', more: '5 s more', level: 'Ultimate level', hide: 'Hide everything' },
-  fps: 'If you notice fewer FPS in the game, hide it with your key and tell me.', only: 'This shows in LastHit for Windows. Here you can only prepare it.', test: 'Being tested: only you see it.',
+  fps: 'If you notice fewer FPS in the game, hide it with your key and tell me.', only: 'This shows in LastHit for Windows. Here you can only prepare it.', old: (v) => `You have LastHit for Windows ${v}. The overlay needs version 1.1: download it, close this one and open the new one.`, test: 'Being tested: only you see it.',
   names: { power: 'POWER RUNE', bounty: 'BOUNTY', water: 'WATER RUNE', wisdom: 'WISDOM', roshan: 'ROSHAN', tormentor: 'TORMENTOR', ult: 'ULTIMATE', bkb: 'BKB', back: 'BUYBACK' },
   level: (n) => (n ? `LEVEL ${n}` : 'LEVEL ?'), may: 'MAYBE', here: { roshan: 'ALIVE', tormentor: 'READY', bkb: 'READY', ult: 'READY', back: 'READY' },
   held: 'MATCH PAUSED', lost: 'CLOCK LOST: PAUSED', lostHere: "I can't read the clock right now", more: (n) => `+${n}`,

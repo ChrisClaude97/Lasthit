@@ -39,7 +39,7 @@ function useScanner() {
   useEffect(() => { hold(!!eye && !host); return () => hold(false); }, [eye]);
   // One look after another, each when the last one has finished. Nothing runs while nobody looks.
   useEffect(() => {
-    if (!eye) return; let live = true, timer: ReturnType<typeof setTimeout>, turn = 0, blind = 0, fit = PLAIN; const read = watchClock(); // Not a timer: the browser makes those wait a whole second while the page is behind the game.
+    if (!eye) return; let live = true, timer: ReturnType<typeof setTimeout>, turn = 0, blind = 0, fit = PLAIN; const read = watchClock(), /** Never at the same point of the second: that is what makes the clock exact. */ soon = () => QUICK - ((turn * 0.618) % 1); // Not a timer: the browser makes those wait a whole second while the page is behind the game.
     const rest = () => new Promise<void>((r) => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); });
     const once = async () => {
       let wait = 5;
@@ -48,7 +48,7 @@ function useScanner() {
         // In between, only the clock: a pause or a clock that is gone shows in seconds, and it costs the computer next to nothing.
         if (eye.quick && known && read.missed < 2 && fit === PLAIN && ++turn % 5) {
           const shot = await eye.look(false, true); if (!live) return; setFail(false); const l = { at: shot?.at ?? Date.now(), seats: seen.current, side: null, mine: null, clock: shot ? clockIn(shot.top, k.digits) : null }, now = shot ? look(m, l) : m;
-          brain.current = now; if (now.found) setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); setLost(read.take(l, now.found, !!shot, (sec) => !!shot && clockIs(shot.top, k.digits, sec))); timer = setTimeout(once, (read.missed ? 1.5 : Math.min(QUICK, next(now))) * 1000); return;
+          brain.current = now; if (now.found) setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); setLost(read.take(l, now.found, !!shot, (sec) => !!shot && clockIs(shot.top, k.digits, sec))); timer = setTimeout(once, (read.missed ? 1.5 : Math.min(soon(), next(now))) * 1000); return;
         }
         const shot = await eye.look(needs); if (!live) return; setFail(false);
         if (shot) {
@@ -61,7 +61,7 @@ function useScanner() {
           if (playing(l)) seen.current = seats;
           const was = m.found?.match, now = look(m, l); if (now.found && now.found.match !== was) told.current = null;
           if (now.found && told.current !== null) now.found = { ...now.found, side: told.current };
-          brain.current = now; setState(playing(l) ? 'on' : now.found && now.empty < 3 ? 'on' : 'none'); setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); const gone = read.take(l, now.found, playing(l), (sec) => clockIs(at, k.digits, sec)); setLost(gone); wait = !eye.quick || !now.found?.clock ? next(now) : gone ? QUICK : read.missed ? 1.5 : Math.min(QUICK, next(now));
+          brain.current = now; setState(playing(l) ? 'on' : now.found && now.empty < 3 ? 'on' : 'none'); setFound((f) => (JSON.stringify(f) === JSON.stringify(now.found) ? f : now.found)); const gone = read.take(l, now.found, playing(l), (sec) => clockIs(at, k.digits, sec)); setLost(gone); wait = !eye.quick || !now.found?.clock ? next(now) : gone ? QUICK : read.missed ? 1.5 : Math.min(soon(), next(now));
         } else { setLost(read.take({ at: Date.now(), clock: null }, m.found, false)); brain.current = { ...m, empty: m.empty + 1, last: null }; if (brain.current.empty > 1) setState('none'); if (!m.found) { setWhy('gone'); setView(''); } }
       } catch (e) { kit = null; console.warn('The screen could not be read', e); if (live) setFail(true); wait = 15; }
       if (live) timer = setTimeout(once, wait * 1000);

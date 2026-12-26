@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, Linking, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
+import { WINDOWS } from '../config';
+import { useServer } from '../creators/api';
 import { Button } from '../creators/parts';
 import { host } from '../scan/eye';
 import { HANDS, withOver } from '../scan/keys';
@@ -21,12 +23,12 @@ function Look() {
 const Turn = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 /** Where each person sets up the row over the game. What it is and what it isn't goes first. */
 export function OverPage() {
-  const { t } = useStore(), w = t.ov, { o, put, moving, setMoving } = useOver(), { keys, setKeys } = useScan(), over = !!host?.over;
+  const { t } = useStore(), w = t.ov, { o, put, moving, setMoving } = useOver(), { keys, setKeys } = useScan(), over = !!host?.over, { me } = useServer();
   useEffect(() => () => setMoving(false), [setMoving]);
   return (
     <View testID="overlay" style={{ gap: 22 }}>
       <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.hot }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx></Card>
-      <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} />{over ? null : <Tx testID="over-only" size={14} bold color={c.all}>{w.only}</Tx>}<Tx size={14} bold color={c.hot}>{w.test}</Tx></Card>
+      <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} />{over ? null : <><Tx testID="over-only" size={14} bold color={c.all}>{host ? w.old(host.v) : w.only}</Tx>{WINDOWS && me?.owner ? <Button label={t.ky.winGet} onPress={() => Linking.openURL(WINDOWS)} /> : null}</>}<Tx size={14} bold color={c.hot}>{w.test}</Tx></Card>
       <Section title={w.look} note={w.lookNote}><Look /></Section>
       <Card style={{ gap: 14 }}>
         <View style={{ gap: 8 }}><Tx bold>{w.size}</Tx><Row>{SIZES.map((n) => <Chip key={n} label={w.sizes[n]} on={o.size === n} onPress={() => put({ size: n })} />)}</Row></View>

@@ -51,10 +51,10 @@ function useTimer() {
     return {
       match, setup, last, warn,
       begin: (clock = 0) => setMatch({ zero: Date.now() - clock * 1000, held: null, roshan: [], tormentor: [] }),
-      /** The clock read on the screen. It only moves ours when they differ by more than a second. `fresh`: another match, so what was marked goes. */
-      sync: (x: { sec: number; at: number; still: boolean }, fresh: boolean) => setMatch((old) => {
-        const m = !old || fresh ? { zero: 0, held: null, roshan: [], tormentor: [] } : old, zero = x.at - (x.sec + 0.5) * 1000; if (x.still) return m.held !== null && Math.abs(m.held - x.sec) < 1.5 && m === old ? m : { ...m, held: x.sec };
-        return m === old && m.held === null && Math.abs(m.zero - zero) < 1200 ? m : { ...m, zero, held: null };
+      /** The clock read on the screen. It only moves ours when they differ by more than what isn't sure yet. `fresh`: another match, so what was marked goes. */
+      sync: (x: { sec: number; at: number; still: boolean; slack?: number }, fresh: boolean) => setMatch((old) => {
+        const m = !old || fresh ? { zero: 0, held: null, roshan: [], tormentor: [] } : old, zero = x.at - (x.sec + (x.slack ?? 1) / 2) * 1000; if (x.still) return m.held !== null && Math.abs(m.held - x.sec) < 1.5 && m === old ? m : { ...m, held: x.sec };
+        return m === old && m.held === null && Math.abs(m.zero - zero) < (x.slack === undefined ? 1200 : Math.max(150, x.slack * 500)) ? m : { ...m, zero, held: null };
       }),
       shift: (sec: number) => edit((m) => (m.held !== null ? { ...m, held: Math.max(0, m.held + sec) } : { ...m, zero: Math.min(Math.max(Date.now(), m.zero), m.zero - sec * 1000) })),
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),

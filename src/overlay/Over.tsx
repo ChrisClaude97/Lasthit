@@ -35,7 +35,7 @@ function useRow() {
 
   const act = (a: Hand) => {
     if (a === 'hide') { setHid(!hid); done(hid ? w.shown : w.hidden); return; }
-    if (!match) { say(t.pn.first); return; } const list = cells(match, Math.floor(clockOf(match, Date.now())), o, world).list;
+    if (!match) { say(t.pn.first); return; } const list = cells(match, clockOf(match, Date.now()), o, world).list;
     if (a === 'pick') { const next = following(list, on), x = list.find((y) => y.id === next); setOn(next); done(x ? w.picked(nameIn(w, x)) : w.none); return; }
     const own = list.find((x) => x.id === on), of = (m: Mark | null) => (!m ? '' : m.k === 'tap' ? nameIn(w, { kind: m.tap.k, hero: m.tap.id }) : w.names[m.k]);
     if (a === 'level') {
@@ -56,7 +56,7 @@ function useRow() {
   const now = useRef({ match, o, w, on, hid, moving, game, note, lost, put }); now.current = { match, o, w, on, hid, moving, game, note, lost, put };
   const again = useRef(0), place = useRef<{ x: number; y: number } | null>(null); useEffect(() => { place.current = null; }, [o.x, o.y]);
   useEffect(() => over?.watch(setGame, (p) => {
-    const { game: g, o: v, put: save, w: s, match: m } = now.current; if (!g) return; const u = g.h / 1080, f = v.size / 100, z = sizeOf(m && !m.hid ? rowOf(s, cells(m, Math.floor(clockOf(m, Date.now())), v, world).list, 0) as Row : rowOf(s, sample(v).list, 0) as Row);
+    const { game: g, o: v, put: save, w: s, match: m } = now.current; if (!g) return; const u = g.h / 1080, f = v.size / 100, z = sizeOf(m && !m.hid ? rowOf(s, cells(m, clockOf(m, Date.now()), v, world).list, 0) as Row : rowOf(s, sample(v).list, 0) as Row);
     place.current = settle((p.x + p.w / 2 - g.w / 2) / u, p.y / u, z.w * f, z.h * f, g.w / u); save(place.current); again.current++;
   }), [over]);
   useEffect(() => {
@@ -65,7 +65,7 @@ function useRow() {
       const { match: m, o: v, w: s, on: sel, hid: h, moving: mv, game: g, note: n, lost: l } = now.current, none = () => { if (was) { was = ''; over.paint(null); } };
       if (!g || !v.on || (h && !mv)) { none(); return; } const real = m && Date.now() - m.zero >= -120_000;
       // The clock is lost: the numbers stop where they were the last time it was read, and the row says why. Nothing is counted from memory.
-      const at = !m ? 0 : l ? (still ??= Math.floor(l.sec)) : Math.floor(clockOf(m, Date.now())); if (!l) still = null;
+      const at = !m ? 0 : l ? (still ??= l.sec) : clockOf(m, Date.now()); if (!l) still = null;
       const example = !real && mv, { list, more } = real ? cells(m, at, v, world) : example ? sample(v) : { list: [], more: 0 }; if (!example && (!real || (l?.off && Date.now() - l.at > GONE))) { none(); return; }
       const flash = n && Date.now() - n.at < SAID ? n.text : '', line = l && real ? s.lost : flash || (m?.held !== null && real ? s.held : example ? s.sample : ''); if (!list.length && !line && !mv) { none(); return; }
       const row: Row = { ...rowOf(s, list, more), note: line, alarm: !!l && real === true, on: sel, dim: real === true && (!!l || m.held !== null), ...(mv ? { grab: s.drag } : {}) }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u);

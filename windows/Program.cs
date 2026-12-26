@@ -49,6 +49,8 @@ namespace LastHit
         [MethodImpl(MethodImplOptions.NoInlining)]
         static int Run(string[] args)
         {
+            // The game always goes first: whatever this program and its page do, they do with what the game leaves free.
+            try { using var me = Process.GetCurrentProcess(); me.PriorityClass = ProcessPriorityClass.BelowNormal; } catch (Exception e) when (e is System.ComponentModel.Win32Exception || e is InvalidOperationException) { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var spanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en";
@@ -85,7 +87,7 @@ namespace LastHit
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); MinimumSize = new Size(420, 480); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); over = new Over(Tell, Note); Put();
+            Controls.Add(view); over = new Over(Tell, Note, Mark); Put();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -134,6 +136,8 @@ namespace LastHit
         bool Mine(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) && Uri.TryCreate(start, UriKind.Absolute, out var s) && u.Scheme == s.Scheme && u.Authority == s.Authority;
         static void Out(string address) { if (Uri.TryCreate(address, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http")) Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
         void Tell(object x) { if (view.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); }
+        /// <summary>When something was done and how long it took, for the build's test only.</summary>
+        void Mark(string what, double ms) { if (log != null) Note($"@{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} {what} {ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}"); }
         void Note(string text) { if (log != null) File.AppendAllText(log, text + "\n"); }
 
         void Said(string text)
@@ -177,13 +181,13 @@ namespace LastHit
         {
             var n = x.TryGetValue("n", out var a) && a is int i ? i : 0; var low = x.TryGetValue("low", out var b) && b is true; var clock = x.TryGetValue("clock", out var c) && c is true;
             if (looking) { Tell(new { k = "shot", n, seen = false }); return; }
-            looking = true;
+            looking = true; var took = Stopwatch.StartNew();
             try
             {
                 var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, clock ? 40 : 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
                 Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1] });
             }
-            finally { looking = false; }
+            finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); }
         }
     }
 }

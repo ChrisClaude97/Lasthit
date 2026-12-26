@@ -9,7 +9,7 @@ export interface Look { at: number; seats: Seen[]; side: 0 | 1 | null; mine: num
 export interface Found {
   /** Ten hero ids, Radiant first, in the order of the screen. 0: nobody we know for sure. */ ids: number[];
   side: 0 | 1 | null; me: number | null;
-  /** The game clock at a moment, in seconds, and whether it was running. Before the horn it is negative. */ clock: { sec: number; at: number; still: boolean } | null;
+  /** The game clock at a moment, in seconds, and whether it was running. Before the horn it is negative. */ clock: { sec: number; at: number; still: boolean; /** How much more it can be, up to a second. */ slack?: number } | null;
   /** Goes up with each new match. */ match: number;
 }
 export interface Mind { found: Found | null; votes: Map<number, number>[]; mine: Map<number, number>; sides: [number, number]; odd: number; last: { clock: number; at: number } | null; empty: number }
@@ -21,6 +21,16 @@ export const playing = (l: Pick<Look, 'seats' | 'clock'>) => { const n = l.seats
 const top = (m: Map<number, number>) => [...m].sort((a, b) => b[1] - a[1])[0];
 const add = (m: Map<number, number>, k: number, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 
+type Clock = NonNullable<Found['clock']>;
+/**
+ * The game writes whole seconds, so 15:26 can be nearly 15:27. Each look leaves less room for doubt, and after a few of them the clock here is right to a
+ * fraction of a second. `sec` is the least it can be at `at`, and `slack` how much more.
+ */
+function finer(was: Clock | null, sec: number, at: number): Clock {
+  const plain = { sec, at, still: false }; if (!was || was.still || was.sec < 0 || sec < 0) return plain;
+  const due = was.sec + (at - was.at) / 1000, slack = was.slack ?? 1, lo = Math.max(due, sec), hi = Math.min(due + slack, sec + 1); if (hi - lo < 0.05) return hi - lo > -0.15 ? was : plain;
+  return lo - due > 0.04 || due + slack - hi > 0.04 ? { sec: lo, at, still: false, slack: hi - lo } : was;
+}
 /** Takes one look in. Gives back a new state, never touches the old one. */
 export function look(old: Mind, l: Look): Mind {
   if (!playing(l)) return { ...old, empty: old.empty + 1, last: null };
@@ -46,7 +56,7 @@ export function look(old: Mind, l: Look): Mind {
     if (m.last) {
       const real = (l.at - m.last.at) / 1000, went = l.clock - m.last.clock;
       if (l.clock < 0) clock = { sec: l.clock, at: l.at, still: false };
-      else if (real >= 0.8 && Math.abs(went - real) <= 1.3 && went > 0) clock = { sec: l.clock, at: l.at, still: false };
+      else if (real >= 0.8 && Math.abs(went - real) <= 1.3 && went > 0) clock = finer(clock, l.clock, l.at);
       else if (real >= 0.8 && Math.abs(went + real) <= 1.3 && went < 0) clock = { sec: -l.clock, at: l.at, still: false };
       else if (real >= 2.5 && went === 0) clock = { sec: clock && clock.sec < 0 ? -l.clock : l.clock, at: l.at, still: true };
     }

@@ -17,14 +17,14 @@ namespace LastHit
         static readonly int Me = Process.GetCurrentProcess().Id;
         readonly Timer clock = new Timer { Interval = 500 };
         readonly Action<object> tell;
-        readonly Action<string> note;
+        readonly Action<string> note; readonly Action<string, double> mark;
         Rectangle? game; Size size; Point at; bool has, shown, watching, moving; Point? grip; string told = "";
         /// <summary>For the build's proof: how many pictures, and how long the slowest took.</summary>
         public int Painted { get; private set; } public double Slowest { get; private set; }
 
-        public Over(Action<object> tell, Action<string> note)
+        public Over(Action<object> tell, Action<string> note, Action<string, double> mark)
         {
-            this.tell = tell; this.note = note;
+            this.tell = tell; this.note = note; this.mark = mark;
             CreateHandle(new CreateParams { Caption = "LastHit overlay", Style = unchecked((int)Native.Popup), ExStyle = Native.Layered | Native.Through | Native.NoActivate | Native.ToolWindow | Native.TopMost });
             clock.Tick += (_, __) => Follow();
         }
@@ -59,7 +59,7 @@ namespace LastHit
             if (png == null) { has = false; Show(false); return; }
             var watch = Stopwatch.StartNew(); if (grip == null) at = new Point(x, y);
             using (var from = new MemoryStream(Convert.FromBase64String(png))) using (var picture = new Bitmap(from)) Put(picture);
-            has = true; Place(); Painted++; Slowest = Math.Max(Slowest, watch.Elapsed.TotalMilliseconds);
+            has = true; Place(); Painted++; Slowest = Math.Max(Slowest, watch.Elapsed.TotalMilliseconds); mark("paint", watch.Elapsed.TotalMilliseconds);
         }
         void Put(Bitmap picture)
         {
