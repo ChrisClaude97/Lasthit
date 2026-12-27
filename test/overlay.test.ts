@@ -124,6 +124,7 @@ test('an older program is offered the new one, and the number offered is the one
   assert.match(readFileSync('windows/LastHit.csproj', 'utf8'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
 });
 test('in a browser the page of the overlay has the steps and no switch that would seem to work', () => {
-  const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(p, /\{over \? <Card[^>]*><Turn label=\{w\.on\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); assert.match(es.twice, /FPS/); assert.match(en.twice, /FPS/);
+  const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(p, /\{over \? <Card[^>]*><Turn label=\{w\.on\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); // What was measured on a real Windows (Dec 27 2026): more work for the processor. Fewer FPS could not be shown there, so it isn't said.
+  assert.match(es.twice, /dos detectores a la vez/); assert.match(en.twice, /two detectors at once/); for (const x of [es, en]) assert.doesNotMatch(x.twice, /FPS/);
 });
 test('with a single screen the panel stays behind the game unless they choose otherwise', () => { const o = readFileSync('src/overlay/Over.tsx', 'utf8'); assert.match(o, /isExtended === false/); assert.match(o, /useState\(!ALONE\)/); });
