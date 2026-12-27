@@ -5,7 +5,7 @@ import { Nothing, SearchBox, useHits, useQuery } from '../heroList';
 import { edges, leaning, met, pair, total } from '../stats';
 import { Fewer, Missing } from './Fewer';
 import { c, Card, Chip, NoData, num, Section, Tx } from '../ui';
-import { EdgeList, EdgeRow, Pending, useHero, type TabProps } from './shared';
+import { EdgeList, EdgeRow, useHero, type TabProps } from './shared';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
 import Rising from './Rising';
@@ -40,7 +40,6 @@ export default function Counters({ hero, open, to }: TabProps) {
       <Missing hero={hero} kind="al" known={al.length} />
       <Fewer hero={hero} kind="al" known={al.length} open={open} />
       {al.length ? <><EdgeList title={t.allies} known={al.length} stamp={stamp} {...leaning(al, true)} onOpen={open} /><EdgeList title={t.badAllies} known={al.length} stamp={stamp} {...leaning(al, false, 4)} onOpen={open} /></> : null}
-      <Pending title={t.whenCountered} />
     </>
   );
 }

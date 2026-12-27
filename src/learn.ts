@@ -258,7 +258,7 @@ export const CARDS: Card[] = [
     id: 'spike', topic: 'fight',
     es: ['Momento fuerte', 'Cada héroe tiene momentos en que pega más de lo normal, casi siempre al terminar un objeto clave. Busca pelear entonces y evita pelear justo antes.'],
     en: ['Power spike', 'Every hero has moments of extra strength, usually right after finishing a key item. Look for fights then, and avoid them just before.'],
-    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan; return p?.core[0] && { e: p.core[0], n: p.n, pos: b.role }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} (${x.pos[r.v.pos]}) finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) }; },
+    example: (x) => { const r = find(x, (_h, b) => { const p = b.plan; const e = p?.core.find((y) => !y.into); return p && e && { e, n: p.n, pos: b.role }; }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) termina ${x.items[r.v.e.k].es} hacia el minuto ${clock(r.v.e.at)}: lo compraron en ${num(r.v.e.n, 'es')} de ${num(r.v.n, 'es')} partidas ${who(r.side).es}. Parche ${x.snap.patch.latest}.`, `${r.hero.name} (${x.pos[r.v.pos]}) finishes ${x.items[r.v.e.k].en} around minute ${clock(r.v.e.at)}: bought in ${num(r.v.e.n, 'en')} of ${num(r.v.n, 'en')} ${who(r.side).en} games. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'buyback', topic: 'fight',

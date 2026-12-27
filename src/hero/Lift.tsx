@@ -5,6 +5,7 @@ import { ItemArt } from '../art';
 import { MIN } from '../config';
 import { BUYERS, lifts, startOf, type DeepRole, type LiftBy } from '../deep';
 import { deepText } from '../deepText';
+import { stepText } from '../stepText';
 import { items } from '../store';
 import { names } from '../notify';
 import type { Hero } from '../types';
@@ -81,7 +82,7 @@ export function BuildLine({ hero }: { hero: Hero }) {
   return !list.length ? null : (
     <Section title={w.build}>
       <Card testID="build-line" style={{ gap: 10 }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>{list.map((e) => <View key={e.k} testID="build-item" accessible accessibilityLabel={`${iname(e.k)}, min ${clock(e.at)}, ${num(e.n, lang)}`} style={{ width: 58, alignItems: 'center' }}><ItemArt k={e.k} w={58} /><Head size={20}>{`${clock(e.at)}′`}</Head><Tx size={13} color={c.dim}>{num(e.n, lang)}</Tx></View>)}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>{list.map((e) => <View key={e.k} testID="build-item" accessible accessibilityLabel={`${iname(e.k)}, min ${clock(e.at)}, ${num(e.n, lang)}`} style={{ width: 58, alignItems: 'center' }}><ItemArt k={e.k} w={58} /><Head size={20}>{`${clock(e.at)}′`}</Head><Tx size={13} color={c.dim}>{num(e.n, lang)}</Tx>{e.into && items[e.into] ? <View accessible accessibilityLabel={stepText[lang].into(iname(e.into))} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Tx size={13} color={c.dim}>{'\u2192'}</Tx><ItemArt k={e.into} w={28} /></View> : null}</View>)}</View>
         <Tx size={13} color={c.dim}>{`${w.buildNote} ${sample(plan.n)}`}</Tx>
       </Card>
     </Section>

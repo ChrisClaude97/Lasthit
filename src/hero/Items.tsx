@@ -8,7 +8,8 @@ import { neutralText } from '../neutralText';
 import { ItemArt } from '../art';
 import { c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { LateGame, List, Opens, when } from './Bought';
-import { Pending, useHero, type TabProps } from './shared';
+import { useHero, type TabProps } from './shared';
+import { Routes, Week } from './Steps';
 import { SITUATIONAL } from './Situational';
 import { Shortcuts } from './Jump';
 import { Kit } from './Kit';
@@ -23,6 +24,8 @@ export default function Items({ hero, to }: TabProps) {
   const groups = situational(b.now, items, purposes) ?? [], all = num(plan.n, lang);
   return (
     <>
+      <Routes hero={hero} />
+      <Week hero={hero} />
       <BuildLine hero={hero} />
       <Shortcuts list={[[t.itemsCore, core], [t.itemsLate, late], [deepText[lang].lift, lift], [deepText[lang].bag, bags], [neutralText[lang].title, neutral], [t.situ, situ]]} />
       <Section title={t.itemsStart} note={t.itemStartNote}><List hero={hero} all={plan.n} rows={plan.start} time={false} /></Section>
@@ -52,7 +55,6 @@ export default function Items({ hero, to }: TabProps) {
         )) : <NoData title={t.noData} />}
       </Section></View>
       <Section title={t.itemsFlex}><List hero={hero} all={plan.n} rows={plan.flex} /></Section>
-      <Pending title={t.avoid} />
     </>
   );
 }

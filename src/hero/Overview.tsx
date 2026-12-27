@@ -14,10 +14,13 @@ import { Todo } from './Todo';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, shown, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
-import { Pending, useHero, type TabProps } from './shared';
+import { useHero, type TabProps } from './shared';
+import { Routes, Week } from './Steps';
 import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
 
+/** The place of the Items tab. */
+const ITEMS = 2;
 export default function Overview({ hero, to }: TabProps) {
   const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav(), bigSum = useBigSum();
   const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
@@ -57,6 +60,8 @@ export default function Overview({ hero, to }: TabProps) {
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData}`} why={few(MIN.proGames)} />}
       </Card>
+      <Routes hero={hero} onSee={to ? () => to(ITEMS) : undefined} />
+      <Week hero={hero} brief />
       {role ? <View ref={at.aims}>{goals.length ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : <Section title={t.ro.aims(t.posName[role])}><NoData title={t.noData} why={t.au.aimsFew(num(b.n, lang), t.posName[role])} /></Section>}</View> : null}
       <Kit hero={hero} />
       <View ref={at.aghs}><Aghs hero={hero} brief onSee={to ? () => to(1) : undefined} /></View>
@@ -151,7 +156,6 @@ export default function Overview({ hero, to }: TabProps) {
           </View>
         ) : <NoData title={t.noData} why={t.trendNo} />}
       </Section>
-      <Pending title={t.editorial} />
     </>
   );
 }

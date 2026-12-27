@@ -38,8 +38,10 @@ export function tagged(snap: Snapshot, pos: number) {
   return out;
 }
 /** The first expensive item of a hero in one position: the one it starts with in most games, in how many, and the middle minute. The goals, the summary, the farm page and the comparison all show this one, so they never disagree. */
-export interface Big { k: string; /** Games that started with it. */ n: number; /** Games with a first big item. */ of: number; at: number }
-export function firstBig(d: Pick<HeroBlocks, 'big'> | undefined, pos: number, items: Record<string, Item>): Big | null { const b = d?.big?.[String(pos)], l = b && b.n >= MIN.proGames ? b.l.find((x) => items[x[0]]) : undefined; return b && l ? { k: l[0], n: l[1], of: b.n, at: l[3] } : null; }
+export interface Big { k: string; /** Games that started with it. */ n: number; /** Games with a first big item. */ of: number; at: number; /** The next one, when nearly as many begin with it. */ also?: [k: string, n: number] }
+/** The second item is named too from this share of the games of the first. */
+const NEAR = 0.7;
+export function firstBig(d: Pick<HeroBlocks, 'big'> | undefined, pos: number, items: Record<string, Item>): Big | null { const b = d?.big?.[String(pos)], l = b && b.n >= MIN.proGames ? b.l.find((x) => items[x[0]]) : undefined; if (!b || !l) return null; const next = b.l.find((x) => x !== l && items[x[0]]); return { k: l[0], n: l[1], of: b.n, at: l[3], ...(next && next[1] >= NEAR * l[1] ? { also: [next[0], next[1]] } : {}) }; }
 /** What the games of a role started with, in three parts that add up to all of them: that item, another big one, and none. */
 export const bigParts = (b: Pick<Big, 'n' | 'of'>, all: number) => ({ n: b.n, other: b.of - b.n, none: Math.max(0, all - b.of) });
 /** What the data has of a hero in one position, and only there. Never what it does in another one. */

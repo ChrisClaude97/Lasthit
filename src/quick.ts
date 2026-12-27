@@ -3,24 +3,30 @@
  * carries it with the names (whole.ts), so the page answers before the rest of the numbers comes. Made with the same functions as the rest
  * of the page, so both say the same. No React here, so tests can run it.
  */
-import { firstBig, type Big, type Side } from './pick';
+import { THIN } from './config';
+import { firstBig, foesAt, type Big, type Side } from './pick';
 import { beyond, edges, leaning, margin, met, type Edge } from './stats';
 import type { Item, Snapshot } from './types';
 
 /** [hero, games, share won, points above what both heroes predict]. */
 export type Tie = [id: number, n: number, wr: number, lift: number];
-export interface Quick { big: Partial<Record<Side, Record<string, [k: string, n: number, of: number, at: number]>>>; vs: Tie[]; al: Tie[]; /** With nobody at the minimum, the most games it has with one of them. */ most: [vs: number, al: number] }
+export interface Quick { big: Partial<Record<Side, Record<string, [k: string, n: number, of: number, at: number, also?: string, alsoN?: number]>>>; vs: Tie[]; al: Tie[]; /** With nobody at the minimum, the most games it has with one of them. */ most: [vs: number, al: number]; /** When no rival or no ally has enough games yet: the lanes of each position, the worst and the best ones for it. */ lane?: Record<string, { bad: LaneTie[]; good: LaneTie[] }> }
+/** [hero, games, gold ahead at minute 10]. */
+export type LaneTie = [id: number, n: number, gold: number];
 export const SHOWN = 3;
 const fine = (v: number) => Number(v.toFixed(5)), tie = (e: Edge): Tie => [e.id, e.n, fine(e.wr), fine(e.lift)];
 const three = (l: Edge[], up: boolean) => { const x = leaning(l, up, SHOWN); return [...x.rows, ...x.maybe].map(tie); };
+/** The lanes with enough games in each position, from the most gold behind and from the most ahead. */
+const lanesOf = (snap: Snapshot, id: number) => Object.fromEntries([1, 2, 3, 4, 5].flatMap((p) => { const l = foesAt(snap, id, 'ranked', p).filter((x) => x.n >= THIN.lane).map((x): LaneTie => [x.id, x.n, x.gold]); return l.length ? [[p, { bad: l.filter((x) => x[2] < 0).reverse().slice(0, SHOWN), good: l.filter((x) => x[2] > 0).slice(0, SHOWN) }]] : []; })) as NonNullable<Quick['lane']>;
 export function quickOf(snap: Snapshot, id: number, items: Record<string, Item>): Quick {
-  const h = snap.heroes[id], bigs = (d: Parameters<typeof firstBig>[0]) => Object.fromEntries([1, 2, 3, 4, 5].flatMap((p) => { const b = firstBig(d, p, items); return b ? [[p, [b.k, b.n, b.of, b.at]]] : []; })) as Record<string, [string, number, number, number]>;
+  const h = snap.heroes[id], bigs = (d: Parameters<typeof firstBig>[0]) => Object.fromEntries([1, 2, 3, 4, 5].flatMap((p) => { const b = firstBig(d, p, items); return b ? [[p, [b.k, b.n, b.of, b.at, ...(b.also ?? [])]]] : []; })) as Record<string, [string, number, number, number, string?, number?]>;
   const others = Object.keys(snap.heroes).map(Number).filter((x) => x !== id), most = (k: 'vs' | 'al') => others.reduce((a, x) => Math.max(a, met(snap, id, x, k)), 0);
-  return { big: { ranked: bigs(h?.rk), pro: bigs(h) }, vs: three(edges(snap, id, 'vs'), false), al: three(edges(snap, id, 'al'), true), most: [most('vs'), most('al')] };
+  const vs = three(edges(snap, id, 'vs'), false), al = three(edges(snap, id, 'al'), true), lane = vs.length && al.length ? {} : lanesOf(snap, id);
+  return { big: { ranked: bigs(h?.rk), pro: bigs(h) }, vs, al, most: [most('vs'), most('al')], ...(Object.keys(lane).length ? { lane } : {}) };
 }
 /** The one that came with the names, or a fresh one from the whole data. */
 export const quick = (snap: Snapshot, id: number, items: Record<string, Item>): Quick => snap.heroes[id]?.q ?? quickOf(snap, id, items);
-export const bigOf = (q: Quick, side: Side, pos: number): Big | null => { const b = q.big[side]?.[pos]; return b ? { k: b[0], n: b[1], of: b[2], at: b[3] } : null; };
+export const bigOf = (q: Quick, side: Side, pos: number): Big | null => { const b = q.big[side]?.[pos]; return b ? { k: b[0], n: b[1], of: b[2], at: b[3], ...(b[4] && b[5] ? { also: [b[4], b[5]] as [string, number] } : {}) } : null; };
 export const solidTie = ([, n, , lift]: Tie) => beyond(lift, margin(n));
 
 /** Every pair of heroes once, in the order of `ids`: [games, wins of the first] as enemies and as allies. A tenth of the whole data, and all that picking a hero needs. */

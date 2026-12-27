@@ -111,14 +111,17 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const src = h?.items;
   if (!src || src.n < MIN.proGames) return null;
   type Row = (typeof src.list)[number];
-  const row = ([k, n, w, at]: Row) => ({ k, share: n / src.n, n, wr: rate([n, w], MIN.item), at }), CORE = coreShare(h?.role);
+  /** `into`: a piece, with what it mostly ends inside of and in how many of its games. */ interface Told { k: string; share: number; n: number; wr: number | null; at: number; into?: string; done?: number }
+  const row = ([k, n, w, at]: Row): Told => ({ k, share: n / src.n, n, wr: rate([n, w], MIN.item), at }), CORE = coreShare(h?.role);
   const by = new Map(src.list.map((e) => [e[0], e]));
   /** A part bought late mostly because something bigger is built from it. */
   const isPart = (e: Row) => e[3] > 720 && src.list.some((t) => items[t[0]]?.of.includes(e[0]) && t[1] >= 0.5 * e[1]);
   const start = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n }));
   const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && !isPart(e));
   const early = pool.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2).sort((a, b) => a[3] - b[3]).map(row);
-  const core = pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).sort((a, b) => a[3] - b[3]).map(row);
+  /** The pieces it plays with for minutes before the big item: Dragon Lance is a part of Drow's build as much as the Pike it becomes. */
+  const held = (src.parts ?? []).filter(([k, n, , at]) => items[k] && at > 720 && at <= LATE && n / src.n >= CORE && !pool.some((e) => e[0] === k)).map(([k, n, w, at, into, done]): Told => ({ ...row([k, n, w, at, 0]), into, done }));
+  const core = [...pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).map(row), ...held].sort((a, b) => a.at - b.at);
   const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < CORE)).sort((a, b) => b[1] - a[1]).map(row);
   const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
   const soon = early.filter((e) => !KIT.includes(e.k)), later = core.filter((e) => !KIT.includes(e.k)), out = new Map(start.map((e) => [e.k, e.share]));
@@ -159,6 +162,8 @@ export const talents = (hero: Hero, h?: HeroView) => hero.tal.map((side, i) => {
 
 /** Days that make "lately". They are compared with the ones before them, which must be as many at least. */
 export const LATELY = 7;
+/** How much more the first sample wins, or 0 when luck alone can explain it. */
+export const apart = (a: Tally, b: Tally) => { const p = (a[1] + b[1]) / (a[0] + b[0]), by = a[1] / a[0] - b[1] / b[0]; return Math.abs(by) > 1.96 * Math.sqrt(p * (1 - p) * (1 / a[0] + 1 / b[0])) ? by : 0; };
 /** Games and wins of a hero in the last seven full days and in the ones before, all of this patch. Two samples, never added. */
 export function trend(s: Snapshot, id: number) {
   const days = s.history.filter((d) => d.patch === s.patch.id), sum = (l: typeof days) => l.reduce<Tally>(([n, w], d) => [n + (d.h[id]?.[0] ?? 0), w + (d.h[id]?.[1] ?? 0)], [0, 0]);

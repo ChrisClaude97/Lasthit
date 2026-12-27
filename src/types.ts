@@ -56,7 +56,10 @@ export interface Variants {
 export interface RoleBlocks {
   n: number; w: number;
   /** [item, buyers, wins, median second, games where it was a starting item] */
-  items?: { n: number; w: number; list: [string, number, number, number, number][] };
+  items?: { n: number; w: number; list: [string, number, number, number, number][];
+    /** Pieces it plays with for a while before they become something bigger: [item, buyers, wins, median second, what most of them turn into, in how many games]. */ parts?: [string, number, number, number, string, number][];
+    /** The first `size` big items of a game, whichever came first. `of`: games that finished that many. Each one: [item, median second, the piece it starts with, median second of that piece]. */ sets?: { size: number; of: number; l: { n: number; w: number; k: [string, number, string?, number?][] }[] };
+    /** This week against before: games from `from` on (b) and older (a). `l`: what is clearly bought more or less, [item, buyers before, buyers now, wins now, median second]. Without `l` there are too few games. */ week?: { from: number; a: number; b: number; l?: [string, number, number, number, number][] } };
   /** order: [level, ability, games that took it here, games that got here] */
   skills?: { n: number; w: number; tot: number; order: [number, number, number, number][] }[];
   /** The first nine points as people really take them, most used first: [letters, games, wins]. `vs`: the games against one enemy, and how many of them ended in each of the builds of `skills`. */

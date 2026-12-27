@@ -25,7 +25,7 @@ function trim(d: RoleBlocks, v: Variants | undefined): RoleBlocks {
 export const roles = (by: HeroData['by'], v: Record<string, Variants> | undefined) => (by ? { by: Object.fromEntries(Object.entries(by).map(([pos, d]) => [pos, trim(d, v?.[pos])])) } : {});
 /** Every hero's blocks from the ranked matches read whole. */
 export function rankedBlocks(list: Parsed[], facts: StaticData, abilityIds: Record<string, string>, vary: ReturnType<typeof every> = {}, tiers?: Tiers): Record<string, RankedHero> {
-  const all = list.flatMap(players), n = new Map<number, number>(), got = perHero(all, new Map(list.map((m) => [m[0], m[2]])), facts, abilityIds, tiers); for (const p of all) n.set(p.h, (n.get(p.h) ?? 0) + 1);
+  const all = list.flatMap(players), n = new Map<number, number>(), got = perHero(all, new Map(list.map((m) => [m[0], m[2]])), facts, abilityIds, tiers, new Map(list.map((m) => [m[0], m[1]]))); for (const p of all) n.set(p.h, (n.get(p.h) ?? 0) + 1);
   const big = <T extends { n: number }>(r: Record<string, T> | undefined, min: number) => Object.fromEntries(Object.entries(r ?? {}).filter(([, x]) => x.n >= min));
   return Object.fromEntries(facts.heroes.filter((h) => n.has(h.id)).map((h) => {
     const d = got[h.id];

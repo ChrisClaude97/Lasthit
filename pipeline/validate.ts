@@ -28,6 +28,9 @@ function proParts(hero: StaticData['heroes'][number], h: HeroBlocks, facts: Stat
       must(!ult || ult[0] >= (hero.key === 'meepo' ? 3 : 6), `${hero.name}: ultimate too early`);
     }
     for (const e of d.items?.list ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${name}: item ${e[0]} does not add up`);
+    for (const e of d.items?.parts ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[5] <= e[1] && facts.items[e[4]]?.of.includes(e[0]), `${name}: piece ${e[0]} does not add up`);
+    const sets = d.items?.sets, week = d.items?.week; if (sets) must(sets.of <= d.items!.n && sets.l.length > 0 && sets.l.reduce((a, x) => a + x.n, 0) <= sets.of && sets.l.every((x) => x.n >= MIN.item && x.w <= x.n && x.k.length === sets.size && x.k.every((k) => facts.items[k[0]] && (!k[2] || facts.items[k[0]].of.includes(k[2])))), `${name}: the items that go together do not add up`);
+    if (week) must(week.a + week.b === d.items!.n && (week.l ?? []).every((x) => facts.items[x[0]] && x[1] <= week.a && x[2] <= week.b && x[3] <= x[2]), `${name}: the week does not add up`);
     for (const pair of hero.tal) must(pair.reduce((a, t) => a + (d.tal?.[t.id]?.[0] ?? 0), 0) <= d.n, `${name}: more talents chosen than games`);
     for (const sp of d.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${name}: ward off the map`);
     if (d.neu) must(d.neu.n <= d.n && d.neu.t.every((t) => t.n <= d.neu!.n && !!t.l === t.n >= MIN.neutral && (t.kept ?? 0) + (t.l ?? []).reduce((a, x) => a + x[1], 0) <= t.n && (t.l ?? []).every((x) => x[2] <= x[1]) && (t.e ?? []).every((x) => x[1] <= t.n)), `${name}: neutral items do not add up`);

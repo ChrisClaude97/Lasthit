@@ -114,10 +114,6 @@ export function NoRole({ hero, side, role, set, setSide }: { hero: Hero; side: S
     </Card>
   );
 }
-export const Pending = ({ title }: { title: string }) => {
-  const { t, snap } = useStore();
-  return <NoData title={title} why={t.pending(snap.patch.latest)} />;
-};
 export function EdgeRow({ e, onOpen, extra }: { e: Edge; onOpen: (id: number) => void; extra?: ReactNode }) {
   const { t, lang } = useStore(), h = heroById.get(e.id)!;
   return (

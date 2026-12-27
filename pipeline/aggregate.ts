@@ -6,6 +6,7 @@ import { checked } from '../src/timings';
 import { fitsLevels, lettersOf, levelsFor, pointsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 import { neutralsIn, type Tiers } from './neutral';
+import { steps } from './steps';
 
 /** Skills the game logs under their second form. Same skill, same points. */
 export const SAME_SKILL: Record<string, string> = {
@@ -165,7 +166,7 @@ export function skills(games: Learned[], hero: StaticData['heroes'][number], kee
 }
 
 export const firsts = (buy: string) => { const first = new Map<string, number>(); for (const x of buy.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); } return first; };
-function bought(list: Row[], { items, purposes }: StaticData) {
+function bought(list: Row[], { items, purposes }: StaticData, start?: Map<number, number>, end?: number) {
   const games = list.filter((p) => p.buy), out: Record<string, { n: number; w: number; at: number[]; start: number }> = {};
   for (const p of games) {
     for (const [k, t] of firsts(p.buy!)) {
@@ -180,6 +181,7 @@ function bought(list: Row[], { items, purposes }: StaticData) {
     n: games.length, w: games.filter((p) => p.won).length,
     list: whole.filter(([k, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length) && !piece(k, e)).sort((a, b) => b[1].n - a[1].n)
       .map(([k, e]) => [k, e.n, e.w, median(e.at), e.start] as [string, number, number, number, number]),
+    ...steps(games.map((p) => ({ won: p.won, t: start?.get(p.m), first: firsts(p.buy!) })), items, (k) => HIDDEN_ITEMS.has(k), end),
   };
 }
 
@@ -292,20 +294,20 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
 }
 
 /** Everything a page says of a hero in one position, from its games in that position. */
-function role(list: Row[], hero: StaticData['heroes'][number], facts: StaticData, code: Map<string, number>, same: Map<number, number>, bear: Set<number>, match: Map<number, Row[]>, tiers?: Tiers): RoleBlocks {
+function role(list: Row[], hero: StaticData['heroes'][number], facts: StaticData, code: Map<string, number>, same: Map<number, number>, bear: Set<number>, match: Map<number, Row[]>, tiers?: Tiers, start?: Map<number, number>, end?: number): RoleBlocks {
   const tal: Record<string, Tally> = {}, games = learned(list, hero, same, bear), builds = skills(games, hero);
   // The first of the two is the choice. In a long game the other one comes too, from level 27 on, and says nothing about it.
   for (const p of list) for (const pair of hero.tal) { const a = p.ab?.find((x) => pair.some((t) => t.id === x)); if (a) add(tal, a, p.won); }
   const o = orders(games, hero, builds, match), neu = tiers?.length ? neutralsIn(list, tiers, MIN.neutral) : undefined;
   return {
-    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts), skills: builds, ...(o ? { orders: o } : {}), tal,
+    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts, start, end), skills: builds, ...(o ? { orders: o } : {}), tal,
     obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
     sight: sight(list), dmg: damage(list, hero, facts.items, code), ...(neu ? { neu } : {}),
   };
 }
 /** Everything a hero's page says, from the games in `all`: one source at a time, pro or ranked, never both. */
-export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>, tiers?: Tiers) {
-  const code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
+export function perHero(all: Row[], length: Map<number, number>, facts: StaticData, abilityIds: Record<string, string>, tiers?: Tiers, /** When each match started. */ start?: Map<number, number>) {
+  const end = start?.size ? [...start.values()].reduce((a, b) => Math.max(a, b), 0) : undefined, code = new Map(Object.entries(abilityIds).map(([id, k]) => [k, Number(id)]));
   const same = sameSkills(abilityIds);
   const bear = bearOf(abilityIds);
   const byHero = group(all, (p) => p.h), byMatch = group(all, (p) => p.m);
@@ -316,14 +318,14 @@ export function perHero(all: Row[], length: Map<number, number>, facts: StaticDa
       pos,
       ...(list.length ? {
         lane: lanes(list, byMatch), farm: farm(list, length), big: bigs(list, facts.items),
-        by: Object.fromEntries(rolesOf(pos).filter((r) => r.n >= MIN.role).map((r) => [r.pos, role(played.get(r.pos)!, hero, facts, code, same, bear, byMatch, tiers)])),
+        by: Object.fromEntries(rolesOf(pos).filter((r) => r.n >= MIN.role).map((r) => [r.pos, role(played.get(r.pos)!, hero, facts, code, same, bear, byMatch, tiers, start, end)])),
       } : {}),
     };
   }
   return heroes;
 }
 export function pros(pro: Pro, facts: StaticData, abilityIds: Record<string, string>, tiers?: Tiers) {
-  const all = rows(pro), heroes = perHero(all, new Map(pro.matches.map((m) => [m.m, m.d])), facts, abilityIds, tiers), games = group(all, (p) => p.h);
+  const all = rows(pro), heroes = perHero(all, new Map(pro.matches.map((m) => [m.m, m.d])), facts, abilityIds, tiers, new Map(pro.matches.map((m) => [m.m, m.t]))), games = group(all, (p) => p.h);
   for (const hero of facts.heroes) heroes[hero.id].ban = [pro.matches.filter((m) => m.bans?.includes(hero.id)).length, games.get(hero.id)?.length ?? 0];
   const wards = (radiant: boolean) => all.filter((p) => p.s < 128 === radiant).flatMap(wardsOf);
   const r = wards(true), d = wards(false);

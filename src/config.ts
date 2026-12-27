@@ -24,7 +24,12 @@ export const MIN = {
   lane: 20, laneVs: 12, farm: 20, wards: 40, length: 200, damage: 20,
   /** Games in one position to say what is normal there. */ norm: 50, /** Games of one position that crafted a neutral item of one tier. */ neutral: 30, /** Deaths with Black King Bar bought, for how many come without using it. */ bkb: 100,
   /** Variants: a hero's games in one position, and its games against one enemy. */ variants: 100, against: 30, /** All heroes of one position together: games against one enemy. */ swap: 100, /** Skill orders: a hero's games in one position against one enemy. */ faced: 20,
+  /** Games of a hero in one position, this week and before it, to say what changed in what it buys. */ week: 60,
 };
+/** Days that count as this week. */
+export const WEEK = 7;
+/** An item is bought clearly more or less this week with this much difference, and this many times what luck alone gives: hundreds of items are looked at, and with less some would always seem to move. */
+export const MOVE = { by: 0.12, sure: 3.5 };
 /** An item from this price on is an expensive one: when it comes says how the game went. */
 export const BIG = 2000;
 /** The games of each hero the reading goes for: with them about three of every four enemies have the 30 a line against them needs. */
