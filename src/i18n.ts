@@ -94,7 +94,7 @@ const es = {
     itemsEarly: 'Primeros 12 minutos',
     itemsCore: 'Objetos principales',
     itemsFlex: 'Opciones situacionales',
-    itemsLate: 'Juego tardío',
+    itemsLate: 'Late game',
     itemNote: 'Porcentaje de partidas en que se compró y minuto típico de compra: la mitad lo tuvo antes y la otra mitad después (la mediana).', itemStartNote: 'Porcentaje de partidas en que se compró antes de salir a la línea.',
     lateNote: 'Un objeto caro casi siempre muestra más victorias porque lo compra quien ya va ganando. Compáralo con cuidado.',
     min: 'min',

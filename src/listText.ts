@@ -16,8 +16,12 @@ const es = {
   },
   items: {
     /** Over the main items: which ones enter, with the rule of this position and of the others. */
-    main: (p: string, mine: string, support: boolean, other: string, gold: string) => `Los que compra al menos el ${mine} de las partidas de ${p}: todos los que llegan después del minuto 12 y, de antes, los que cuestan ${gold} de oro o más. ${support ? `En los otros tres roles pedimos el ${other}: los soportes compran menos y eligen más, y con ese mínimo se quedarían casi sin lista.` : `En los soportes basta el ${other}, porque compran menos y eligen más.`} Los de menos partidas están en «Opciones situacionales».`,
+    main: (p: string, mine: string, support: boolean, other: string, gold: string, late: string) => `Los que compra al menos el ${mine} de las partidas de ${p}: todos los que llegan entre el minuto 12 y el ${late} y, de antes, los que cuestan ${gold} de oro o más. Los que llegan más tarde están en «Late game». ${support ? `En los otros tres roles pedimos el ${other}: los soportes compran menos y eligen más, y con ese mínimo se quedarían casi sin lista.` : `En los soportes basta el ${other}, porque compran menos y eligen más.`} Los de menos partidas están en «Opciones situacionales».`,
     early: 'Entran los que compra al menos el 20 % antes del minuto 12. Los que ya llevan al salir están en «Inicio», y la visión, en «Para el equipo».',
+    /** The late game: which items enter, why there are none, and the ones with too few purchases. */
+    late: (min: string, gold: string, n: number, share: string) => `Lo que se compra tarde: objetos de ${gold} de oro o más con su minuto típico (la mediana) en el ${min} o más tarde. Entran los que tienen al menos ${n} compras y salen en el ${share} de las partidas o más.`,
+    noLate: (min: string, n: number) => `Ningún objeto comprado en el minuto ${min} o más tarde llega a ${n} compras aquí.`,
+    thin: (min: string, n: number, l: string) => `SIN DATO por muestra corta. También se compran en el minuto ${min} o más tarde, pero no llegan a ${n} compras: ${l}.`,
     skipped: (l: string) => `Fuera de esta lista: ${l}.`, spent: 'se gasta', piece: 'acaba dentro de otro objeto',
     /** Under the first big item, when the plan shows it at another minute. */
     two: (a: string, n: string, b: string) => `Aquí sale el min ${a}, la mediana de las ${n} partidas en que fue el primero. En «Plan por minuto» sale el min ${b}, porque cuenta todas sus compras, también cuando llegó después de otro objeto grande.`,
@@ -53,8 +57,11 @@ const en: ListText = {
     whole: (a, b) => ` ${a} + ${b} = ${a + b} heroes.`,
   },
   items: {
-    main: (p, mine, support, other, gold) => `The ones bought in at least ${mine} of the games as ${p}: every one that comes after minute 12 and, from before, the ones that cost ${gold} gold or more. ${support ? `In the other three roles we ask for ${other}: supports buy less and choose more, and with that minimum they would hardly have a list.` : `For supports ${other} is enough, because they buy less and choose more.`} The ones with fewer games are in "Situational options".`,
+    main: (p, mine, support, other, gold, late) => `The ones bought in at least ${mine} of the games as ${p}: every one that comes between minute 12 and ${late} and, from before, the ones that cost ${gold} gold or more. The ones that come later are in "Late game". ${support ? `In the other three roles we ask for ${other}: supports buy less and choose more, and with that minimum they would hardly have a list.` : `For supports ${other} is enough, because they buy less and choose more.`} The ones with fewer games are in "Situational options".`,
     early: 'The ones at least 20% buy before minute 12. What they already carry out of base is in "Start", and vision is in "For the team".',
+    late: (min, gold, n, share) => `What is bought late: items of ${gold} gold or more with their typical minute (the median) at ${min} or later. The ones with at least ${n} purchases and in ${share} of the games or more are here.`,
+    noLate: (min, n) => `No item bought at minute ${min} or later reaches ${n} purchases here.`,
+    thin: (min, n, l) => `NO DATA, the sample is too small. These are bought at minute ${min} or later too, but they don't reach ${n} purchases: ${l}.`,
     skipped: (l) => `Left out of this list: ${l}.`, spent: 'it gets used up', piece: 'it ends inside another item',
     two: (a, n, b) => `Here it says min ${a}, the median of the ${n} games where it came first. "Plan by minute" says min ${b}, because it counts every time it was bought, also after another big item.`,
   },

@@ -71,7 +71,7 @@ test('10. the main items are all the ones over one written minimum, also the one
   const often = (h: string, k: string, p: number) => { const b = viewOf(snap, hero(h).id, 'ranked', p)?.items, e = b?.list.find((x) => x[0] === k); return e && b ? e[1] / b.n : 0; };
   if (often('invoker', 'kaya', 2) >= 0.3) assert.ok(inv.main.some((e) => e.k === 'kaya'), 'Kaya'); if (often('lone_druid', 'phase_boots', 2) >= 0.3) assert.ok(ld.main.some((e) => e.k === 'phase_boots'), 'Phase Boots');
   for (const p of [inv, ld]) { assert.deepEqual(p.main.map((e) => e.at), [...p.main.map((e) => e.at)].sort((a, b) => a - b)); for (const e of p.main) assert.ok(e.share >= 0.3, e.k); }
-  for (const l of LANGS) assert.match(strings[l].ls.items.main('X', '30 %', false, '20 %', '1.000'), /30 %.*1\.000.*20 %/s);
+  for (const l of LANGS) assert.match(strings[l].ls.items.main('X', '30 %', false, '20 %', '1.000', '27'), /30 %.*1\.000.*20 %/s);
 });
 test('11. what the first minutes leave out is said with its reason', () => {
   let some = 0; for (const h of facts.heroes) for (const r of rolesIn(snap, h.id, 'ranked')) { const p = itemPlan(viewOf(snap, h.id, 'ranked', r.pos), facts.items); if (!p) continue; some += p.skipped.length; for (const e of p.skipped) { assert.ok(!p.early.some((x) => x.k === e.k), `${h.key} ${e.k} twice`); assert.ok(e.share >= 0.2); } }

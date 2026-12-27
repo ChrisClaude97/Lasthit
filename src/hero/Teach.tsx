@@ -7,6 +7,7 @@ import { items, useStore } from '../store';
 import { aghsVs, bought, choices, costOf, local, skillOf, sorted, teachOf, UPS, type Up } from '../teach';
 import type { Ability, Hero, HeroTeach, NumberRow, Say, Taught, Upgrade } from '../types';
 import { Bar, c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
+import { LateGame } from './Bought';
 import { Orbs } from './Combos';
 import { NeutralBrief, Neutrals } from './Neutrals';
 import { useHero } from './shared';
@@ -172,4 +173,4 @@ export function BaseStats({ hero }: { hero: Hero }) {
   );
 }
 /** What the files say needs no games: it stays on the page of a position nobody plays the hero in. */
-export const Always = ({ hero, tab, open }: { hero: Hero; tab: number; open: (id: number) => void }) => (tab === 0 ? <><Aghs hero={hero} brief /><NeutralBrief hero={hero} /><BaseStats hero={hero} /></> : tab === 2 ? <Neutrals hero={hero} /> : tab === 1 ? <><SkillsText hero={hero} levels={() => ''} /><Aghs hero={hero} open={open} /></> : null);
+export const Always = ({ hero, tab, open }: { hero: Hero; tab: number; open: (id: number) => void }) => (tab === 0 ? <><Aghs hero={hero} brief /><NeutralBrief hero={hero} /><BaseStats hero={hero} /></> : tab === 2 ? <><LateGame hero={hero} /><Neutrals hero={hero} /></> : tab === 1 ? <><SkillsText hero={hero} levels={() => ''} /><Aghs hero={hero} open={open} /></> : null);

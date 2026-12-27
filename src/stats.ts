@@ -104,6 +104,8 @@ export const KIT = ['ward_observer', 'ward_sentry', 'smoke_of_deceit', 'dust', '
 /** From this share of the games on, an item bought after the lane is part of the build. Supports buy less and choose more, so theirs is lower, and the page says it. */
 /** From this price on an item is a big one, in the whole app. */
 export const BIG = 1000;
+/** An item is one of the late game when the middle one of its purchases came after this second: minute 27. */
+export const LATE = 1620;
 export const coreShare = (role: number | undefined) => ((role ?? 0) >= 4 ? 0.2 : 0.3);
 export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const src = h?.items;
@@ -124,7 +126,13 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const main = [...soon.filter((e) => items[e.k].c >= BIG && e.share >= CORE), ...later].sort((a, b) => a.at - b.at);
   /** What many buy before minute 12 and the list of the first minutes leaves out: what is spent, and pieces that end inside of something else. What the first list already tells isn't here again. */
   const skipped = src.list.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2 && items[e[0]] && !KIT.includes(e[0]) && !soon.some((x) => x.k === e[0]) && (out.get(e[0]) ?? 0) < (0.5 * e[1]) / src.n).sort((a, b) => b[1] - a[1]).map((e) => ({ k: e[0], share: e[1] / src.n, spent: items[e[0]].k === 'c' }));
-  return { n: src.n, start, early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > 1620), flex: rest.filter((e) => e.at <= 1620), by };
+  const past = [...later, ...rest].filter((e) => e.at > LATE);
+  return {
+    n: src.n, start, early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > LATE), flex: rest.filter((e) => e.at <= LATE), by,
+    /** `main` up to minute 27: the block of the middle of the game. */ mid: main.filter((e) => e.at <= LATE),
+    /** The late game, by minute: everything big bought after minute 27, by many or by few, with enough purchases to say something. No item is here and in `mid`. */ tail: past.filter((e) => e.n >= MIN.item && items[e.k].c >= BIG).sort((a, b) => a.at - b.at),
+    /** Late too and bought by many, but in too few games. The page names them with their count and no win rate. */ thin: past.filter((e) => e.n < MIN.item).sort((a, b) => b.n - a.n),
+  };
 }
 export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
 

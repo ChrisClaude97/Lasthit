@@ -40,6 +40,7 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Madstone', ours: 'Neutralita', what: 'Lo que sueltan los campamentos de la jungla para fabricar objetos neutrales.', open: 'neutral' },
     { said: 'Radiant y Dire', ours: 'Radiant y Dire', what: 'Los dos bandos. Radiant sale abajo a la izquierda y Dire arriba a la derecha. Dota 2 en español también los llama así, por eso no se traducen.' },
     { said: 'Meta', ours: 'Meta', what: 'Los héroes y objetos que mejor funcionan en el parche actual.' },
+    { said: 'Late game', ours: 'Late game', what: 'La parte final de una partida larga. En cada héroe, el bloque «Late game» junta los objetos que se suelen comprar en el minuto 27 o más tarde.' },
     { said: '7k+', ours: '7k+', what: 'Partidas clasificatorias de jugadores con unos 7.000 puntos de clasificación (MMR) o más.' },
   ],
   en: [
@@ -75,6 +76,7 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Madstone', ours: 'Madstone', what: 'What jungle camps drop to craft neutral items.', open: 'neutral' },
     { said: 'Radiant and Dire', ours: 'Radiant and Dire', what: 'The two sides. Radiant starts at the bottom left and Dire at the top right.' },
     { said: 'Meta', ours: 'Meta', what: 'The heroes and items that work best on the current patch.' },
+    { said: 'Late game', ours: 'Late game', what: 'The last part of a long match. On every hero, the "Late game" block has the items usually bought at minute 27 or later.' },
     { said: '7k+', ours: '7k+', what: 'Ranked games of players with about 7,000 matchmaking points (MMR) or more.' },
   ],
 };
