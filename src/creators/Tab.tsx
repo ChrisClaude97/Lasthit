@@ -8,7 +8,7 @@ import { useStore } from '../store';
 import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
 import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
-import { DataGuides, Deal, Example } from './Welcome';
+import { DataGuides, Deal, Example, Tools } from './Welcome';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
 type Ranking = { top: Person[]; week: GuideCard[]; fresh: Person[] };
@@ -68,7 +68,7 @@ export default function CreatorsTab() {
       {find ? <Full><Found q={find} early={empty} clear={() => setQ('')} /></Full> : null}
       {!rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
-          {empty ? <><First /><DataGuides /><Full><Example /></Full><Deal /></> : null}
+          {empty ? <><First /><Tools /><DataGuides /><Full><Example /></Full><Deal /></> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
           {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <><Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}</>}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
           {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
@@ -76,7 +76,7 @@ export default function CreatorsTab() {
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>
               : <Card style={{ gap: 0, paddingVertical: 6 }}>{(list as Person[]).map((p) => <PersonRow key={p.name} p={p} />)}</Card>}
           </Section>}
-          {empty ? null : <Deal short />}
+          {empty ? null : <><Tools /><Deal short /></>}
         </>
       )}
       {empty ? null : <Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} />}<Tx size={14} color={c.dim}>{t.legal}</Tx>

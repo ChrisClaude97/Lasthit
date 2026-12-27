@@ -1,5 +1,5 @@
 /** What goes below the first screen of a hero: its latest games, items with and without, inventories. One small file per hero (pipeline/deep.ts), and it only comes when somebody opens a page that shows it. */
-import type { RoleBlocks, Tally } from './types';
+import type { Left, RoleBlocks, Tally } from './types';
 
 /** One game: [start, won, seconds, Radiant, kills, deaths, assists, gold a minute, experience a minute, last hits, net worth, what the six slots held, taken already: 1 Scepter 2 Shard 4 Moon Shard, moment of its pick 0-2 or -1]. */
 export type Last = [at: number, won: 0 | 1, secs: number, rad: 0 | 1, k: number, d: number, a: number, gpm: number, xpm: number, cs: number, nw: number, bag: string[], extra: number, pick: number];
@@ -12,7 +12,7 @@ export interface DeepRole {
   /** Games that say how they ended (since December 25 2026): inventories, picks, starting items and the latest games come from these. */ ends: number;
   /** First, second and last picks of the draft. */ pick: [Tally, Tally, Tally];
   /** What it carried when the match ended, for the matches that ended in each STRETCH: games, wins and [item, games, wins]. */ bag: { n: number; w: number; l: [string, number, number][] }[];
-  /** Everything bought before the horn, "branches*2,tango": games and wins of the sets most used. */ start: { n: number; l: [string, number, number][] };
+  /** Everything bought before the horn, "branches*2,tango": games and wins of the sets most used, and what those games have in common. `w`: wins of the `n` games. */ start: { n: number; w?: number; l: [string, number, number, Left?][] };
   /** Of the builds with BEST games or more, the one that wins most, when there are at least two to compare. */ best?: NonNullable<RoleBlocks['skills']>[number]; /** Builds with that many games. */ builds: number;
   last: Last[];
 }

@@ -10,7 +10,7 @@ import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { say as tell } from './toast';
 import { again, joined, warned } from './lines';
-import { bring, buzz, speak } from './voice';
+import { bring, buzz, speak, type Heard } from './voice';
 
 export { LEADS } from './lines';
 interface Setup { lead: number; voice: boolean; buzz: boolean; on: Thing[]; /** Enemy ultimates, Black King Bars and buybacks that come back. */ foes: boolean }
@@ -36,7 +36,7 @@ function useTimer() {
     }).catch(() => {}).finally(() => { ready.current = true; });
   }, []);
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
-  const warn = useCallback((text: string, said: string[]) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang, said); if (setup.buzz) buzz(); }, [setup, lang]);
+  const warn = useCallback((text: string, said: string[], /** The voice was turned on with this same tap. */ on = setup.voice): Promise<Heard> => { setLast({ text, at: Date.now() }); const x = on ? speak(text, lang, said) : Promise.resolve<Heard>('none'); if (setup.buzz) buzz(); return x; }, [setup, lang]);
   // The recordings of this match, before the first one is needed: the warnings and the enemies somebody marked.
   const marked = (match?.taps ?? []).map((x) => x.id).join(); useEffect(() => { if (match && setup.voice) bring(lang, ['base', String(setup.lead), ...marked.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [!!match, setup.voice, setup.lead, lang, marked]);
   /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; k: Key; at: number } | null>(null);

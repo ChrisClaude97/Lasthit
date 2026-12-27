@@ -5,6 +5,8 @@ import { ItemArt } from '../art';
 import { MIN } from '../config';
 import { BUYERS, lifts, startOf, type DeepRole, type LiftBy } from '../deep';
 import { deepText } from '../deepText';
+import { startText } from '../startText';
+import { Share, Why } from './Start';
 import { stepText } from '../stepText';
 import { items } from '../store';
 import { names } from '../notify';
@@ -62,15 +64,19 @@ export function Bags({ hero }: { hero: Hero }) {
 }
 /** Whole starting purchases with how many of each: the most used and the next ones. */
 export function Openings({ hero }: { hero: Hero }) {
-  const { lang, few, t, b, iname } = useHero(hero), w = deepText[lang], n = (v: number) => num(v, lang);
+  const { lang, few, t, b, iname } = useHero(hero), w = deepText[lang], q = startText[lang], n = (v: number) => num(v, lang), top = b.plan?.opens.how === 'top' ? b.plan.start : [];
+  /** The one of the block above isn't told twice. */
+  const shown = (set: string) => { const l = startOf(set); return l.length === top.length && l.every(([k, v]) => top.some((e) => e.k === k && e.q === v)); };
   return (
-    <Section title={w.open}><WithDeep hero={hero}>{(x) => { const l = x?.start.l.filter((r) => r[1] >= MIN.build) ?? []; return x ? <>
-      {l.length ? <Card testID="openings" style={{ gap: 16 }}>{l.map(([set, m, won], i) => (
-        <View key={set} style={{ gap: 6 }}>
-          <Tx bold>{i ? w.alt : w.popular}</Tx>
+    <Section title={q.others}><WithDeep hero={hero}>{(x) => { const all = x?.start.l.filter((r) => r[1] >= MIN.build) ?? [], l = all.filter((r) => !shown(r[0])), most = Math.max(0, ...all.map((r) => r[1])); return x ? <>
+      {l.length ? <Card testID="openings" style={{ gap: 20 }}>{l.map(([set, m, won, is]) => (
+        <View key={set} testID="opening" style={{ gap: 8 }}>
+          <Tx bold size={17}>{m === most && all.filter((r) => r[1] === most).length === 1 ? q.most : q.other}</Tx>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{startOf(set).map(([k, q]) => <View key={k} accessible accessibilityLabel={`${iname(k)}${q > 1 ? ` x${q}` : ''}`} style={{ alignItems: 'center' }}><ItemArt k={k} w={42} name={iname(k)} />{q > 1 ? <Tx bold size={13}>{`x${q}`}</Tx> : null}</View>)}</View>
-          <Tx size={13} color={c.dim}>{`${w.used(n(m), n(x.start.n), pct(m / x.start.n, lang, 0))}, ${m >= MIN.item ? w.wins(pct(won / m, lang, 0), n(m)) : w.low(n(m), MIN.item)}`}</Tx>
-        </View>))}</Card> : <NoData title={t.noData} why={w.noOpen(n(x.start.n), MIN.build)} />}
+          <Share same={m} n={x.start.n} />
+          <Tx size={13} color={c.dim}>{is ? w.used(n(m), n(x.start.n), pct(m / x.start.n, lang, 0)) : `${w.used(n(m), n(x.start.n), pct(m / x.start.n, lang, 0))}, ${m >= MIN.item ? w.wins(pct(won / m, lang, 0), n(m)) : w.low(n(m), MIN.item)}`}</Tx>
+          {is && x.start.w !== undefined ? <Why hero={hero} l={startOf(set).map(([k]) => ({ k }))} same={m} n={x.start.n} won={x.start.w} is={is} brief /> : null}
+        </View>))}</Card> : all.length ? <Tx testID="no-other" size={14} color={c.dim}>{q.none(MIN.build)}</Tx> : <NoData title={t.noData} why={w.noOpen(n(x.start.n), MIN.build)} />}
       <Tx size={13} color={c.dim}>{w.openNote(n(x.start.n), n(b.n))}</Tx>
     </> : <NoData title={t.noData} why={few(MIN.role)} />; }}</WithDeep></Section>
   );

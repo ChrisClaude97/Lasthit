@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Bones, Portrait, Role } from '../art';
+import { doorText } from '../doorText';
 import { linkTo } from '../link';
-import { useNav, useShown } from '../nav';
+import { useNav, useShown, type Page } from '../nav';
 import { heroById, heroes, items, useStore } from '../store';
 import { gamesOf, opens } from '../pick';
 import { c, Card, num, s, Section, Tx } from '../ui';
@@ -74,6 +75,14 @@ export function DataGuides() {
       </View>
       <Button tone="plain" label={w.all} onPress={() => section(1)} />
     </Section></Full>
+  );
+}
+/** The rest of LastHit, for who comes here to write or to read guides: each one opens its own place. */
+export function Tools() {
+  const { lang } = useStore(), w = doorText[lang].tools, { go } = useNav(), wide = useWide(), list: [string, [string, string], Page][] = [['panel', w.panel, { k: 'panel' }], ['over', w.over, { k: 'panel', tab: 'over' }], ['voice', w.voice, { k: 'panel', tab: 'alerts' }], ['steam', w.steam, { k: 'summary' }]];
+  return (
+    <Full><Section title={w.title} note={w.note}><View testID="tools" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{list.map(([k, [a, b], to]) => (
+      <Pressable key={k} testID={`tool-${k}`} {...linkTo(to, go)} style={({ pressed }) => [s.card, { gap: 3, padding: 14, width: wide ? '48.8%' : '100%' }, pressed && { opacity: 0.75 }]}><View style={s.between}><Tx bold size={17} style={{ flex: 1 }}>{a}</Tx><Tx bold size={20} color={c.hot} aria-hidden>{'\u203A'}</Tx></View><Tx size={14} color={c.dim}>{b}</Tx></Pressable>))}</View></Section></Full>
   );
 }
 /** Before anybody is asked for an account: what a creator gets, and how what is published is looked after. `short`: folded, once there are guides to read. */

@@ -1,0 +1,36 @@
+/** Under a starting purchase: how common it is, when it makes sense and which games it is counted from. */
+const es = {
+  minor: (x: string) => `Minoritaria: ${x} de cada 100`, usual: (x: string) => `La normal: ${x} de cada 100`,
+  minorNote: (x: string) => `Las otras ${x} cambian algo. Tómala como ejemplo, no como regla.`,
+  over: (n: string, wr: string, all: string) => `Hay otra que se repite más (${n} partidas), pero gana menos: ${wr} contra ${all} de las demás. Por eso no va primero.`,
+  when: 'Cuándo y por qué copiarla', tango: 'Tango', next: 'Después', lane: 'Rival de línea', wins: 'Victorias',
+  own: 'Lleva el suyo: no dependes de que te compartan uno.',
+  later: (k: string, n: string, at: string) => `Sale sin Tango. ${k} de ${n} lo compraron al ${at} (mediana), ya con la bocina sonada. Cópiala solo si vas a hacer lo mismo.`,
+  bare: 'Sale sin Tango, y pocas partidas lo compraron en los 3 primeros minutos. Asegúrate de tener con qué curarte.',
+  mate: (k: string, n: string) => `Tango compartido: en ${k} de ${n}, alguien más de su línea salió con Tango y podía darle uno. OpenDota no dice si se lo dio: pídelo antes de salir.`,
+  then: (l: string) => `Tiene sentido si después compras lo mismo: ${l}.`, one: (i: string, at: string, k: string, n: string) => `${i} al ${at} (${k} de ${n})`,
+  nothing: 'Nada se repite en 40 de cada 100 partidas durante los 3 primeros minutos: lo siguiente depende de cómo vaya la línea.',
+  kinds: ['a distancia', 'uno a distancia y otro cuerpo a cuerpo', 'cuerpo a cuerpo'], foe: (kind: string, p: string, k: string, n: string) => `${kind}, ${p} (${k} de ${n})`, foes: (l: string) => `Salen así contra rivales ${l}.`,
+  luck: 'La diferencia puede ser suerte: no la elijas por el rival.', more: (kind: string) => `Se usa claramente más contra rivales ${kind}.`, less: (kind: string) => `Se usa claramente menos contra rivales ${kind}.`, noLane: (min: number) => `SIN DATO: hacen falta ${min} partidas contra dos tipos de línea.`,
+  won: (wr: string, n: string, rest: string) => `Gana ${wr} en ${n} partidas. Las demás salidas, ${rest}.`, same: 'Cabe en el margen: no es mejor ni peor.', better: (n: string) => `Gana más que las demás, pero son ${n} partidas: puede cambiar.`, worse: (n: string) => `Gana menos que las demás, aunque son ${n} partidas: puede cambiar.`, few: (n: string, min: number) => `SIN DATO: ${n} de ${min} partidas.`,
+  from: 'De qué partidas sale', since: (n: string, all: string) => `Esta página cuenta ${all} partidas. La compra completa se guarda desde el 25 de diciembre de 2026 y la tienen ${n}: de esas ${n} sale esta salida.`, whole: (n: string) => `Las ${n} partidas de esta página guardan la compra completa.`, singles: (all: string) => `Los porcentajes de «Otros que se compran al salir» sí usan las ${all}.`,
+  brief: (n: string, all: string) => `Solo ${n} de las ${all} partidas guardan la compra completa.`, others: 'Otras salidas completas', most: 'La que más se repite', other: 'Alternativa', none: (min: number) => `Ninguna otra se repite ${min} veces.`,
+};
+const en: typeof es = {
+  minor: (x) => `Minority: ${x} of every 100`, usual: (x) => `The usual one: ${x} of every 100`,
+  minorNote: (x) => `The other ${x} change something. Take it as an example, not as a rule.`,
+  over: (n, wr, all) => `Another one is repeated more (${n} games), but it wins less: ${wr} against ${all} for the rest. That is why it isn't first.`,
+  when: 'When and why to copy it', tango: 'Tango', next: 'Next', lane: 'Lane rival', wins: 'Wins',
+  own: "It carries its own: you don't depend on somebody sharing one.",
+  later: (k, n, at) => `It leaves without a Tango. ${k} of ${n} bought it at ${at} (median), once the horn had sounded. Copy it only if you will do the same.`,
+  bare: 'It leaves without a Tango, and few games bought one in the first 3 minutes. Make sure you have something to heal with.',
+  mate: (k, n) => `Shared Tango: in ${k} of ${n}, somebody else in its lane left with Tango and could give one. OpenDota doesn't say if they did: ask before you leave.`,
+  then: (l) => `It makes sense if you buy the same next: ${l}.`, one: (i, at, k, n) => `${i} at ${at} (${k} of ${n})`,
+  nothing: 'Nothing is repeated in 40 of every 100 games during the first 3 minutes: what comes next depends on how the lane goes.',
+  kinds: ['ranged', 'one ranged and one melee', 'melee'], foe: (kind, p, k, n) => `${kind}, ${p} (${k} of ${n})`, foes: (l) => `They leave like this against rivals: ${l}.`,
+  luck: "The difference can be luck: don't choose it because of the rival.", more: (kind) => `Clearly used more against these rivals: ${kind}.`, less: (kind) => `Clearly used less against these rivals: ${kind}.`, noLane: (min) => `NO DATA: it takes ${min} games against two kinds of lane.`,
+  won: (wr, n, rest) => `Wins ${wr} in ${n} games. The other starts, ${rest}.`, same: 'It is inside the margin: neither better nor worse.', better: (n) => `It wins more than the rest, but it is ${n} games: it can change.`, worse: (n) => `It wins less than the rest, though it is ${n} games: it can change.`, few: (n, min) => `NO DATA: ${n} of ${min} games.`,
+  from: 'Which games it comes from', since: (n, all) => `This page counts ${all} games. The whole purchase is kept since December 25, 2026, and ${n} have it: this start comes from those ${n}.`, whole: (n) => `All ${n} games of this page keep the whole purchase.`, singles: (all) => `The percentages of "Others bought at the start" do use all ${all}.`,
+  brief: (n, all) => `Only ${n} of the ${all} games keep the whole purchase.`, others: 'Other whole starts', most: 'The most repeated', other: 'Alternative', none: (min) => `No other one is repeated ${min} times.`,
+};
+export const startText = { es, en };

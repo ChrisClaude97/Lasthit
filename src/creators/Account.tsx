@@ -1,5 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { doorText } from '../doorText';
+import { linkTo } from '../link';
 import { useNav } from '../nav';
 import { Portrait } from '../art';
 import { heroById, useStore } from '../store';
@@ -48,6 +50,7 @@ function Join({ act, hero, how, turn, form, put, onWait }: { act?: boolean; hero
     <Page wide="read" title={front ? (up ? t.cr.gateUp : t.cr.gateIn) : t.cr.joinTitle}>
       {hero ? <Door hero={hero} /> : <Tx>{front ? (steam ? t.cr.gateSteam : t.cr.gateWhy) : t.cr.joinWhy}</Tx>}
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}><Chip label={t.cr.signIn} on={!up} onPress={() => turnTo('in')} /><Chip label={t.cr.signUp} on={up} onPress={() => turnTo('up')} /></View>
+      {steam && !hero && !front ? <Card testID="steam-door" style={{ gap: 6, borderLeftWidth: 4, borderLeftColor: c.hot }}><Tx bold size={18}>{doorText[lang].steam.title}</Tx><Tx size={14}>{doorText[lang].steam.inside}</Tx><Pressable {...linkTo({ k: 'summary' }, go)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{doorText[lang].steam.how}</Tx></Pressable></Card> : null}
       {closed ? <Card><Tx bold>{t.cr.closed}</Tx></Card> : null}
       {shut ? <Button tone="plain" label={t.cr.iOwn} onPress={() => setAnyway(true)} /> : (
         <>

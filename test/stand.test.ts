@@ -56,3 +56,10 @@ test('how many times it dies: against everybody in its position, and SIN DATO wi
   // The real ones: nobody dies less in the games it loses, with enough of both.
   for (const y of heroes) for (const pos of [1, 2, 3, 4, 5]) { const r = fallsOf(snap, heroes, y, 'ranked', pos, MIN.norm, MIN.lane); if (r && typeof r !== 'number') { assert.ok(r.mean > 1 && r.mean < 20 && r.all > 1, `${y.name} ${pos}: ${r.mean}`); assert.ok(r.n <= r.games); } }
 });
+
+test('the advice is one text, never glued to the names in it, and it says why the others are not 127', () => {
+  const page = readFileSync('src/hero/Stand.tsx', 'utf8'); assert.match(page, /stand-words">\{me\.words\.map\(\(p\) => \(typeof p === 'string' \? p : p\[lang\]\)\)\.join\(''\)\}<\/Tx>/);
+  for (const h of facts.heroes) for (const l of ['es', 'en'] as const) { const me = standOf(notes, h, l, patch); if (!me) continue; const text = me.words.map((p) => (typeof p === 'string' ? p : p[l])).join(''); for (const p of me.words) if (typeof p !== 'string') { const i = text.indexOf(p[l]); assert.ok(!/[\p{L}\d]/u.test(text[i - 1] ?? ' ') && !/[\p{L}\d]/u.test(text[i + p[l].length] ?? ' '), `${h.name} ${l}: ${p[l]}`); } assert.doesNotMatch(text, /\s{2}|\{|\}/, h.name); }
+  for (const h of facts.heroes) { const x = holdOf(notes, h); if (x && x !== 'mana') { assert.equal(x.of + 1 + x.out.length, 128, h.name); assert.equal(x.out.length, 1); } }
+  assert.match(standText.es.count('128', '126', 'Medusa'), /126 y no 128.*Medusa/); assert.match(standText.en.count('128', '126', 'Medusa'), /126 and not 128.*Medusa/);
+});

@@ -5,7 +5,7 @@ import { Portrait, Skill } from '../art';
 import { MIN } from '../config';
 import { fallsOf, holdOf, LEVEL, reachOf, standOf, type Kind } from '../stand';
 import { standText } from '../standText';
-import { heroes } from '../store';
+import { heroById, heroes } from '../store';
 import type { Hero } from '../types';
 import { Bar, c, Card, dec, Head, NoData, num, Section, Tx } from '../ui';
 import { useHero } from './shared';
@@ -41,14 +41,14 @@ export function Stand({ hero }: { hero: Hero }) {
           <>
             <Strip hero={hero} kind={me.kind} />
             <Head testID="stand-lead" size={22}>{w.lead[me.kind]}</Head>
-            <Tx testID="stand-words">{me.words.map((p, i) => (typeof p === 'string' ? p : <Tx key={i} bold color={c.hot}>{p[lang]}</Tx>))}</Tx>
+            {/* One text and not pieces of it: with the names apart, what reads or copies the page glued them to the next word. Their pictures are right below. */}<Tx testID="stand-words">{me.words.map((p) => (typeof p === 'string' ? p : p[lang])).join('')}</Tx>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[...new Set(me.words.filter((p) => typeof p !== 'string'))].map((a) => <Skill key={a.code} a={a} size={42} bare={!hero.ab.includes(a)} />)}</View>
             <Tx size={13} color={c.dim}>{w.from(me.v)}</Tx>
           </>
         ) : <NoData title={w.none} why={notes.stand ? w.old(notes.stand.v) : undefined} />}
         <View style={{ height: 1, backgroundColor: c.line }} />
         <Tx bold color={c.hot}>{w.why}</Tx>
-        {hold === 'mana' ? <Why id="holds" title={w.mana} text={[w.manaWhy(n(notes.teach!.h[hero.id].base.hp))]} /> : hold ? <Why id="holds" title={w[hold.band]} v={hold.at / hold.of} text={[w.holds(n(hold.at), n(hold.of)), w.bare(LEVEL, n(hold.hp), n(hold.armor, 1)), ...(me?.kind === 'front' && hold.band === 'low' ? [w.skills] : [])]} /> : null}
+        {hold === 'mana' ? <Why id="holds" title={w.mana} text={[w.manaWhy(n(notes.teach!.h[hero.id].base.hp))]} /> : hold ? <Why id="holds" title={w[hold.band]} v={hold.at / hold.of} text={[w.holds(n(hold.at), n(hold.of)), w.count(n(hold.of + 1 + hold.out.length), n(hold.of), hold.out.map((id) => heroById.get(id)?.name ?? '').join(', ')), w.bare(LEVEL, n(hold.hp), n(hold.armor, 1)), ...(me?.kind === 'front' && hold.band === 'low' ? [w.skills] : [])]} /> : null}
         {!reach ? null : hero.melee ? <Why id="reach" title={w.melee} text={[w.meleeWhy(n(reach.range))]} /> : <Why id="reach" title={w.ranged(n(reach.range))} text={[w.rangedWhy(n(reach.at), n(reach.of))]} />}
         {falls === null ? null : typeof falls === 'number' ? <Why id="dies" title={w.few} text={[w.fewWhy(n(falls), MIN.norm)]} /> : <Why id="dies" title={w.dies(n(falls.mean, 1))} text={[w.normal(t.posName[role], n(falls.all, 1)), ...(falls.won === undefined ? [] : [w.split(n(falls.won, 1), n(falls.lost!, 1))]), sample(falls.n)]} />}
       </Card>

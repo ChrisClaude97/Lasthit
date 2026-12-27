@@ -102,6 +102,22 @@ const starters = new Set(['boots', 'circlet', 'slippers', 'mantle', 'gauntlets',
 /** Wards, smoke, dust and the like: what a support carries for the team. They have a list of their own, so no page of a support is without them. */
 export const KIT = ['ward_observer', 'ward_sentry', 'smoke_of_deceit', 'dust', 'blood_grenade', 'gem', 'infused_raindrop'];
 /** From this share of the games on, an item bought after the lane is part of the build. Supports buy less and choose more, so theirs is lower, and the page says it. */
+/**
+ * Whether some of the games win more or less than the rest of the same list: `n` games and `w` wins out of `N` and `W`. `off`: how far the difference can move by chance, 95 of every 100 times.
+ * One more win and one more loss on each side: with 20 wins of 20, the plain rule says that there is no luck at all.
+ */
+export function vsRest(n: number, w: number, N: number, W: number): { wr: number; rest: number; lift: number; off: number; solid: boolean } {
+  const part = (a: number, b: number) => { const p = (a + 1) / (b + 2); return (p * (1 - p)) / (b + 2); }, wr = w / n, rest = N > n ? (W - w) / (N - n) : wr, off = 1.96 * Math.sqrt(part(w, n) + part(W - w, N - n)); return { wr, rest, lift: wr - rest, off, solid: Math.abs(wr - rest) > off };
+}
+/** Under half of the games, a starting purchase is only one of many. */
+export const USUAL = 0.5;
+/** Kinds of lane need this many times what luck gives before the page says that one matters: there are three of them in hundreds of positions. */
+const LANE_SURE = 3.3;
+/** Which kind of lane goes with a purchase more or less than the others. `at`: its place in `lane`. Nothing when chance alone can explain it. */
+export function laneOf(lane: [number, number][]): { at: number; more: boolean } | null {
+  const l = lane.map(([n, k], at) => { const N = lane.reduce((a, x) => a + x[0], 0) - n, K = lane.reduce((a, x) => a + x[1], 0) - k, p = (k + K) / (n + N), v = p * (1 - p) * (1 / n + 1 / N); return { at, n, z: n >= MIN.against && N >= MIN.against && v > 0 ? (k / n - K / N) / Math.sqrt(v) : 0 }; }).sort((a, b) => Math.abs(b.z) - Math.abs(a.z))[0];
+  return l && Math.abs(l.z) >= LANE_SURE ? { at: l.at, more: l.z > 0 } : null;
+}
 /** From this price on an item is a big one, in the whole app. */
 export const BIG = 1000;
 /** An item is one of the late game when the middle one of its purchases came after this second: minute 27. */
@@ -135,10 +151,12 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   /** What many buy before minute 12 and the list of the first minutes leaves out: what is spent, and pieces that end inside of something else. What the first list already tells isn't here again. */
   const skipped = src.list.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2 && items[e[0]] && !KIT.includes(e[0]) && !soon.some((x) => x.k === e[0]) && (out.get(e[0]) ?? 0) < (0.5 * e[1]) / src.n).sort((a, b) => b[1] - a[1]).map((e) => ({ k: e[0], share: e[1] / src.n, spent: items[e[0]].k === 'c' }));
   const past = [...later, ...rest].filter((e) => e.at > LATE);
+  /** What it already carries by then, to tell what an item of the late game makes better: Swift Blink is the Blink it had. */
+  const had = new Set([...early, ...later].filter((e) => e.at <= LATE).map((e) => e.k)), betters = (k: string) => items[k].of.find((x) => had.has(x) && items[x]?.c >= BIG);
   return {
-    n: src.n, start, /** What the start costs, and where it comes from: games that say it whole, and how many of them bought exactly this. */ opens: { gold, n: opens?.n ?? 0, same: opens?.same ?? 0, how: opens ? (opens.top ? 'top' as const : 'like' as const) : 'fit' as const }, /** Bought before the horn too, instead of something of `start` and not on top of it. */ instead: single.filter((e) => /* The first wards are free: they take nobody's place. */ items[e.k]?.c && !start.some((x) => x.k === e.k)), early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > LATE), flex: rest.filter((e) => e.at <= LATE), by,
+    n: src.n, start, /** What the start costs, and where it comes from: games that say it whole, and how many of them bought exactly this. */ opens: { gold, n: opens?.n ?? 0, same: opens?.same ?? 0, how: opens ? (opens.top ? 'top' as const : 'like' as const) : 'fit' as const, won: opens?.won, is: opens?.is, over: opens?.over }, /** Bought before the horn too, instead of something of `start` and not on top of it. */ instead: single.filter((e) => /* The first wards are free: they take nobody's place. */ items[e.k]?.c && !start.some((x) => x.k === e.k)), early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > LATE), flex: rest.filter((e) => e.at <= LATE), by,
     /** `main` up to minute 27: the block of the middle of the game. */ mid: main.filter((e) => e.at <= LATE),
-    /** The late game, by minute: everything big bought after minute 27, by many or by few, with enough purchases to say something. No item is here and in `mid`. */ tail: past.filter((e) => e.n >= MIN.item && items[e.k].c >= BIG).sort((a, b) => a.at - b.at),
+    /** The late game, by minute: everything big bought after minute 27, by many or by few, with enough purchases to say something. No item is here and in `mid`. */ tail: past.filter((e) => e.n >= MIN.item && items[e.k].c >= BIG).sort((a, b) => a.at - b.at).map((e) => ({ ...e, /** Part of the plan: as many buy it as what the middle of the game asks for. The rest is only for some games. */ plan: e.share >= CORE, up: betters(e.k) })),
     /** Late too and bought by many, but in too few games. The page names them with their count and no win rate. */ thin: past.filter((e) => e.n < MIN.item).sort((a, b) => b.n - a.n),
   };
 }

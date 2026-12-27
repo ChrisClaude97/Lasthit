@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
-import { useTitle } from '../address';
+import { useTitle, useView, viewAt } from '../address';
 import { APP_NAME, OVER_OPEN } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
@@ -20,7 +20,10 @@ import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { say } from '../toast';
+import { doorText } from '../doorText';
 import { plain } from '../lines';
+import { PANEL, panelTab, type PanelTab } from '../routes';
+import type { Heard } from '../voice';
 import { fresh, LEADS, mmss, nameOf, useAsks, useMatch, useNow } from '../timer';
 import { coming, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
@@ -87,8 +90,25 @@ function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void
   return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : x === 'over' ? t.ov.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
+/** Tries the alert and says on the screen what happened: what sounded, or that nothing did. With the voice off there is nothing to hear, so it says that and offers to turn it on. */
+function Test() {
+  const { t, lang } = useStore(), g = t.gr, w = doorText[lang].test, { setup, change, warn } = useMatch(), [heard, setHeard] = useState<Heard | 'wait' | null>(null), turn = useRef(0);
+  const run = (on?: boolean) => { const mine = ++turn.current; setHeard('wait'); warn(g.testSay, [plain('test')], on).then((x) => { if (mine === turn.current) setHeard(x); }); };
+  useEffect(() => { if (!setup.voice) { turn.current++; setHeard(null); } }, [setup.voice]);
+  if (!setup.voice) return <View testID="test-off" style={{ gap: 10 }}><Button tone="plain" disabled label={g.test} onPress={() => {}} /><Tx size={14} bold color={c.all}>{w.off}</Tx><Button tone="plain" label={w.turn} onPress={() => { change({ voice: true }); run(true); }} /></View>;
+  const fine = heard === 'own' || heard === 'device';
+  return (
+    <View style={{ gap: 10 }}>
+      <Button tone="plain" label={g.test} busy={heard === 'wait'} onPress={() => run()} />
+      {heard ? <View testID="test-said" role="status" accessibilityLiveRegion="polite" style={{ gap: 8, borderRadius: 12, borderWidth: 1, borderColor: fine ? c.good : heard === 'wait' ? c.line : c.all, padding: 12 }}>
+        <Tx bold color={fine ? c.good : heard === 'wait' ? c.dim : c.all}>{heard === 'wait' ? w.wait : heard === 'tone' ? w.tone : fine ? w[heard as 'own' | 'device'](g.testSay) : w.none}</Tx>
+        {heard === 'wait' ? null : <>{heard === 'none' ? null : <Tx size={14}>{w.loud}</Tx>}<Tx size={14} color={c.dim}>{w.shown}</Tx><View testID="test-shown" style={{ backgroundColor: c.hot, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }}><Tx bold color="#2A0B04">{g.testSay}</Tx></View></>}
+      </View> : null}
+    </View>
+  );
+}
 function Alerts() {
-  const { t, lang, snap } = useStore(), g = t.gr, { setup, change, warn } = useMatch(), r = snap.game?.rules;
+  const { t, lang, snap } = useStore(), g = t.gr, { setup, change } = useMatch(), r = snap.game?.rules;
   return (
     <View style={{ gap: 22 }}>
       <Section title={g.alerts} note={g.keepOpen}>
@@ -96,7 +116,7 @@ function Alerts() {
           <View style={{ gap: 8 }}><Tx bold>{g.lead}</Tx><Row>{LEADS.map((n) => <Chip key={n} label={g.secs(n)} on={setup.lead === n} onPress={() => change({ lead: n })} />)}</Row></View>
           <Line label={g.voice} on={setup.voice} set={(voice) => change({ voice })} />{Platform.OS === 'web' ? null : <Line label={g.buzz} on={setup.buzz} set={(v) => change({ buzz: v })} />}
           <Tx size={13} color={c.dim}>{g.voiceNote}</Tx>
-          <Button tone="plain" label={g.test} onPress={() => warn(g.testSay, [plain('test')])} />
+          <Test />
         </Card>
       </Section>
       <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>
@@ -105,18 +125,20 @@ function Alerts() {
   );
 }
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
-export default function Panel() {
+export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
   // The row over the game is for every account, in the program and on the website. In the program its tab is there even before signing in, because that is where somebody looks for it.
   const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me || !!host), { what } = useOver();
-  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(() => ask ?? panelTab(viewAt('/panel').slice(1)) ?? null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
-  useTitle(useStore().t.pn.title);
+  useTitle(useStore().t.pn.title); useView('/panel', own && own !== 'game' ? `/${PANEL[own]}` : '');
+  // The page about the row over the game opens for anybody who comes to it by its link, and says what it needs.
+  const extra = (x: Tab): Tab[] => (x === 'alerts' && (over || own === 'over') ? ['over', x] : [x]);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      <Tabs list={['game', ...SIDE.flatMap((x) => (x === 'alerts' && over ? (['over', x] as Tab[]) : [x]))]} tab={tab} set={setTab} />
+      <Tabs list={['game', ...SIDE.flatMap(extra)]} tab={tab} set={setTab} />
       {/* Without an account the row can't show: said on every tab of the program, not only on the one about it. */}
       {what === 'account' ? <View style={{ paddingHorizontal: 12, paddingTop: 12 }}><Ready /></View> : null}
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}

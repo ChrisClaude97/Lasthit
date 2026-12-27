@@ -54,7 +54,12 @@ export interface Variants {
  * never made of the games somebody else played as a core.
  */
 /** One whole starting purchase of a real game. `n`: games that say all they bought before the horn, `same`: the ones that bought exactly this, `gold`: what it costs, `l`: each item with how many, and in how many of the `n` games somebody starts with it. `top`: the one most repeated; without it, none is repeated enough and this is the one that looks most like the rest. */
-export interface Opening { n: number; same: number; top?: 1; gold: number; l: [string, number, number][] }
+export interface Opening { n: number; same: number; top?: 1; gold: number; l: [string, number, number][]; /** Wins of the `n` games. */ won?: number; /** More about the games that left with exactly this. */ is?: Left; /** Another one is repeated more, but it wins clearly less than the rest, so it isn't the one shown first: its games and its wins. */ over?: [games: number, wins: number] }
+/**
+ * What the games that left with one exact purchase have in common. `w`: wins. `then`: what most of them bought in the first three minutes after the horn: [item, games, median second].
+ * `mate`: games where somebody else of the lane left with a Tango. `lane`: against two ranged heroes, one of each and two melee ones: [games of the position, games with this purchase].
+ */
+export interface Left { w: number; then: [string, number, number][]; mate: number; lane: [number, number][] }
 export interface RoleBlocks {
   n: number; w: number;
   /** [item, buyers, wins, median second, games where it was a starting item] */

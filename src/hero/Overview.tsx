@@ -1,6 +1,7 @@
 import { mainRole } from '../pick';
 import { View } from 'react-native';
 import { MIN } from '../config';
+import { startText } from '../startText';
 import { rate, total, trend } from '../stats';
 import { Attribute, Banner, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
@@ -16,7 +17,7 @@ import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
 import { useHero, type TabProps } from './shared';
 import { Stand } from './Stand';
-import { Gold, useFrom } from './Start';
+import { Gold, Share, useFrom } from './Start';
 import { Routes, Week } from './Steps';
 import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
@@ -57,7 +58,8 @@ export default function Overview({ hero, to }: TabProps) {
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
               <Gold gold={plan.opens.gold} />
               <View testID="glance-start" style={{ gap: 7, paddingTop: 4 }}>{plan.start.map((e) => <ItemName key={e.k} k={e.k} name={iname(e.k)} extra={e.q > 1 ? ` x${e.q}` : ''} w={38} size={16} />)}</View>
-              <Tx size={13} color={c.dim}>{from(plan.opens)}</Tx>
+              {plan.opens.how === 'top' ? <View style={{ paddingTop: 4 }}><Share same={plan.opens.same} n={plan.opens.n} /></View> : null}
+              <Tx size={13} color={c.dim}>{`${from(plan.opens)}${plan.opens.n && plan.opens.n < plan.n ? ` ${startText[lang].brief(num(plan.opens.n, lang), num(plan.n, lang))}` : ''}`}</Tx>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
             {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{bigSum(first, b.n, who)}</Tx>{later && clock(later) !== clock(first.at) ? <Tx testID="two-minutes" size={13} color={c.dim}>{t.ls.items.two(clock(first.at), num(first.n, lang), clock(later))}</Tx> : null}</View> : null}

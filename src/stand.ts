@@ -18,7 +18,7 @@ export function standOf(notes: Notes, hero: Hero, lang: Lang, patch: string): { 
   return words.some((w) => !w) ? null : { kind: x[0], words: words as Words, v: all.v };
 }
 
-export interface Hold { hp: number; armor: number; /** How many heroes hold fewer attacks, and out of how many others. */ at: number; of: number; band: 'low' | 'mid' | 'high' }
+export interface Hold { hp: number; armor: number; /** How many heroes hold fewer attacks, and out of how many others. */ at: number; of: number; band: 'low' | 'mid' | 'high'; /** The ones that can't be compared, besides the hero itself. */ out: number[] }
 /** Medusa's mana is her shield, so her health says nothing of how much she holds. */
 const shield = (x: HeroTeach) => x.innate.includes('medusa_mana_shield');
 const body = ({ base: b }: HeroTeach) => { const hp = b.hp + HP_STR * b.str[1] * (LEVEL - 1), armor = b.armor + (b.agi[1] * (LEVEL - 1)) / AGI_ARMOR; return { hp, armor, holds: hp * (1 + ARMOR * armor) }; };
@@ -26,7 +26,7 @@ const body = ({ base: b }: HeroTeach) => { const hp = b.hp + HP_STR * b.str[1] *
 export function holdOf(notes: Notes, hero: Hero): Hold | 'mana' | null {
   const all = notes.teach?.h, me = all?.[hero.id]; if (!all || !me) return null; if (shield(me)) return 'mana';
   const others = Object.entries(all).filter(([id, x]) => Number(id) !== hero.id && !shield(x)).map(([, x]) => body(x).holds), my = body(me), at = others.filter((h) => h < my.holds).length;
-  return { hp: my.hp, armor: my.armor, at, of: others.length, band: at < others.length / 3 ? 'low' : at < (2 * others.length) / 3 ? 'mid' : 'high' };
+  return { hp: my.hp, armor: my.armor, at, of: others.length, out: Object.entries(all).filter(([id, x]) => Number(id) !== hero.id && shield(x)).map(([id]) => Number(id)), band: at < others.length / 3 ? 'low' : at < (2 * others.length) / 3 ? 'mid' : 'high' };
 }
 /** How far it attacks at level 1, and how many of the other ranged heroes do it from closer. */
 export function reachOf(notes: Notes, heroes: Hero[], hero: Hero): { range: number; at: number; of: number } | null {

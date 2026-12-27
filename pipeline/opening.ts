@@ -3,7 +3,10 @@
  * bought, taken one by one, don't: half of the players choose one and the other half another, and together they cost more than there is.
  */
 import { MIN, START_GOLD } from '../src/config';
-import type { Item, Notes, Opening } from '../src/types';
+import { vsRest } from '../src/stats';
+import type { Item, Left, Notes, Opening } from '../src/types';
+import type { Row } from './aggregate';
+import { readEnd } from './ending';
 
 /** Each item with how many of it: "branches*2,tango". */
 export const read = (set: string): [string, number][] => set.split(',').filter(Boolean).map((x) => { const [k, q] = x.split('*'); return [k, Number(q ?? 1)]; });
@@ -23,16 +26,43 @@ export function net(set: string, items: Record<string, Item>): string {
   return [...m].map(([k, q]) => (q > 1 ? `${k}*${q}` : k)).join(',');
 }
 
-/** `sets`: the whole starting purchase of each game, already without the pieces of what is finished. The one most repeated and, when none is repeated enough, the real one that shares most gold with the rest. */
-export function opening(sets: string[], price: Price): Opening | undefined {
-  const all = sets.filter(Boolean), ok = all.filter((s) => fits(s, price)); if (all.length < MIN.build || !ok.length) return undefined;
-  const times = new Map<string, number>(); for (const s of ok) times.set(s, (times.get(s) ?? 0) + 1);
-  const list = [...times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); let [set, same] = list[0]; const top = same >= MIN.build;
-  if (!top) {
+/** Seconds after the horn that still belong to the start: what comes in them is what the start is for. */
+const SOON = 180, /** Of every hundred of those games, how many have to buy the same next. */ NEXT = 0.4;
+/** One game: the whole purchase, already without the pieces of what is finished. `then`: what came in the first minutes and the second it did. `mate`: somebody else of the lane left with a Tango. `lane`: who was in front, two ranged heroes, one of each or two melee ones (0, 1, 2), or nobody can say (-1). */
+export interface Out { set: string; won: boolean; then?: [string, number][]; mate?: boolean; lane?: number }
+/** The games of a list that say everything their hero bought before the horn. */
+export function outs(list: Row[], match: Map<number, Row[]>, items: Record<string, Item>, melee: Map<number, boolean>): Out[] {
+  return list.flatMap((p) => {
+    const set = p.end ? net(readEnd(p.end).start, items) : ''; if (!set) return [];
+    const all = match.get(p.m) ?? [], here = (q: Row) => !!p.lane && q.lane === p.lane, mine = (q: Row) => q.s < 128 === p.s < 128, near = all.filter((q) => !mine(q) && here(q)), far = near.filter((q) => !melee.get(q.h)).length;
+    return [{ set, won: p.won, then: (p.buy ?? '').split(',').flatMap((x) => { const i = x.lastIndexOf(':'), t = Number(x.slice(i + 1)), k = x.slice(0, i); return t > 0 && t <= SOON && items[k] ? [[k, t] as [string, number]] : []; }),
+      mate: all.some((q) => q !== p && mine(q) && here(q) && !!q.end && read(readEnd(q.end).start).some((x) => x[0] === 'tango')), lane: !near.length || near.length > 2 ? -1 : far === near.length ? 0 : far ? 1 : 2 }];
+  });
+}
+/** What the games with one purchase have in common, out of all of them. */
+export function left(set: string, all: Out[]): Left {
+  const own = all.filter((x) => x.set === set), had = new Set(read(set).map((x) => x[0])), next = new Map<string, number[]>();
+  for (const x of own) for (const [k, t] of new Map([...(x.then ?? [])].sort((a, b) => b[1] - a[1]))) if (!had.has(k)) { const l = next.get(k); if (l) l.push(t); else next.set(k, [t]); }
+  const mid = (l: number[]) => { const a = [...l].sort((x, y) => x - y); return a[Math.floor((a.length - 1) / 2)]; };
+  return { w: own.filter((x) => x.won).length, then: [...next].filter(([, l]) => l.length >= NEXT * own.length).map(([k, l]) => [k, l.length, mid(l)] as [string, number, number]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).slice(0, 3),
+    mate: own.filter((x) => x.mate).length, lane: [0, 1, 2].map((k) => [all.filter((x) => x.lane === k).length, own.filter((x) => x.lane === k).length] as [number, number]) };
+}
+
+/** Another purchase nearly as common can go first when the most repeated one wins clearly less than the rest: at least this much of its games. */
+const NEAR = 0.75;
+/** The one most repeated of the whole starting purchases and, when none is repeated enough, the real one that shares most gold with the rest. */
+export function opening(list: Out[], price: Price): Opening | undefined {
+  const all = list.filter((x) => x.set), ok = all.filter((x) => fits(x.set, price)); if (all.length < MIN.build || !ok.length) return undefined;
+  const times = new Map<string, number>(), wins = new Map<string, number>(), won = all.filter((x) => x.won).length; for (const x of ok) { times.set(x.set, (times.get(x.set) ?? 0) + 1); if (x.won) wins.set(x.set, (wins.get(x.set) ?? 0) + 1); }
+  const sets = [...times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); let [set, same] = sets[0], over: Opening['over']; const top = same >= MIN.build;
+  if (top) {
+    const bad = ([s, n]: [string, number]) => { const x = vsRest(n, wins.get(s) ?? 0, all.length, won); return n >= MIN.item && x.solid && x.lift < 0; };
+    const other = bad(sets[0]) ? sets.slice(1).find((x) => x[1] >= MIN.item && x[1] >= NEAR * same && !bad(x)) : undefined; if (other) { over = [same, wins.get(set) ?? 0]; [set, same] = other; }
+  } else {
     // How many games leave with that many of it, or more.
-    const has = new Map<string, number>(); for (const s of ok) for (const [k, q] of read(s)) for (let i = 1; i <= q; i++) has.set(`${k}*${i}`, (has.get(`${k}*${i}`) ?? 0) + 1);
-    const like = (s: string) => read(s).reduce((a, [k, q]) => { for (let i = 1; i <= q; i++) a += price(k)! * has.get(`${k}*${i}`)!; return a; }, 0), twice = list.filter((x) => x[1] > 1);
-    [set, same] = (twice.length ? twice : list).map((x) => [x, like(x[0])] as const).sort((a, b) => b[1] - a[1] || b[0][1] - a[0][1] || a[0][0].localeCompare(b[0][0]))[0][0];
+    const has = new Map<string, number>(); for (const { set: s } of ok) for (const [k, q] of read(s)) for (let i = 1; i <= q; i++) has.set(`${k}*${i}`, (has.get(`${k}*${i}`) ?? 0) + 1);
+    const like = (s: string) => read(s).reduce((a, [k, q]) => { for (let i = 1; i <= q; i++) a += price(k)! * has.get(`${k}*${i}`)!; return a; }, 0), twice = sets.filter((x) => x[1] > 1);
+    [set, same] = (twice.length ? twice : sets).map((x) => [x, like(x[0])] as const).sort((a, b) => b[1] - a[1] || b[0][1] - a[0][1] || a[0][0].localeCompare(b[0][0]))[0][0];
   }
-  return { n: all.length, same, ...(top ? { top: 1 as const } : {}), gold: cost(set, price)!, l: read(set).map(([k, q]) => [k, q, all.filter((s) => read(s).some((x) => x[0] === k)).length]) };
+  return { n: all.length, same, ...(top ? { top: 1 as const } : {}), gold: cost(set, price)!, l: read(set).map(([k, q]) => [k, q, all.filter((x) => read(x.set).some((y) => y[0] === k)).length]), won, is: left(set, all), ...(over ? { over } : {}) };
 }

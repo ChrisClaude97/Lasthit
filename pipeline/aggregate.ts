@@ -6,8 +6,7 @@ import { checked } from '../src/timings';
 import { fitsLevels, lettersOf, levelsFor, pointsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
 import { neutralsIn, type Tiers } from './neutral';
-import { readEnd } from './ending';
-import { net, opening, priceOf } from './opening';
+import { opening, outs, priceOf } from './opening';
 import { steps } from './steps';
 
 /** What the game says of heroes and items. `parts`: the prices of the small pieces, which have no page of their own. */
@@ -171,7 +170,7 @@ export function skills(games: Learned[], hero: StaticData['heroes'][number], kee
 }
 
 export const firsts = (buy: string) => { const first = new Map<string, number>(); for (const x of buy.split(',')) { const [k, t] = x.split(':'); first.set(k, Math.min(first.get(k) ?? Infinity, Number(t))); } return first; };
-function bought(list: Row[], { items, purposes, parts }: Facts, start?: Map<number, number>, end?: number) {
+function bought(list: Row[], { heroes, items, purposes, parts }: Facts, match: Map<number, Row[]>, start?: Map<number, number>, end?: number) {
   const games = list.filter((p) => p.buy), out: Record<string, { n: number; w: number; at: number[]; start: number }> = {};
   for (const p of games) {
     for (const [k, t] of firsts(p.buy!)) {
@@ -186,7 +185,7 @@ function bought(list: Row[], { items, purposes, parts }: Facts, start?: Map<numb
     n: games.length, w: games.filter((p) => p.won).length,
     list: whole.filter(([k, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length) && !piece(k, e)).sort((a, b) => b[1].n - a[1].n)
       .map(([k, e]) => [k, e.n, e.w, median(e.at), e.start] as [string, number, number, number, number]),
-    ...steps(games.map((p) => ({ won: p.won, t: start?.get(p.m), first: firsts(p.buy!) })), items, (k) => HIDDEN_ITEMS.has(k), end), ...((open) => (open ? { open } : {}))(opening(list.flatMap((p) => (p.end ? [net(readEnd(p.end).start, items)] : [])), priceOf(items, parts))),
+    ...steps(games.map((p) => ({ won: p.won, t: start?.get(p.m), first: firsts(p.buy!) })), items, (k) => HIDDEN_ITEMS.has(k), end), ...((open) => (open ? { open } : {}))(opening(outs(list, match, items, new Map(heroes.map((h) => [h.id, h.melee]))), priceOf(items, parts))),
   };
 }
 
@@ -309,7 +308,7 @@ function role(list: Row[], hero: StaticData['heroes'][number], facts: Facts, cod
   for (const p of list) for (const pair of hero.tal) { const a = p.ab?.find((x) => pair.some((t) => t.id === x)); if (a) add(tal, a, p.won); }
   const o = orders(games, hero, builds, match), neu = tiers?.length ? neutralsIn(list, tiers, MIN.neutral) : undefined;
   return {
-    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts, start, end), skills: builds, ...(o ? { orders: o } : {}), tal, ...falls(list),
+    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts, match, start, end), skills: builds, ...(o ? { orders: o } : {}), tal, ...falls(list),
     obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
     sight: sight(list), dmg: damage(list, hero, facts.items, code), ...(neu ? { neu } : {}),
   };

@@ -2,18 +2,19 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { cost, fits, net, opening, priceOf, read } from '../pipeline/opening';
+import { cost, fits, left, net, opening, outs, priceOf, read, type Out } from '../pipeline/opening';
 import { goods } from '../src/build';
 import { MIN, START_GOLD } from '../src/config';
 import { counted } from '../src/creators';
 import { dataBuild } from '../src/creators/fromData';
 import type { Deep } from '../src/deep';
 import { rolesIn, viewOf, type Side } from '../src/pick';
-import { itemPlan, within } from '../src/stats';
+import { startText } from '../src/startText';
+import { itemPlan, laneOf, vsRest, within } from '../src/stats';
 import { stepText } from '../src/stepText';
 import type { Notes, Snapshot, StaticData } from '../src/types';
 
-const live: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), notes: Notes = readJson('src/data/notes.json'), items = facts.items, price = priceOf(items, notes.parts), many = (n: number, s: string) => Array.from({ length: n }, () => s);
+const live: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), notes: Notes = readJson('src/data/notes.json'), items = facts.items, price = priceOf(items, notes.parts), many = (n: number, set: string, w = 0) => Array.from({ length: n }, (_, i): Out => ({ set, won: i < w }));
 const everywhere = facts.heroes.flatMap((h) => (['ranked', 'pro'] as Side[]).flatMap((side) => rolesIn(live, h.id, side).map((r) => ({ h, side, pos: r.pos, where: `${h.name} ${side} ${r.pos}` }))));
 /** Drow's four most bought ones together, which the page used to add up as if they were one purchase. */
 const DROW = 'branches*2,circlet*2,faerie_fire,tango', LESS = 'branches*2,circlet,quelling_blade,slippers,tango';
@@ -60,4 +61,34 @@ test('without whole purchases, the most bought ones go in for as long as the gol
 test('the page says what it costs and where it comes from, in both languages', () => {
   for (const l of ['es', 'en'] as const) { const w = stepText[l]; assert.match(w.gold('575', '600'), /575.*600/); for (const how of ['top', 'like'] as const) assert.match(w[how]('29', '275', false), /29.*275/); assert.match(w.over('655', '600'), /655.*600/); assert.match(w.insteadNote('600'), /600/); }
   assert.match(stepText.es.like('1', '40', true), /1 de 40 partidas salió /); const page = readFileSync('src/hero/Items.tsx', 'utf8'); assert.match(page, /<Start hero/); assert.doesNotMatch(page, /rows=\{plan\.start\}/); assert.match(readFileSync('src/hero/Overview.tsx', 'utf8'), /<Gold gold=\{plan\.opens\.gold\}/);
+});
+
+const bring = (o: Partial<Out>, n: number, set: string, w = 0) => many(n, set, w).map((x) => ({ ...x, ...o }));
+test('a purchase nearly as common goes first when the most repeated one clearly wins less, and the page says so', () => {
+  // Anti-Mage on December 27: 62 games won 23 and 58 won 28, out of 573 that won 292.
+  const other = 'branches,circlet,magic_stick,quelling_blade,tango', rest = Array.from({ length: 453 }, (_, i): Out => ({ set: `tango*${1 + (i % 5)}`, won: i < 241 }));
+  const spread = rest.map((x, i) => ({ ...x, set: ['tango', 'branches,tango', 'branches*2,tango', 'circlet,tango', 'faerie_fire,tango', 'branches*3,tango', 'circlet*2,tango', 'quelling_blade,tango', 'branches,circlet,tango', 'gauntlets,tango', 'slippers,tango', 'mantle,tango'][i % 12] }));
+  const o = opening([...many(62, LESS, 23), ...many(58, DROW, 28), ...spread], price)!; assert.deepEqual([o.n, o.same, o.won, o.is!.w, o.over], [573, 58, 292, 28, [62, 23]]); assert.deepEqual(o.l.map((x) => x.slice(0, 2)), read(DROW));
+  // The same wins as the rest, or too few games to know: the most repeated one stays.
+  for (const [n, w] of [[62, 31], [19, 5]]) { const x = opening([...many(n, LESS, w), ...many(n - 1, other, Math.round(n / 2)), ...spread], price)!; assert.deepEqual([x.same, x.over], [Math.max(n, 38), undefined]); }
+});
+test('what comes right after the horn, the Tango of the lane and who was in front are counted from the games that left with it', () => {
+  const bare = 'branches*2,gauntlets*2,magic_stick', all = [...bring({ then: [['tango', 8]], mate: true, lane: 0 }, 9, bare, 4), ...bring({ then: [['tango', 20], ['boots', 90]], lane: 2 }, 6, bare, 2), ...bring({ then: [['boots', 60]], lane: 1 }, 14, DROW, 9)], x = left(bare, all);
+  assert.deepEqual(x, { w: 6, then: [['tango', 15, 8], ['boots', 6, 90]], mate: 9, lane: [[9, 9], [14, 0], [6, 6]] }); assert.deepEqual(opening(all, price)!.is, left('branches*2,gauntlets*2,magic_stick', all));
+  // Nobody bought it again: what it already carries isn't what comes next.
+  assert.deepEqual(left(DROW, bring({ then: [['tango', 30]] }, 15, DROW)).then, []);
+  const row = (o: object) => ({ m: 1, s: 0, h: 1, lane: 1, pos: 1, won: true, buy: 'tango:-60,boots:70,magic_stick:400', end: '', ...o }) as never;
+  assert.deepEqual(outs([row({})], new Map(), items, new Map()), [], 'without the whole purchase it does not count');
+});
+test('a kind of lane matters only far beyond luck', () => {
+  // Sven, December 27: 12 % against two ranged heroes, 9 % with one of each, 4 % against two melee ones.
+  assert.equal(laneOf([[86, 10], [549, 48], [224, 10]]), null); assert.deepEqual(laneOf([[200, 60], [200, 20], [200, 18]]), { at: 0, more: true }); assert.deepEqual(laneOf([[200, 60], [200, 62], [200, 18]]), { at: 2, more: false }); assert.equal(laneOf([[10, 10], [300, 3], [0, 0]]), null, 'too few games of one kind');
+  const x = vsRest(62, 23, 573, 292); assert.ok(x.solid && x.lift < 0); assert.equal(vsRest(68, 32, 865, 446).solid, false); assert.equal(vsRest(20, 20, 20, 20).solid, false);
+});
+test('every start says how common it is, when to copy it and which games it comes from', () => {
+  const page = readFileSync('src/hero/Start.tsx', 'utf8'); for (const x of ['<Share same', '<Why hero', 'start-from', '<Over o', 'w.mate(', 'w.luck']) assert.ok(page.includes(x), x); assert.match(readFileSync('src/hero/Lift.tsx', 'utf8'), /<Share same=\{m\}.*\n.*\n.*<Why hero/); assert.match(readFileSync('src/hero/Overview.tsx', 'utf8'), /<Share same.*\n.*startText\[lang\]\.brief/);
+  for (const l of ['es', 'en'] as const) { const w = startText[l]; assert.match(w.minor('8'), /8 (de|of) (cada|every) 100/); assert.match(w.since('865', '3.117'), /3\.117.*25.*2026.*865/); assert.match(w.later('67', '68', '0:08'), /67 (de|of) 68.*0:08/); assert.match(w.mate('59', '68'), /59 (de|of) 68.*OpenDota/); assert.equal(w.kinds.length, 3); }
+  // The published ones, once they bring it: nothing counts more games than there are.
+  let told = 0; for (const { h, side, pos, where } of everywhere) { const o = itemPlan(viewOf(live, h.id, side, pos), items)?.opens; if (!o?.is || o.won === undefined) continue; told++; assert.ok(o.is.w <= o.same && o.won <= o.n && o.is.mate <= o.same && o.is.then.every(([k, n]) => items[k] && n <= o.same) && o.is.lane.length === 3 && o.is.lane.every(([a, b]) => b <= a && a <= o.n), where); if (o.over) assert.ok(o.over[0] >= o.same && o.over[1] <= o.over[0], where); }
+  assert.ok(told === 0 || told > 200);
 });

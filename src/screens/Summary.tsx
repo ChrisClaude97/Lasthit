@@ -8,6 +8,7 @@ import TenView from '../me/TenView';
 import { whyNot } from '../me/games';
 import WhyNot from '../me/WhyNot';
 import { useNav } from '../nav';
+import { doorText } from '../doorText';
 import { useStore } from '../store';
 import { TEN } from '../ten';
 import { say } from '../toast';
@@ -27,13 +28,14 @@ export function Whose({ id }: { id: number }) {
     </View>
   );
 }
+const Steps = () => { const w = useStore().t.ten.acc; return <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>; };
 /** The way to Steam. `short`: on the profile, without the three steps. */
 export function Connect({ short }: { short?: boolean }) {
   const { t } = useStore(), w = t.ten.acc, { start, busy, fail } = useSteam(), web = Platform.OS === 'web';
   return (
     <View style={{ gap: 16 }}>
       <Tx size={17}>{w.why}</Tx>
-      {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>}
+      {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Steps />}
       {web ? null : <Tx color={c.dim}>{w.web}</Tx>}<Fail text={fail?.text} /><Button label={web ? w.connect : w.openWeb} busy={busy} onPress={start} />
       {short ? null : <Tx size={14} color={c.dim}>{w.where}</Tx>}
     </View>
@@ -53,15 +55,28 @@ export function Yours({ me, id, brief }: { me: Me; id: number; /** The account i
     </Section>
   );
 }
+/** Without an account: the same way to Steam, whole, with the one thing it needs first. */
+function Guest({ open, onEnter }: { open: boolean; onEnter: () => void }) {
+  const { t, lang } = useStore(), w = t.ten.acc, q = doorText[lang].steam;
+  return (
+    <View testID="steam-guest" style={{ gap: 16 }}>
+      <Section title={q.title}>
+        <Tx size={17}>{w.why}</Tx>
+        <Card style={{ gap: 10 }}><Tx bold>{q.guest}</Tx><Button label={open ? q.button : w.signIn} onPress={onEnter} />{open ? <Tx size={14} color={c.dim}>{q.after}</Tx> : <Tx>{w.soon}</Tx>}</Card>
+      </Section>
+      <Section title={q.steps}><Steps /><Tx size={14} color={c.dim}>{w.where}</Tx></Section>
+    </View>
+  );
+}
 export default function Summary() {
-  const { t, snap } = useStore(), w = t.ten.acc, { me, state, refresh } = useServer(), { go } = useNav(), g = useGames(), [told, setTold] = useState(() => landed);
+  const { t, snap } = useStore(), w = t.ten.acc, { me, steam, state, refresh } = useServer(), { go } = useNav(), g = useGames(), [told, setTold] = useState(() => landed);
   useEffect(() => { landed = undefined; if (told === 'ok') { say(w.ok); setTold(undefined); } }, [told, w]);
   if (!CONNECTED || state !== 'ok') return <Page wide="own" title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
   const st = g.state, left = st ? Math.max(0, TEN - st.fresh) : 0, why = whyNot(st, g.busy), other = !g.sum && (why === 'few' || why === 'none');
   return (
     <Page wide="own" title={t.ten.title}>
       {told ? <Card><Tx testID="steam-told" bold color={c.bad} accessibilityRole="alert">{w[told]}</Tx></Card> : null}
-      {!me ? <View style={{ gap: 16 }}><Tx size={17}>{w.why}</Tx><Tx>{w.account}</Tx><Button label={w.signIn} onPress={() => go({ k: 'account', act: true })} /></View> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
+      {!me ? <Guest open={steam} onEnter={() => go({ k: 'account', act: true })} /> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
         <>
           {st && (!g.sum || st.fresh > 0 || st.wait > 0 || g.busy || g.fail) ? (
             <Card style={{ gap: 10 }}>
