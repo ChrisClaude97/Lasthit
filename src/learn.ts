@@ -1,28 +1,29 @@
 /**
- * Learn in 1 minute: one idea per card. The explanations follow Valve's own in-game tutorial, glossary and patch notes, and the ones about picking are LastHit's advice, and the page says so;
+ * Learn in 1 minute: one idea per card. The explanations follow Valve's own in-game tutorial, glossary and patch notes, and the ones about picking and about where to stand are LastHit's advice, and the page says so;
  * the example under each one is a real number from the current patch, with its games, or nothing.
  */
 import { MIN } from './config';
 import { controls, edges, rate, total } from './stats';
 import { blocks, foesAt, rolesIn, type Side } from './pick';
 import { craftedBy, neutralOf, type Tier } from './neutral';
-import type { Farm, Hero, Item, Lang, Snapshot } from './types';
+import { fallsOf, holdOf, LEVEL, type Falls } from './stand';
+import type { Farm, Hero, Item, Lang, Notes, Snapshot } from './types';
 import { pov } from './povText';
 import { clock, dec, num, pct } from './ui-text';
 
 /** First what somebody new needs, then how to pick. */
-export const TOPICS = ['start', 'pick', 'lane', 'map', 'fight', 'data'] as const;
+export const TOPICS = ['start', 'pick', 'lane', 'place', 'map', 'fight', 'data'] as const;
 export type Topic = (typeof TOPICS)[number];
 export interface Example { hero?: number; text: string }
-export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[]; /** Today's tiers of neutral items. */ tiers?: Tier[] }
+export interface Ctx { snap: Snapshot; heroes: Hero[]; items: Record<string, Item>; fav: number[]; lang: Lang; pos: string[]; /** Today's tiers of neutral items. */ tiers?: Tier[]; /** Valve's words and numbers of each hero. */ notes?: Notes }
 export interface Card { id: string; topic: Topic; es: [title: string, text: string]; en: [title: string, text: string]; /** Has times of the map in it. */ timed?: boolean; /** Where the tip goes on: what the button says is what opens (src/screens/Learn.tsx). */ open?: 'camps' | 'goals' | 'map' | 'neutral' | 'draft' | 'scroll'; example?: (x: Ctx) => Example | null }
 
 /** The first of their heroes with enough games on this patch, else the one pros play most. Ranked games of 7k+ first, else pro ones, and the text says which. */
-function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
+function find<T>(x: Ctx, read: (h: Hero, b: ReturnType<typeof blocks>, n: number, side: Side) => T | null | undefined | false): { hero: Hero; v: T; side: Side } | null {
   const games = (h: Hero) => (x.snap.heroes[h.id]?.pos ?? []).reduce((a, r) => a + r[1], 0), byPros = [...x.heroes].sort((a, b) => games(b) - games(a));
   for (const h of [...x.fav.map((id) => x.heroes.find((y) => y.id === id)), ...byPros]) {
     const d = h && x.snap.heroes[h.id]; if (!h || !d) continue;
-    for (const side of ['ranked', 'pro'] as const) for (const r of rolesIn(x.snap, h.id, side)) { const b = blocks(h, x.snap, x.items, side, r.pos), v = read(h, b, b.n); if (v) return { hero: h, v, side }; }
+    for (const side of ['ranked', 'pro'] as const) for (const r of rolesIn(x.snap, h.id, side)) { const b = blocks(h, x.snap, x.items, side, r.pos), v = read(h, b, b.n, side); if (v) return { hero: h, v, side }; }
   }
   return null;
 }
@@ -48,6 +49,9 @@ const crafts = (x: Ctx): Example | null => {
 const beaten = (x: Ctx) => { const r = find(x, (h) => { const bad = edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift < 0), usual = rate(total(x.snap.heroes[h.id]?.br), MIN.bracket); return bad.length && usual !== null ? { bad, usual } : null; }); return r && { hero: r.hero, ...r.v }; };
 const names = (x: Ctx, l: { id: number }[]) => { const some = l.slice(0, 3).flatMap((e) => x.heroes.find((h) => h.id === e.id)?.name ?? []), left = l.length - some.length; return left ? say(x, `${some.join(', ')} y ${left} más`, `${some.join(', ')} and ${left} more`) : some.length < 2 ? some.join('') : `${some.slice(0, -1).join(', ')} ${say(x, 'y', 'and')} ${some[some.length - 1]}`; };
 const ranked = (x: Ctx) => say(x, `Parche ${x.snap.patch.latest}, partidas de 7k+.`, `Patch ${x.snap.patch.latest}, 7k+ games.`);
+
+/** Deaths a game of a melee hero, when it wins and when it loses. */
+const fallen = (x: Ctx) => find(x, (h, b, _n, side) => { const f = h.melee ? fallsOf(x.snap, x.heroes, h, side, b.role, MIN.norm, MIN.lane) : null; return f && typeof f !== 'number' && f.won !== undefined && f.lost! > f.won ? { f: f as Required<Falls>, pos: b.role } : null; });
 
 export const CARDS: Card[] = [
   // First steps. What the game itself teaches in its tutorial, said short.
@@ -184,6 +188,29 @@ export const CARDS: Card[] = [
     id: 'aggro', topic: 'lane',
     es: ['Atraer a la oleada', 'Si ordenas atacar a un héroe rival con su oleada cerca, las unidades van por ti. Sirve para acercar la línea a tu lado y dar últimos golpes con menos riesgo.'],
     en: ['Drawing creeps', 'If you order an attack on an enemy hero with their creeps nearby, the creeps come for you. Use it to bring the lane closer to your side and last hit with less risk.'],
+  },
+  {
+    id: 'stand', topic: 'place',
+    es: ['Antes de pelear, colócate', 'Hazte tres preguntas: quién puede llegar hasta ti, quién te protege y por dónde sales. Si no ves a los cinco rivales, quédate más atrás. Cada guía de héroe dice su sitio, en «Cómo colocarte».'],
+    en: ['Take your place before a fight', "Ask yourself three things: who can reach you, who protects you and how you get out. If you can't see all five enemies, stay further back. Every hero guide says its place, in \"Where to stand\"."],
+  },
+  {
+    id: 'ranged', topic: 'place',
+    es: ['Si atacas a distancia', 'Quédate al límite de tu alcance, detrás de quien aguanta. Ataca al rival más cercano que puedas sin riesgo, no al más débil del fondo. Si alguien viene a por ti, retrocede primero y ataca después.'],
+    en: ['If you attack from range', 'Stay at the edge of your range, behind whoever can take hits. Attack the closest enemy you can hit safely, not the weakest one at the back. If somebody comes for you, step back first and attack after.'],
+    example: (x) => { const far = x.heroes.filter((h) => !h.melee), r = find(x, (h) => !h.melee && { range: h.range, at: far.filter((o) => o.range < h.range).length }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} ataca desde ${num(r.v.range, 'es')} al nivel 1. De los otros ${far.length - 1} héroes a distancia, ${r.v.at} atacan desde más cerca. Parche ${x.snap.patch.latest}.`, `${r.hero.name} attacks from ${num(r.v.range, 'en')} at level 1. Of the other ${far.length - 1} ranged heroes, ${r.v.at} attack from closer. Patch ${x.snap.patch.latest}.`) }; },
+  },
+  {
+    id: 'melee', topic: 'place',
+    es: ['Si atacas cuerpo a cuerpo', 'Tienes que llegar hasta el rival, así que importa el momento. Si aguantas mucho, ve delante. Si no, espera a que gasten sus controles y entra por un lado. Antes de entrar, decide cómo vas a salir.'],
+    en: ['If you attack in melee', 'You have to reach the enemy, so the moment matters. If you are tough, go in front. If not, wait until they spend their disables and go in from the side. Before you go in, decide how you will get out.'],
+    example: (x) => { const r = fallen(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) muere ${dec(r.v.f.won, 'es')} veces por partida cuando gana y ${dec(r.v.f.lost, 'es')} cuando pierde. ${from(x, r.v.f.n, r.side)}`, `${r.hero.name} (${x.pos[r.v.pos]}) dies ${dec(r.v.f.won, 'en')} times a game when it wins and ${dec(r.v.f.lost, 'en')} when it loses. ${from(x, r.v.f.n, r.side)}`) }; },
+  },
+  {
+    id: 'fragile', topic: 'place',
+    es: ['Si tu héroe es frágil', 'Que no te vean es tu mejor defensa. Asómate solo para usar algo y vuelve atrás. Si gastas tu habilidad de escape para entrar, ya no la tienes para salir: guárdala para el final.'],
+    en: ['If your hero is fragile', "Not being seen is your best defense. Come out only to use something, then go back. If you spend your escape skill to go in, you don't have it to get out: keep it for the end."],
+    example: (x) => { const r = x.notes && find(x, (h) => { const k = holdOf(x.notes!, h); return k && k !== 'mana' && k.band === 'low' && k.at > 1 && k; }); return r ? { hero: r.hero.id, text: say(x, `${r.hero.name} con nivel ${LEVEL} y sin objetos: solo ${r.v.at} de los otros ${r.v.of} héroes aguantan menos ataques. Parche ${x.snap.patch.latest}.`, `${r.hero.name} at level ${LEVEL} with no items: only ${r.v.at} of the other ${r.v.of} heroes hold fewer attacks. Patch ${x.snap.patch.latest}.`) } : null; },
   },
   {
     id: 'stack', topic: 'map', open: 'camps', timed: true,

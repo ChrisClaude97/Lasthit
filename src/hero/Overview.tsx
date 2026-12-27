@@ -15,6 +15,7 @@ import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, S
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
 import { useHero, type TabProps } from './shared';
+import { Stand } from './Stand';
 import { Gold, useFrom } from './Start';
 import { Routes, Week } from './Steps';
 import Talents from './Talents';
@@ -63,6 +64,7 @@ export default function Overview({ hero, to }: TabProps) {
           </>
         ) : <NoData title={`${t.itemsStart}: ${t.noData}`} why={few(MIN.proGames)} />}
       </Card>
+      <View ref={at.stand}><Stand hero={hero} /></View>
       <Routes hero={hero} onSee={to ? () => to(ITEMS) : undefined} />
       <Week hero={hero} brief />
       {role ? <View ref={at.aims}>{goals.length ? <Todo title={t.ro.aims(t.posName[role])} list={goals} sample={sample(b.n)} /> : <Section title={t.ro.aims(t.posName[role])}><NoData title={t.noData} why={t.au.aimsFew(num(b.n, lang), t.posName[role])} /></Section>}</View> : null}

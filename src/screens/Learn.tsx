@@ -13,12 +13,12 @@ import { useNav, useShown, type Page as Route } from '../nav';
 import { tiersOf } from '../neutral';
 import { neutralText } from '../neutralText';
 import { heroById, heroes, items, useStore } from '../store';
-import { c, Card, Chip, Head, Row, Tx } from '../ui';
+import { c, Card, Chip, Head, KEYS, Row, Tx } from '../ui';
 import MapScreen, { type MapView } from './MapScreen';
 import { OldTimes } from '../panel/Game';
 import { useSaid } from '../say';
 
-const TONE: Record<Topic, string> = { start: c.good, pick: c.hot, lane: c.agi, map: c.int, fight: c.str, data: c.all };
+const TONE: Record<Topic, string> = { start: c.good, pick: c.hot, lane: c.agi, place: KEYS.Q, map: c.int, fight: c.str, data: c.all };
 /** Where the button of a tip goes, and what it says: the place it opens, always. Draft is the third section of the menu. */
 const OPENS: Record<NonNullable<TipCard['open']>, { label: (t: Strings, lang: Lang) => string; to: Route | number }> = {
   draft: { label: (t) => t.gr.openDraft, to: 3 }, map: { label: (t) => t.gr.openMap, to: { k: 'map' } }, camps: { label: (t) => t.cs.learn.camps, to: { k: 'map', tab: 2 } }, goals: { label: (t) => t.cs.learn.goals, to: { k: 'map', tab: 3 } },
@@ -29,7 +29,7 @@ export default function Learn({ card }: { card?: string }) {
   const { t, lang, snap, fav, notes } = useStore(), { go, section } = useNav(), g = t.gr, [topic, setTopic] = useState<Topic | null>(null), [at, setAt] = useState(() => Math.max(0, CARDS.findIndex((x) => x.id === card))), [words, setWords] = useState(() => card === 'words' || viewAt('/learn') === '/words');
   useView('/learn', words ? '/words' : '');
   const list = useMemo(() => CARDS.filter((x) => !topic || x.topic === topic), [topic]), i = Math.min(at, list.length - 1), x = list[i];
-  const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName, tiers: tiersOf(notes) }) ?? null, [x, snap, fav, lang, t, notes]), hero = real?.hero ? heroById.get(real.hero) : null;
+  const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName, tiers: tiersOf(notes), notes }) ?? null, [x, snap, fav, lang, t, notes]), hero = real?.hero ? heroById.get(real.hero) : null;
   const last = i === list.length - 1;
   return (
     <Page wide="read" title={words ? t.cl.words.title : g.learn}>{words ? null : <Tx color={c.dim}>{g.learnNote}</Tx>}
@@ -48,7 +48,7 @@ export default function Learn({ card }: { card?: string }) {
       </View>
       {last && list.length > 1 ? <Tx testID="last-card" size={14} color={c.dim} style={{ textAlign: 'center' }}>{t.au.cardEnd}</Tx> : null}
       <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button tone="plain" label={g.prev} disabled={!i} onPress={() => setAt(i - 1)} /></View><View style={{ flex: 1 }}>{last ? <Button tone="plain" label={t.au.restart} disabled={!i} onPress={() => setAt(0)} /> : <Button label={g.next} onPress={() => setAt(i + 1)} />}</View></View>
-      <Tx size={14} color={c.dim}>{x.topic === 'pick' ? g.learnOurs : g.learnFrom}</Tx></>}
+      <Tx size={14} color={c.dim}>{x.topic === 'pick' || x.topic === 'place' ? g.learnOurs[x.topic] : g.learnFrom}</Tx></>}
     </Page>
   );
 }

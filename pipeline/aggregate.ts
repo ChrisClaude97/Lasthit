@@ -298,9 +298,9 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
   return Object.fromEntries(Object.entries(all).filter(([, x]) => x[0] > 0));
 }
 
-/** How many times it dies in a game, and in the ones it wins. Only from games that say when each death was. */
+/** How many times it dies in a game, and in the ones it wins. Pro games only say how many times. */
 function falls(list: Row[]): Pick<RoleBlocks, 'fall'> {
-  const l = list.filter((p) => p.dead), won = l.filter((p) => p.won), sum = (g: Row[]) => g.reduce((a, p) => a + p.dead!.length, 0); return l.length ? { fall: [l.length, sum(l), won.length, sum(won)] } : {};
+  const l = list.filter((p) => p.dead || p.dt != null), won = l.filter((p) => p.won), sum = (g: Row[]) => g.reduce((a, p) => a + (p.dead?.length ?? p.dt!), 0); return l.length ? { fall: [l.length, sum(l), won.length, sum(won)] } : {};
 }
 /** Everything a page says of a hero in one position, from its games in that position. */
 function role(list: Row[], hero: StaticData['heroes'][number], facts: Facts, code: Map<string, number>, same: Map<number, number>, bear: Set<number>, match: Map<number, Row[]>, tiers?: Tiers, start?: Map<number, number>, end?: number): RoleBlocks {

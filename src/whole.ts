@@ -17,7 +17,7 @@ export function lighten(d: Data): Data {
   const items: Record<string, Item> = d.static.items;
   const heroes = Object.fromEntries(Object.entries(d.snapshot.heroes).map(([id, h]) => [id, { ...Object.fromEntries(FIRST.filter((k) => h[k] !== undefined).map((k) => [k, h[k]])), ...(h.rk ? { rk: { n: h.rk.n, pos: h.rk.pos } } : {}), q: quickOf(d.snapshot, Number(id), items) } as unknown as HeroData]));
   const { game, swaps, ...snap } = d.snapshot;
-  return { ...d, snapshot: { ...snap, heroes, light: true } as Snapshot, notes: { ...d.notes, heroes: {}, items: {}, about: {}, teach: undefined, gear: undefined, neutral: undefined, world: undefined, parts: undefined, sold: undefined, light: true } as Data['notes'] };
+  return { ...d, snapshot: { ...snap, heroes, light: true } as Snapshot, notes: { ...d.notes, heroes: {}, items: {}, about: {}, teach: undefined, gear: undefined, neutral: undefined, world: undefined, parts: undefined, sold: undefined, stand: undefined, light: true } as Data['notes'] };
 }
 /** Uses what was already here for every piece that is still cut. */
 export function blend(next: Data, had: Data): Data {

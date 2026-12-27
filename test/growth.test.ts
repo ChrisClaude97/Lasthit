@@ -55,7 +55,7 @@ test('learning cards: both languages, only this patch, and every example has its
   assert.equal(new Set(CARDS.map((x) => x.id)).size, CARDS.length); assert.ok(TOPICS.every((k) => CARDS.filter((x) => x.topic === k).length >= 2)); assert.ok(CARDS.includes(cardOfDay(Date.now())));
   for (const c of CARDS) for (const lang of ['es', 'en'] as const) {
     assert.ok(c[lang][0].length <= 34 && c[lang][1].length >= 60 && c[lang][1].length <= 230, `${c.id} ${lang}: ${c[lang][1].length}`);
-    const x = c.example?.({ snap: now, heroes: facts.heroes, items: facts.items, fav: [], lang, pos: strings[lang].posName, tiers: notes.neutral!.tiers }); if (!c.example) continue;
+    const x = c.example?.({ snap: now, heroes: facts.heroes, items: facts.items, fav: [], lang, pos: strings[lang].posName, tiers: notes.neutral!.tiers, notes }); if (!c.example) continue;
     // Neutral items are read since December 25, 2026: until a position has enough games its card has no example, and says nothing else.
     if (c.id === 'neutral' && !Object.values(now.heroes).some((h) => [h.by, h.rk?.by].some((by) => Object.values(by ?? {}).some((d) => d.neu?.t[0].l)))) { assert.equal(x, null); continue; }
     assert.ok(x, `${c.id} has no example`); assert.match(x!.text, /\d/); assert.ok(x!.text.includes(c.id === 'runes' ? PATCH : now.patch.id) && !/7\.41|NaN|undefined/.test(x!.text), x!.text);
