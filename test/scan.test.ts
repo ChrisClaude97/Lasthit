@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { png } from '../pipeline/png';
 import { actOf, clean, EMPTY, give, keyName, PAD, pressed, usedByDota, vk } from '../src/scan/keys';
-import { look, mind, next, QUICK, teams, type Look } from '../src/scan/match';
+import { calm, ENOUGH, look, mind, next, QUICK, teams, type Look } from '../src/scan/match';
 import { laneOf, move, rivals } from '../src/scan/order';
 import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, Grey, heroesIn, mineIn, rows, search, sideIn, SKILL, type Marks, type Pic, type Seen } from '../src/scan/see';
 import { es, en } from '../src/scan/text';
@@ -103,6 +103,11 @@ test('two looks with three other heroes are another match; one is not', () => {
 test('looking at an enemy for a moment does not make it yours', () => { let m = mind(); for (const [s, x] of [[0, 7], [3, 7], [6, 7], [9, 2], [12, 2]] as const) m = look(m, at(s, s, A, { mine: x })); assert.equal(m.found!.me, 7); });
 test('a doubtful portrait waits for a second look, and an unknown one stays a question', () => {
   const l = at(0, 10); l.seats[2] = { ...l.seats[2], v: 0.82 }; l.seats[4] = { ...l.seats[4], id: 0 }; let m = look(mind(), l); assert.deepEqual(m.found!.ids, [1, 2, 0, 4, 0, 6, 7, 8, 9, 10]); m = look(m, { ...l, at: 3000, clock: 13 }); assert.deepEqual(m.found!.ids, [1, 2, 3, 4, 0, 6, 7, 8, 9, 10]);
+});
+test('a portrait of a special skin does not keep the whole bar being read for ever: after a minute it is calm, and it still learns the hero later', () => {
+  // The owner's own match, Dec 27 2026: nine of ten and no side, because their Pudge wears another face.
+  const nine = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]; let m = mind(), s = 0; for (let i = 0; i < ENOUGH; i++, s += 4) { m = look(m, at(s, 30 + s, nine)); assert.equal(calm(m), false); }
+  assert.equal(next(m), 4); m = look(m, at(s, 30 + s, nine)); assert.equal(calm(m), true); assert.equal(next(m), 20); assert.equal(m.found!.ids[0], 0); m = look(m, at(s + 20, 50 + s)); assert.deepEqual(m.found!.ids, A); assert.equal(calm(m), true, 'only the side is missing'); m = look(m, at(s + 40, 70 + s, A, { mine: 7 })); m = look(m, at(s + 60, 90 + s, A, { mine: 7 })); m = look(m, at(s + 80, 110 + s, A, { mine: 7 })); assert.equal(m.found!.side, 1); assert.equal(m.short, 0);
 });
 test('fewer than six heroes need the clock too', () => {
   const two = [1, 0, 0, 0, 0, 6, 0, 0, 0, 0]; assert.equal(look(mind(), at(0, null, two)).found, null); let m = look(mind(), at(0, 30, two)); m = look(m, at(3, 33, two, { mine: 1 })); m = look(m, at(6, 36, two, { mine: 1 })); assert.deepEqual(teams(m.found!), { foes: [6], mates: [], me: 1 });

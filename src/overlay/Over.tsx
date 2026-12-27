@@ -1,8 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { OVER_OPEN } from '../config';
 import { useServer } from '../creators/api';
 import { lastMark, levels, markBehind, marksOf, type Mark } from '../panel/live';
-import { host } from '../scan/eye';
+import { host, type Game } from '../scan/eye';
 import type { Hand } from '../scan/keys';
 import { useScan } from '../scan/scan';
 import { heroById, items, useStore } from '../store';
@@ -12,12 +13,15 @@ import { say } from '../toast';
 import { speak } from '../voice';
 import { cells, following, settle, START, type Cell, type Overlay, type Rune } from './cells';
 import { draw, sizeOf, type Row } from './draw';
+import { HELLO, need, once, SIGN } from './ready';
 import { words, type es } from './text';
 
 /** How long a square stays chosen, and how long the row says what a key did, in ms. */
 const CHOSEN = 9000, SAID = 2600;
 /** The clock on the screen was lost this long ago (ms) and the portraits too: the match is over, so the row goes away. */
 const GONE = 20_000;
+/** With one screen the panel's own window would sit on top of the game: there it goes behind unless they say otherwise. With two it stays in sight. */
+const PIN = 'lh.pin', ALONE = typeof window !== 'undefined' && (window.screen as { isExtended?: boolean } | undefined)?.isExtended === false;
 export const world = { hero: (id: number) => heroById.get(id), items };
 export const nameIn = (t: typeof es, x: Pick<Cell, 'kind' | 'hero'>) => { const h = x.hero ? heroById.get(x.hero)?.name : ''; return h ? `${t.names[x.kind]} ${h}` : t.names[x.kind]; };
 export const rowOf = (t: typeof es, list: Cell[], more: number): Pick<Row, 'list' | 'more'> => ({ more: more ? t.more(more) : '', list: list.map((cell) => ({ cell, hero: cell.hero ? heroById.get(cell.hero) : undefined, ...words(t, cell, cell.left === null ? '' : mmss(cell.left)) })) });
@@ -29,8 +33,8 @@ export function sample(o: Overlay): { list: Cell[]; more: number } {
 
 /** The row over the game: what its keys do in every browser, and what it draws when the program for Windows is there. */
 function useRow() {
-  const { t, lang } = useStore(), w = t.ov, { match, setup, drop, move, level, away, last } = useMatch(), { keys, setKeys, lost, hand } = useScan(), o = keys.over ?? START;
-  const [on, setOn] = useState<string | null>(null), [hid, setHid] = useState(false), [moving, setMoving] = useState(false), [game, setGame] = useState<{ w: number; h: number; on: boolean } | null>(null), [note, setNote] = useState<{ text: string; at: number } | null>(null);
+  const { t, lang, door } = useStore(), w = t.ov, { match, setup, drop, move, level, away, last } = useMatch(), { keys, setKeys, lost, hand, why } = useScan(), o = keys.over ?? START;
+  const [on, setOn] = useState<string | null>(null), [hid, setHid] = useState(false), [moving, setMoving] = useState(false), [game, setGame] = useState<Game | null>(null), [note, setNote] = useState<{ text: string; at: number } | null>(null);
   useEffect(() => { if (!on) return; const id = setTimeout(() => setOn(null), CHOSEN); return () => clearTimeout(id); }, [on, note]);
   useEffect(() => { if (!match) setOn(null); }, [match]);
   const done = useCallback((text: string) => { say(text); setNote({ text, at: Date.now() }); if (setup.voice) speak(text, lang); }, [setup.voice, lang]);
@@ -53,31 +57,40 @@ function useRow() {
   // The two answers of the panel that a player in front of the game wouldn't see.
   useEffect(() => { if (last && (last.text === t.tc.panel.early || last.text === t.tc.panel.noBkb)) setNote({ text: w.early, at: last.at }); }, [last, t, w]);
 
-  const { me } = useServer(), over = OVER_OPEN || me ? host?.over : undefined, put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
+  // The row is for every account (owner, Dec 26 2026). Somebody who was in stays in while the free server wakes up. Without an account the program only says how to turn it on.
+  const { me, state } = useServer(), over = host?.over, inside = OVER_OPEN || !!me || (door === 'in' && state !== 'ok'), known = inside || state !== 'wait', put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
   // Everything the drawing needs, always the newest: the timer below isn't started again each time something changes.
-  const now = useRef({ match, o, w, on, hid, moving, game, note, lost, put }); now.current = { match, o, w, on, hid, moving, game, note, lost, put };
+  const now = useRef({ match, o, w, on, hid, moving, game, note, lost, put, inside, known }); now.current = { match, o, w, on, hid, moving, game, note, lost, put, inside, known };
+  const [pin, setPinned] = useState(!ALONE), setPin = useCallback((v: boolean) => { setPinned(v); AsyncStorage.setItem(PIN, v ? '1' : '0').catch(() => {}); }, []);
+  useEffect(() => { if (host) AsyncStorage.getItem(PIN).then((v) => { if (v) setPinned(v === '1'); }).catch(() => {}); }, []); useEffect(() => { host?.pin(pin); }, [pin]);
   const again = useRef(0), place = useRef<{ x: number; y: number } | null>(null); useEffect(() => { place.current = null; }, [o.x, o.y]);
   useEffect(() => over?.watch(setGame, (p) => {
-    const { game: g, o: v, put: save, w: s, match: m } = now.current; if (!g) return; const u = g.h / 1080, f = v.size / 100, z = sizeOf(m && !m.hid ? rowOf(s, cells(m, clockOf(m, Date.now()), v, world).list, 0) as Row : rowOf(s, sample(v).list, 0) as Row);
+    const { game: g, o: v, put: save, w: s, match: m } = now.current; if (!g?.h) return; const u = g.h / 1080, f = v.size / 100, z = sizeOf(m && !m.hid ? rowOf(s, cells(m, clockOf(m, Date.now()), v, world).list, 0) as Row : rowOf(s, sample(v).list, 0) as Row);
     place.current = settle((p.x + p.w / 2 - g.w / 2) / u, p.y / u, z.w * f, z.h * f, g.w / u); save(place.current); again.current++;
   }), [over]);
   useEffect(() => {
-    if (!over) return; let was = '', fresh = 0, still: number | null = null, sheet: HTMLCanvasElement | undefined;
+    if (!over) return; let was = '', fresh = 0, still: number | null = null, sheet: HTMLCanvasElement | undefined; const say1 = once();
     const turn = () => {
-      const { match: m, o: v, w: s, on: sel, hid: h, moving: mv, game: g, note: n, lost: l } = now.current, none = () => { if (was) { was = ''; over.paint(null); } };
-      if (!g || !v.on || (h && !mv)) { none(); return; } const real = m && Date.now() - m.zero >= -120_000;
+      const { match: m, o: v, w: s, on: sel, hid: h, moving: mv, game: g, note: n, lost: l, inside: mine, known: sure } = now.current, none = () => { if (was) { was = ''; over.paint(null); } };
+      // Put away or closed, the game has no size: there is nowhere to draw.
+      if (!g?.h || !v.on || (h && !mv)) { none(); return; } const real = m && Date.now() - m.zero >= -120_000;
+      // Words that aren't a countdown, each for a few seconds and once: that the row is ready, or that it is off because nobody is in.
+      const greet = !sure || !g.on || mv ? '' : !mine ? (say1(real ? 'sign match' : 'sign', SIGN, 200, g.front) ? s.ready.sign : '') : !real && say1('hello', HELLO, 200, g.front) ? s.ready.hello : '';
+      if (greet) { const row: Row = { list: [], more: '', note: greet, on: null }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u), key = JSON.stringify([greet, g.w, g.h, v.size, p]); if (key !== was) { was = key; sheet = draw(row, u * f, () => {}, sheet); over.paint({ png: sheet.toDataURL('image/png').slice(22), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) }); } return; }
+      if (!mine) { none(); return; }
       // The clock is lost: the numbers stop where they were the last time it was read, and the row says why. Nothing is counted from memory.
       const at = !m ? 0 : l ? (still ??= l.sec) : clockOf(m, Date.now()); if (!l) still = null;
       const example = !real && mv, { list, more } = real ? cells(m, at, v, world) : example ? sample(v) : { list: [], more: 0 }; if (!example && (!real || (l?.off && Date.now() - l.at > GONE))) { none(); return; }
       const flash = n && Date.now() - n.at < SAID ? n.text : '', line = l && real ? s.lost : flash || (m?.held !== null && real ? s.held : example ? s.sample : ''); if (!list.length && !line && !mv) { none(); return; }
       const row: Row = { ...rowOf(s, list, more), note: line, alarm: !!l && real === true, on: sel, dim: real === true && (!!l || m.held !== null), ...(mv ? { grab: s.drag } : {}) }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u);
-      const key = JSON.stringify([row.list.map((x) => [x.cell.id, x.cell.tone, x.time, x.label]), row.more, row.note, row.on, row.dim, mv, g, v.size, p, fresh, again.current]); if (key === was) return; was = key;
+      const key = JSON.stringify([row.list.map((x) => [x.cell.id, x.cell.tone, x.time, x.label]), row.more, row.note, row.on, row.dim, mv, g.w, g.h, v.size, p, fresh, again.current]); if (key === was) return; was = key;
       sheet = draw(row, u * f, () => { fresh++; }, sheet); over.paint({ png: sheet.toDataURL('image/png').slice(22), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); over.paint(null); };
   }, [over]);
   useEffect(() => { over?.move(moving); }, [over, moving]);
-  return useMemo(() => ({ o, put, moving, setMoving }), [o, put, moving]);
+  const what = !over || !known ? undefined : need({ inside, on: o.on, hid, game: !!game?.on, black: why === 'black', match: !!match && !lost?.off }), full = !!game?.full, unhide = useCallback(() => setHid(false), []);
+  return useMemo(() => ({ o, put, moving, setMoving, /** What is missing for the row to be seen. null: nothing. undefined: this isn't the program, or it isn't known yet. */ what, full, unhide, pin, setPin }), [o, put, moving, what, full, unhide, pin, setPin]);
 }
 const Context = createContext<ReturnType<typeof useRow> | null>(null);
 export const OverProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useRow()}>{children}</Context.Provider>;

@@ -12,8 +12,8 @@ export interface Found {
   /** The game clock at a moment, in seconds, and whether it was running. Before the horn it is negative. */ clock: { sec: number; at: number; still: boolean; /** How much more it can be, up to a second. */ slack?: number } | null;
   /** Goes up with each new match. */ match: number;
 }
-export interface Mind { found: Found | null; votes: Map<number, number>[]; mine: Map<number, number>; sides: [number, number]; odd: number; last: { clock: number; at: number } | null; empty: number }
-export const mind = (): Mind => ({ found: null, votes: Array.from({ length: 10 }, () => new Map()), mine: new Map(), sides: [0, 0], odd: 0, last: null, empty: 0 });
+export interface Mind { found: Found | null; votes: Map<number, number>[]; mine: Map<number, number>; sides: [number, number]; odd: number; last: { clock: number; at: number } | null; empty: number; /** Looks with a clock and still something missing: a portrait of a special skin, or whose side. */ short: number }
+export const mind = (): Mind => ({ found: null, votes: Array.from({ length: 10 }, () => new Map()), mine: new Map(), sides: [0, 0], odd: 0, last: null, empty: 0, short: 0 });
 
 /** Enough heroes to be sure that a match is on the screen. With fewer players, two of them and the clock. */
 export const FULL = 6;
@@ -63,13 +63,18 @@ export function look(old: Mind, l: Look): Mind {
     // While it doesn't move, the first look that saw it stays: a panel opened in the middle of a pause has to notice the pause.
     if (m.last?.clock !== l.clock) m.last = { clock: l.clock, at: l.at };
   }
-  m.found = { ids, side, me: own, clock, match: m.found?.match ?? 1 }; return m;
+  m.found = { ids, side, me: own, clock, match: m.found?.match ?? 1 }; m.short = !clock ? 0 : missing(m.found) ? m.short + 1 : 0; return m;
 }
+const missing = (f: Found) => f.ids.includes(0) || f.side === null;
+/** After this many looks, a minute of them, what is missing isn't going to show by itself: the whole bar is read as seldom as when nothing is missing, and the game gets its computer back. */
+export const ENOUGH = 15;
+/** Nothing to hurry for: only the clock is followed closely. */
+export const calm = (m: Mind): boolean => !!m.found?.clock && (!missing(m.found) || m.short >= ENOUGH);
 /** Seconds until the next look. Quick while something is missing, then only now and then: each one costs the computer a little. */
 export function next(m: Mind): number {
   const f = m.found; if (!f) return 3; if (m.empty) return 5; if (m.odd) return 2;
   if (!f.clock || f.clock.still) return 1.5;
-  return f.ids.includes(0) || f.side === null ? 4 : 20;
+  return calm(m) ? 20 : 4;
 }
 /** The clock on the screen can't be read any more. `sec`: what it said when it was last read, at `at`. `off`: the portraits aren't there either. */
 export interface Lost { sec: number; at: number; off: boolean }

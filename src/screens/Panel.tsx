@@ -13,7 +13,9 @@ import { PanelDraft } from '../panel/Pick';
 import { Auto } from '../scan/Auto';
 import { useServer } from '../creators/api';
 import { OverPage } from '../overlay/OverPage';
-import { canShare, KEYBOARD } from '../scan/eye';
+import { useOver } from '../overlay/Over';
+import { Newer, Ready } from '../overlay/Ready';
+import { canShare, host, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
@@ -36,17 +38,18 @@ function Clock({ wide }: { wide: boolean }) {
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 14 : 12, minHeight: wide ? 92 : 68 }}>
+      {/* It wraps when there is no room: the program's window can be as narrow as a receipt on a 4K screen. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 14 : 12, paddingVertical: 4, minHeight: wide ? 92 : 68 }}>
         {wide ? <Pressable testID="panel-back" accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable> : null}
         {match ? (
           <>
             <Unseen>{t.pn.title}</Unseen>
             <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
-            <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : asks ? k.ask.t : blind ? k.hush : next)}</Tx>
+            <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flexGrow: 1, flexShrink: 1, flexBasis: 60, minWidth: 60 }}>{sound ?? (held ? g.paused : asks ? k.ask.t : blind ? k.hush : next)}</Tx>
             <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
             <Out label={q.a11y} open={leaving} size={size} tone={sound ? '#2A0B04' : c.hot} onPress={() => setLeaving(!leaving)} />
           </>
-        ) : <><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable>{state === 'off' ? null : <Out label={t.ky.cancel} size={size} tone={c.hot} onPress={() => { stop(); say(t.ky.offDone); }} />}</>}
+        ) : <><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 120, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable>{state === 'off' ? null : <Out label={t.ky.cancel} size={size} tone={c.hot} onPress={() => { stop(); say(t.ky.offDone); }} />}</>}
       </View>
       {match && asks && !leaving ? (
         <View testID="still-on" accessibilityRole="alert" style={{ gap: 10, paddingHorizontal: 16, paddingBottom: 12, maxWidth: 640 }}>
@@ -102,16 +105,18 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  // The row over the game is for every account, in the program and on the website.
-  const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me);
+  // The row over the game is for every account, in the program and on the website. In the program its tab is there even before signing in, because that is where somebody looks for it.
+  const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me || !!host), { what } = useOver();
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Foes = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
+  const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   useTitle(useStore().t.pn.title);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
       <Tabs list={['game', ...SIDE.flatMap((x) => (x === 'alerts' && over ? (['over', x] as Tab[]) : [x]))]} tab={tab} set={setTab} />
+      {/* Without an account the row can't show: said on every tab of the program, not only on the one about it. */}
+      {what === 'account' ? <View style={{ paddingHorizontal: 12, paddingTop: 12 }}><Ready /></View> : null}
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (
         <View testID={tab === 'game' ? 'whole-game' : 'beside'} style={{ flex: 1, flexDirection: 'row' }}>

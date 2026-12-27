@@ -16,19 +16,20 @@ export interface Eye { /** null: nothing to see right now. `clock`: only a small
 export type No = 'closed' | 'system' | 'failed';
 /** The Windows program. `v`: which one. */
 export interface Host { v: string; eye: Eye; bind(keys: { id: string; vk: number; mod: number }[], done: (bad: string[]) => void): void; onKey(f: (id: string) => void): () => void; pin(on: boolean): void; /** The transparent window over the game: from version 1.1. It only shows the picture it is given. */ over?: Over }
-/** What the program tells about the game's window, in dots of the screen: its size, and whether it is there. */
-export interface Over { watch(game: (g: { w: number; h: number; on: boolean }) => void, moved: (p: { x: number; y: number; w: number }) => void): () => void; /** From the top left corner of the game. null: nothing on the screen. */ paint(p: { png: string; x: number; y: number } | null): void; /** While it is on, the row can be dragged with the mouse. */ move(on: boolean): void }
+/** What the program tells about the game's window, in dots of the screen: its size, and whether it is there. From 1.1.1, also whether it is in front and whether Windows says that something has the whole screen for itself. */
+export interface Game { w: number; h: number; on: boolean; front?: boolean; full?: boolean }
+export interface Over { watch(game: (g: Game) => void, moved: (p: { x: number; y: number; w: number }) => void): () => void; /** From the top left corner of the game. null: nothing on the screen. */ paint(p: { png: string; x: number; y: number } | null): void; /** While it is on, the row can be dragged with the mouse. */ move(on: boolean): void }
 
 const frame = (pic: Pic, s: number, half: number, y: number): Frame => ({ g: new Grey(pic), s, cx: half * s, top: -y * s });
 /** Bytes the program sends: blue, green, red and nothing, row by row. */
 function unpack(b64: string, w: number, h: number): Pic { const s = atob(b64), data = new Uint8Array(w * h * 4); for (let i = 0; i < data.length; i += 4) { data[i] = s.charCodeAt(i + 2); data[i + 1] = s.charCodeAt(i + 1); data[i + 2] = s.charCodeAt(i); data[i + 3] = 255; } return { w, h, data }; }
 
 interface Bridge { postMessage(x: unknown): void; addEventListener(k: 'message', f: (e: { data: unknown }) => void): void }
-type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string } | { k: 'game'; w: number; h: number; on: boolean } | { k: 'moved'; x: number; y: number; w: number };
+type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string } | ({ k: 'game' } & Game) | { k: 'moved'; x: number; y: number; w: number };
 function open(): Host | null {
   const b = typeof window === 'undefined' ? undefined : (window as unknown as { chrome?: { webview?: Bridge } }).chrome?.webview, v = /LastHitWindows\/([\d.]+)/.exec(typeof navigator === 'undefined' ? '' : navigator.userAgent)?.[1]; if (!b || !v) return null;
   const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1;
-  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
+  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on, front: x.front, full: x.full }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
   return {
     v, bind: (keys, done) => { bound = done; b.postMessage({ k: 'bind', keys }); }, onKey: (f) => { ears.add(f); return () => { ears.delete(f); }; }, pin: (on) => b.postMessage({ k: 'pin', on }),
     ...(new11 ? { over: { watch: (game, moved) => { told = { game, moved }; b.postMessage({ k: 'watch', on: true }); return () => { told = null; b.postMessage({ k: 'watch', on: false }); }; }, paint: (p) => b.postMessage({ k: 'over', ...(p ?? { png: null }) }), move: (on) => b.postMessage({ k: 'move', on }) } } : {}),

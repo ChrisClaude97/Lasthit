@@ -13,6 +13,7 @@ import { c, Card, Chip, Head, Row, s, Section, Tx } from '../ui';
 import { PLACE, SHOWS, SIZES } from './cells';
 import { draw, sizeOf, type Row as Line } from './draw';
 import { rowOf, sample, useOver } from './Over';
+import { Ready } from './Ready';
 
 /** The same drawing that goes over the game, on a piece of night like the one in the match. */
 function Look() {
@@ -23,12 +24,20 @@ function Look() {
 const Turn = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 /** Where each person sets up the row over the game. What it is and what it isn't goes first. */
 export function OverPage() {
-  const { t } = useStore(), w = t.ov, { o, put, moving, setMoving } = useOver(), { keys, setKeys } = useScan(), over = !!host?.over, { me } = useServer();
+  const { t } = useStore(), w = t.ov, { o, put, moving, setMoving } = useOver(), { keys, setKeys, state, stop } = useScan(), over = !!host?.over, { me } = useServer();
   useEffect(() => () => setMoving(false), [setMoving]);
   return (
     <View testID="overlay" style={{ gap: 22 }}>
+      {over && me ? <Ready /> : null}
       <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.hot }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx><Tx testID="over-valve" size={15} bold>{w.valve}</Tx></Card>
-      <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} />{over ? null : <><Tx testID="over-only" size={14} bold color={c.all}>{host ? w.old(host.v) : w.only}</Tx>{WINDOWS && me ? <><Button label={t.ky.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{t.ky.winSafe}</Tx></> : null}</>}</Card>
+      {/* In a browser there is nothing to switch on: a switch there would say that it works. */}
+      {over ? <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} /></Card> : (
+        <Card testID="over-steps" style={{ gap: 12 }}>
+          <Head h={2} size={22}>{w.web}</Head>{host ? <Tx testID="over-only" bold color={c.all}>{w.old(host.v)}</Tx> : w.steps.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><Tx bold color={c.hot}>{`${i + 1}`}</Tx><Tx size={15} style={{ flex: 1 }}>{x}</Tx></View>)}
+          {WINDOWS && me ? <><Button label={t.ky.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{t.ky.winSafe}</Tx></> : null}
+          {host ? null : <Tx testID="over-twice" size={14} bold color={c.all}>{w.twice}</Tx>}{!host && state !== 'off' ? <Button tone="plain" label={w.stopHere} onPress={stop} /> : null}
+        </Card>
+      )}
       <Section title={w.look} note={w.lookNote}><Look /></Section>
       <Card style={{ gap: 14 }}>
         <View style={{ gap: 8 }}><Tx bold>{w.size}</Tx><Row>{SIZES.map((n) => <Chip key={n} label={w.sizes[n]} on={o.size === n} onPress={() => put({ size: n })} />)}</Row></View>

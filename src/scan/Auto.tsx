@@ -6,6 +6,7 @@ import { WINDOWS } from '../config';
 import { useServer } from '../creators/api';
 import { Button } from '../creators/parts';
 import { useNav } from '../nav';
+import { useOver } from '../overlay/Over';
 import { useStore } from '../store';
 import { say } from '../toast';
 import { mmss, useMatch, useNow } from '../timer';
@@ -35,7 +36,8 @@ export function Auto() {
   if (!found || (state === 'none' && !n)) return (
     <Card testID="auto" style={{ gap: 10 }}>
       <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx testID="auto-state" bold size={17} style={{ flex: 1 }}>{wait ? k.waiting : k.looking}</Tx>{out(k.cancel)}</View>
-      <Tx testID="auto-why" size={15} bold={!!why && !fail}>{fail ? k.fail : why ? k.why[why] : k.lookingNote}</Tx>
+      {/* In the program the card above already says that the game isn't there or comes out black, in its own words. */}
+      {host && !fail && (why === 'page' || why === 'black') ? null : <Tx testID="auto-why" size={15} bold={!!why && !fail}>{fail ? k.fail : why ? k.why[why] : k.lookingNote}</Tx>}
       {why && view ? <View testID="auto-view" style={{ gap: 6 }}><Image source={{ uri: view }} accessibilityLabel={k.sees} style={{ width: '100%', aspectRatio: (TOP.half * 2) / TOP.h, borderRadius: 6 }} /><Tx size={14} color={c.dim}>{k.sees}</Tx></View> : null}
       {wait ? <><Tx size={15}>{k.needs}</Tx>{host ? null : <Tx size={14} color={c.dim}>{k.stuck}</Tx>}</> : null}
       {host ? null : <Button tone={wait ? 'plain' : undefined} label={k.again} onPress={start} />}
@@ -52,8 +54,8 @@ export function Auto() {
 }
 /** The program that hears the keys inside the game. Every account can download it; without one, it says how. */
 export function ForWindows() {
-  const { t } = useStore(), k = t.ky, { me } = useServer(), { go } = useNav(), [pinned, setPinned] = useState(true), enter = <Button tone="plain" label={t.me.enter} onPress={() => go({ k: 'account' })} />;
-  if (host) return <>{me || !host.over ? null : <Card testID="over-enter" style={{ gap: 10 }}><Tx size={15}>{k.winNeedHere}</Tx>{enter}</Card>}<Card style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{k.pin}</Tx><Tx size={14} color={c.dim}>{k.pinNote}</Tx></View><Toggle label={k.pin} on={pinned} onChange={(v) => { setPinned(v); host!.pin(v); }} /></Card></>;
+  const { t } = useStore(), k = t.ky, { me } = useServer(), { go } = useNav(), { pin, setPin } = useOver(), enter = <Button tone="plain" label={t.me.enter} onPress={() => go({ k: 'account' })} />;
+  if (host) return <Card style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{k.pin}</Tx><Tx size={14} color={c.dim}>{k.pinNote}</Tx></View><Toggle label={k.pin} on={pin} onChange={setPin} /></Card>;
   if (!KEYBOARD || !WINDOWS) return KEYBOARD ? <Tx size={14} color={c.dim}>{k.onlyFront}</Tx> : null;
   return <Card testID="for-windows" style={{ gap: 10 }}><Head h={2} size={24}>{k.win}</Head><Tx size={15}>{k.winNote}</Tx>{me ? <><Button label={k.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{k.winSafe}</Tx></> : <><Tx size={15}>{k.winNeed}</Tx>{enter}</>}</Card>;
 }

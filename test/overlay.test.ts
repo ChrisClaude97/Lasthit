@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { OVER_OPEN } from '../src/config';
+import { OVER_OPEN, WINDOWS_V } from '../src/config';
 import { cells, following, FREE, MOST, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
+import { HELLO, need, older, once, SIGN, waiting } from '../src/overlay/ready';
 import { en, es, words } from '../src/overlay/text';
 import { bigOf, levels, markBehind, moved, sooner, span, step, tapped, undone, without } from '../src/panel/live';
 import { mind, watchClock, type Found } from '../src/scan/match';
@@ -94,7 +95,8 @@ test('the program for Windows only draws: nothing of it reads or touches the gam
 
 test('the row and the program are for every account, not only the owner, and nothing says it is being tested', () => {
   assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
-  assert.match(src('src/overlay/Over.tsx'), /over = OVER_OPEN \|\| me \? host\?\.over : undefined/); assert.match(src('src/screens/Panel.tsx'), /over = KEYBOARD && \(OVER_OPEN \|\| !!me\)/);
+  // Its countdowns need an account; without one the program shows the tab and says why the row is off.
+  assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| !!me \|\|/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/screens/Panel.tsx'), /over = KEYBOARD && \(OVER_OPEN \|\| !!me \|\| !!host\)/);
   for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/scan/text.ts', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
   // Without an account the way to get one is there, and with one the button to download.
   assert.match(src('src/scan/Auto.tsx'), /me \? <><Button label=\{k\.winGet\}/); assert.match(src('src/overlay/OverPage.tsx'), /WINDOWS && me \? <><Button label=\{t\.ky\.winGet\}/);
@@ -103,3 +105,25 @@ test('the row and the program are for every account, not only the owner, and not
   // Nothing that is published opens it without an account.
   for (const f of ['package.json', 'Dockerfile', 'render.yaml', 'app.json']) if (existsSync(`${import.meta.dirname}/../${f}`)) assert.ok(!src(f).includes('EXPO_PUBLIC_OVER'), f);
 });
+
+test('the program says what is missing for the row, one thing at a time and in the order it is solved', () => {
+  const all = { inside: true, on: true, hid: false, game: true, black: false, match: true }; assert.equal(need(all), null);
+  assert.equal(need({ ...all, inside: false, on: false, game: false, match: false }), 'account'); assert.equal(need({ ...all, on: false, game: false }), 'off'); assert.equal(need({ ...all, hid: true, match: false }), 'hidden');
+  assert.equal(need({ ...all, game: false, match: false }), 'game'); assert.equal(need({ ...all, black: true, match: false }), 'black'); assert.equal(need({ ...all, match: false }), 'match'); assert.ok(waiting('match') && !waiting('account') && !waiting(null));
+  for (const w of [es, en]) for (const k of ['account', 'off', 'hidden', 'game', 'black', 'match'] as const) { assert.ok(w.ready.t[k] && w.ready.why[k], k); }
+  assert.match(es.ready.why.account, /Entra con tu cuenta en esta ventana/); assert.match(es.ready.why.black, /Ventana sin bordes/); assert.match(en.ready.why.black, /Borderless window/);
+});
+test('the words that are not a countdown are said once, for their time, and only while the game is in front', () => {
+  const f = once(); let n = 0; for (let i = 0; i < 200; i++) if (f('hello', HELLO, 200, true)) n++; assert.equal(n, HELLO / 200); assert.equal(f('hello', HELLO, 200, true), false); assert.equal(f('sign', SIGN, 200, true), true);
+  const g = once(); for (let i = 0; i < 500; i++) assert.ok(g('hello', HELLO, 200, false)); assert.ok(g('hello', HELLO, 200, true));
+  // An older program doesn't tell whether the game is in front: it is said for its time anyway, never for ever.
+  const o = once(); n = 0; for (let i = 0; i < 200; i++) if (o('hello', HELLO, 200, undefined)) n++; assert.equal(n, HELLO / 200);
+});
+test('an older program is offered the new one, and the number offered is the one that is built', () => {
+  assert.ok(older('1.1.0', '1.1.1') && older('1.0.9', '1.1.0') && older('1', '1.0.1')); assert.ok(!older('1.1.1', '1.1.1') && !older('1.2.0', '1.1.9') && !older('2', '1.9.9'));
+  assert.match(readFileSync('windows/LastHit.csproj', 'utf8'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
+});
+test('in a browser the page of the overlay has the steps and no switch that would seem to work', () => {
+  const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(p, /\{over \? <Card[^>]*><Turn label=\{w\.on\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); assert.match(es.twice, /FPS/); assert.match(en.twice, /FPS/);
+});
+test('with a single screen the panel stays behind the game unless they choose otherwise', () => { const o = readFileSync('src/overlay/Over.tsx', 'utf8'); assert.match(o, /isExtended === false/); assert.match(o, /useState\(!ALONE\)/); });

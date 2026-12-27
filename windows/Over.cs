@@ -18,7 +18,7 @@ namespace LastHit
         readonly Timer clock = new Timer { Interval = 500 };
         readonly Action<object> tell;
         readonly Action<string> note; readonly Action<string, double> mark;
-        Rectangle? game; Size size; Point at; bool has, shown, watching, moving; Point? grip; string told = "";
+        Rectangle? game; Size size; Point at; bool has, shown, watching, moving, full; Point? grip; string told = "";
         /// <summary>For the build's proof: how many pictures, and how long the slowest took.</summary>
         public int Painted { get; private set; } public double Slowest { get; private set; }
 
@@ -36,8 +36,10 @@ namespace LastHit
         {
             // Without the game, and only while the person is choosing its place, the main screen stands in for it.
             var found = Eye.Game(); game = found ?? (moving ? Screen.PrimaryScreen.Bounds : (Rectangle?)null);
-            var now = game is Rectangle g ? $"{g.Width} {g.Height} {found != null}" : "none";
-            if (now != told) { told = now; tell(new { k = "game", w = game?.Width ?? 0, h = game?.Height ?? 0, on = found != null }); }
+            // Whether the game had the screen for itself is only known while it is in front, and said after, when the person can read it.
+            var front = found != null && Native.GetForegroundWindow() == Eye.Window(); if (front) full = Native.Full();
+            var now = $"{game?.Width ?? 0} {game?.Height ?? 0} {found != null} {front} {full}";
+            if (now != told) { told = now; tell(new { k = "game", w = game?.Width ?? 0, h = game?.Height ?? 0, on = found != null, front, full }); }
             Place();
         }
         /// <summary>The game in front, this program in front, or whatever is in front being on another screen. Over the browser or the desktop there is nothing to see.</summary>

@@ -9,7 +9,7 @@ import { say } from '../toast';
 import { speak } from '../voice';
 import { host, marksFile, onKeys, share, show, type Eye, type No } from './eye';
 import { ACTS, actOf, clean, EMPTY, HANDS, pressed, vk, type Act, type Hand, type Keys } from './keys';
-import { look, mind, next, playing, QUICK, sameMatch, teams, watchClock, watchEnd, type Found, type Lost, type Mind, type Sight } from './match';
+import { calm, look, mind, next, playing, QUICK, sameMatch, teams, watchClock, watchEnd, type Found, type Lost, type Mind, type Sight } from './match';
 import { laneOf, rivals, type Rival } from './order';
 import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, heroesIn, mineIn, PLAIN, rows, search, sideIn, SKILL, type Marks, type Seen, type Set } from './see';
 
@@ -65,7 +65,7 @@ function useScanner() {
     const once = async () => {
       if (busy) { rush = true; return; } busy = true; let wait = 5;
       try {
-        const k = await (kit ??= load()), m = brain.current, needs = !m.found || m.found.me === null, whole = !!m.found?.clock && !m.found.ids.includes(0) && m.found.side !== null;
+        const k = await (kit ??= load()), m = brain.current, needs = !m.found || m.found.me === null, whole = calm(m);
         // In between, only the clock: a pause or a clock that is gone shows in seconds, and it costs the computer next to nothing.
         if (eye.quick && whole && read.missed < 2 && fit === PLAIN && ++turn % 5) {
           const shot = await eye.look(false, true); if (!live) return; setFail(false); const l = { at: shot?.at ?? Date.now(), seats: seen.current, side: null, mine: null, clock: shot ? clockIn(shot.top, k.digits) : null }, now = shot ? look(m, l) : m;

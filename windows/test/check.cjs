@@ -38,6 +38,13 @@ const row = () => { const [is, x, y, w, h] = hand('[H]::Row()').split(' '); retu
   } catch (e) { ok = false; say(`failed: ${e.message}`); try { photo('failed'); } catch { /* No picture of it either. */ } }
   if (b) { const p = b.contexts().flatMap((c) => c.pages())[0]; await p?.evaluate(() => window.chrome.webview.postMessage({ k: 'end' })).catch(() => {}); await wait(1500); }
   if (existsSync('app.log')) say(`program: ${readFileSync('app.log', 'utf8').trim().split(/\r?\n/).filter((x) => !x.startsWith('@')).join(' | ')}`); app.kill();
+  // On a 4K screen with everything at double size the window has to be twice as many dots wide, also when an older version left it narrow. And opening it twice brings the first one back.
+  try {
+    for (const left of ['', '1400 40 460 900 0']) {
+      const file = join(process.env.LOCALAPPDATA, 'LastHit', 'window.txt'); if (left) writeFileSync(file, left); else rmSync(file, { force: true }); const two = spawn(exe, ['--test-page', 'http://localhost:8123/panel', '--test-log', 'two.log', '--test-scale', '2'], { stdio: 'inherit' }); await wait(5000); const [, , w, h] = hand("[H]::Where('LastHit')").split(' ').map(Number); must(w === 920 && h > 900, `at double size the window is ${w} x ${h}${left ? ', after an older version left it at 460 x 900' : ''}`);
+      if (left) { hand("[H]::Down('LastHit')"); await wait(800); const again = spawn(exe, []); await wait(4000); must(again.exitCode === 0 && Number(hand("[H]::Where('LastHit')").split(' ')[2]) === 920, 'opened twice, the first window comes back'); } two.kill(); await wait(1500);
+    }
+  } catch (e) { ok = false; say(`second window: ${e.message}`); }
   // The same game with the program closed: what it costs as a whole.
   try { await wait(3000); const read = () => readFileSync(log, 'utf8'), count = () => [...read().matchAll(/second (\d+) ([\d.]+)/g)].map((x) => +x[1]), k = count().length; await wait(15000); const l = count().slice(k); say(`with the program closed: ${(l.reduce((a, x) => a + x, 0) / l.length).toFixed(1)} pictures a second`); } catch (e) { say(e.message); }
   game.kill(); site.close(); process.exit(ok ? 0 : 1);

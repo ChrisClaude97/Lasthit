@@ -6,6 +6,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -27,7 +28,8 @@ namespace LastHit
         static int Main(string[] args)
         {
             using var one = new Mutex(true, "LastHit.Panel", out var first);
-            if (!first) return 0;
+            // Already open: that window comes to the front, instead of nothing happening.
+            if (!first) { var w = Native.FindWindow(null, "LastHit"); if (w != IntPtr.Zero) { if (Native.IsIconic(w)) Native.ShowWindow(w, Native.Restore); Native.SetForegroundWindow(w); } return 0; }
             AppDomain.CurrentDomain.AssemblyResolve += (_, x) => Inside(new AssemblyName(x.Name).Name + ".dll") is byte[] dll ? Assembly.Load(dll) : null;
             return Run(args);
         }
@@ -54,9 +56,9 @@ namespace LastHit
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var spanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en";
-            // Only the build's own test passes these: a page of its own, and a file to write what happened.
-            string? page = null, log = null;
-            for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; }
+            // Only the build's own test passes these: a page of its own, a file to write what happened, and the size of the dots of a screen that isn't there.
+            string? page = null, log = null; double? scale = null;
+            for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; else if (args[i] == "--test-scale") scale = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); }
             Loader();
             try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
             catch (WebView2RuntimeNotFoundException)
@@ -65,7 +67,7 @@ namespace LastHit
                 if (MessageBox.Show(text, "LastHit", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/consumer/") { UseShellExecute = true });
                 return 1;
             }
-            Application.Run(new Panel(page ?? Site + "/panel", spanish, log));
+            Application.Run(new Panel(page ?? Site + "/panel", spanish, log, scale));
             return 0;
         }
     }
@@ -77,15 +79,15 @@ namespace LastHit
         readonly List<string> ids = new List<string>();
         readonly string start, place;
         readonly bool spanish;
-        readonly string? log;
+        readonly string? log; readonly double? pretend;
         readonly Over over;
         bool looking;
 
-        public Panel(string start, bool spanish, string? log)
+        public Panel(string start, bool spanish, string? log, double? scale)
         {
-            this.start = start; this.spanish = spanish; this.log = log;
+            this.start = start; this.spanish = spanish; this.log = log; pretend = scale;
             place = Path.Combine(Program.Folder, "window.txt");
-            Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); MinimumSize = new Size(420, 480); TopMost = true;
+            Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             Controls.Add(view); over = new Over(Tell, Note, Mark); Put();
         }
@@ -97,13 +99,21 @@ namespace LastHit
             try
             {
                 var n = File.ReadAllText(place).Split(' ').Select(int.Parse).ToArray(); var was = new Rectangle(n[0], n[1], n[2], n[3]);
-                if (Screen.AllScreens.Any(s => Rectangle.Intersect(s.WorkingArea, was).Width > 200)) { Bounds = was; if (n[4] == 1) WindowState = FormWindowState.Maximized; return; }
+                if (Screen.AllScreens.FirstOrDefault(s => Rectangle.Intersect(s.WorkingArea, was).Width > 200)?.WorkingArea is Rectangle home)
+                {
+                    // Version 1.1.0 measured in dots and on a 4K screen left a window too narrow to read: that one gets its right size.
+                    Least(Scale(home)); if (was.Width >= MinimumSize.Width && was.Height >= MinimumSize.Height) Bounds = was; else Usual(home); if (n[4] == 1) WindowState = FormWindowState.Maximized; return;
+                }
             }
             catch (Exception e) when (e is IOException || e is FormatException || e is IndexOutOfRangeException || e is OverflowException || e is UnauthorizedAccessException) { }
             var other = Screen.AllScreens.FirstOrDefault(s => !s.Primary)?.WorkingArea;
-            if (other is Rectangle o) { Bounds = Rectangle.Inflate(o, -40, -40); WindowState = FormWindowState.Maximized; }
-            else { var a = Screen.PrimaryScreen.WorkingArea; Bounds = new Rectangle(a.Right - 480, a.Top + 40, 460, Math.Min(900, a.Height - 80)); }
+            if (other is Rectangle o) { Least(Scale(o)); Bounds = Rectangle.Inflate(o, -40, -40); WindowState = FormWindowState.Maximized; }
+            else Usual(Screen.PrimaryScreen.WorkingArea);
         }
+        double Scale(Rectangle area) => pretend ?? Native.Scale(area);
+        void Least(double k) => MinimumSize = new Size((int)(420 * k), (int)(480 * k));
+        /// <summary>A column on the right, as wide for the eye on any screen.</summary>
+        void Usual(Rectangle a) { var k = Scale(a); Least(k); int w = Math.Min((int)(460 * k), a.Width), h = Math.Min((int)(900 * k), a.Height - 80); Bounds = new Rectangle(Math.Max(a.Left, a.Right - w - 20), a.Top + 40, w, h); }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
@@ -173,6 +183,8 @@ namespace LastHit
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == Native.HotKey) { var i = m.WParam.ToInt32(); if (i >= 0 && i < ids.Count) Tell(new { k = "key", id = ids[i] }); return; }
+            // Taken to a screen with other dots: Windows says which size looks the same there.
+            if (m.Msg == Native.DpiChanged) { Least((m.WParam.ToInt64() & 0xffff) / 96.0); var r = (Native.Rect)Marshal.PtrToStructure(m.LParam, typeof(Native.Rect)); Bounds = Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom); return; }
             base.WndProc(ref m);
         }
 

@@ -42,11 +42,23 @@ namespace LastHit
     /// <summary>The few functions of Windows this program uses. None of them reads or writes in another program.</summary>
     static class Native
     {
-        public const int HotKey = 0x0312, Halftone = 4; public const uint NoRepeat = 0x4000, SourceCopy = 0x00CC0020, Popup = 0x80000000, NoSize = 1, NoActivateMove = 0x10;
+        public const int HotKey = 0x0312, DpiChanged = 0x02E0, Halftone = 4, Restore = 9; public const uint NoRepeat = 0x4000, SourceCopy = 0x00CC0020, Popup = 0x80000000, NoSize = 1, NoActivateMove = 0x10;
         public const int Layered = 0x80000, Through = 0x20, NoActivate = 0x08000000, ToolWindow = 0x80, TopMost = 8, ExStyle = -20, Hide = 0, ShowNoActivate = 8; public static readonly IntPtr OnTop = new IntPtr(-1);
         [StructLayout(LayoutKind.Sequential)] public struct Extent { public int W, H; }
         [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct Blend { public byte Op, Flags, Alpha, Format; }
         [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr w);
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(Point p, uint how);
+        [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr screen, int kind, out uint x, out uint y);
+        [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+        /// <summary>How many dots this screen uses for each one of an ordinary screen: 1 there, and usually 1.5 to 2.25 on a 4K one.</summary>
+        public static double Scale(Rectangle area)
+        {
+            try { return GetDpiForMonitor(MonitorFromPoint(new Point { X = area.Left + area.Width / 2, Y = area.Top + area.Height / 2 }, 2), 0, out var x, out _) == 0 && x > 0 ? x / 96.0 : 1; }
+            catch (Exception e) when (e is DllNotFoundException || e is EntryPointNotFoundException) { return 1; }
+        }
+        /// <summary>Windows says that some program has the whole screen for itself: there no other window can be seen.</summary>
+        public static bool Full() => SHQueryUserNotificationState(out var s) == 0 && s == 3;
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out int id);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint how);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
