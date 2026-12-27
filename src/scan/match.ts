@@ -67,7 +67,7 @@ export function look(old: Mind, l: Look): Mind {
 }
 /** Seconds until the next look. Quick while something is missing, then only now and then: each one costs the computer a little. */
 export function next(m: Mind): number {
-  const f = m.found; if (!f) return 3; if (m.empty > 1) return 5; if (m.odd) return 2;
+  const f = m.found; if (!f) return 3; if (m.empty) return 5; if (m.odd) return 2;
   if (!f.clock || f.clock.still) return 1.5;
   return f.ids.includes(0) || f.side === null ? 4 : 20;
 }
@@ -90,6 +90,20 @@ export function watchClock() {
   };
   return x;
 }
+/** What one look says about the match: it is there, the screen shows something else, or no picture came (the game is minimised or closed). */
+export type Sight = 'there' | 'else' | 'none';
+/** How long (ms) the bar of the match has to be gone to call it over: with the screen in sight, and without any picture. Nothing is lost if it comes back. */
+export const OVER = 60_000, BLIND = 180_000;
+/** Follows whether the match is still on the screen. True once it has been gone for long enough. */
+export function watchEnd() {
+  let gone: number | null = null, plain: number | null = null, looks = 0;
+  return { take(at: number, s: Sight): boolean {
+    if (s === 'there') { gone = plain = null; looks = 0; return false; }
+    gone ??= at; plain = s === 'else' ? plain ?? at : null; looks++; return looks >= 3 && ((plain !== null && at - plain >= OVER) || at - gone >= BLIND);
+  } };
+}
+/** The match that was called over is on the screen again: its clock can only have stood still or gone on since `was`. A clock that went back is another match. */
+export const sameMatch = (was: { sec: number; at: number }, now: { sec: number; at: number }) => now.sec >= was.sec - 5 && now.sec <= was.sec + (now.at - was.at) / 1000 + 5;
 /** How the panel gets it: rivals, the others of your team, and you. Before the side is known there are no rivals to show. */
 export function teams(f: Found): { foes: number[]; mates: number[]; me?: number } | null {
   if (f.side === null) return null; const [a, b] = [f.ids.slice(0, 5), f.ids.slice(5)], [us, them] = f.side ? [b, a] : [a, b];

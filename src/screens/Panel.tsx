@@ -18,7 +18,7 @@ import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { say } from '../toast';
-import { fresh, LEADS, mmss, nameOf, useMatch, useNow } from '../timer';
+import { fresh, LEADS, mmss, nameOf, useAsks, useMatch, useNow } from '../timer';
 import { coming, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
 import { Whole } from '../Whole';
@@ -31,7 +31,7 @@ const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] :
 const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
 function Clock({ wide }: { wide: boolean }) {
-  const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end } = useMatch(), { stop, state } = useScan(), { back } = useNav(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
+  const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end, stillOn, blind } = useMatch(), { stop, state } = useScan(), asks = useAsks(), k = t.ky, { back } = useNav(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
   useEffect(() => { if (!match) setLeaving(false); }, [match]);
   const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
@@ -42,12 +42,18 @@ function Clock({ wide }: { wide: boolean }) {
           <>
             <Unseen>{t.pn.title}</Unseen>
             <Pressable testID="clock" accessibilityRole="button" accessibilityLabel={`${time}. ${t.pn.adjust}`} aria-expanded={steps} onPress={() => setSteps(!steps)} style={{ minWidth: wide ? 170 : 104 }}><Head size={wide ? 72 : 44} color={sound ? '#2A0B04' : c.ink} style={{ fontVariant: ['tabular-nums'] }}>{time}</Head></Pressable>
-            <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : next)}</Tx>
+            <Tx testID="sound" bold size={wide ? 22 : 16} numberOfLines={2} color={sound ? '#2A0B04' : held ? c.hot : c.ink} style={{ flex: 1 }}>{sound ?? (held ? g.paused : asks ? k.ask.t : blind ? k.hush : next)}</Tx>
             <Pressable testID="hold" accessibilityRole="button" accessibilityLabel={held ? g.resume : g.pause} onPress={hold} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, backgroundColor: held ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, opacity: pressed ? 0.6 : 1 })}>{held ? <View style={{ width: 0, height: 0, borderLeftWidth: 17, borderTopWidth: 11, borderBottomWidth: 11, borderLeftColor: '#2A0B04', borderTopColor: 'transparent', borderBottomColor: 'transparent', marginLeft: 5 }} /> : [0, 1].map((i) => <View key={i} style={{ width: 6, height: 20, borderRadius: 2, backgroundColor: c.ink }} />)}</Pressable>
             <Out label={q.a11y} open={leaving} size={size} tone={sound ? '#2A0B04' : c.hot} onPress={() => setLeaving(!leaving)} />
           </>
         ) : <><View style={{ flex: 1, gap: 1, paddingVertical: 6 }}><Head h={1} size={26} numberOfLines={1}>{t.pn.title}</Head>{ready ? null : <Tx testID="order" size={13} color={c.dim}>{t.au.order}</Tx>}</View><Pressable testID="start-now" accessibilityRole="button" onPress={() => begin(0)} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, paddingHorizontal: 18, justifyContent: 'center', borderWidth: 1.5, borderColor: ready ? c.hot : c.line, backgroundColor: ready ? c.hot : 'transparent', opacity: pressed ? 0.7 : 1 })}><Tx bold color={ready ? '#2A0B04' : c.ink}>{g.start}</Tx></Pressable>{state === 'off' ? null : <Out label={t.ky.cancel} size={size} tone={c.hot} onPress={() => { stop(); say(t.ky.offDone); }} />}</>}
       </View>
+      {match && asks && !leaving ? (
+        <View testID="still-on" accessibilityRole="alert" style={{ gap: 10, paddingHorizontal: 16, paddingBottom: 12, maxWidth: 640 }}>
+          <Tx size={15}>{k.ask.note}</Tx>
+          <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}><Button label={k.ask.yes} onPress={stillOn} /></View><View style={{ flex: 1 }}><Button tone="plain" label={k.ask.no} onPress={() => { stop(); end(); setDraft(NOBODY); say(q.done); }} /></View></View>
+        </View>
+      ) : null}
       {match && leaving ? (
         <View testID="quit-ask" style={{ gap: 10, paddingHorizontal: 16, paddingVertical: 12, maxWidth: 640, backgroundColor: c.card }}>
           <Tx bold>{q.ask}</Tx>

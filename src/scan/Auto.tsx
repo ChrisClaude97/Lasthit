@@ -18,7 +18,7 @@ import { useScan } from './scan';
 const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: on ? c.good : c.all }} />;
 /** Says what the panel sees, and asks only what the picture doesn't tell. */
 export function Auto() {
-  const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, lost, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
+  const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, lost, over, goOn, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
   if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.hot, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} />{host ? null : <Tx size={14} color={c.dim}>{k.choose}</Tx>}</Card>;
   const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), leave = () => { stop(); say(match ? k.offClock : k.offDone); };
@@ -26,6 +26,12 @@ export function Auto() {
   const out = (label: string) => <Pressable testID="auto-cancel" accessibilityRole="button" onPress={leave} style={({ pressed }) => ({ minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: 16, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={15} color={c.hot}>{label}</Tx></Pressable>;
   // The game is on the screen and the match isn't yet: that is hero selection most times, and nothing is wrong.
   const wait = why === 'bar' && !fail;
+  if (over) return (
+    <Card testID="auto-over" style={{ gap: 10 }}>
+      <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx bold size={17} style={{ flex: 1 }}>{k.over.t}</Tx>{out(k.stop)}</View>
+      <Tx size={15}>{k.over.note}</Tx><Button tone="plain" label={k.over.on} onPress={goOn} />
+    </Card>
+  );
   if (!found || (state === 'none' && !n)) return (
     <Card testID="auto" style={{ gap: 10 }}>
       <View style={[s.line, { gap: 10 }]}><Dot on={false} /><Tx testID="auto-state" bold size={17} style={{ flex: 1 }}>{wait ? k.waiting : k.looking}</Tx>{out(k.cancel)}</View>

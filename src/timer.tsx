@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
 import { lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
-import { clockOf, coming, THINGS, warnings, type Match, type Next, type Thing } from './timings';
+import { clockOf, coming, forgotten, THINGS, unsure, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { say as tell } from './toast';
@@ -25,6 +25,9 @@ export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroBy
 export const what = (t: Strings, k: Key) => (k === 'ult' ? t.pn.big : k === 'bkb' ? t.pn.bkb : t.pn.back);
 function useTimer() {
   const { t, lang } = useStore(), [match, setMatch] = useState<Match | null>(null), [setup, setSetup] = useState<Setup>(START), [last, setLast] = useState<{ text: string; at: number } | null>(null), ready = useRef(false);
+  /** The detector doesn't see the match right now, so no warning sounds. */ const [blind, setBlind] = useState(false);
+  /** The match that was just called over, to go on with it if it wasn't. */ const kept = useRef<Match | null>(null), now = useRef(match); now.current = match;
+  /** Who follows the match on the screen: a warning goes through here first, and only sounds if the match is still there. null: nobody looks. */ const gate = useRef<((sound: () => void) => void) | null>(null);
   useEffect(() => {
     AsyncStorage.getItem(KEY).then((x) => {
       const v = JSON.parse(x ?? 'null'); if (v?.setup) setSetup({ ...START, ...v.setup });
@@ -34,6 +37,8 @@ function useTimer() {
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
   const warn = useCallback((text: string) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang); if (setup.buzz) buzz(); }, [setup, lang]);
   /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; k: Key; at: number } | null>(null);
+  /** The last warning sent. When the clock of the screen corrects ours by half a second, the same second passes twice. */ const sent = useRef({ text: '', at: 0 });
+  const finish = useCallback(() => { kept.current = now.current; setMatch(null); setLast(null); }, []);
   const running = !!match && match.held === null;
   useEffect(() => {
     if (!running) return;
@@ -42,14 +47,17 @@ function useTimer() {
     const id = setInterval(() => {
       const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on), back = setup.foes ? returned(match.taps ?? [], (x) => spanOf(match, x), from, to) : []; from = to;
       const said = [...(list.length ? [sentence(t, list, setup.lead)] : []), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))];
-      if (said.length) warn(said.join('. '));
+      if (!gate.current && unsure(match, to)) { if (forgotten(match, to)) { finish(); tell(t.ky.over.done); } return; }
+      if (said.length) { const text = said.join('. '); if (text === sent.current.text && Date.now() - sent.current.at < 8000) return; sent.current = { text, at: Date.now() }; if (gate.current) gate.current(() => warn(text)); else warn(text); }
     }, 400);
     return () => { clearInterval(id); try { deactivateKeepAwake(KEY)?.catch?.(() => {}); } catch { /* It was not on. */ } };
-  }, [running, match, setup, t, warn]);
+  }, [running, match, setup, t, warn, finish]);
   return useMemo(() => {
-    const edit = (fn: (m: Match, clock: number) => Match) => setMatch((m) => (m ? fn(m, clockOf(m, Date.now())) : m)), /** The same for what the person marks: it can be undone. */ mark = (fn: (m: Match, clock: number) => Match) => edit((m, now) => step(m, fn(m, now)));
+    const edit = (fn: (m: Match, clock: number) => Match) => setMatch((m) => (m ? fn(m, clockOf(m, Date.now())) : m)), /** The same for what the person marks: it can be undone. */ mark = (fn: (m: Match, clock: number) => Match) => edit((m, now) => ({ ...step(m, fn(m, now)), sure: now, asks: undefined }));
     return {
-      match, setup, last, warn,
+      match, setup, last, warn, gate, finish, blind, setBlind,
+      /** It wasn't over: everything as it was, and the clock where it would be. */ resume: () => { const m = kept.current; if (m) setMatch((x) => x ?? m); },
+      /** The match goes on, says the person. */ stillOn: () => edit((m, now) => ({ ...m, sure: now, asks: undefined })), /** Nobody looks at the screen any more, and it wasn't the person who said so here. */ doubt: () => edit((m, now) => ({ ...m, asks: now })),
       begin: (clock = 0) => setMatch({ zero: Date.now() - clock * 1000, held: null, roshan: [], tormentor: [] }),
       /** The clock read on the screen. It only moves ours when they differ by more than what isn't sure yet. `fresh`: another match, so what was marked goes. */
       sync: (x: { sec: number; at: number; still: boolean; slack?: number }, fresh: boolean) => setMatch((old) => {
@@ -68,7 +76,7 @@ function useTimer() {
       /** The last thing they did, whatever it was. */ back: () => edit(undone), /** More or fewer seconds left for one mark. */ move: (x: Mark, sec: number) => mark((m, now) => moved(m, x, sec, now)), /** One kind of thing put away until the next match. */ away: (k: Thing) => mark((m) => ({ ...m, off: [...(m.off ?? []), k] })),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };
-  }, [match, setup, last, warn, t]);
+  }, [match, setup, last, warn, t, blind, finish]);
 }
 const Context = createContext<ReturnType<typeof useTimer> | null>(null);
 export const TimerProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useTimer()}>{children}</Context.Provider>;
@@ -88,10 +96,12 @@ export function useNow<T extends string | number | boolean | null>(m: Match | nu
 /** What just sounded, for a few seconds. */
 const fresh = (last: { text: string; at: number } | null) => (last && Date.now() - last.at < 12_000 ? last.text : null);
 export { fresh, nameOf };
+/** The question of a clock that can't see the screen, when most matches are already over. Without a yes it stays quiet. */
+export const useAsks = () => { const { match, gate } = useMatch(); return useNow(match, (now) => !!match && match.held === null && !gate.current && unsure(match, now)); };
 /** The clock stays on top of every other page while a match runs. */
 export function TimerBar() {
-  const { t } = useStore(), { go } = useNav(), { match, setup, last, hide } = useMatch(), now = useClock(match); if (!match || match.hid) return null;
-  const next = coming(match, now, setup.on)[0], text = fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.pn.title);
+  const { t } = useStore(), { go } = useNav(), { match, setup, last, hide, blind } = useMatch(), now = useClock(match), asks = useAsks(); if (!match || match.hid) return null;
+  const next = coming(match, now, setup.on)[0], text = asks ? t.ky.ask.t : blind ? t.ky.hush : fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.pn.title);
   const ink = fresh(last) ? '#2A0B04' : c.ink;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>

@@ -93,28 +93,28 @@ export function sideIn({ g: _g, s, cx, top }: Frame, p: Pic): 0 | 1 | null {
   const [l, r] = count(mark); return l && !r ? 0 : r && !l ? 1 : null;
 }
 /** Where each figure of the clock is, from the middle: the game gives all of them the same width. One figure of minutes, or two. */
-const PLACES = [[-11, 1.75, 11], [-15.5, -6.25, 7, 16]], NUDGE = [0, -0.5, 0.5, -1, 1], ASIDE = [...NUDGE, -1.5, 1.5, -2, 2], TALL = [9, 8.5, 9.5];
+const PLACES = [[-11, 1.75, 11], [-15.5, -6.25, 7, 16], /* Some screens draw a short clock a little to the right. */ [-9.25, 5.25, 14.25]], NUDGE = [0, -0.5, 0.5, -1, 1], ASIDE = [...NUDGE, -1.5, 1.5, -2, 2], TALL = [9, 8.5, 9.5];
 /** The game clock in seconds, as the game writes it: before the horn it counts down with no sign. null when it can't be read for sure: two figures that look nearly the same leave no answer. */
 export function clockIn({ g, s, cx, top }: Frame, digits: Float32Array): number | null {
-  const n = DIGIT.w * DIGIT.h, buf = new Float32Array(n); let most = 0.72, time: number | null = null;
-  for (const at of PLACES) for (const h of TALL) for (const dy of NUDGE) {
-    let v = 0, close = 1, sec = 0; const w = h * 0.8;
+  const n = DIGIT.w * DIGIT.h, buf = new Float32Array(n); let most = 0.72, time: number | null = null, /** There is a digit before the short clock: it isn't short. */ ten = false;
+  for (const at of PLACES) if (at !== PLACES[2] || !ten) for (const h of TALL) for (const dy of NUDGE) {
+    let v = 0, close = 1, sec = 0, first = 0; const w = h * 0.8;
     at.forEach((x, i) => {
       // Each one on its own: the 1 is narrower, so its neighbours come a little closer.
       const tens = i === at.length - 2; let a = -1, b = -1, d = 0;
       for (const dx of ASIDE) { level(g.patch(cx + (x + dx - w / 2) * s, top + (25 + dy + (9 - h) / 2) * s, w * s, h * s, DIGIT.w, DIGIT.h, buf)); let p = -1, r = -1, e = 0; for (let k = 0; k < (tens ? 6 : 10); k++) { const q = dot(buf, digits, k * n); if (q > p) { r = p; p = q; e = k; } else if (q > r) r = q; } if (p > a) { a = p; b = r; d = e; } }
-      v += a / at.length; close = Math.min(close, a - b); sec = sec * (tens ? 6 : 10) + d;
+      if (!i) first = a; v += a / at.length; close = Math.min(close, a - b); sec = sec * (tens ? 6 : 10) + d;
     });
-    if (v > most) { most = v; time = close >= 0.06 ? sec : null; }
+    if (at.length > 3 && first > 0.7 && v > 0.72) ten = true; if (v > most) { most = v; time = close >= 0.06 ? sec : null; }
   }
   return time;
 }
 /** Whether the clock on the screen can be the one that is counted here, at second `sec`: easier than reading it from nothing, for a small or blurred screen. Without a clock there, or with another time, it says no. */
 export function clockIs({ g, s, cx, top }: Frame, digits: Float32Array, sec: number, least = 0.66, near = 0.06): boolean {
   const v = Math.abs(Math.round(sec)), m = Math.floor(v / 60); if (m > 99) return false; const want = [...(m > 9 ? [Math.floor(m / 10)] : []), m % 10, Math.floor((v % 60) / 10), v % 10], n = DIGIT.w * DIGIT.h, buf = new Float32Array(n);
-  for (const h of TALL) for (const dy of NUDGE) {
+  for (const at of PLACES) if (at.length === want.length) for (const h of TALL) for (const dy of NUDGE) {
     const w = h * 0.8; let sum = 0, ok = true;
-    PLACES[want.length - 3].forEach((x, i) => { if (!ok) return; let own = -1, other = -1; for (const dx of ASIDE) { level(g.patch(cx + (x + dx - w / 2) * s, top + (25 + dy + (9 - h) / 2) * s, w * s, h * s, DIGIT.w, DIGIT.h, buf)); for (let k = 0; k < 10; k++) { const q = dot(buf, digits, k * n); if (k === want[i]) own = Math.max(own, q); else other = Math.max(other, q); } } sum += own / want.length; if (own < other - near) ok = false; });
+    at.forEach((x, i) => { if (!ok) return; let own = -1, other = -1; for (const dx of ASIDE) { level(g.patch(cx + (x + dx - w / 2) * s, top + (25 + dy + (9 - h) / 2) * s, w * s, h * s, DIGIT.w, DIGIT.h, buf)); for (let k = 0; k < 10; k++) { const q = dot(buf, digits, k * n); if (k === want[i]) own = Math.max(own, q); else other = Math.max(other, q); } } sum += own / want.length; if (own < other - near) ok = false; });
     if (ok && sum >= least) return true;
   }
   return false;
