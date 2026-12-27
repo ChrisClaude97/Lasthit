@@ -21,14 +21,14 @@ const rivals = (l: Hero[]) => seats(snap, l.map((h) => h.id)).map(({ id, pos }) 
 /** Everything the draft shows of one hero, as a person reads it. */
 const seen = (h: Hero, pos: number, foes: Hero[]) => { const p = heroPlan(snap, h, pos, foes, items, purposes); return { p, goals: JSON.stringify(aims(snap, h, p.side, pos, rivals(foes), by, items)), goods: JSON.stringify(p.goods && [p.goods.start, p.goods.early, p.goods.kit, p.goods.core, p.goods.vs, p.goods.out].map((l) => l.map((x) => [x.k, Math.round(100 * x.now), x.move, x.proofs[0]?.foe]))), skills: JSON.stringify([p.learned?.pick, p.learned?.shifts, p.tal]) }; };
 
-test('two roles of the same hero never have the same items, and the same skill order is said and explained', () => {
+test('two roles of the same hero never copy their items: when their own games buy the same, the page says it, and the same with the skill order', () => {
   let pairs = 0, same = 0, twins = 0;
   for (const h of heroes) for (const side of SIDES) {
     const l = rolesIn(snap, h.id, side).map((r) => ({ pos: r.pos, x: shape(goods(snap, h.id, side, r.pos, [], items, purposes), learned(snap, h, side, r.pos, [])) }));
     l.forEach((a, i) => l.slice(i + 1).forEach((b) => {
       if (!a.x.items || !b.x.items) return; pairs++;
-      // Only the two supports may end with the same items, when their own games say so. The page says it, with the games of each one.
-      if (a.x.items === b.x.items) { twins++; const told = sameItems(snap, h.id, side, a.pos, items, purposes); assert.ok(a.pos >= 4 && b.pos >= 4, `${h.name} ${side} ${a.pos} and ${b.pos}`); assert.deepEqual(told.find((o) => o.pos === b.pos)?.n, gamesAt(snap, h.id, side, b.pos)); const nums = (p: number) => JSON.stringify(goods(snap, h.id, side, p, [], items, purposes)!.core.map((y) => [y.k, y.n])); assert.notEqual(nums(a.pos), nums(b.pos)); }
+      // Two roles may end with the same items only when each one's own games say so (Legion Commander offlane and support 4, Dec 27). The page says it with the games of each one, from both sides, and every item has its own count.
+      if (a.x.items === b.x.items) { twins++; const told = sameItems(snap, h.id, side, a.pos, items, purposes); const who = `${h.name} ${side} ${a.pos} and ${b.pos}`; assert.equal(told.find((o) => o.pos === b.pos)?.n, gamesAt(snap, h.id, side, b.pos), who); assert.equal(sameItems(snap, h.id, side, b.pos, items, purposes).find((o) => o.pos === a.pos)?.n, gamesAt(snap, h.id, side, a.pos), who); for (const p of [a.pos, b.pos]) assert.ok(goods(snap, h.id, side, p, [], items, purposes)!.core.every((y) => y.n <= gamesAt(snap, h.id, side, p)), who); const nums = (p: number) => JSON.stringify(goods(snap, h.id, side, p, [], items, purposes)!.core.map((y) => [y.k, y.n])); assert.notEqual(nums(a.pos), nums(b.pos), who); }
       if (a.x.skills !== b.x.skills || !a.x.skills) return; same++;
       const told = sameOrder(snap, h.id, side, a.pos); assert.ok(told?.others.some((o) => o.pos === b.pos), `${h.name} ${a.pos} and ${b.pos} skill the same and the page doesn't say it`); assert.ok(told!.mine.n >= MIN.build && told!.others.every((o) => o.n >= MIN.build));
     }));
