@@ -39,7 +39,7 @@ function Clock({ wide }: { wide: boolean }) {
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
       {/* It wraps when there is no room: the program's window can be as narrow as a receipt on a 4K screen. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 14 : 12, paddingVertical: 4, minHeight: wide ? 92 : 68 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: wide ? 12 : 8, paddingHorizontal: wide ? 14 : 12, paddingVertical: 4, minHeight: wide ? 92 : 68 }}>
         {wide ? <Pressable testID="panel-back" accessibilityRole="button" accessibilityLabel={t.back} onPress={back} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Tx size={34} color={sound ? '#2A0B04' : c.ink} style={{ lineHeight: 38 }}>‹</Tx></Pressable> : null}
         {match ? (
           <>
