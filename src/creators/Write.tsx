@@ -6,7 +6,8 @@ import { ChooseHero } from '../ChooseHero';
 import { DidYouMean, Nothing, SearchBox } from '../heroList';
 import { nearest } from '../near';
 import { mainRole, opens, viewOf } from '../pick';
-import { MIN } from '../config';
+import { MIN, START_GOLD } from '../config';
+import { stepText } from '../stepText';
 import { itemPlan, LATE } from '../stats';
 import { useNav, useShown } from '../nav';
 import { tiersOf, type Tier } from '../neutral';
@@ -47,12 +48,12 @@ function Order({ hero, build, set }: { hero: Hero; build: Build; set: (b: Build)
   );
 }
 function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phase: Phase; build: Build; set: (b: Build) => void }) {
-  const { t, lang, snap } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], role = pos || mainRole(snap, hero.id), put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
+  const { t, lang, snap } = useStore(), [open, setOpen] = useState(false), [q, setQ] = useState(''), list = build.items[phase], role = pos || mainRole(snap, hero.id), sum = list.reduce((a, k) => a + (items[k]?.c ?? 0), 0), put = (next: string[]) => set({ ...build, items: { ...build.items, [phase]: next } });
   // Before anybody types, what players of this hero buy at that moment. A box with nothing under it looked broken.
   const { found, usual, close, none } = useMemo(() => {
     const all = Object.entries(items), typed = fold(q); if (typed) { const l = all.filter(([, x]) => fold(x.es).includes(typed) || fold(x.en).includes(typed)); return { found: (l.length ? l : nearest(q, all, ([, x]) => [x.es, x.en])).slice(0, 12), usual: 0, close: !l.length, none: false }; }
     const plan = itemPlan(viewOf(snap, hero.id, opens(snap, hero.id), role), items), l = plan ? { start: plan.start, early: [...withKit(plan), ...plan.flex], core: [...coreOf(plan), ...plan.flex], late: often(plan.tail) }[phase] : [];
-    return { found: l.filter((x) => items[x.k] && !list.includes(x.k)).slice(0, 12).map((x) => [x.k, items[x.k]] as const), usual: plan?.n ?? 0, close: false, none: phase === 'late' && !l.length };
+    return { found: l.filter((x) => items[x.k] && (phase === 'start' || !list.includes(x.k))).slice(0, 12).map((x) => [x.k, items[x.k]] as const), usual: plan?.n ?? 0, close: false, none: phase === 'late' && !l.length };
   }, [q, list, phase, snap, hero, role]);
   return (
     <View style={{ gap: 8 }}>
@@ -61,6 +62,7 @@ function Items({ hero, pos, phase, build, set }: { hero: Hero; pos: number; phas
         {list.map((k, i) => <Pressable key={i} accessibilityRole="button" accessibilityLabel={t.cr.remove(items[k][lang])} onPress={() => put(list.filter((_, j) => j !== i))} style={[s.chip, { backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 9 }]}><ItemArt k={k} w={36} /><Tx size={15}>{`${items[k][lang]}  ×`}</Tx></Pressable>)}
         {list.length < MAX_ITEMS ? <Chip label={t.cr.addItem} on={open} onPress={() => setOpen(!open)} /> : null}
       </View>
+      {phase === 'start' && list.length ? <Tx testID="start-sum" size={14} color={sum > START_GOLD ? c.bad : c.dim} {...(sum > START_GOLD ? { accessibilityRole: 'alert' as const } : {})}>{sum > START_GOLD ? stepText[lang].over(num(sum, lang), num(START_GOLD, lang)) : stepText[lang].gold(num(sum, lang), num(START_GOLD, lang))}</Tx> : null}
       {open && list.length < MAX_ITEMS ? <View style={{ gap: 8 }}><SearchBox id={`item-${phase}`} value={q} onChange={setQ} placeholder={t.cr.itemSearch} />{q.trim() ? close && found.length ? <DidYouMean list={found.map(([, x]) => x[lang])} /> : found.length ? null : <Nothing text={t.cr.itemNone(q.trim())} clear={() => setQ('')} /> : found.length ? <Tx size={14} color={c.dim}>{t.cr.itemUsual(role ? `${hero.name} ${t.posName[role]}` : hero.name, num(usual, lang))}</Tx> : none ? <Tx testID="late-nothing" size={14} color={c.dim}>{t.cr.lateNone(role ? `${hero.name} ${t.posName[role]}` : hero.name, clock(LATE), MIN.item)}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{found.map(([k, x]) => <Chip key={k} label={x[lang]} icon={<ItemArt k={k} w={34} />} onPress={() => { put([...list, k]); setQ(''); }} />)}</View></View> : null}
     </View>
   );

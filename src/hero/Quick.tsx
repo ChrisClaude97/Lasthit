@@ -61,7 +61,7 @@ export default function Quick({ hero, side, role, open, wide }: { hero: Hero; si
           : <View style={{ flex: 1 }}><Tx size={13} color={c.dim}>{w.big}</Tx><Tx bold color={c.dim}>{w.none}</Tx><Tx size={13} color={c.dim}>{w.noBig(n0(n), MIN.proGames)}</Tx></View>}
       </View>
       <View style={{ flexDirection: 'row', gap: 12 }}>{!q.vs.length && lane?.bad.length ? <Lanes id="quick-vs" title={st.hard} list={lane.bad} pos={role} most={q.most[0]} open={open} /> : <Ties id="quick-vs" title={w.worst} list={q.vs} most={q.most[0]} open={open} />}{!q.al.length && lane?.good.length ? <Lanes id="quick-al" title={st.easy} list={lane.good} pos={role} most={q.most[1]} open={open} /> : <Ties id="quick-al" title={w.best} list={q.al} most={q.most[1]} open={open} />}</View>
-      {(!q.vs.length && lane?.bad.length) || (!q.al.length && lane?.good.length) ? <Tx size={13} color={c.dim}>{st.gold}</Tx> : null}
+      {(!q.vs.length && lane?.bad.length) || (!q.al.length && lane?.good.length) ? <Tx size={13} color={c.dim}>{st.ahead}</Tx> : null}
       <Tx size={13} color={c.dim}>{`${every === null ? '' : `${w.every(pct(every, lang), n0(all[0]))}. `}${side === 'pro' ? w.footPro(snap.patch.latest) : w.foot(snap.patch.latest)}`}</Tx>
     </View>
   );

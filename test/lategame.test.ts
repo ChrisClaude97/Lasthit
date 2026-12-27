@@ -34,7 +34,7 @@ test('every hero has its late game in every position it is played in, or says th
 });
 test('the block comes right after the middle of the game, also without a plan and in a position nobody plays', () => {
   const f = read('src/hero/Items.tsx'), at = (x: string) => { const i = f.indexOf(x); assert.ok(i > 0, x); return i; };
-  assert.ok(at('title={t.itemsStart}') < at('title={t.itemsEarly}') && at('title={t.itemsEarly}') < at('title={t.itemsCore}') && at('title={t.itemsCore}') < at('<View ref={late}><LateGame hero={hero} />') && at('<View ref={late}>') < at('<View ref={lift}>'));
+  assert.ok(at('<Start hero={hero}') < at('title={t.itemsEarly}') && at('title={t.itemsEarly}') < at('title={t.itemsCore}') && at('title={t.itemsCore}') < at('<View ref={late}><LateGame hero={hero} />') && at('<View ref={late}>') < at('<View ref={lift}>'));
   assert.match(f, /if \(!plan\) return <>.*<LateGame hero=\{hero\} \/>/); assert.match(f, /rows=\{plan\.mid\}/); assert.doesNotMatch(f, /plan\.late|plan\.main/);
   assert.match(read('src/hero/Teach.tsx'), /tab === 2 \? <><LateGame hero=\{hero\} \/>/);
   const b = read('src/hero/Bought.tsx'); assert.equal(b.match(/testID="late-none"/g)?.length, 2); assert.match(b, /few\(MIN\.proGames\) : t\.ro\.noneWhy\(/); assert.match(b, /w\.noLate\(/);

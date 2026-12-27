@@ -98,7 +98,7 @@ export async function update(w: World): Promise<Result> {
     const release = Math.floor(Date.parse(w.dc('patch').find((p: { name: string }) => p.name === id)?.date ?? '') / 1000) || 0;
     const abilityIds = w.dc('ability_ids'), notes = w.dc('patchnotes');
     /** The snapshot and, from the same matches, what goes below each hero's first screen. */
-    const build = (o: Parameters<typeof assemble>[0]) => { const s = assemble(o); deep = deeps({ pile: o.pile, pro: o.pro, facts: o.facts, abilityIds, itemIds: w.dc('item_ids'), patch: o.patch.id, now: o.now }); return s; };
+    const build = (o: Parameters<typeof assemble>[0]) => { const parts = (files.notes ?? w.files.notes).parts, s = assemble({ ...o, parts }); deep = deeps({ pile: o.pile, pro: o.pro, facts: o.facts, parts, abilityIds, itemIds: w.dc('item_ids'), patch: o.patch.id, now: o.now }); return s; };
     /** `cut`: the same patch on purpose with fewer matches, without the ones of the next patch. */
     const publish = (s: Snapshot, f: StaticData, cut = false) => {
       const problems = [...minimums(s, cut ? null : snap, w.least ?? LEAST), ...check(s, f)];

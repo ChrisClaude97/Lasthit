@@ -1,4 +1,4 @@
-import { MIN, THIN } from './config';
+import { MIN, START_GOLD, THIN } from './config';
 import type { Ability, Effect, Hero, HeroView, Item, Purpose, Snapshot, Tally } from './types';
 
 export const rate = (t: Tally | undefined, min = 1) => (t && t[0] >= min ? t[1] / t[0] : null);
@@ -107,6 +107,8 @@ export const BIG = 1000;
 /** An item is one of the late game when the middle one of its purchases came after this second: minute 27. */
 export const LATE = 1620;
 export const coreShare = (role: number | undefined) => ((role ?? 0) >= 4 ? 0.2 : 0.3);
+/** The first ones of a list for as long as the starting gold lasts. One that no longer fits leaves its place to the next. */
+export function within<T extends { k: string; q: number }>(l: T[], items: Record<string, Item>): T[] { let left = START_GOLD; return l.filter((e) => { const c = (items[e.k]?.c ?? Infinity) * e.q; if (c > left) return false; left -= c; return true; }); }
 export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const src = h?.items;
   if (!src || src.n < MIN.proGames) return null;
@@ -116,7 +118,10 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const by = new Map(src.list.map((e) => [e[0], e]));
   /** A part bought late mostly because something bigger is built from it. */
   const isPart = (e: Row) => e[3] > 720 && src.list.some((t) => items[t[0]]?.of.includes(e[0]) && t[1] >= 0.5 * e[1]);
-  const start = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n }));
+  /** What each item is bought before the horn, one by one. Together they cost more than there is: half of the players choose one and the other half another. */
+  const single = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n, q: 1 }));
+  // The whole purchase of a real game, which fits in the gold everybody starts with. With too few of those, the most bought ones for as long as the gold lasts.
+  const opens = src.open, start = opens ? opens.l.map(([k, q, m]) => { const e = by.get(k); return /* A small piece isn't in the list: its count comes from the games that say the whole purchase. */ e ? { ...row(e), share: e[4] / src.n, q } : { k, share: m / opens.n, n: m, wr: null, at: 0, q }; }) : within(single, items), gold = opens?.gold ?? start.reduce((a, e) => a + items[e.k].c * e.q, 0);
   const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && !isPart(e));
   const early = pool.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2).sort((a, b) => a[3] - b[3]).map(row);
   /** The pieces it plays with for minutes before the big item: Dragon Lance is a part of Drow's build as much as the Pike it becomes. */
@@ -124,14 +129,14 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const core = [...pool.filter((e) => e[3] > 720 && e[1] / src.n >= CORE).map(row), ...held].sort((a, b) => a.at - b.at);
   const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? e[1] / src.n < 0.2 : e[1] / src.n < CORE)).sort((a, b) => b[1] - a[1]).map(row);
   const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
-  const soon = early.filter((e) => !KIT.includes(e.k)), later = core.filter((e) => !KIT.includes(e.k)), out = new Map(start.map((e) => [e.k, e.share]));
+  const soon = early.filter((e) => !KIT.includes(e.k)), later = core.filter((e) => !KIT.includes(e.k)), out = new Map([...start, ...single].map((e) => [e.k, e.share]));
   /** The whole build in one list: what comes after the lane and, of the first minutes, what costs as much as a big item. Kaya at minute 10 is as much a part of it as the boots at 17. */
   const main = [...soon.filter((e) => items[e.k].c >= BIG && e.share >= CORE), ...later].sort((a, b) => a.at - b.at);
   /** What many buy before minute 12 and the list of the first minutes leaves out: what is spent, and pieces that end inside of something else. What the first list already tells isn't here again. */
   const skipped = src.list.filter((e) => e[3] <= 720 && e[1] / src.n >= 0.2 && items[e[0]] && !KIT.includes(e[0]) && !soon.some((x) => x.k === e[0]) && (out.get(e[0]) ?? 0) < (0.5 * e[1]) / src.n).sort((a, b) => b[1] - a[1]).map((e) => ({ k: e[0], share: e[1] / src.n, spent: items[e[0]].k === 'c' }));
   const past = [...later, ...rest].filter((e) => e.at > LATE);
   return {
-    n: src.n, start, early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > LATE), flex: rest.filter((e) => e.at <= LATE), by,
+    n: src.n, start, /** What the start costs, and where it comes from: games that say it whole, and how many of them bought exactly this. */ opens: { gold, n: opens?.n ?? 0, same: opens?.same ?? 0, how: opens ? (opens.top ? 'top' as const : 'like' as const) : 'fit' as const }, /** Bought before the horn too, instead of something of `start` and not on top of it. */ instead: single.filter((e) => /* The first wards are free: they take nobody's place. */ items[e.k]?.c && !start.some((x) => x.k === e.k)), early: soon, core: later, main, skipped, kit, late: rest.filter((e) => e.at > LATE), flex: rest.filter((e) => e.at <= LATE), by,
     /** `main` up to minute 27: the block of the middle of the game. */ mid: main.filter((e) => e.at <= LATE),
     /** The late game, by minute: everything big bought after minute 27, by many or by few, with enough purchases to say something. No item is here and in `mid`. */ tail: past.filter((e) => e.n >= MIN.item && items[e.k].c >= BIG).sort((a, b) => a.at - b.at),
     /** Late too and bought by many, but in too few games. The page names them with their count and no win rate. */ thin: past.filter((e) => e.n < MIN.item).sort((a, b) => b.n - a.n),

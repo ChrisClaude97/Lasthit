@@ -3,10 +3,12 @@ import { Pressable, View } from 'react-native';
 import { doing } from '../addText';
 import { ItemArt, letterOf, Portrait, Role, Skill } from '../art';
 import { changes, clearest, moved, type Goods, type Learned, type Pick, type Piece, type Proof } from '../build';
-import { MIN } from '../config';
-import { useSameOrder } from '../hero/same';
+import { MIN, START_GOLD } from '../config';
+import { nameOf } from '../goods';
+import { useSameItems, useSameOrder } from '../hero/same';
 import { Ladder } from '../Ladder';
 import type { Side } from '../pick';
+import { stepText } from '../stepText';
 import { heroById, items, useStore } from '../store';
 import type { Hero, When } from '../types';
 import { c, clock, dec, num, pct, Tx } from '../ui';
@@ -17,17 +19,17 @@ const Face = ({ foe, w = 40 }: { foe: When[0]; w?: number }) => (typeof foe === 
 function useFoe() { const { t } = useStore(); return (f: When[0]) => (typeof f === 'number' ? heroById.get(f)?.name ?? '' : f === 'magic' ? t.ro.build.magic : t.ro.build.phys); }
 
 /** The items of the position with what these enemies change already inside: what goes in, what is bought more or less, what leaves, and why. */
-export function GoodsList({ g, who, names, pos, wards }: { g: Goods | null; who: string; names: string; pos: number; wards: { obs: number; sen: number } | null }) {
-  const { t, lang } = useStore(), w = t.ro.build, foe = useFoe(), [how, setHow] = useState(false); if (!g) return null;
-  const p = (x: number) => pct(x, lang, 0), name = (k: string) => items[k]?.[lang] ?? k, place = t.posName[pos];
+export function GoodsList({ g, hero, side, who, names, pos, wards }: { g: Goods | null; hero: Hero; side: Side; who: string; names: string; pos: number; wards: { obs: number; sen: number } | null }) {
+  const { t, lang, notes } = useStore(), w = t.ro.build, foe = useFoe(), [how, setHow] = useState(false), same = useSameItems(hero, side, pos, g?.n ?? 0); if (!g) return null;
+  const p = (x: number) => pct(x, lang, 0), name = (k: string) => nameOf(k, items, notes)?.[lang] ?? k, place = t.posName[pos];
   const said = (x: Proof) => `${w.now(foe(x.foe), p(x.took / x.n), p(x.was), num(x.n, lang))}${x.by === 'role' ? w.by.role(place) : w.by[x.by]}`;
   const tag = (x: Piece) => (x.move ? w.tag[x.move] : !moved(x) ? '' : x.now > x.share ? w.tag.up : w.tag.down), tone = (x: Piece) => (x.move === 'out' || (!x.move && x.now < x.share) ? c.bad : c.good);
   const group = (key: string, title: string, l: Piece[], when = true) => (l.length ? (
     <View key={key} testID={`goods-${key}`} style={{ gap: 8 }}>
       <Tx size={14} bold color={c.dim}>{title}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{l.map((x) => { const m = tag(x); return (
-        <View key={x.k} testID={`good-${x.k}`} accessible accessibilityLabel={[name(x.k), when ? (x.at < 30 ? t.au.atStart : `${t.pn.minute} ${clock(x.at)}`) : '', p(x.now), m].filter(Boolean).join(', ')} style={{ alignItems: 'center', gap: 2, minWidth: 54, opacity: x.move === 'out' ? 0.6 : 1 }}>
-          <View style={m ? { borderRadius: 8, borderWidth: 2, borderColor: tone(x), padding: 1 } : { padding: 3 }}><ItemArt k={x.k} w={50} /></View>
+        <View key={x.k} testID={`good-${x.k}`} accessible accessibilityLabel={[`${name(x.k)}${x.q ? ` x${x.q}` : ''}`, when ? (x.at < 30 ? t.au.atStart : `${t.pn.minute} ${clock(x.at)}`) : '', p(x.now), m].filter(Boolean).join(', ')} style={{ alignItems: 'center', gap: 2, minWidth: 54, opacity: x.move === 'out' ? 0.6 : 1 }}>
+          <View style={m ? { borderRadius: 8, borderWidth: 2, borderColor: tone(x), padding: 1 } : { padding: 3 }}><ItemArt k={x.k} w={50} name={name(x.k)} /></View>{x.q ? <Tx size={14} bold color={c.dim}>{`x${x.q}`}</Tx> : null}
           <Tx size={14} bold>{p(x.now)}</Tx>{when ? <Tx size={13} color={c.dim}>{x.at < 30 ? t.au.start : `${clock(x.at)}'`}</Tx> : null}{m ? <Tx size={13} bold color={tone(x)}>{m}</Tx> : null}
         </View>); })}</View>
       {l.filter((x) => moved(x) || (x.move !== 'out' && x.use && key === 'vs')).map((x) => (
@@ -41,8 +43,9 @@ export function GoodsList({ g, who, names, pos, wards }: { g: Goods | null; who:
   return (
     <Block title={names ? w.title(place) : w.usual(place)}>
       <Tx testID="goods-of" size={14} color={c.dim}>{`${t.cs.draft.goods(num(g.n, lang), who)}${names && changes(g) ? ` ${t.cs.draft.goodsVs}` : ''}`}</Tx>
+      {same && !(names && changes(g)) ? <Tx testID="same-items" size={13} color={c.dim}>{same}</Tx> : null}
       <View testID="goods" style={{ gap: 18 }}>
-        {group('start', w.start, g.start, false)}
+        {group('start', `${w.start}, ${stepText[lang].gold(num(g.gold, lang), num(START_GOLD, lang))}`, g.start, false)}
         {group('kit', wards ? `${w.kit}. ${t.ro.kitNote(dec(wards.obs, lang), dec(wards.sen, lang))}` : w.kit, g.kit)}
         {group('early', w.early, g.early)}
         {group('core', w.core, g.core)}

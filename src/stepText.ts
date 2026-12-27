@@ -10,7 +10,12 @@ const es = {
   same: 'Compra lo mismo que antes: ningún objeto sube o baja claramente.', few: (b: string, a: string, min: number) => `SIN DATO para comparar: ${b} partidas esta semana y ${a} antes, y pedimos ${min} en cada lado.`,
   move: (a: string, b: string) => `${a} → ${b}`, up: 'sube', down: 'baja', rowNote: (b: string, nb: string, a: string, na: string) => `${b} de ${nb} partidas esta semana. Antes, ${a} de ${na}.`, won: (p: string) => `Gana ${p} esta semana.`,
   weekNote: 'Solo sale lo que pasa del margen: lo demás puede ser suerte.',
-  hard: 'Líneas difíciles', easy: 'Líneas favorables', gold: 'Oro contra el rival al min 10. En blanco, puede ser suerte.', pair: (n: string, min: number) => `Partida entera: SIN DATO, ${n} de ${min} con el más jugado.`, also: (i: string, n: string) => `Casi igual: ${i}, en ${n}.`,
+  hard: 'Líneas difíciles', easy: 'Líneas favorables', ahead: 'Oro contra el rival al min 10. En blanco, puede ser suerte.', pair: (n: string, min: number) => `Partida entera: SIN DATO, ${n} de ${min} con el más jugado.`, also: (i: string, n: string) => `Casi igual: ${i}, en ${n}.`,
+  gold: (g: string, all: string) => `${g} de ${all} de oro`, top: (same: string, n: string, one: boolean) => `${same} de ${n} partidas ${one ? 'salió' : 'salieron'} exactamente con esto: es la salida que más se repite.`,
+  like: (same: string, n: string, one: boolean) => `La salida real que más se parece a las demás: ${same} de ${n} partidas ${one ? 'salió' : 'salieron'} exactamente con esto, y las otras cambian algo.`,
+  fit: 'Lo más comprado antes de la bocina, mientras alcanza el oro. Todavía hay pocas partidas que digan la compra entera.',
+  instead: 'Otros que se compran al salir', insteadNote: (g: string) => `En lugar de algo de arriba, no además: todos empiezan con ${g} de oro. El porcentaje es de partidas que lo compran antes de la bocina.`,
+  over: (g: string, all: string) => `Suma ${g} de oro y se empieza con ${all}: quita algo.`,
 };
 const en: typeof es = {
   title: 'Most used builds', one: 'Most used build', size: (k) => (k === 3 ? 'The first 3 big items that most often go together in one game' : 'The first 2 big items that most often go together in one game'),
@@ -23,6 +28,11 @@ const en: typeof es = {
   same: 'It buys the same as before: no item clearly goes up or down.', few: (b, a, min) => `NO DATA to compare: ${b} games this week and ${a} before, and we ask for ${min} on each side.`,
   move: (a, b) => `${a} \u2192 ${b}`, up: 'going up', down: 'going down', rowNote: (b, nb, a, na) => `${b} of ${nb} games this week. Before, ${a} of ${na}.`, won: (p) => `Wins ${p} this week.`,
   weekNote: 'Only what goes beyond the margin is here: the rest can be luck.',
-  hard: 'Hard lanes', easy: 'Good lanes', gold: 'Gold against the rival at min 10. In white, it can be luck.', pair: (n, min) => `Whole game: NO DATA, ${n} of ${min} with the most played.`, also: (i, n) => `Nearly the same: ${i}, in ${n}.`,
+  hard: 'Hard lanes', easy: 'Good lanes', ahead: 'Gold against the rival at min 10. In white, it can be luck.', pair: (n, min) => `Whole game: NO DATA, ${n} of ${min} with the most played.`, also: (i, n) => `Nearly the same: ${i}, in ${n}.`,
+  gold: (g, all) => `${g} of ${all} gold`, top: (same, n) => `${same} of ${n} games left with exactly this: it is the start repeated the most.`,
+  like: (same, n) => `The real start that looks most like the rest: ${same} of ${n} games left with exactly this, and the others change something.`,
+  fit: 'What is bought most before the horn, for as long as the gold lasts. There are still few games that tell the whole purchase.',
+  instead: 'Others bought at the start', insteadNote: (g) => `Instead of something above, not on top of it: everybody starts with ${g} gold. The percentage is of games that buy it before the horn.`,
+  over: (g, all) => `It adds up to ${g} gold and you start with ${all}: take something out.`,
 };
 export const stepText = { es, en };

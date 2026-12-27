@@ -15,6 +15,7 @@ import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, S
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
 import { useHero, type TabProps } from './shared';
+import { Gold, useFrom } from './Start';
 import { Routes, Week } from './Steps';
 import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
@@ -22,7 +23,7 @@ import { Aghs, BaseStats } from './Teach';
 /** The place of the Items tab. */
 const ITEMS = 2;
 export default function Overview({ hero, to }: TabProps) {
-  const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav(), bigSum = useBigSum();
+  const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav(), bigSum = useBigSum(), from = useFrom();
   const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
@@ -53,7 +54,9 @@ export default function Overview({ hero, to }: TabProps) {
           <>
             <View style={{ gap: 2 }}>
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
-              <View style={{ gap: 7, paddingTop: 4 }}>{plan.start.slice(0, 5).map((e) => <ItemName key={e.k} k={e.k} w={38} size={16} />)}</View>
+              <Gold gold={plan.opens.gold} />
+              <View testID="glance-start" style={{ gap: 7, paddingTop: 4 }}>{plan.start.map((e) => <ItemName key={e.k} k={e.k} name={iname(e.k)} extra={e.q > 1 ? ` x${e.q}` : ''} w={38} size={16} />)}</View>
+              <Tx size={13} color={c.dim}>{from(plan.opens)}</Tx>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
             {first ? <View testID="first-big" style={{ gap: 2 }}><Tx size={14} color={c.dim}>{t.pl.big}</Tx><View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><ItemArt k={first.k} w={48} /><Tx bold style={{ flex: 1 }}>{t.itemAt(iname(first.k), clock(first.at))}</Tx></View><Tx size={13} color={c.dim}>{bigSum(first, b.n, who)}</Tx>{later && clock(later) !== clock(first.at) ? <Tx testID="two-minutes" size={13} color={c.dim}>{t.ls.items.two(clock(first.at), num(first.n, lang), clock(later))}</Tx> : null}</View> : null}

@@ -8,7 +8,9 @@ import { neutralText } from '../neutralText';
 import { ItemArt } from '../art';
 import { c, Card, Chip, clock, NoData, num, pct, s, Section, Tx } from '../ui';
 import { LateGame, List, Opens, when } from './Bought';
+import { useSameItems } from './same';
 import { useHero, type TabProps } from './shared';
+import Start from './Start';
 import { Routes, Week } from './Steps';
 import { SITUATIONAL } from './Situational';
 import { Shortcuts } from './Jump';
@@ -18,17 +20,18 @@ import { Bags, BuildLine, Lift, Openings } from './Lift';
 import { deepText } from '../deepText';
 
 export default function Items({ hero, to }: TabProps) {
-  const { b, role, who, t, lang, few, iname, sample } = useHero(hero), plan = b.plan, core = useRef<any>(null), neutral = useRef<any>(null), lift = useRef<any>(null), bags = useRef<any>(null), situ = useRef<any>(null), late = useRef<any>(null);
+  const { b, role, side, who, t, lang, few, iname, sample } = useHero(hero), plan = b.plan, core = useRef<any>(null), neutral = useRef<any>(null), lift = useRef<any>(null), bags = useRef<any>(null), situ = useRef<any>(null), late = useRef<any>(null), same = useSameItems(hero, side, role, b.n);
   // What neutral items do and when they come doesn't need any game.
   if (!plan) return <><NoData title={t.noData} why={few(MIN.proGames)} /><LateGame hero={hero} /><Neutrals hero={hero} /></>;
   const groups = situational(b.now, items, purposes) ?? [], all = num(plan.n, lang);
   return (
     <>
+      {same ? <Tx testID="same-items" size={14} color={c.dim}>{same}</Tx> : null}
       <Routes hero={hero} />
       <Week hero={hero} />
       <BuildLine hero={hero} />
       <Shortcuts list={[[t.itemsCore, core], [t.itemsLate, late], [deepText[lang].lift, lift], [deepText[lang].bag, bags], [neutralText[lang].title, neutral], [t.situ, situ]]} />
-      <Section title={t.itemsStart} note={t.itemStartNote}><List hero={hero} all={plan.n} rows={plan.start} time={false} /></Section>
+      <Start hero={hero} plan={plan} />
       <Openings hero={hero} />
       <Section title={t.itemsEarly} note={`${t.itemNote} ${t.ls.items.early}`}><List hero={hero} all={plan.n} rows={plan.early} />{plan.skipped.length ? <Tx testID="skipped" size={14} color={c.dim}>{t.ls.items.skipped(names(plan.skipped.map((e) => `${iname(e.k)}, ${pct(e.share, lang, 0)} (${e.spent ? t.ls.items.spent : t.ls.items.piece})`), lang, 9))}</Tx> : null}</Section>
       <Kit hero={hero} />

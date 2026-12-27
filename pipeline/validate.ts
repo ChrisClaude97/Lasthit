@@ -1,6 +1,6 @@
 import { CAMPS, LIFE, place } from '../src/map/places';
 import { lettersOf, levelsFor, STATS } from '../src/creators';
-import { ENOUGH_RANKED, FLOOR, MIN, WINDOW } from '../src/config';
+import { ENOUGH_RANKED, FLOOR, MIN, START_GOLD, WINDOW } from '../src/config';
 import { SHORTEST } from './aggregate';
 import { rolesOf } from '../src/stats';
 import type { First, HeroBlocks, Snapshot, StaticData, Tally, Post } from '../src/types';
@@ -30,6 +30,8 @@ function proParts(hero: StaticData['heroes'][number], h: HeroBlocks, facts: Stat
     for (const e of d.items?.list ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[4] <= e[1] && facts.items[e[0]], `${name}: item ${e[0]} does not add up`);
     for (const e of d.items?.parts ?? []) must(e[1] <= d.items!.n && e[2] <= e[1] && e[5] <= e[1] && facts.items[e[4]]?.of.includes(e[0]), `${name}: piece ${e[0]} does not add up`);
     const sets = d.items?.sets, week = d.items?.week; if (sets) must(sets.of <= d.items!.n && sets.l.length > 0 && sets.l.reduce((a, x) => a + x.n, 0) <= sets.of && sets.l.every((x) => x.n >= MIN.item && x.w <= x.n && x.k.length === sets.size && x.k.every((k) => facts.items[k[0]] && (!k[2] || facts.items[k[0]].of.includes(k[2])))), `${name}: the items that go together do not add up`);
+    if (d.fall) must(d.fall[0] <= d.n && d.fall[2] <= d.fall[0] && d.fall[3] <= d.fall[1], `${name}: the deaths do not add up`);
+    const open = d.items?.open; if (open) must(open.same > 0 && open.same <= open.n && open.n <= d.n && !!open.top === open.same >= MIN.build && open.gold > 0 && open.gold <= START_GOLD && open.l.length > 0 && open.l.every((x) => x[1] > 0 && x[2] >= open.same && x[2] <= open.n) && open.l.reduce((a, x) => a + (facts.items[x[0]]?.c ?? 0) * x[1], 0) <= open.gold, `${name}: the starting items do not fit the starting gold`);
     if (week) must(week.a + week.b === d.items!.n && (week.l ?? []).every((x) => facts.items[x[0]] && x[1] <= week.a && x[2] <= week.b && x[3] <= x[2]), `${name}: the week does not add up`);
     for (const pair of hero.tal) must(pair.reduce((a, t) => a + (d.tal?.[t.id]?.[0] ?? 0), 0) <= d.n, `${name}: more talents chosen than games`);
     for (const sp of d.sight?.spots ?? []) must(sp[1] >= 0 && sp[1] <= 100 && sp[2] >= 0 && sp[2] <= 100, `${name}: ward off the map`);

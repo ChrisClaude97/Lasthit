@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { far, nearest, steps } from '../src/near';
 import { farmers, gamePlan, heroPlan, reach, seats } from '../src/plan';
 import { drafts } from '../src/draftText';
-import type { Snapshot, StaticData } from '../src/types';
+import type { Notes, Snapshot, StaticData } from '../src/types';
+const PARTS = (JSON.parse(readFileSync('src/data/notes.json', 'utf8')) as Notes).parts;
 
 const snap: Snapshot = JSON.parse(readFileSync('src/data/snapshot.json', 'utf8')), facts: StaticData = JSON.parse(readFileSync('src/data/static.json', 'utf8'));
 const id = (name: string) => facts.heroes.find((h) => h.name === name)!.id, hero = (name: string) => facts.heroes.find((h) => h.name === name)!, names = (q: string) => nearest(q, facts.heroes, (h) => [h.name]).map((h) => h.name);
@@ -45,7 +46,7 @@ test('every hero has a plan that says only what its games say', () => {
   for (const h of facts.heroes) {
     const pos = seats(snap, [h.id])[0].pos, p = heroPlan(snap, h, pos, foes, facts.items, facts.purposes), ids = foes.map((x) => x.id);
     assert.ok(p.real && p.goods && p.learned, h.name); assert.ok(p.duels.every((x) => ids.includes(x.id) && x.e.n > 0)); assert.ok(p.learned.shifts.every((x) => ids.includes(x.foe) && x.n >= 30)); assert.ok(p.tal.every((x) => x.n >= 30 && (typeof x.foe !== 'number' || ids.includes(x.foe))));
-    for (const x of [...p.goods.start, ...p.goods.early, ...p.goods.kit, ...p.goods.core, ...p.goods.vs, ...p.goods.out]) { assert.ok(facts.items[x.k], x.k); assert.ok(x.n <= p.goods.n && x.now > 0 && x.now < 1.001, `${h.name} ${x.k}`); for (const y of x.proofs) assert.ok(y.n >= 30 && y.took <= y.n && (typeof y.foe !== 'number' || ids.includes(y.foe)), `${h.name} ${x.k}`); }
+    for (const x of [...p.goods.start, ...p.goods.early, ...p.goods.kit, ...p.goods.core, ...p.goods.vs, ...p.goods.out]) { assert.ok(facts.items[x.k] ?? PARTS?.[x.k], x.k); assert.ok(x.n <= p.goods.n && x.now > 0 && x.now < 1.001, `${h.name} ${x.k}`); for (const y of x.proofs) assert.ok(y.n >= 30 && y.took <= y.n && (typeof y.foe !== 'number' || ids.includes(y.foe)), `${h.name} ${x.k}`); }
   }
 });
 

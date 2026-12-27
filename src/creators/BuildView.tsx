@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { onlyPoints, PHASES, type Build } from '../creators';
+import { counted, onlyPoints, PHASES, type Build } from '../creators';
 import { Ladder } from '../Ladder';
 import { useStore } from '../store';
 import type { Hero } from '../types';
@@ -31,7 +31,7 @@ export default function BuildView({ hero, build }: { hero: Hero; build: Build })
         {phases.map((p) => (
           <View key={p} style={{ gap: 6 }}>
             <Tx bold color={c.dim}>{t.cr.phase[p]}</Tx>
-            <View style={{ gap: 7 }}>{build.items[p].map((k, i) => <ItemName key={i} k={k} w={42} size={16} name={build.names?.items[k]?.[lang]} />)}</View>
+            <View style={{ gap: 7 }}>{counted(build.items[p]).map(([k, q]) => <ItemName key={k} k={k} w={42} size={16} extra={q > 1 ? ` x${q}` : ''} name={build.names?.items[k]?.[lang]} />)}</View>
           </View>
         ))}
       </Card>

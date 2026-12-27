@@ -15,12 +15,12 @@ export type By = 'own' | 'hero' | 'role';
 /** How often something is chosen against one enemy (`took` of `n` games) and how often is usual in the same games against anybody else. */
 export interface Proof { by: By; foe: When[0]; took: number; n: number; was: number }
 export interface Piece {
-  k: string; /** Second of the match when it is bought, on average. */ at: number; /** Games of the position that bought it, and their part. */ n: number; share: number;
+  k: string; /** How many of it, when it is more than one. */ q?: number; /** Second of the match when it is bought, on average. */ at: number; /** Games of the position that bought it, and their part. */ n: number; share: number;
   /** The same part once every proven change is added. An estimate: nobody has enough games against these exact enemies. */ now: number;
   proofs: Proof[]; /** The skill of theirs it answers, by Valve's words. */ use?: { purpose: Purpose; why: { h: Hero; a: Ability }[] };
   /** `in`: it is in the build because of them. `out`: it leaves the build because of them. */ move?: 'in' | 'out';
 }
-export interface Goods { n: number; start: Piece[]; early: Piece[]; kit: Piece[]; core: Piece[]; /** Bought only in part of the games, and right against these enemies. */ vs: Piece[]; /** What leaves the build against them. */ out: Piece[] }
+export interface Goods { n: number; start: Piece[]; /** What the start costs. */ gold: number; early: Piece[]; kit: Piece[]; core: Piece[]; /** Bought only in part of the games, and right against these enemies. */ vs: Piece[]; /** What leaves the build against them. */ out: Piece[] }
 
 const odds = (p: number) => Math.log(p / (1 - p)), back = (x: number) => 1 / (1 + Math.exp(-x)), inside = (p: number) => Math.min(0.98, Math.max(0.01, p));
 /** The most a single enemy, and all of them together, can move an item. */
@@ -59,8 +59,8 @@ export function goods(snap: Snapshot, hero: number, side: Side, pos: number, foe
   const extra = pool.filter((x) => !inBuild.has(x.k) && !had.has(x.k) && (x.proofs.reduce((a, p) => a + lift(p), 0) > 0.15 || (x.use && x.share >= WORTH && x.n >= MIN.item && !x.proofs.some((p) => lift(p) < 0))));
   const worth = (x: Piece) => (x.proofs.length ? 2 + (x.now - x.share) * 4 : 0) + (x.use ? 1 + Math.min(1, x.use.why.length / 4) : 0) + x.now, vs: Piece[] = [];
   for (const x of extra.filter((y) => !part(y, extra) && !part(y, stays)).sort((a, b) => worth(b) - worth(a))) if (vs.length < 5 && (x.proofs.length || vs.filter((y) => y.use?.purpose === x.use?.purpose).length < 2)) vs.push({ ...x, move: 'in' });
-  const time = (a: Piece, b: Piece) => a.at - b.at, cheap = (e: (typeof plan.start)[number]) => piece(e.k, 0, Math.round(e.share * plan.n), e.share);
-  return { n: plan.n, start: base.start.map(cheap), kit, early: stays.filter((x) => x.at <= 720).sort(time), core: stays.filter((x) => x.at > 720).sort(time), vs: vs.sort(time), out: left };
+  const time = (a: Piece, b: Piece) => a.at - b.at, cheap = (e: (typeof plan.start)[number]) => ({ ...piece(e.k, 0, Math.round(e.share * plan.n), e.share), ...(e.q > 1 ? { q: e.q } : {}) });
+  return { n: plan.n, start: base.start.map(cheap), gold: plan.opens.gold, kit, early: stays.filter((x) => x.at <= 720).sort(time), core: stays.filter((x) => x.at > 720).sort(time), vs: vs.sort(time), out: left };
 }
 
 /** A change somebody would notice: two points of a hundred. */
@@ -105,6 +105,11 @@ const first = (snap: Snapshot, id: number, side: Side, pos: number) => { const b
 export function sameOrder(snap: Snapshot, id: number, side: Side, pos: number) {
   const mine = first(snap, id, side, pos); if (!mine) return null;
   const l = rolesIn(snap, id, side).flatMap((r) => (r.pos === pos ? [] : first(snap, id, side, r.pos) ?? [])).filter((x) => x.key === mine.key); return l.length ? { mine, others: l } : null;
+}
+
+/** The other positions where this hero buys exactly the same, each from its own games. The two supports of some heroes do, and the page says it so it doesn't look like a copy. */
+export function sameItems(snap: Snapshot, id: number, side: Side, pos: number, items: Record<string, Item>, purposes: Record<Purpose, string[]>): { pos: number; n: number }[] {
+  const of = (p: number) => shape(goods(snap, id, side, p, [], items, purposes), null).items, mine = of(pos); return !mine ? [] : rolesIn(snap, id, side).filter((r) => r.pos !== pos && of(r.pos) === mine).map((r) => ({ pos: r.pos, n: gamesAt(snap, id, side, r.pos) }));
 }
 
 /** A talent chosen more against one enemy. */

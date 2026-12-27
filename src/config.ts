@@ -12,6 +12,8 @@ export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/downlo
 /** The row over Dota 2 is for every account (owner, Dec 26 2026). The proof on Windows has no accounts, so only its build opens it without one. */
 export const OVER_OPEN = process.env.EXPO_PUBLIC_OVER === '1';
 export const STALE_DAYS = 3;
+/** The gold every player starts a match with. In the matches read here thousands of whole purchases end at exactly 600 and almost none a little above. */
+export const START_GOLD = 600;
 /** A new patch takes over with this many ranked matches of 7,000 MMR or more read whole: a day or two. */
 export const ENOUGH_RANKED = 3000;
 /** The least average MMR of a ranked match in the guide. Below it nothing counts, however few games a hero has. */

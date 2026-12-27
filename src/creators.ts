@@ -50,6 +50,8 @@ export const withNames = (h: Hero, b: Build, items: Record<string, Item>, tiers:
 } });
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
 export const MAX_ITEMS = 9;
+/** A list with its repeated items counted: two branches are one line that says x2. */
+export const counted = (l: string[]): [string, number][] => [...l.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())];
 
 type Had = Record<string, number>;
 /** The hero level the next point of this skill needs, or null if it can't have more. */
