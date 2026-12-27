@@ -27,7 +27,7 @@ export function OverPage() {
   useEffect(() => () => setMoving(false), [setMoving]);
   return (
     <View testID="overlay" style={{ gap: 22 }}>
-      <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.hot }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx></Card>
+      <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.hot }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx><Tx testID="over-valve" size={15} bold>{w.valve}</Tx></Card>
       <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} />{over ? null : <><Tx testID="over-only" size={14} bold color={c.all}>{host ? w.old(host.v) : w.only}</Tx>{WINDOWS && me ? <><Button label={t.ky.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{t.ky.winSafe}</Tx></> : null}</>}</Card>
       <Section title={w.look} note={w.lookNote}><Look /></Section>
       <Card style={{ gap: 14 }}>

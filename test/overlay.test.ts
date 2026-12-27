@@ -98,6 +98,8 @@ test('the row and the program are for every account, not only the owner, and not
   for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/scan/text.ts', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
   // Without an account the way to get one is there, and with one the button to download.
   assert.match(src('src/scan/Auto.tsx'), /me \? <><Button label=\{k\.winGet\}/); assert.match(src('src/overlay/OverPage.tsx'), /WINDOWS && me \? <><Button label=\{t\.ky\.winGet\}/);
+  // The owner's sentence about Valve is on the page, before anything can be downloaded.
+  assert.ok(src('src/overlay/text.ts').includes("valve: 'Valve no ha revisado ni aprobado este programa.'")); const page = src('src/overlay/OverPage.tsx'); assert.ok(page.includes('{w.valve}') && page.indexOf('{w.valve}') < page.indexOf('t.ky.winGet'));
   // Nothing that is published opens it without an account.
   for (const f of ['package.json', 'Dockerfile', 'render.yaml', 'app.json']) if (existsSync(`${import.meta.dirname}/../${f}`)) assert.ok(!src(f).includes('EXPO_PUBLIC_OVER'), f);
 });

@@ -5,6 +5,7 @@ import type { Hand } from '../scan/keys';
 export const es = {
   tab: 'Overlay', title: 'Overlay encima de Dota 2',
   notice: 'Temporizadores que marcas tú', noticeText: 'LastHit no detecta ultis, BKB ni recompras: el juego no da esa información y no la prometemos. Cuando veas a un rival usarla, pulsa tu tecla y empieza su cuenta. Lo único que sale solo son las runas y el primer Torturador, porque van con el reloj de la partida.',
+  valve: 'Valve no ha revisado ni aprobado este programa.',
   safe: 'Es una ventana transparente que solo dibuja. No abre el juego, no lee su memoria ni sus archivos, y tus clics pasan a Dota 2 como si no estuviera.',
   on: 'Mostrar encima de Dota 2', onNote: 'Pon Dota 2 en «Ventana sin bordes» (Ajustes, Vídeo). En pantalla completa exclusiva Windows no deja verlo.',
   sample: 'EJEMPLO', look: 'Así se ve', lookNote: 'Con tu tamaño y lo que elegiste. Los números son un ejemplo.',
@@ -27,6 +28,7 @@ export const es = {
 export const en: typeof es = {
   tab: 'Overlay', title: 'Overlay on top of Dota 2',
   notice: 'Timers that you mark', noticeText: "LastHit doesn't detect ultimates, BKBs or buybacks: the game doesn't give that information and we don't promise it. When you see an enemy use one, press your key and its countdown starts. Only the runes and the first Tormentor show by themselves, because they go by the match clock.",
+  valve: 'Valve has not reviewed or approved this program.',
   safe: "It is a transparent window that only draws. It doesn't open the game or read its memory or its files, and your clicks go to Dota 2 as if it weren't there.",
   on: 'Show it on top of Dota 2', onNote: 'Set Dota 2 to “Borderless window” (Settings, Video). In exclusive full screen Windows doesn’t let it show.',
   sample: 'EXAMPLE', look: 'This is how it looks', lookNote: 'With your size and what you chose. The numbers are an example.',
