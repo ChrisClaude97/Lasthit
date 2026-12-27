@@ -3,7 +3,7 @@
  * own times, and from what the person marked with a key. Nothing here knows more than that, and what isn't known is written with a question mark.
  * Only numbers and names here, no pictures: tests can play a whole match in a moment. The drawing is in src/overlay/draw.ts.
  */
-import { bigOf, KEYS, levels, span, stateOf, tapOf, type Key } from '../panel/live';
+import { bigOf, KEYS, levels, marksOf, span, stateOf, tapOf, type Key, type Mark } from '../panel/live';
 import { alive, coming, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
 import type { Hero, Item } from '../types';
 
@@ -12,7 +12,7 @@ export type Show = Rune | 'roshan' | 'tormentor' | Key;
 export const RUNES: Rune[] = ['power', 'bounty', 'water', 'wisdom'], SHOWS: Show[] = [...RUNES, 'roshan', 'tormentor', ...KEYS];
 export const SIZES = [80, 100, 125, 150] as const;
 /** What each person chooses, kept in their account. The place is measured on a screen 1080 dots tall: `x` from the middle to the middle of the row, `y` from the top. */
-export interface Overlay { on: boolean; size: (typeof SIZES)[number]; x: number; y: number; show: Show[]; /** Every kind of rune and not only the next two. */ all?: true }
+export interface Overlay { on: boolean; size: (typeof SIZES)[number]; x: number; y: number; show: Show[]; /** Everything in sight all the time, and not only in its last 2 minutes. */ all?: true }
 /** Right under the bar with the portraits, where nothing else of the game is. */
 export const PLACE = { x: 0, y: 96 }, START: Overlay = { on: true, size: 100, ...PLACE, show: SHOWS };
 const number = (v: unknown, or: number, a: number, b: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(b, Math.max(a, v))) : or);
@@ -24,6 +24,8 @@ export function tidy(x: unknown): Overlay {
 
 /** Seconds before the end when a square changes its color: first a notice, then the last call. */
 export const SOON = 30, NOW = 10;
+/** Runes, Roshan, the Tormentor and buybacks only show when this many seconds are left. Ultimates and Black King Bars stay from the moment they are marked (owner, Dec 27 2026). */
+export const NEAR = 120;
 /** How long something that came back stays, and how many squares fit in a small row. */
 export const STAY = 15, MOST = 8;
 /** `calm`: a long way to go. `soon`: 30 seconds. `now`: 10 seconds. `may`: it may be back already. `back`: it is. */
@@ -36,16 +38,17 @@ export interface Cell {
 export interface World { hero(id: number): Hero | undefined; items: Record<string, Item> }
 
 const tone = (left: number): Tone => (left <= NOW ? 'now' : left <= SOON ? 'soon' : 'calm');
-/** The runes: the next moment and the one after it, whatever they bring, or every kind when they asked for it. Whatever comes within 30 seconds is always there. */
+export const near = (x: Cell) => x.kind === 'ult' || x.kind === 'bkb' || x.left === null || x.tone === 'may' || x.left <= NEAR;
+/** The next one of each kind of rune. */
 function runes(m: Match, now: number, o: Overlay): Cell[] {
-  const on = RUNES.filter((k) => o.show.includes(k) && !m.off?.includes(k)), list = coming(m, now, on as Thing[]), last = o.all ? Infinity : Math.max(list[1]?.at ?? list[0]?.at ?? 0, now + SOON);
-  return list.filter((x) => x.at <= last).map((x) => { const left = Math.ceil(x.at - now); return { id: x.k, kind: x.k as Rune, left, tone: tone(left) }; });
+  const on = RUNES.filter((k) => o.show.includes(k) && !m.off?.includes(k)), list = coming(m, now, on as Thing[]);
+  return list.map((x) => { const left = Math.ceil(x.at - now); return { id: x.k, kind: x.k as Rune, left, tone: tone(left) }; });
 }
 function boss(m: Match, now: number, k: 'roshan' | 'tormentor', o: Overlay): Cell[] {
   if (!o.show.includes(k) || m.off?.includes(k)) return []; const n = m[k].length, last = m[k][n - 1], put = (left: number | null, t: Tone): Cell[] => [{ id: k, kind: k, left, tone: t }];
   if (k === 'tormentor') {
     // The first one is on the clock. After that it only counts from a fall that was marked.
-    const at = n ? last + TORMENTOR.again : TORMENTOR.first, left = Math.ceil(at - now); return left > 0 ? (n || left <= 60 || o.all ? put(left, tone(left)) : []) : now - at < STAY ? put(null, 'back') : [];
+    const at = n ? last + TORMENTOR.again : TORMENTOR.first, left = Math.ceil(at - now); return left > 0 ? put(left, tone(left)) : now - at < STAY ? put(null, 'back') : [];
   }
   if (!n) return []; const [a, b] = roshanBack(n), up = alive(m, k, now);
   if (up === false) { const left = Math.ceil(last + a - now); return put(left, tone(left)); }
@@ -61,12 +64,22 @@ function enemies(m: Match, now: number, o: Overlay, w: World): Cell[] {
   }
   return out;
 }
-/** The row at this second of the match: runes, then Roshan and the Tormentor, then the enemies, the soonest first. `more`: how many didn't fit. */
+const by = (a: Cell, b: Cell) => (a.left ?? 0) - (b.left ?? 0);
+/** Everything that is counting: runes, then Roshan and the Tormentor, then the enemies, the soonest first. */
+const every = (m: Match, now: number, o: Overlay, w: World): Cell[] => [...runes(m, now, o), ...boss(m, now, 'roshan', o), ...boss(m, now, 'tormentor', o), ...enemies(m, now, o, w).sort(by)];
+/** The row at this second of the match, in that order: what is near, or everything when they asked for it. `more`: how many didn't fit. */
 export function cells(m: Match, now: number, o: Overlay, w: World): { list: Cell[]; more: number } {
-  const by = (a: Cell, b: Cell) => (a.left ?? 0) - (b.left ?? 0), all = [...runes(m, now, o), ...boss(m, now, 'roshan', o), ...boss(m, now, 'tormentor', o), ...enemies(m, now, o, w).sort(by)];
+  const all = every(m, now, o, w).filter((x) => o.all || near(x));
   if (all.length <= MOST) return { list: all, more: 0 };
   // Too many for a small row: the ones that end first stay, in the same order as always.
   const keep = new Set([...all].sort(by).slice(0, MOST)); return { list: all.filter((x) => keep.has(x)), more: all.length - MOST };
+}
+
+/** A mark just put or taken away that the row doesn't show yet, because it is far: without a word, nobody would know that the key worked. */
+export function heard(was: Match, m: Match, now: number, o: Overlay, w: World): { on: boolean; cell: Cell } | null {
+  if (o.all || Math.abs(was.zero - m.zero) > 60_000) return null; const of = (x: Mark) => (x.k === 'tap' ? `${x.tap.id}${x.tap.k}` : x.k), id = (x: Mark) => `${of(x)} ${x.at}`, a = marksOf(was), b = marksOf(m), had = new Set(a.map(id)), has = new Set(b.map(id));
+  const put = b.find((x) => !had.has(id(x))), mark = put ?? a.find((x) => !has.has(id(x))); if (!mark) return null;
+  const cell = every(put ? m : was, now, o, w).find((x) => x.id === of(mark)); return cell && !near(cell) ? { on: !!put, cell } : null;
 }
 
 /** The row, in the measures of a screen 1080 dots tall at its normal size: the owner's own picture. */

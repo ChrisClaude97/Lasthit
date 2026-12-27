@@ -11,7 +11,7 @@ import { mmss, useMatch } from '../timer';
 import { clockOf, type Match } from '../timings';
 import { say } from '../toast';
 import { speak } from '../voice';
-import { cells, following, settle, START, type Cell, type Overlay, type Rune } from './cells';
+import { cells, following, heard, settle, START, type Cell, type Overlay, type Rune } from './cells';
 import { draw, sizeOf, type Row } from './draw';
 import { HELLO, need, once, SIGN } from './ready';
 import { words, type es } from './text';
@@ -56,6 +56,13 @@ function useRow() {
   const doing = useRef(act); doing.current = act; useEffect(() => { hand.current = (a) => doing.current(a); return () => { hand.current = null; }; }, [hand]);
   // The two answers of the panel that a player in front of the game wouldn't see.
   useEffect(() => { if (last && (last.text === t.tc.panel.early || last.text === t.tc.panel.noBkb)) setNote({ text: w.early, at: last.at }); }, [last, t, w]);
+
+  // A buyback, Roshan or the Tormentor shows in its last 2 minutes: when it is marked before, the row says for a moment that the key worked.
+  const were = useRef<Match | null>(null), noted = useRef(note); noted.current = note;
+  useEffect(() => {
+    const was = were.current; were.current = match; if (!was || !match || was === match || Date.now() - (noted.current?.at ?? 0) < 300) return;
+    const x = heard(was, match, clockOf(match, Date.now()), o, world); if (x) setNote({ text: (x.on ? w.kept : w.dropped)(nameIn(w, x.cell)), at: Date.now() });
+  }, [match, o, w]);
 
   // The row is for every account (owner, Dec 26 2026). Somebody who was in stays in while the free server wakes up. Without an account the program only says how to turn it on.
   const { me, state } = useServer(), over = host?.over, inside = OVER_OPEN || !!me || (door === 'in' && state !== 'ok'), known = inside || state !== 'wait', put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);

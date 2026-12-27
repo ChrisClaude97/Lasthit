@@ -42,7 +42,7 @@ export function OverPage() {
       <Card style={{ gap: 14 }}>
         <View style={{ gap: 8 }}><Tx bold>{w.size}</Tx><Row>{SIZES.map((n) => <Chip key={n} label={w.sizes[n]} on={o.size === n} onPress={() => put({ size: n })} />)}</Row></View>
         <View style={{ gap: 8 }}><Tx bold>{w.place}</Tx><Tx size={14} color={c.dim}>{w.moveNote}</Tx><Row>{over ? <Chip label={moving ? w.moving : w.move} on={moving} onPress={() => setMoving(!moving)} /> : null}<Chip label={w.reset} on={false} onPress={() => put(PLACE)} /></Row></View>
-        <View style={{ gap: 8 }}><Tx bold>{w.when}</Tx><Row><Chip label={w.two} on={!o.all} onPress={() => put({ all: undefined })} /><Chip label={w.all} on={!!o.all} onPress={() => put({ all: true })} /></Row><Tx size={14} color={c.dim}>{w.whenNote}</Tx></View>
+        <View style={{ gap: 8 }}><Tx bold>{w.when}</Tx><Row><Chip label={w.late} on={!o.all} onPress={() => put({ all: undefined })} /><Chip label={w.all} on={!!o.all} onPress={() => put({ all: true })} /></Row><Tx size={14} color={c.dim}>{w.whenNote}</Tx></View>
       </Card>
       <Section title={w.keys} note={w.keysNote}>
         <Card style={{ gap: 10 }}><KeyCells list={HANDS} names={(a) => w.hands[a]} /></Card>

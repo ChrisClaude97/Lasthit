@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { OVER_OPEN, WINDOWS_V } from '../src/config';
-import { cells, following, FREE, MOST, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
+import { cells, following, FREE, heard, MOST, NEAR, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
 import { HELLO, need, older, once, SIGN, waiting } from '../src/overlay/ready';
 import { en, es, words } from '../src/overlay/text';
 import { bigOf, levels, markBehind, moved, sooner, span, step, tapped, undone, without } from '../src/panel/live';
@@ -17,7 +17,7 @@ const facts: StaticData = readJson('src/data/static.json'), h = (n: string) => f
 const match = (x: Partial<Match> = {}): Match => ({ zero: 0, held: null, roshan: [], tormentor: [], ...x }), at = (m: Match, t: number, o: Overlay = START) => cells(m, t, o, w), all: Overlay = { ...START, all: true }, one = (l: { list: Cell[] }, id: string) => l.list.find((x) => x.id === id);
 
 test("the owner's own picture: at 15:26 the power rune and the bounty are both 34 seconds away", () => {
-  const l = at(match({ tormentor: [905] }), 926).list; assert.deepEqual(l.filter((x) => x.kind !== 'tormentor').map((x) => [x.id, x.left, x.tone]), [['power', 34, 'calm'], ['bounty', 34, 'calm']]);
+  const l = at(match({ tormentor: [905] }), 926).list; assert.deepEqual(l.map((x) => [x.id, x.left, x.tone]), [['power', 34, 'calm'], ['bounty', 34, 'calm']]);
   assert.deepEqual(words(es, l[0], '0:34'), { time: '0:34', label: 'RUNA DE PODER' }); assert.equal(words(es, l[1], '0:34').label, 'BOUNTY');
 });
 test('runes: power every 2 minutes from 6:00, bounty every 4, water at 2:00 and 4:00, wisdom at 7:00 and every 7', () => {
@@ -29,16 +29,34 @@ test('runes: power every 2 minutes from 6:00, bounty every 4, water at 2:00 and 
 test('a square changes at 30 seconds and at 10, and whatever comes within 30 seconds is always there', () => {
   const tone = (t: number) => one(at(match(), t), 'power')!.tone; assert.deepEqual([449, 450, 469, 470, 479].map(tone), ['calm', 'soon', 'soon', 'now', 'now']);
   // 6:35: wisdom at 7:00 and bounty and power at 8:00.
-  assert.deepEqual(at(match(), 395).list.map((x) => x.id), ['wisdom', 'power', 'bounty']); for (let t = 0; t < 3600; t += 7) assert.ok(at(match(), t).list.length <= 5, String(t));
+  assert.deepEqual(at(match(), 395).list.map((x) => x.id), ['wisdom', 'power', 'bounty']); for (let t = 0; t < 3600; t += 7) assert.ok(at(match(), t).list.length <= 4, String(t));
   for (let t = 0; t < 3600; t += 7) { const a = at(match(), t, all).list.filter((x) => x.left !== null && x.left <= 30).map((x) => x.id), b = at(match(), t).list.map((x) => x.id); assert.ok(a.every((x) => b.includes(x)), String(t)); }
 });
+test('only in the last 2 minutes: runes, Roshan, the Tormentor and buybacks. Ultimates and Black King Bars show all the time', () => {
+  assert.equal(NEAR, 120); const sven = h('Sven').id, tide = h('Tidehunter').id, m = match({ roshan: [1000], tormentor: [1000], taps: [{ id: sven, k: 'back', at: 1000 }, { id: sven, k: 'bkb', at: 1000 }, { id: tide, k: 'ult', at: 1000 }], lv: { [tide]: 1 } });
+  for (let t = 0; t < 4000; t++) for (const x of at(m, t).list) assert.ok(x.kind === 'ult' || x.kind === 'bkb' || x.left === null || x.tone === 'may' || x.left <= 120, `${t} ${x.id} ${x.left}`);
+  // The very second each one comes in, and nothing before it.
+  const first = (id: string, from: number, mm = m) => { for (let t = from; t < 5000; t++) { const x = one(at(mm, t), id); if (x) return [t, x.left]; } return null; };
+  assert.deepEqual(first('wisdom', 0, match()), [300, 120]); assert.deepEqual(first('power', 0, match()), [240, 120]); assert.deepEqual(first('bounty', 1, match()), [120, 120]); assert.deepEqual(first('water', 0, match()), [0, 120]); assert.deepEqual(first('tormentor', 0, match()), [780, 120]);
+  assert.deepEqual(first('roshan', 1000), [1360, 120]); assert.deepEqual(first('tormentor', 1000), [1480, 120]); assert.deepEqual(first(`${sven}back`, 1000), [1360, 120]);
+  assert.equal(first(`${sven}bkb`, 1000)![0], 1000); assert.equal(first(`${tide}ult`, 1000)![0], 1000);
+  // Whoever wants everything in sight has it, as before.
+  assert.equal(one(at(m, 1001, all), `${sven}back`)!.left, 479); assert.equal(one(at(m, 1001, all), 'roshan')!.left, 479); assert.equal(one(at(match(), 10, all), 'tormentor')!.left, 890);
+});
+test('a mark that is still far is said for a moment, so that the player knows the key worked', () => {
+  const id = h('Sven').id, a = match(), b = step(a, { ...a, taps: tapped([], { id, k: 'back', at: 1000 }) }), say = (x: Match, y: Match, t: number, o = START) => { const r = heard(x, y, t, o, w); return r && [r.on, r.cell.id]; };
+  assert.deepEqual(say(a, b, 1000), [true, `${id}back`]); assert.deepEqual(say(b, undone(b), 1010), [false, `${id}back`]); assert.deepEqual(say(a, { ...a, roshan: [1000] }, 1000), [true, 'roshan']); assert.deepEqual(say(a, { ...a, tormentor: [1000] }, 1000), [true, 'tormentor']);
+  // What the row already shows needs no words, nor what they don't want to see, nor another match, nor nothing new.
+  assert.equal(say(a, { ...a, taps: tapped([], { id, k: 'bkb', at: 1000 }) }, 1000), null); assert.equal(say(b, undone(b), 1400), null); assert.equal(say(a, b, 1000, all), null); assert.equal(say(a, b, 1000, { ...START, show: ['ult'] }), null); assert.equal(say(b, match({ zero: 1e6 }), 1010), null); assert.equal(say(b, { ...b }, 1010), null);
+  assert.equal(es.kept('RECOMPRA Sven'), 'Anotado: RECOMPRA Sven'); assert.match(es.whenNote, /2 minutos/); assert.match(en.whenNote, /2 minutes/); assert.match(readFileSync('src/overlay/Over.tsx', 'utf8'), /heard\(was, match/);
+});
 test('Roshan only counts from a death that was marked: 8 to 11 minutes after the first one, shorter after the next', () => {
-  assert.equal(one(at(match(), 1200), 'roshan'), undefined); const m = match({ roshan: [1000] }), r = (t: number) => { const x = one(at(m, t), 'roshan'); return x && [x.left, x.tone]; };
+  assert.equal(one(at(match(), 1200, all), 'roshan'), undefined); const m = match({ roshan: [1000] }), r = (t: number) => { const x = one(at(m, t, all), 'roshan'); return x && [x.left, x.tone]; };
   assert.deepEqual([1000, 1450, 1475, 1480, 1500, 1660, 1670, 1680].map(r), [[480, 'calm'], [30, 'soon'], [5, 'now'], [180, 'may'], [160, 'may'], [null, 'back'], [null, 'back'], undefined]);
-  assert.equal(words(es, one(at(m, 1500), 'roshan')!, '2:40').label, 'ROSHAN QUIZÁ'); assert.equal(words(es, one(at(m, 1665), 'roshan')!, '').time, 'VIVO'); assert.equal(one(at(match({ roshan: [1000, 1600] }), 1600), 'roshan')!.left, 420);
+  assert.equal(words(es, one(at(m, 1500), 'roshan')!, '2:40').label, 'ROSHAN QUIZÁ'); assert.equal(words(es, one(at(m, 1665), 'roshan')!, '').time, 'VIVO'); assert.equal(one(at(match({ roshan: [1000, 1600] }), 1600, all), 'roshan')!.left, 420);
 });
 test('the Tormentor: at 15:00 by the clock, then 10 minutes after a fall that was marked', () => {
-  const l = (m: Match, t: number) => one(at(m, t), 'tormentor')?.left; assert.equal(l(match(), 700), undefined); assert.equal(l(match(), 850), 50); assert.equal(l(match(), 905), null); assert.equal(l(match(), 916), undefined); assert.equal(l(match({ tormentor: [1000] }), 1001), 599); assert.equal(l(match({ tormentor: [1000] }), 1605), null);
+  const l = (m: Match, t: number) => one(at(m, t, t === 1001 ? all : START), 'tormentor')?.left; assert.equal(l(match(), 700), undefined); assert.equal(l(match(), 850), 50); assert.equal(l(match(), 905), null); assert.equal(l(match(), 916), undefined); assert.equal(l(match({ tormentor: [1000] }), 1001), 599); assert.equal(l(match({ tormentor: [1000] }), 1605), null);
 });
 test('an ultimate counts with the level and the talent that were marked, and says what nobody marked', () => {
   const tide = h('Tidehunter'), big = bigOf(tide)!, cd = [big.cd].flat().map(Number), less = sooner(tide, big), m = match({ taps: [{ id: tide.id, k: 'ult', at: 1000 }] }), id = `${tide.id}ult`; assert.ok(less > 0 && levels(tide) > 1);
@@ -47,11 +65,11 @@ test('an ultimate counts with the level and the talent that were marked, and say
   assert.equal(one(at({ ...m, lv: { [tide.id]: 1 }, tal: [tide.id] }, 1000), id)!.left, cd[0] - less); assert.deepEqual(span(tide, 'ult', facts.items, 1, true), [cd[0] - less, cd[0] - less]);
   // A talent of somebody without one changes nothing, and nothing shows without a mark.
   assert.deepEqual(span(h('Magnus'), 'ult', facts.items, 1, true), span(h('Magnus'), 'ult', facts.items, 1)); assert.deepEqual(at(match(), 1100).list.filter((y) => y.hero), []);
-  const b = at(match({ taps: [{ id: tide.id, k: 'bkb', at: 1000 }, { id: tide.id, k: 'back', at: 1000 }] }), 1001).list.filter((y) => y.hero); assert.deepEqual(b.map((y) => [y.kind, y.left, y.lv]), [['bkb', Number(facts.items.black_king_bar.cd) - 1, undefined], ['back', 479, undefined]]);
+  const b = at(match({ taps: [{ id: tide.id, k: 'bkb', at: 1000 }, { id: tide.id, k: 'back', at: 1000 }] }), 1001, all).list.filter((y) => y.hero); assert.deepEqual(b.map((y) => [y.kind, y.left, y.lv]), [['bkb', Number(facts.items.black_king_bar.cd) - 1, undefined], ['back', 479, undefined]]);
 });
 test('a small row: eight squares at most, the ones that end first, and it says how many are left out', () => {
-  const taps = facts.heroes.slice(0, 5).flatMap((x) => [{ id: x.id, k: 'bkb' as const, at: 1190 }, { id: x.id, k: 'back' as const, at: 1190 }]), l = at(match({ taps, roshan: [1100] }), 1200); assert.equal(l.list.length, MOST); assert.ok(l.more > 0); assert.ok(l.list.filter((x) => x.kind === 'back').length < 5);
-  assert.deepEqual(at(match({ taps }), 1200, { ...START, show: ['back'] }).list.map((x) => x.kind), Array(5).fill('back')); assert.deepEqual(at(match({ off: ['power'] }), 1200, { ...START, show: ['power'] }).list, []);
+  const taps = facts.heroes.slice(0, 5).flatMap((x) => [{ id: x.id, k: 'bkb' as const, at: 1190 }, { id: x.id, k: 'back' as const, at: 1190 }]), l = at(match({ taps, roshan: [1100] }), 1200, all); assert.equal(l.list.length, MOST); assert.ok(l.more > 0); assert.ok(l.list.filter((x) => x.kind === 'back').length < 5);
+  assert.deepEqual(at(match({ taps }), 1200, { ...all, show: ['back'] }).list.map((x) => x.kind), Array(5).fill('back')); assert.deepEqual(at(match({ off: ['power'] }), 1200, { ...START, show: ['power'] }).list, []);
 });
 test('every mark can be corrected, taken away and undone, and undoing goes back one step at a time', () => {
   const id = h('Sven').id; let m = match(); const go = (next: Match) => { m = step(m, next); };
@@ -62,7 +80,7 @@ test('every mark can be corrected, taken away and undone, and undoing goes back 
   for (let i = 0; i < 60; i++) go({ ...m, roshan: [i] }); assert.equal(m.past!.length, 20); assert.ok(m.past!.every((x) => !('past' in x)));
 });
 test('the key that chooses goes through what was marked first, then the runes, then none', () => {
-  const l = at(match({ roshan: [900], tormentor: [905] }), 926).list, seen: (string | null)[] = []; let on: string | null = null; do { on = following(l, on); seen.push(on); } while (on); assert.deepEqual(seen, ['roshan', 'tormentor', 'power', 'bounty', null]); assert.equal(following([], null), null);
+  const l = at(match({ roshan: [500], tormentor: [400] }), 926).list, seen: (string | null)[] = []; let on: string | null = null; do { on = following(l, on); seen.push(on); } while (on); assert.deepEqual(seen, ['roshan', 'tormentor', 'power', 'bounty', null]); assert.equal(following([], null), null);
 });
 test('the row never covers the bar where the clock is read, nor the middle of the screen, on any screen', () => {
   for (const [W, name] of [[1920, '16:9'], [2580, '21:9'], [1440, '4:3'], [3840, '32:9']] as const) for (const w2 of [340, 600, 860]) for (const h2 of [118, 148, 222]) for (let x = -W; x <= W; x += 97) for (let y = -50; y <= 1200; y += 41) {
