@@ -57,7 +57,7 @@ test('the late game tells the plan from what is only for some games, each one wi
   const f = read('src/hero/Bought.tsx'), at = (x: string) => { const i = f.indexOf(x); assert.ok(i > 0, x); return i; }; assert.ok(at('testID="late-bias"') < at('testID="late-plan"') && at('testID="late-plan"') < at('testID="late-some"')); assert.equal(f.split('tell={tell}').length, 3);
   let plan = 0, some = 0, up = 0; for (const h of facts.heroes) for (const side of ['ranked', 'pro'] as const) for (const r of rolesIn(live, h.id, side)) {
     const p = itemPlan(viewOf(live, h.id, side, r.pos), facts.items); if (!p) continue;
-    for (const e of p.tail) { const where = `${h.name} ${side} ${r.pos} ${e.k}`; assert.equal(e.plan, e.share >= coreShare(r.pos), where); if (e.plan) plan++; else some++; if (e.up) { up++; assert.ok(facts.items[e.k].of.includes(e.up) && [...p.early, ...p.core].some((x) => x.k === e.up && x.at <= LATE), where); }
+    for (const e of p.tail) { const where = `${h.name} ${side} ${r.pos} ${e.k}`; assert.equal(e.plan, Math.round(100 * e.share) >= Math.round(100 * coreShare(r.pos)), where); if (e.plan) plan++; else some++; if (e.up) { up++; assert.ok(facts.items[e.k].of.includes(e.up) && [...p.early, ...p.core].some((x) => x.k === e.up && x.at <= LATE), where); }
       // Whatever happens there is something to say: what it makes better, what it answers or what it does.
       assert.ok(e.up || Object.values(facts.purposes).some((l) => l.includes(e.k)) || notes.about?.[e.k] || variantsOf(live, h.id, side, r.pos)?.items.l.some((x) => x.id === e.k), where); }
   }

@@ -73,7 +73,8 @@ export function Openings({ hero }: { hero: Hero }) {
         <View key={set} testID="opening" style={{ gap: 8 }}>
           <Tx bold size={17}>{m === most && all.filter((r) => r[1] === most).length === 1 ? q.most : q.other}</Tx>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>{startOf(set).map(([k, q]) => <View key={k} accessible accessibilityLabel={`${iname(k)}${q > 1 ? ` x${q}` : ''}`} style={{ alignItems: 'center' }}><ItemArt k={k} w={42} name={iname(k)} />{q > 1 ? <Tx bold size={13}>{`x${q}`}</Tx> : null}</View>)}</View>
-          <Share same={m} n={x.start.n} />
+          <Tx size={14}>{startOf(set).map(([k, q]) => `${iname(k)}${q > 1 ? ` x${q}` : ''}`).join(', ')}</Tx>
+          <Share same={m} n={x.start.n} brief />
           <Tx size={13} color={c.dim}>{is ? w.used(n(m), n(x.start.n), pct(m / x.start.n, lang, 0)) : `${w.used(n(m), n(x.start.n), pct(m / x.start.n, lang, 0))}, ${m >= MIN.item ? w.wins(pct(won / m, lang, 0), n(m)) : w.low(n(m), MIN.item)}`}</Tx>
           {is && x.start.w !== undefined ? <Why hero={hero} l={startOf(set).map(([k]) => ({ k }))} same={m} n={x.start.n} won={x.start.w} is={is} brief /> : null}
         </View>))}</Card> : all.length ? <Tx testID="no-other" size={14} color={c.dim}>{q.none(MIN.build)}</Tx> : <NoData title={t.noData} why={w.noOpen(n(x.start.n), MIN.build)} />}

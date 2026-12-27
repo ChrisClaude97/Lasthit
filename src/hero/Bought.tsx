@@ -70,7 +70,9 @@ function useTell(hero: Hero, plan: Plan | null) {
     else if (e.up) parts.push((e.plan ? w.better : w.betterSome)(iname(e.up)));
     else if (purpose.length) { parts.push(`${purpose.map((x) => low(t.purpose[x])).join('; ')}.`); what = w.does(`${purpose.map((x) => doing(t, x, k)).join('. ')}.`); }
     else if (!e.plan) parts.push(w.open);
-    if (e.plan && !e.up) parts.unshift(w.soon(p(e.share)));
+    // One of the fixed ones says first that it is, and only then against whom it is bought even more.
+    if (e.plan && foes.length) parts[0] = w.still(parts[0]);
+    if (e.plan && (!e.up || foes.length)) parts.unshift(e.up ? w.better(iname(e.up)) : w.soon(p(e.share)));
     return <View testID="late-when" style={{ borderLeftWidth: 3, borderLeftColor: e.plan ? c.good : c.all, paddingLeft: 10, gap: 2 }}><Tx size={14}>{`${w.when} ${parts.map((x, i) => (i && !/^(También|Also|SIN|NO)/.test(x) ? x[0].toUpperCase() + x.slice(1) : x)).join(' ')}`}</Tx>{foes.length || e.up && !e.plan ? null : what || does ? <Tx size={13} color={c.dim}>{what || does}</Tx> : null}</View>;
   };
 }

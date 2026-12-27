@@ -39,7 +39,7 @@ const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boole
 function Clock({ wide }: { wide: boolean }) {
   const { t, foes, me, setDraft } = useStore(), ready = !!me || foes.length > 0, { match, setup, last, shift, hold, begin, end, stillOn, blind } = useMatch(), { stop, state } = useScan(), asks = useAsks(), k = t.ky, { back } = useNav(), g = t.gr, q = t.pn.quit, [steps, setSteps] = useState(false), [leaving, setLeaving] = useState(false), size = wide ? 54 : 46;
   useEffect(() => { if (!match) setLeaving(false); }, [match]);
-  const time = useNow(match, mmss), sound = useNow(match, () => fresh(last)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
+  const time = useNow(match, mmss), sound = useNow(match, () => (match ? fresh(last) : null)), next = useNow(match, (now) => { const x = match ? coming(match, now, setup.on)[0] : null; return x ? `${nameOf(t, x)}: ${mmss(Math.ceil(x.at - now))}` : ''; }), held = !!match && match.held !== null;
   return (
     <View style={{ backgroundColor: sound ? c.hot : c.card, borderBottomWidth: 1, borderBottomColor: c.line }}>
       {/* It wraps when there is no room: the program's window can be as narrow as a receipt on a 4K screen. */}

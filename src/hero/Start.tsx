@@ -18,12 +18,12 @@ export function useFrom() { const { lang } = useStore(), w = stepText[lang], n =
 /** What it costs out of the gold there is. */
 export const Gold = ({ gold, size = 20 }: { gold: number; size?: number }) => { const { lang } = useStore(); return <Head testID="start-gold" size={size} color={c.hot}>{stepText[lang].gold(num(gold, lang), num(START_GOLD, lang))}</Head>; };
 /** How many of every hundred leave with exactly this. Under half, it is one of many and the page says so before anybody copies it. */
-export function Share({ same, n }: { same: number; n: number }) {
+export function Share({ same, n, brief }: { same: number; n: number; brief?: boolean }) {
   const { lang } = useStore(), w = startText[lang], of = Math.max(1, Math.round((100 * same) / n)), minor = same / n < USUAL;
   return (
     <View testID="start-share" style={{ gap: 2 }}>
       <View style={{ flexDirection: 'row' }}><View style={{ borderRadius: 8, borderWidth: 1, borderColor: minor ? c.all : c.good, paddingHorizontal: 9, paddingVertical: 3 }}><Tx size={14} bold color={minor ? c.all : c.good}>{(minor ? w.minor : w.usual)(num(of, lang))}</Tx></View></View>
-      {minor ? <Tx size={13} color={c.dim}>{w.minorNote(num(100 - of, lang))}</Tx> : null}
+      {minor && !brief ? <Tx size={13} color={c.dim}>{w.minorNote(num(100 - of, lang))}</Tx> : null}
     </View>
   );
 }
@@ -35,14 +35,17 @@ export function Bag({ hero, l, w = 46 }: { hero: Hero; l: { k: string; q: number
         <ItemArt k={e.k} w={w} name={iname(e.k)} /><Tx size={13} style={{ textAlign: 'center' }}>{iname(e.k)}</Tx>{e.q > 1 ? <Tx bold size={15}>{`x${e.q}`}</Tx> : null}
       </View>))}</View>);
 }
-/** When and why to leave with this: the Tango, what comes next, who is in front and how it does. Everything counted from the games that left with it. `brief`: the lane only when it matters. */
+/** When and why to leave with this: the Tango, what comes next, who is in front and how it does. Everything counted from the games that left with it. `brief`: in short lines, and the lane only when it matters. */
 export function Why({ hero, l, same, n, won, is, brief }: { hero: Hero; l: { k: string }[]; same: number; /** All the games that say their whole purchase, and their wins. */ n: number; won: number; is: Left; brief?: boolean }) {
   const { lang, iname } = useHero(hero), w = startText[lang], v = (x: number) => num(x, lang), p = (x: number) => pct(x, lang, 0), has = l.some((e) => e.k === 'tango'), drink = is.then.find((x) => x[0] === 'tango'), next = is.then.filter((x) => x[0] !== 'tango'), kind = laneOf(is.lane), told = is.lane.flatMap(([a, b], i) => (a >= MIN.against ? [w.foe(w.kinds[i], p(b / a), v(b), v(a))] : [])), x = vsRest(same, is.w, n, won);
+  const next3 = names([...next].sort((a, b) => a[2] - b[2]).map(([k, m, at]) => w.one(iname(k), second(at), v(m), v(same))), lang, 9), verdict = same < MIN.item ? w.few(v(same), MIN.item) : `${w.won(p(x.wr), v(same), p(x.rest))} ${!x.solid ? w.same : (x.lift > 0 ? w.better : w.worse)(v(same))}`, q = w.short;
+  // The ones below the first: the same facts, each in one line.
+  if (brief) return <View testID="start-why" style={{ gap: 3 }}>{[`${w.tango}: ${has ? q.own : [drink ? q.later(v(drink[1]), v(same), second(drink[2])) : q.bare, ...(is.mate ? [q.mate(v(is.mate), v(same))] : [])].join(' ')}`, ...(next3 ? [`${w.next}: ${next3}.`] : []), ...(kind ? [`${w.lane}: ${(kind.more ? w.more : w.less)(w.kinds[kind.at])}`] : []), `${w.wins}: ${verdict}`].map((l) => <Tx key={l} size={14}>{l}</Tx>)}</View>;
   const rows: [string, string, string[]][] = [
     ['tango', w.tango, has ? [w.own] : [drink ? w.later(v(drink[1]), v(same), second(drink[2])) : w.bare, ...(is.mate ? [w.mate(v(is.mate), v(same))] : [])]],
-    ['next', w.next, [next.length ? w.then(names(next.map(([k, m, at]) => w.one(iname(k), second(at), v(m), v(same))), lang, 9)) : w.nothing]],
-    ...(brief && !kind ? [] : [['lane', w.lane, told.length > 1 ? [w.foes(told.join('; ')), kind ? (kind.more ? w.more : w.less)(w.kinds[kind.at]) : w.luck] : [w.noLane(MIN.against)]] as [string, string, string[]]]),
-    ['wins', w.wins, same < MIN.item ? [w.few(v(same), MIN.item)] : [w.won(p(x.wr), v(same), p(x.rest)), !x.solid ? w.same : (x.lift > 0 ? w.better : w.worse)(v(same))]],
+    ['next', w.next, [next.length ? w.then(next3) : w.nothing]],
+    ['lane', w.lane, told.length > 1 ? [w.foes(told.join('; ')), kind ? (kind.more ? w.more : w.less)(w.kinds[kind.at]) : w.luck] : [w.noLane(MIN.against)]],
+    ['wins', w.wins, [verdict]],
   ];
   return (
     <View testID="start-why" style={{ gap: 9 }}>
