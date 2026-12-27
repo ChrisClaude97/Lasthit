@@ -37,5 +37,5 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd out && sha256sum LastHit.exe | tee LastHit.exe.sha256
-          gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego. No toca la carpeta de Dota 2 ni su memoria. En prueba." --prerelease
+          gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego y los temporizadores que marcas tú encima de Dota 2. No toca la carpeta del juego ni su memoria."
           gh release upload windows LastHit.exe LastHit.exe.sha256 --clobber

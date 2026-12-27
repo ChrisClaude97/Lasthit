@@ -166,7 +166,8 @@ The database refuses a fourth kind.
 - **LastHit for Windows** (`windows/`): a window with that same panel. A browser gets no keys while the game is in front, so this
   program asks Windows for the keys the person chose, and only those, and copies two strips of what is on the screen. It never
   opens the game's folder, files or memory. `.github/workflows/windows.yml`, by hand only, builds it and proves it on a real
-  Windows against a stand-in for the game before offering it to download.
+  Windows against a stand-in for the game before offering it to download. Version 1.1 also draws the row of timers over the game
+  (`src/overlay/`). Every account can download it and use the row; without an account the page says how to get one.
 - **Learn in 1 minute** (`src/learn.ts`): one idea per card, after Valve's glossary, with one real number of the current
   patch and its games. A card without enough data shows no number.
 - **Hero of the week** (`src/weekly.ts`): every Monday (UTC), the hero whose ranked win rate rose most from the patch before to

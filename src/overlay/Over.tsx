@@ -53,7 +53,7 @@ function useRow() {
   // The two answers of the panel that a player in front of the game wouldn't see.
   useEffect(() => { if (last && (last.text === t.tc.panel.early || last.text === t.tc.panel.noBkb)) setNote({ text: w.early, at: last.at }); }, [last, t, w]);
 
-  const { me } = useServer(), over = OVER_OPEN || me?.owner ? host?.over : undefined, put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
+  const { me } = useServer(), over = OVER_OPEN || me ? host?.over : undefined, put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
   // Everything the drawing needs, always the newest: the timer below isn't started again each time something changes.
   const now = useRef({ match, o, w, on, hid, moving, game, note, lost, put }); now.current = { match, o, w, on, hid, moving, game, note, lost, put };
   const again = useRef(0), place = useRef<{ x: number; y: number } | null>(null); useEffect(() => { place.current = null; }, [o.x, o.y]);

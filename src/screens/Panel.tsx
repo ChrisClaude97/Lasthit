@@ -96,8 +96,8 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel() {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  // The row over the game is being tried: only the owner's account has it, in the program and on the website.
-  const { me } = useServer(), trying = KEYBOARD && (OVER_OPEN || !!me?.owner);
+  // The row over the game is for every account, in the program and on the website.
+  const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me);
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Foes = <><OldTimes /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
@@ -105,7 +105,7 @@ export default function Panel() {
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      <Tabs list={['game', ...SIDE.flatMap((x) => (x === 'alerts' && trying ? (['over', x] as Tab[]) : [x]))]} tab={tab} set={setTab} />
+      <Tabs list={['game', ...SIDE.flatMap((x) => (x === 'alerts' && over ? (['over', x] as Tab[]) : [x]))]} tab={tab} set={setTab} />
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
       {wide ? (
         <View testID={tab === 'game' ? 'whole-game' : 'beside'} style={{ flex: 1, flexDirection: 'row' }}>

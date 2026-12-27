@@ -7,9 +7,9 @@ export const SITE = 'https://playlasthit.com';
 export const DATA_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit/main/src/data/';
 /** Address of the creators server (server/). Empty = the section says it is not open yet. "/" = the same address the app is served from. */
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
-/** The program for Windows (windows/), built by .github/workflows/windows.yml. Only the owner sees the button until it is proven in a real match. */
+/** The program for Windows (windows/), built by .github/workflows/windows.yml. Every account can download it (owner, Dec 26 2026). */
 export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.exe';
-/** The row over Dota 2 is only for the owner's account until they have tried it in a real match and say yes. Only the proof on Windows builds it open. */
+/** The row over Dota 2 is for every account (owner, Dec 26 2026). The proof on Windows has no accounts, so only its build opens it without one. */
 export const OVER_OPEN = process.env.EXPO_PUBLIC_OVER === '1';
 export const STALE_DAYS = 3;
 /** A new patch takes over with this many ranked matches of 7,000 MMR or more read whole: a day or two. */

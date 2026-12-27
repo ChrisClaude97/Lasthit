@@ -92,9 +92,12 @@ test('the program for Windows only draws: nothing of it reads or touches the gam
   for (const f of ['Over', 'Eye', 'Program']) assert.doesNotMatch(readFileSync(`windows/${f}.cs`, 'utf8'), /ReadProcessMemory|OpenProcess|WriteProcessMemory|CreateRemoteThread|SetWindowsHook|gamestate_integration/i, f); assert.match(readFileSync('windows/Over.cs', 'utf8'), /Native\.Through/);
 });
 
-test('the row is only for the owner until they open it', () => {
+test('the row and the program are for every account, not only the owner, and nothing says it is being tested', () => {
   assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
-  assert.match(src('src/overlay/Over.tsx'), /over = OVER_OPEN \|\| me\?\.owner \? host\?\.over : undefined/); assert.match(src('src/screens/Panel.tsx'), /trying = KEYBOARD && \(OVER_OPEN \|\| !!me\?\.owner\)/);
-  // Nothing that is published opens it.
+  assert.match(src('src/overlay/Over.tsx'), /over = OVER_OPEN \|\| me \? host\?\.over : undefined/); assert.match(src('src/screens/Panel.tsx'), /over = KEYBOARD && \(OVER_OPEN \|\| !!me\)/);
+  for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/scan/text.ts', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
+  // Without an account the way to get one is there, and with one the button to download.
+  assert.match(src('src/scan/Auto.tsx'), /me \? <><Button label=\{k\.winGet\}/); assert.match(src('src/overlay/OverPage.tsx'), /WINDOWS && me \? <><Button label=\{t\.ky\.winGet\}/);
+  // Nothing that is published opens it without an account.
   for (const f of ['package.json', 'Dockerfile', 'render.yaml', 'app.json']) if (existsSync(`${import.meta.dirname}/../${f}`)) assert.ok(!src(f).includes('EXPO_PUBLIC_OVER'), f);
 });
