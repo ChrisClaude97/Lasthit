@@ -37,7 +37,7 @@ test('a clock started by hand asks at minute 55, a yes is good for a while, and 
 });
 test('every warning looks at the screen first, and nothing sounds from memory', () => {
   const timer = readFileSync('src/timer.tsx', 'utf8'), scan = readFileSync('src/scan/scan.tsx', 'utf8');
-  assert.match(timer, /if \(gate\.current\) gate\.current\(\(\) => warn\(text\)\); else warn\(text\);/); assert.match(timer, /if \(!gate\.current && unsure\(match, to\)\)/);
+  assert.match(timer, /if \(gate\.current\) gate\.current\(\(\) => warn\(text, pieces\)\); else warn\(text, pieces\);/); assert.match(timer, /if \(!gate\.current && unsure\(match, to\)\)/);
   // A person's "it goes on" also runs out: nobody is warned for hours because of one tap.
   assert.match(scan, /trust\.current = Date\.now\(\) \+ GOOD_FOR \* 1000; reopen\(\);/); assert.match(scan, /Date\.now\(\) > trust\.current && !ended\.current/); assert.match(timer, /text === sent\.current\.text && Date\.now\(\) - sent\.current\.at < 8000/);
   assert.match(scan, /waiting\.current\.push\(\{ sound, until: Date\.now\(\) \+ 5000 \}\); wake\.current\(\);/); assert.match(scan, /saw\(playing\(l\) \? 'there' : black \? 'none' : 'else'/);

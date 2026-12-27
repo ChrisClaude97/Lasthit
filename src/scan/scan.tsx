@@ -6,7 +6,8 @@ import { heroById, useStore } from '../store';
 import { useMatch, what } from '../timer';
 import { GOOD_FOR } from '../timings';
 import { say } from '../toast';
-import { speak } from '../voice';
+import { plain, used } from '../lines';
+import { bring, speak } from '../voice';
 import { host, marksFile, onKeys, share, show, type Eye, type No } from './eye';
 import { ACTS, actOf, clean, EMPTY, HANDS, pressed, vk, type Act, type Hand, type Keys } from './keys';
 import { calm, look, mind, next, playing, QUICK, sameMatch, teams, watchClock, watchEnd, type Found, type Lost, type Mind, type Sight } from './match';
@@ -106,14 +107,16 @@ function useScanner() {
   // A warning of the clock looks at the screen first. Without the detector, or before it has read a clock, there is nothing to look at.
   const follows = !!eye && !!clock && !!match; useEffect(() => { gate.current = !follows ? null : (sound) => { if (Date.now() < trust.current) { sound(); return; } waiting.current.push({ sound, until: Date.now() + 5000 }); wake.current(); }; return () => { gate.current = null; }; }, [follows, gate]);
 
+  // Their recordings, ready before the first key.
+  const them = foes.join(), going = !!match && setup.voice; useEffect(() => { if (going) bring(lang, ['base', ...them.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [going, them, lang]);
   const list = useMemo<Rival[]>(() => rivals(snap, foes, seat, keys.bar), [snap, foes, seat, keys.bar]);
   /** One press: the mark goes in with the second of the game it was made, and the voice says what it understood. */
   const act = useCallback((a: Act) => {
     if ((HANDS as string[]).includes(a)) { hand.current?.(a as Hand); return; }
-    if (!match) { say(t.pn.first); return; } const done = (text: string) => { say(text); if (setup.voice) speak(text, lang); };
-    if (a === 'undo') { back(); done(t.ky.undone); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a]); return; }
+    if (!match) { say(t.pn.first); return; } const done = (text: string, said: string) => { say(text); if (setup.voice) speak(text, lang, [said]); };
+    if (a === 'undo') { back(); done(t.ky.undone, plain('undone')); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a], plain(a)); return; }
     const n = Number(a[0]), k = a.slice(1) as 'ult' | 'bkb' | 'back', x = list.find((r) => r.n === n); if (!x) { say(t.ky.nobody(n)); return; }
-    tap(x.id, k); done(t.pn.of(what(t, k), heroById.get(x.id)?.name ?? ''));
+    tap(x.id, k); done(t.pn.of(what(t, k), heroById.get(x.id)?.name ?? ''), used(x.id, k));
   }, [match, list, t, lang, setup.voice, tap, fell, back]);
   const doing = useRef(act); doing.current = act; const listening = useRef<((e: KeyboardEvent) => boolean) | null>(null), now = useRef(keys); now.current = keys;
   useEffect(() => host?.onKey((id) => { if (!listening.current && (ACTS as string[]).includes(id)) doing.current(id as Act); }), []);

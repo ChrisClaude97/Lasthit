@@ -1,5 +1,5 @@
 /* Lets the browser version of LastHit open without a connection: the app itself, its fonts and the pictures already seen.
-   PIC: our light copies, all of them fit (6 MB). ART: Valve's originals, only for a picture without a copy.
+   PIC: our light copies, all of them fit (6 MB), and the recordings of the voice that were needed. ART: Valve's originals, only for a picture without a copy.
    The numbers are kept by the app, not here. Nothing from /api/ is ever stored. */
 const APP = 'lasthit-app-3', PIC = 'lasthit-pic-1', ART = 'lasthit-art-2', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
 const fixed = (p) => p.startsWith('/_expo/') || p.startsWith('/assets/') || p.startsWith('/data/') || p === '/favicon.ico' || p === '/manifest.webmanifest' || p === '/icon-192.png';
@@ -61,6 +61,6 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  const pic = u.pathname.startsWith('/pic/');
+  const pic = u.pathname.startsWith('/pic/') || u.pathname.startsWith('/voice/');
   if (pic || fixed(u.pathname)) e.respondWith((async () => { const c = await caches.open(pic ? PIC : APP), had = await c.match(q.url); if (had) return had; const r = await fetch(q); if (r.ok) e.waitUntil(c.put(q.url, r.clone()).catch(() => {})); return r; })());
 });

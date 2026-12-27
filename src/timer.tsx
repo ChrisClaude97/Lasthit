@@ -9,16 +9,17 @@ import { clockOf, coming, forgotten, THINGS, unsure, warnings, type Match, type 
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { say as tell } from './toast';
-import { buzz, speak } from './voice';
+import { again, joined, warned } from './lines';
+import { bring, buzz, speak } from './voice';
 
-export const LEADS = [10, 15, 30, 60];
+export { LEADS } from './lines';
 interface Setup { lead: number; voice: boolean; buzz: boolean; on: Thing[]; /** Enemy ultimates, Black King Bars and buybacks that come back. */ foes: boolean }
 const KEY = 'lh.timer', START: Setup = { lead: 15, voice: true, buzz: true, on: THINGS, foes: true }, LONGEST = 4 * 3600_000;
 /** 754 -> 12:34. Before 0:00 it shows a minus. */
 export const mmss = (v: number) => { const s = Math.floor(Math.abs(v)); return `${v < 0 && s ? '\u2212' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const nameOf = (t: Strings, x: Next) => (x.kind === 'may' ? t.gr.roshMay : x.kind === 'sure' ? t.gr.roshSure : t.gr.things[x.k]);
 /** One sentence for everything that comes at the same moment: "Power rune and Bounty runes in 15 seconds". */
-export const sentence = (t: Strings, list: Next[], lead: number) => t.gr.sayIn(list.map((x, i) => { const w = x.kind === 'may' ? t.gr.sayMay : x.kind === 'sure' ? t.gr.saySure : t.gr.say[x.k]; return i && x.k !== 'roshan' && x.k !== 'tormentor' ? w[0].toLowerCase() + w.slice(1) : w; }).join(t.gr.sayAnd), lead);
+export const sentence = (t: Strings, list: Next[], lead: number) => t.gr.sayIn(joined(list.map((x, i) => { const w = x.kind === 'may' ? t.gr.sayMay : x.kind === 'sure' ? t.gr.saySure : t.gr.say[x.k]; return i && x.k !== 'roshan' && x.k !== 'tormentor' ? w[0].toLowerCase() + w.slice(1) : w; }), t.gr.sayAnd), lead);
 
 /** How long until what an enemy used is back, with the level the person marked. */
 export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroById.get(x.id); return h ? span(h, x.k, items, m.lv?.[x.id], m.tal?.includes(x.id)) : null; };
@@ -35,7 +36,9 @@ function useTimer() {
     }).catch(() => {}).finally(() => { ready.current = true; });
   }, []);
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
-  const warn = useCallback((text: string) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang); if (setup.buzz) buzz(); }, [setup, lang]);
+  const warn = useCallback((text: string, said: string[]) => { setLast({ text, at: Date.now() }); if (setup.voice) speak(text, lang, said); if (setup.buzz) buzz(); }, [setup, lang]);
+  // The recordings of this match, before the first one is needed: the warnings and the enemies somebody marked.
+  const marked = (match?.taps ?? []).map((x) => x.id).join(); useEffect(() => { if (match && setup.voice) bring(lang, ['base', String(setup.lead), ...marked.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [!!match, setup.voice, setup.lead, lang, marked]);
   /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; k: Key; at: number } | null>(null);
   /** The last warning sent. When the clock of the screen corrects ours by half a second, the same second passes twice. */ const sent = useRef({ text: '', at: 0 });
   const finish = useCallback(() => { kept.current = now.current; setMatch(null); setLast(null); }, []);
@@ -46,9 +49,9 @@ function useTimer() {
     let from = clockOf(match, Date.now());
     const id = setInterval(() => {
       const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on), back = setup.foes ? returned(match.taps ?? [], (x) => spanOf(match, x), from, to) : []; from = to;
-      const said = [...(list.length ? [sentence(t, list, setup.lead)] : []), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))];
+      const said = [...(list.length ? [sentence(t, list, setup.lead)] : []), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))], pieces = [...warned(list, setup.lead), ...back.map(({ tap, sure }) => again(tap.id, tap.k, sure))];
       if (!gate.current && unsure(match, to)) { if (forgotten(match, to)) { finish(); tell(t.ky.over.done); } return; }
-      if (said.length) { const text = said.join('. '); if (text === sent.current.text && Date.now() - sent.current.at < 8000) return; sent.current = { text, at: Date.now() }; if (gate.current) gate.current(() => warn(text)); else warn(text); }
+      if (said.length) { const text = said.join('. '); if (text === sent.current.text && Date.now() - sent.current.at < 8000) return; sent.current = { text, at: Date.now() }; if (gate.current) gate.current(() => warn(text, pieces)); else warn(text, pieces); }
     }, 400);
     return () => { clearInterval(id); try { deactivateKeepAwake(KEY)?.catch?.(() => {}); } catch { /* It was not on. */ } };
   }, [running, match, setup, t, warn, finish]);

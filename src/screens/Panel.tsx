@@ -20,6 +20,7 @@ import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { say } from '../toast';
+import { plain } from '../lines';
 import { fresh, LEADS, mmss, nameOf, useAsks, useMatch, useNow } from '../timer';
 import { coming, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
@@ -94,7 +95,8 @@ function Alerts() {
         <Card style={{ gap: 16 }}>
           <View style={{ gap: 8 }}><Tx bold>{g.lead}</Tx><Row>{LEADS.map((n) => <Chip key={n} label={g.secs(n)} on={setup.lead === n} onPress={() => change({ lead: n })} />)}</Row></View>
           <Line label={g.voice} on={setup.voice} set={(voice) => change({ voice })} />{Platform.OS === 'web' ? null : <Line label={g.buzz} on={setup.buzz} set={(v) => change({ buzz: v })} />}
-          <Button tone="plain" label={g.test} onPress={() => warn(g.testSay)} />
+          <Tx size={13} color={c.dim}>{g.voiceNote}</Tx>
+          <Button tone="plain" label={g.test} onPress={() => warn(g.testSay, [plain('test')])} />
         </Card>
       </Section>
       <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>

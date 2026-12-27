@@ -14,7 +14,7 @@ export interface Page { title: string; parts: Part[] }
 export const LEGAL: Record<Lang, Record<Doc, Page>> = {
   es: {
     about: { title: 'Sobre LastHit', parts: [
-      { h: 'Guía no oficial', p: ['LastHit la hace un fan para otros jugadores. No está afiliada a Valve, ni patrocinada ni respaldada por Valve.', 'Dota 2, el logo de Dota y Valve son marcas de Valve Corporation. Los nombres, las imágenes de héroes, habilidades y objetos, y los textos cortos del juego son de Valve. Se muestran solo para identificar cada cosa.'] },
+      { h: 'Guía no oficial', p: ['LastHit la hace un fan para otros jugadores. No está afiliada a Valve, ni patrocinada ni respaldada por Valve.', 'Dota 2, el logo de Dota y Valve son marcas de Valve Corporation. Los nombres, las imágenes de héroes, habilidades y objetos, y los textos cortos del juego son de Valve. Se muestran solo para identificar cada cosa.', 'La voz de los avisos no es de una persona: la hace una computadora con Kokoro-82M, un programa libre (licencia Apache 2.0).'] },
       { h: 'De dónde salen los datos', p: ['Las estadísticas vienen de OpenDota (opendota.com), un proyecto abierto y aparte. OpenDota no revisa ni respalda LastHit.', 'Los datos de héroes, habilidades, objetos y cambios de parche vienen de los archivos públicos del juego.', 'Cada número lleva su parche y cuántas partidas tiene detrás. Con pocas partidas, no lo mostramos.'] },
       { h: 'Gratis', p: ['La app no tiene anuncios, compras ni donaciones.'] },
     ] },
@@ -58,7 +58,7 @@ export const LEGAL: Record<Lang, Record<Doc, Page>> = {
   },
   en: {
     about: { title: 'About LastHit', parts: [
-      { h: 'Unofficial guide', p: ['LastHit is made by a fan for other players. It is not affiliated with Valve, nor sponsored or endorsed by Valve.', "Dota 2, the Dota logo and Valve are trademarks of Valve Corporation. The names, the pictures of heroes, skills and items, and the short in-game texts belong to Valve. They are shown only to identify each thing."] },
+      { h: 'Unofficial guide', p: ['LastHit is made by a fan for other players. It is not affiliated with Valve, nor sponsored or endorsed by Valve.', "Dota 2, the Dota logo and Valve are trademarks of Valve Corporation. The names, the pictures of heroes, skills and items, and the short in-game texts belong to Valve. They are shown only to identify each thing.", "The voice of the alerts isn't a person's: a computer makes it with Kokoro-82M, free software (Apache 2.0 licence)."] },
       { h: 'Where the data comes from', p: ['Statistics come from OpenDota (opendota.com), a separate open project. OpenDota does not review or endorse LastHit.', "Facts about heroes, skills, items and patch changes come from the game's public files.", 'Every number shows its patch and how many games are behind it. With too few games, we show nothing.'] },
       { h: 'Free', p: ['The app has no ads, purchases or donations.'] },
     ] },

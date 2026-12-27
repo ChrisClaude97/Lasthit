@@ -10,6 +10,7 @@ import { heroById, items, useStore } from '../store';
 import { mmss, useMatch } from '../timer';
 import { clockOf, type Match } from '../timings';
 import { say } from '../toast';
+import { plain, used } from '../lines';
 import { speak } from '../voice';
 import { cells, following, heard, settle, START, type Cell, type Overlay, type Rune } from './cells';
 import { draw, sizeOf, type Row } from './draw';
@@ -24,6 +25,8 @@ const GONE = 20_000;
 const PIN = 'lh.pin', ALONE = typeof window !== 'undefined' && (window.screen as { isExtended?: boolean } | undefined)?.isExtended === false;
 export const world = { hero: (id: number) => heroById.get(id), items };
 export const nameIn = (t: typeof es, x: Pick<Cell, 'kind' | 'hero'>) => { const h = x.hero ? heroById.get(x.hero)?.name : ''; return h ? `${t.names[x.kind]} ${h}` : t.names[x.kind]; };
+/** The same in the voice. */
+const piece = (x: Pick<Cell, 'kind' | 'hero'>) => (x.kind === 'ult' || x.kind === 'bkb' || x.kind === 'back' ? used(x.hero ?? 0, x.kind) : plain(`is-${x.kind}`));
 export const rowOf = (t: typeof es, list: Cell[], more: number): Pick<Row, 'list' | 'more'> => ({ more: more ? t.more(more) : '', list: list.map((cell) => ({ cell, hero: cell.hero ? heroById.get(cell.hero) : undefined, ...words(t, cell, cell.left === null ? '' : mmss(cell.left)) })) });
 /** A match of nobody, to see how the row looks: two runes at 0:34, as in minute 15:26, an ultimate and a Black King Bar. Always with the word EXAMPLE. */
 export function sample(o: Overlay): { list: Cell[]; more: number } {
@@ -37,21 +40,21 @@ function useRow() {
   const [on, setOn] = useState<string | null>(null), [hid, setHid] = useState(false), [moving, setMoving] = useState(false), [game, setGame] = useState<Game | null>(null), [note, setNote] = useState<{ text: string; at: number } | null>(null);
   useEffect(() => { if (!on) return; const id = setTimeout(() => setOn(null), CHOSEN); return () => clearTimeout(id); }, [on, note]);
   useEffect(() => { if (!match) setOn(null); }, [match]);
-  const done = useCallback((text: string) => { say(text); setNote({ text, at: Date.now() }); if (setup.voice) speak(text, lang); }, [setup.voice, lang]);
+  const done = useCallback((text: string, said: string[]) => { say(text); setNote({ text, at: Date.now() }); if (setup.voice) speak(text, lang, said); }, [setup.voice, lang]);
 
   const act = (a: Hand) => {
-    if (a === 'hide') { setHid(!hid); done(hid ? w.shown : w.hidden); return; }
+    if (a === 'hide') { setHid(!hid); done(hid ? w.shown : w.hidden, [plain(hid ? 'shown' : 'hidden')]); return; }
     if (!match) { say(t.pn.first); return; } const list = cells(match, clockOf(match, Date.now()), o, world).list;
-    if (a === 'pick') { const next = following(list, on), x = list.find((y) => y.id === next); setOn(next); done(x ? w.picked(nameIn(w, x)) : w.none); return; }
-    const own = list.find((x) => x.id === on), of = (m: Mark | null) => (!m ? '' : m.k === 'tap' ? nameIn(w, { kind: m.tap.k, hero: m.tap.id }) : w.names[m.k]);
+    if (a === 'pick') { const next = following(list, on), x = list.find((y) => y.id === next); setOn(next); done(x ? w.picked(nameIn(w, x)) : w.none, [x ? piece(x) : plain('none')]); return; }
+    const own = list.find((x) => x.id === on), of = (m: Mark | null) => (!m ? '' : m.k === 'tap' ? nameIn(w, { kind: m.tap.k, hero: m.tap.id }) : w.names[m.k]), said = (m: Mark) => piece(m.k === 'tap' ? { kind: m.tap.k, hero: m.tap.id } : { kind: m.k });
     if (a === 'level') {
-      const id = own?.kind === 'ult' ? own.hero! : on ? 0 : (marksOf(match).find((m) => m.k === 'tap' && m.tap.k === 'ult') as (Mark & { k: 'tap' }) | undefined)?.tap.id ?? 0, h = heroById.get(id); if (!h) { done(w.noUlt); return; }
-      if (levels(h) < 2) { done(w.oneLevel); return; } const n = ((match.lv?.[id] ?? 0) + 1) % 4; level(id, n); done(w.lv(nameIn(w, { kind: 'ult', hero: id }), n)); return;
+      const id = own?.kind === 'ult' ? own.hero! : on ? 0 : (marksOf(match).find((m) => m.k === 'tap' && m.tap.k === 'ult') as (Mark & { k: 'tap' }) | undefined)?.tap.id ?? 0, h = heroById.get(id); if (!h) { done(w.noUlt, [plain('no-ult')]); return; }
+      if (levels(h) < 2) { done(w.oneLevel, [plain('one-level')]); return; } const n = ((match.lv?.[id] ?? 0) + 1) % 4; level(id, n); done(w.lv(nameIn(w, { kind: 'ult', hero: id }), n), [used(id, 'ult'), plain(`level-${n as 0 | 1 | 2 | 3}`)]); return;
     }
     // Nothing marked behind it: a rune, or the first Tormentor. They go by the clock, so they can be put away but not corrected.
     const m = on ? markBehind(match, on) : lastMark(match);
-    if (a === 'drop') { if (m) { drop(m); done(w.dropped(of(m))); } else if (own) { away(own.kind as Rune | 'tormentor'); done(w.dropped(nameIn(w, own))); } else done(w.nothing); setOn(null); return; }
-    if (!m) { done(own ? w.clock : w.nothing); return; } move(m, a === 'less' ? -5 : 5); done((a === 'less' ? w.less : w.more5)(of(m)));
+    if (a === 'drop') { if (m) { drop(m); done(w.dropped(of(m)), [plain('removed'), said(m)]); } else if (own) { away(own.kind as Rune | 'tormentor'); done(w.dropped(nameIn(w, own)), [plain('removed'), piece(own)]); } else done(w.nothing, [plain('nothing')]); setOn(null); return; }
+    if (!m) { done(own ? w.clock : w.nothing, [plain(own ? 'clock' : 'nothing')]); return; } move(m, a === 'less' ? -5 : 5); done((a === 'less' ? w.less : w.more5)(of(m)), [said(m), plain(a === 'less' ? 'less' : 'more')]);
   };
   const doing = useRef(act); doing.current = act; useEffect(() => { hand.current = (a) => doing.current(a); return () => { hand.current = null; }; }, [hand]);
   // The two answers of the panel that a player in front of the game wouldn't see.
