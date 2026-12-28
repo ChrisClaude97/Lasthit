@@ -24,7 +24,7 @@ export function watchErrors() {
   window.addEventListener('unhandledrejection', (e) => { if (e.reason instanceof Error) report('promise', e.reason); });
 }
 const dropDrafts = async () => { const keys = await AsyncStorage.getAllKeys(); await AsyncStorage.multiRemove(keys.filter((k) => k === FIRST_KEY || k.startsWith(ROOT))); };
-const Tap = ({ label, main, onPress }: { label: string; main?: boolean; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, paddingHorizontal: 22, backgroundColor: main ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}><Tx bold color={main ? '#2A0B04' : c.ink}>{label}</Tx></Pressable>;
+const Tap = ({ label, main, onPress }: { label: string; main?: boolean; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => ({ minHeight: 52, borderRadius: 26, paddingHorizontal: 22, backgroundColor: main ? c.hot : c.raised, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}><Tx bold color={main ? c.onHot : c.ink}>{label}</Tx></Pressable>;
 interface Props { /** Which page, for the report. */ page: string; /** Leaves the broken page. */ back?: () => void; /** The page where guides are written. */ drafts?: boolean; children: ReactNode }
 /** When a screen fails, only that screen: what happened in plain words, and the ways out. Never a blank page. */
 export class Safe extends Component<Props, { broke: boolean }> {

@@ -52,7 +52,7 @@ export function PickButton() {
   const { lang } = useStore(), { section } = useNav(), w = fastText[lang];
   return (
     <Pressable testID="go-draft" accessibilityRole="button" onPress={() => section(3)} style={({ pressed }) => ({ minHeight: 64, borderRadius: 20, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8, opacity: pressed ? 0.8 : 1 })}>
-      <Head size={28} color="#2A0B04">{w.pick}</Head><Tx size={14} bold color="#2A0B04" style={{ textAlign: 'center' }}>{w.pickWhat}</Tx>
+      <Head size={28} color={c.onHot}>{w.pick}</Head><Tx size={14} bold color={c.onHot} style={{ textAlign: 'center' }}>{w.pickWhat}</Tx>
     </Pressable>
   );
 }

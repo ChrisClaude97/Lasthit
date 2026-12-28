@@ -38,7 +38,7 @@ export default function Menu({ lit, top, tab, open }: { /** The section lit. */ 
   const Item = ({ icon, label, on, press, role }: { icon: keyof typeof ICONS; label: string; on: boolean; press: () => void; role?: 'tab' }) => (
     <Pressable accessibilityRole={role ?? 'button'} aria-selected={role ? on : undefined} aria-current={!role && on ? 'page' : undefined} onPress={press}
       style={(s) => ({ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 44, borderRadius: 12, paddingHorizontal: 14, backgroundColor: on ? c.raised : (s as { hovered?: boolean }).hovered ? c.card : 'transparent', opacity: s.pressed ? 0.7 : 1 })}>
-      <Icon d={ICONS[icon]} size={21} color={on ? c.hot : c.dim} /><Tx bold size={16} color={on ? c.ink : c.dim}>{label}</Tx>
+      <Icon d={ICONS[icon]} size={21} color={on ? c.hot : c.dim} /><Tx bold fixed size={16} color={on ? c.ink : c.dim}>{label}</Tx>
     </Pressable>
   );
   // The language is next to the name and the account at the bottom, both outside the part that moves: on a low screen they were below the edge and nobody saw them.

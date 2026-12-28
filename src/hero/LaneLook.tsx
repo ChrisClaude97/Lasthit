@@ -24,7 +24,7 @@ export function LaneLook({ hero }: { hero: Hero }) {
   return (
     <WithDeep hero={hero}>{(x) => {
       if (!x) return <NoData title={t.noData} why={few(MIN.role)} />;
-      const l = x.lane && x.lane[0] >= MIN.lane ? x.lane : null, parts = l ? [l[1], l[2], l[0] - l[1] - l[2]] : [], tone = [c.good, c.all, c.bad], picked = x.pick.reduce((a, p) => a + p[0], 0);
+      const l = x.lane && x.lane[0] >= MIN.lane ? x.lane : null, parts = l ? [l[1], l[2], l[0] - l[1] - l[2]] : [], tone = [c.good, c.even, c.bad], picked = x.pick.reduce((a, p) => a + p[0], 0);
       return (
         <View testID="lane-look" style={{ gap: 14 }}>
           <Section title={w.bar}>

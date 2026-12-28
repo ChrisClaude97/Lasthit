@@ -1,3 +1,4 @@
+import { ON_KEY } from './look';
 import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -49,7 +50,7 @@ const letters = (name: string) => {
   return (w.length > 1 ? w[0][0] + w[1][0] : (w[0] ?? name).slice(0, 2)).toUpperCase();
 };
 const Mark = ({ w, h, text, back }: { w: number; h: number; text: string; back: string }) => (
-  <View style={{ width: w, height: h, backgroundColor: back, alignItems: 'center', justifyContent: 'center' }}><Head size={0.56 * h} color="#0A1D20">{text}</Head></View>
+  <View style={{ width: w, height: h, backgroundColor: back, alignItems: 'center', justifyContent: 'center' }}><Head size={0.56 * h} color={ON_KEY}>{text}</Head></View>
 );
 /** The hero's official portrait. `square` for tight places. Without the picture: initials on the attribute's color. */
 export const Portrait = ({ hero, w = 64, square, r, style, label }: { hero: Hero; w?: number; square?: boolean } & Omit<Partial<Box>, 'w' | 'h'>) => {
@@ -78,7 +79,7 @@ export function Banner({ hero, children }: { hero: Hero; children?: ReactNode })
   );
 }
 const Letter = ({ k, size }: { k: string; size: number }) => (
-  <View style={{ position: 'absolute', right: 0, bottom: 0, minWidth: size, height: size, borderTopLeftRadius: 5, backgroundColor: KEYS[k], alignItems: 'center', justifyContent: 'center' }}><Head size={0.86 * size} color="#0A1D20">{k}</Head></View>
+  <View style={{ position: 'absolute', right: 0, bottom: 0, minWidth: size, height: size, borderTopLeftRadius: 5, backgroundColor: KEYS[k], alignItems: 'center', justifyContent: 'center' }}><Head size={0.86 * size} color={ON_KEY}>{k}</Head></View>
 );
 /** An ability's official icon with its key on the corner. Without the picture: the key alone, as big as the icon. */
 export const Skill = ({ a, size = 38, bare }: { a: Ability; size?: number; /** No key on the corner. */ bare?: boolean }) => (
@@ -140,14 +141,14 @@ export const Positions = ({ list, on, size = 14, color = c.dim }: { list: number
   const { t } = useStore();
   return <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>{list.map((p) => <View key={p} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Role of={p} size={size} color={p === on ? c.ink : color} /><Tx size={size} bold={p === on} color={p === on ? c.ink : color}>{t.posName[p]}</Tx></View>)}</View>;
 };
-export const PosChip = ({ p, on, any, onPress }: { p: number; on?: boolean; /** How "all" is called here. */ any?: string; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : any ?? t.all} icon={p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : undefined} on={on} onPress={onPress} />; };
+export const PosChip = ({ p, on, any, onPress }: { p: number; on?: boolean; /** How "all" is called here. */ any?: string; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : any ?? t.all} icon={p ? <Role of={p} size={17} color={on ? c.onPick : c.dim} /> : undefined} on={on} onPress={onPress} />; };
 /** The position somebody is going to play, all six choices on one line of any phone, so what comes below stays on the screen. */
 export const PosPick = ({ value, any, onPick, real }: { value: number; any: string; onPick: (p: number) => void; /** The only positions there are games of. The others can't be chosen. */ real?: number[] }) => {
   const { t } = useStore();
   return (
     <View style={{ flexDirection: 'row', gap: 5 }}>{[0, 1, 2, 3, 4, 5].map((p) => { const on = value === p, name = p ? t.posName[p] : any, off = !!real && !!p && !real.includes(p); return (
-      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.ink : c.line, backgroundColor: on ? c.ink : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
-        {p ? <Role of={p} size={17} color={on ? c.bg : c.dim} /> : null}<Tx size={12} bold color={on ? c.bg : off ? c.dim : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>{off ? <Tx size={11} color={c.dim} style={{ textAlign: 'center' }}>{t.ro.draft.off}</Tx> : null}
+      <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.pick : c.line, backgroundColor: on ? c.pick : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
+        {p ? <Role of={p} size={17} color={on ? c.onPick : c.dim} /> : null}<Tx size={12} bold color={on ? c.onPick : off ? c.dim : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>{off ? <Tx size={11} color={c.dim} style={{ textAlign: 'center' }}>{t.ro.draft.off}</Tx> : null}
       </Pressable>); })}</View>
   );
 };

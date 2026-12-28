@@ -1,3 +1,4 @@
+import { NEW_LOOK } from './look';
 import { memo, useMemo, useState } from 'react';
 import { Platform, Pressable, View, type ViewStyle } from 'react-native';
 import { Attribute, Portrait } from './art';
@@ -18,7 +19,7 @@ const Tiles = memo(function Tiles({ list, taken, onPick }: { list: Hero[]; taken
     <View testID="grid" style={GRID}>
       {list.map((h) => { const off = taken.includes(h.id); return (
         <Pressable key={h.id} testID={`tap-${h.key}`} accessibilityRole="button" accessibilityLabel={off ? t.ck.takenSay(h.name) : h.name} aria-disabled={off} disabled={off} onPress={() => onPick(h.id)} style={({ pressed }) => ({ minWidth: 56, alignItems: 'center', gap: 2, opacity: pressed ? 0.6 : 1 })}>
-          <View style={{ opacity: off ? 0.25 : 1 }}><Portrait hero={h} w={56} square r={11} /></View><Tx size={/\S{11}/.test(h.name) ? 11 : 12} numberOfLines={2} color={c.dim} style={{ maxWidth: 70, textAlign: 'center', lineHeight: 15 }}>{h.name}</Tx>{off ? <Tx testID="taken" size={11} bold style={{ maxWidth: 70, textAlign: 'center', lineHeight: 14 }}>{t.ck.taken}</Tx> : null}
+          <View style={{ opacity: off ? 0.25 : 1 }}><Portrait hero={h} w={56} square r={11} /></View><Tx fixed size={(/\S{11}/.test(h.name) ? 11 : 12) + (NEW_LOOK ? 1 : 0)} numberOfLines={2} color={c.dim} style={{ maxWidth: 70, textAlign: 'center', lineHeight: 15 }}>{h.name}</Tx>{off ? <Tx testID="taken" size={11} bold style={{ maxWidth: 70, textAlign: 'center', lineHeight: 14 }}>{t.ck.taken}</Tx> : null}
         </Pressable>); })}
     </View>
   );

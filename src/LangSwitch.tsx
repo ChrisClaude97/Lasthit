@@ -13,8 +13,8 @@ export default function LangSwitch() {
         const on = code === lang;
         return (
           <Pressable key={code} accessibilityRole="radio" aria-checked={on} accessibilityLabel={name} onPress={() => setLang(code)}
-            style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.ink : 'transparent' }}>
-            <Tx bold size={15} color={on ? c.bg : c.ink}>{short}</Tx>
+            style={{ minWidth: 48, minHeight: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.pick : 'transparent' }}>
+            <Tx bold size={15} color={on ? c.onPick : c.ink}>{short}</Tx>
           </Pressable>
         );
       })}

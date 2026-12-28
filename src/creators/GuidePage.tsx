@@ -56,7 +56,7 @@ export default function GuidePage({ id }: { id: number }) {
         {g.state === 'review' ? <Tx bold color={c.all}>{t.cr.guideInReview}</Tx> : null}
         <View style={{ flexDirection: 'row', gap: 10, flexWrap: 'wrap' }}>
           {g.mine ? <View style={[s.chip, { flexDirection: 'row', alignItems: 'center' }]}><Tx bold>{t.cr.likesN(num(g.likes, lang))}</Tx></View>
-            : <Button tone={g.liked ? 'plain' : 'main'} busy={like.busy} icon={<Icon d={PATHS.heart} size={20} color={g.liked ? c.hot : '#2A0B04'} fill={g.liked} />} label={`${g.liked ? t.cr.liked : t.cr.like} (${num(g.likes, lang)})`} onPress={heart} />}
+            : <Button tone={g.liked ? 'plain' : 'main'} busy={like.busy} icon={<Icon d={PATHS.heart} size={20} color={g.liked ? c.hot : c.onHot} fill={g.liked} />} label={`${g.liked ? t.cr.liked : t.cr.like} (${num(g.likes, lang)})`} onPress={heart} />}
           {canShare() ? <Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.cr.share} onPress={() => share(t.cr.shareText(g.title, g.by.name), url)} /> : <CopyButton label={t.cr.copyLink} text={withLang(url)} />}
         </View>
         <Fail text={like.fail?.text} />

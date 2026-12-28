@@ -1,21 +1,21 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 
+import { c, grown, NEW_LOOK, ON_KEY } from './look';
 import { useShown } from './nav';
 import { useWide } from './wide';
 
 export * from './ui-text';
 
-export const c = {
-  bg: '#082226', card: '#0F3238', raised: '#17434A', line: '#235159', ink: '#F0F4EC', dim: '#A3BDB9',
-  hot: '#FF6B4A', good: '#B4DC72', bad: '#FF9A85', str: '#E2674B', agi: '#7DBE6B', int: '#5BA7E0', all: '#D9B45B', old: '#C9B3FF',
-};
+export { c };
 /** On the website each one says what to use until it arrives: letters as narrow as ours, so nothing moves much. */
 const or = (name: string, others: string) => (Platform.OS === 'web' ? `${name}, ${others}` : name);
 export const f = { body: or('SofiaSans_400Regular', 'system-ui, sans-serif'), bold: or('SofiaSans_700Bold', 'system-ui, sans-serif'), head: or('SofiaSansExtraCondensed_800ExtraBold', '"HelveticaNeue-CondensedBold", "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", sans-serif') };
-export const KEYS: Record<string, string> = { Q: '#8FD0DA', W: '#B4DC72', E: '#E9C46A', R: '#FF8A6E' };
+export const KEYS: Record<string, string> = { Q: c.q, W: c.w, E: c.e, R: c.r };
 
 type Tone = { size?: number; color?: string; bold?: boolean };
+/** `fixed`: exactly that size, where the place for it is counted (the bar at the bottom of a phone). */
+type Say = Tone & { fixed?: boolean };
 /** Inside of another text. */
 const Within = createContext(false);
 /**
@@ -26,9 +26,9 @@ function Apart({ children, ...p }: TextProps) {
   const inside = useContext(Within), plain = typeof children === 'string' || typeof children === 'number', text = <Text {...p}>{plain ? children : <Within.Provider value>{children}</Within.Provider>}</Text>;
   return inside || Platform.OS !== 'web' ? text : <>{text}{' '}</>;
 }
-export const Tx = ({ size = 16, color = c.ink, bold, style, ...p }: TextProps & Tone) => (
-  <Apart {...p} style={[{ fontFamily: bold ? f.bold : f.body, fontSize: size, lineHeight: Math.round(1.35 * size), color }, style]} />
-);
+export const Tx = ({ size = 16, color = c.ink, bold, fixed, style, ...p }: TextProps & Say) => {
+  const n = fixed ? size : grown(size); return <Apart {...p} style={[{ fontFamily: bold ? f.bold : f.body, fontSize: n, lineHeight: Math.round(1.35 * n), color }, style]} />;
+};
 /**
  * Big letters. Only the names of a page and of its parts are headings, and those say their level: `h={1}` for the page on screen, one and
  * no more, 2 for its parts and 3 for what is inside of one. Without it, it is a number or a word that only looks big.
@@ -65,8 +65,8 @@ export const NoData = ({ title, why }: { title: string; why?: string }) => (
 export const chosen = (on: boolean) => (Platform.OS === 'web' ? { 'aria-pressed': on } : { 'aria-selected': on }) as { 'aria-selected'?: boolean };
 export const Chip = ({ label, on, icon, onPress }: { label: string; on?: boolean; icon?: ReactNode; onPress: () => void }) => (
   <Pressable accessibilityRole="button" {...chosen(!!on)} onPress={onPress}
-    style={({ pressed }) => [s.chip, on && { backgroundColor: c.ink, borderColor: c.ink }, pressed && { opacity: 0.7 }]}>
-    {icon ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginLeft: -3 }}>{icon}<Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx></View> : <Tx size={15} bold color={on ? c.bg : c.ink}>{label}</Tx>}
+    style={({ pressed }) => [s.chip, on && { backgroundColor: c.pick, borderColor: c.pick }, pressed && { opacity: 0.7 }]}>
+    {icon ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginLeft: -3 }}>{icon}<Tx size={15} bold color={on ? c.onPick : c.ink}>{label}</Tx></View> : <Tx size={15} bold color={on ? c.onPick : c.ink}>{label}</Tx>}
   </Pressable>
 );
 /** One line to slide on a phone. With a mouse nobody slides: there it goes on below. */
@@ -84,14 +84,14 @@ export const Fact = ({ label, value, icon }: { label: string; value: string; ico
 );
 export const KeyCap = ({ k, size = 34 }: { k: string; size?: number }) => (
   <View style={{ width: size, height: size, borderRadius: 9, backgroundColor: KEYS[k] ?? c.raised, alignItems: 'center', justifyContent: 'center' }}>
-    <Head size={0.62 * size} color={KEYS[k] ? '#0A1D20' : c.ink}>{k}</Head>
+    <Head size={0.62 * size} color={KEYS[k] ? ON_KEY : c.ink}>{k}</Head>
   </View>
 );
 
 export const wrColor = (v: number) => (v >= 0.51 ? c.good : v <= 0.49 ? c.bad : c.ink);
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12 },
+  card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12, ...(NEW_LOOK ? { borderWidth: 1, borderColor: c.edge } : null) },
   none: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, borderRadius: 16, padding: 16, gap: 4 },
   chip: { minHeight: 44, paddingHorizontal: 15, borderRadius: 22, borderWidth: 1, borderColor: c.line, justifyContent: 'center' },
   input: { minHeight: 52, borderRadius: 26, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 20, fontSize: 17, fontFamily: f.body },

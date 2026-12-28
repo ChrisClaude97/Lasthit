@@ -177,7 +177,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
           </Card>
         ) : null}
         <View style={{ gap: 14, maxWidth: 900 }}>
-          <View style={{ flexDirection: 'row', gap: 8 }}>{(['foes', 'mates', 'me'] as const).map((x) => <Pressable key={x} testID={`side-${x}`} accessibilityRole="button" {...chosen(side === x)} onPress={() => pickFor(x)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === x ? c.ink : c.raised }}><Tx bold size={15} color={side === x ? c.bg : c.ink}>{`${t.pn.sides[x]} ${lists[x].length}/${LIMIT[x]}`}</Tx></Pressable>)}</View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>{(['foes', 'mates', 'me'] as const).map((x) => <Pressable key={x} testID={`side-${x}`} accessibilityRole="button" {...chosen(side === x)} onPress={() => pickFor(x)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === x ? c.pick : c.raised }}><Tx bold size={15} color={side === x ? c.onPick : c.ink}>{`${t.pn.sides[x]} ${lists[x].length}/${LIMIT[x]}`}</Tx></Pressable>)}</View>
           <View style={wide ? { flexDirection: 'row', gap: 36 } : { gap: 10 }}>
             <View style={[{ flexDirection: 'row', gap: 6 }, wide && { flex: 1 }]}>{[0, 1, 2, 3, 4].map((i) => <Fragment key={i}>{slot('foes', i)}</Fragment>)}</View>
             <View style={[{ flexDirection: 'row', gap: 6 }, wide && { flex: 1 }]}>{[0, 1, 2, 3].map((i) => <Fragment key={i}>{slot('mates', i)}</Fragment>)}{slot('me', 0)}</View>

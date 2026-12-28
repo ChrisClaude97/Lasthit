@@ -1,3 +1,4 @@
+import { NEW_LOOK } from './src/look';
 import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
 import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
@@ -105,7 +106,7 @@ function Above({ children }: { children: ReactNode }) {
   // The three parts of `flex` are always written, never `flex` itself: taking away one part of it afterwards also took away the rest, and once the keyboard closed the page went back to the top and was taller than the screen.
   return <SafeAreaView style={{ backgroundColor: c.bg, flexGrow: room ? 0 : 1, flexShrink: room ? 0 : 1, flexBasis: room ? 'auto' : '0%', height: room ?? 'auto' }}>{children}</SafeAreaView>;
 }
-const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, backgroundImage: 'linear-gradient(rgba(8,34,38,0),rgba(8,34,38,.92))' };
+const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, backgroundImage: NEW_LOOK ? 'linear-gradient(transparent,var(--bg))' : 'linear-gradient(rgba(8,34,38,0),rgba(8,34,38,.92))' };
 /** The hero of a page, to write its name while its numbers arrive. */
 const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);
@@ -158,7 +159,7 @@ function Shell() {
           {panel ? null : <TimerBar />}
           {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
-              <Tx size={14} bold color="#1B1238">{`${t.lateBar(status.live.latest, snap.patch.latest)} ${t.seeChanges}.`}</Tx>
+              <Tx size={14} bold color={c.onOld}>{`${t.lateBar(status.live.latest, snap.patch.latest)} ${t.seeChanges}.`}</Tx>
             </Pressable>
           ) : null}
           {/* It stays as it was while they read the terms, so nothing they wrote is lost. */}
@@ -171,7 +172,7 @@ function Shell() {
             {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).map(([label, i]) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === COMPARE) { if (stack[stack.length - 1]?.k !== 'compare') setStack([compare]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
-                <Tx bold size={small} numberOfLines={1} color={lit === i ? c.ink : c.dim}>{label}</Tx>
+                <Tx bold fixed size={small} numberOfLines={1} color={lit === i ? c.ink : c.dim}>{label}</Tx>
               </Pressable>
             ))}
           </View></NoKeyboard>}

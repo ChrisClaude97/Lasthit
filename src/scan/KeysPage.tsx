@@ -25,7 +25,7 @@ function useChoose() {
     const b = keys.b[a], hot = on === a, no = bad.includes(a), text = hot ? k.press : b ? keyName(b, lang) : k.none;
     return (
       <Pressable testID={`key-${a}`} accessibilityRole="button" accessibilityLabel={k.a11y(k.act(a), text)} aria-pressed={hot} onPress={() => { setNote(null); setOn(hot ? null : a); }}
-        style={({ pressed: p }) => ({ flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: hot ? c.hot : no ? c.bad : b ? c.line : 'transparent', backgroundColor: hot ? '#3A1A10' : c.raised, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, opacity: p ? 0.6 : 1 })}>
+        style={({ pressed: p }) => ({ flex: 1, minHeight: 52, borderRadius: 12, borderWidth: 1.5, borderColor: hot ? c.hot : no ? c.bad : b ? c.line : 'transparent', backgroundColor: hot ? c.tint : c.raised, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, opacity: p ? 0.6 : 1 })}>
         {label ? <Tx size={13} color={c.dim} style={{ textAlign: 'center' }}>{label}</Tx> : null}<Tx size={b && !hot ? 16 : 14} bold={!!b || hot} color={hot ? c.hot : b ? c.ink : c.dim} style={{ textAlign: 'center' }}>{text}</Tx>
       </Pressable>
     );

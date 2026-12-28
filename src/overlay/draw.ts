@@ -5,6 +5,7 @@
 import { bigOf } from '../panel/live';
 import { light, picture } from '../images';
 import type { Hero } from '../types';
+import { OVER } from '../look';
 import { f } from '../ui';
 import { BOX, wide, type Cell, type Rune, type Tone } from './cells';
 
@@ -13,7 +14,7 @@ export interface Row {
   /** Which one the keys act on. */ on: string | null; /** Nothing is counting: dimmer. */ dim?: boolean; /** With a back of its own, to be dragged. */ grab?: string;
 }
 export type Pen = CanvasRenderingContext2D;
-const EDGE: Record<Tone, string> = { calm: '#8FE8CF', soon: '#FFC93C', now: '#FF6B3D', may: '#FFE38A', back: '#B4F06A' };
+const EDGE: Record<Tone, string> = { calm: OVER.calm, soon: OVER.soon, now: OVER.now, may: OVER.may, back: OVER.back };
 
 const shelf = new Map<string, HTMLImageElement>();
 /** A picture once it is here. Until then, null: the square shows without it and is drawn again when it comes. */
@@ -47,7 +48,7 @@ function write(g: Pen, text: string, x: number, y: number, size: number, font: s
 }
 function one(g: Pen, r: Row['list'][number], x: number, y: number, on: boolean, came: () => void) {
   const s = BOX.icon, { cell: c, hero } = r, edge = EDGE[c.tone], left = x - s / 2, hot = c.tone === 'now' || c.tone === 'back', R = 13;
-  g.save(); g.shadowColor = edge; g.shadowBlur = hot ? 18 : c.tone === 'soon' ? 10 : 5; box(g, left, y, s, s, R); g.fillStyle = 'rgba(7,20,38,0.92)'; g.fill(); if (hot) g.fill(); g.restore();
+  g.save(); g.shadowColor = edge; g.shadowBlur = hot ? 18 : c.tone === 'soon' ? 10 : 5; box(g, left, y, s, s, R); g.fillStyle = OVER.plate; g.fill(); if (hot) g.fill(); g.restore();
   g.save(); box(g, left, y, s, s, R); g.clip();
   if (hero) {
     const face = pic(picture.hero(hero), came); if (face) fill(g, face, left, y, s); else write(g, hero.name.slice(0, 2).toUpperCase(), x, y + s * 0.65, 26, f.head, s);
@@ -57,12 +58,12 @@ function one(g: Pen, r: Row['list'][number], x: number, y: number, on: boolean, 
   g.save(); if (c.tone === 'may') g.setLineDash([7, 5]); box(g, left, y, s, s, R); g.lineWidth = hot ? 4 : 2.6; g.strokeStyle = edge; g.stroke(); g.restore();
   // What the enemy used, on the corner of the face.
   if (hero) {
-    const b = 27, bx = left + s - b + 7, by = y + s - b + 5; g.save(); box(g, bx, by, b, b, 7); g.fillStyle = '#071426'; g.fill(); g.clip();
+    const b = 27, bx = left + s - b + 7, by = y + s - b + 5; g.save(); box(g, bx, by, b, b, 7); g.fillStyle = OVER.corner; g.fill(); g.clip();
     const skill = c.kind === 'ult' ? bigOf(hero) : null, i = skill ? pic(picture.skill(skill), came) : c.kind === 'bkb' ? pic(picture.item('black_king_bar'), came) : null;
     if (c.kind === 'back') coin(g, bx + 1, by + 1, b - 2); else if (i) fill(g, i, bx, by, b); g.restore(); box(g, bx, by, b, b, 7); g.lineWidth = 2; g.strokeStyle = '#F0F4EC'; g.stroke();
   }
   if (on) { box(g, left - 6, y - 6, s + 12, s + 12, R + 5); g.lineWidth = 3; g.strokeStyle = '#FFFFFF'; g.stroke(); }
-  write(g, r.time, x, y + s + 31, BOX.time, f.head, BOX.step - 8, c.tone === 'now' ? '#FFB199' : c.tone === 'soon' ? '#FFE08A' : '#FFFFFF'); write(g, r.label, x, y + s + 47, BOX.name, f.bold, BOX.step - 6);
+  write(g, r.time, x, y + s + 31, BOX.time, f.head, BOX.step - 8, c.tone === 'now' ? OVER.near : c.tone === 'soon' ? OVER.close : '#FFFFFF'); write(g, r.label, x, y + s + 47, BOX.name, f.bold, BOX.step - 6);
 }
 /** Its size in the measures of a screen 1080 dots tall, before the size the person chose. */
 export const sizeOf = (r: Row) => ({ w: wide(r.list.length) + (r.more ? 40 : 0), h: BOX.tall + BOX.line });
@@ -74,7 +75,7 @@ export function draw(r: Row, k: number, came: () => void, into?: HTMLCanvasEleme
   const n = r.list.length, from = w / 2 - (r.more ? 20 : 0) - ((n - 1) * BOX.step) / 2; g.save(); g.globalAlpha = r.dim ? 0.55 : 1;
   r.list.forEach((x, i) => one(g, x, from + i * BOX.step, BOX.pad, x.cell.id === r.on, came)); if (r.more) write(g, r.more, from + n * BOX.step - 24, BOX.pad + 40, 24, f.head, 40); g.restore();
   const text = r.note || r.grab; if (text) {
-    g.font = `15px ${f.bold}`; const t = Math.min(w - 8, g.measureText(text).width + 26), y = n ? BOX.tall : BOX.pad; box(g, (w - t) / 2, y, t, BOX.line - 2, 12); g.fillStyle = r.alarm ? '#C93A1B' : 'rgba(7,20,38,0.92)'; g.fill();
+    g.font = `15px ${f.bold}`; const t = Math.min(w - 8, g.measureText(text).width + 26), y = n ? BOX.tall : BOX.pad; box(g, (w - t) / 2, y, t, BOX.line - 2, 12); g.fillStyle = r.alarm ? OVER.alarm : OVER.plate; g.fill();
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#FFFFFF'; g.fillText(text, w / 2, y + BOX.line / 2 - 0.5, t - 14);
   }
   return e;

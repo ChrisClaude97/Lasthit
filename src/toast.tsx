@@ -1,3 +1,4 @@
+import { NEW_LOOK } from './look';
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { c, Tx } from './ui';
@@ -14,7 +15,7 @@ export function Toasts() {
   return (
     <View pointerEvents="box-none" accessibilityLiveRegion={s?.bad ? 'assertive' : 'polite'} style={{ position: 'absolute', left: 12, right: 12, bottom: 72, alignItems: 'center' }}>
       {s ? (
-        <Pressable testID={s.bad ? 'toast-bad' : 'toast'} accessibilityRole="alert" onPress={() => tell(null)} style={{ maxWidth: 560, minHeight: 48, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: s.bad ? '#5A1F17' : '#DDF3C0', borderWidth: 1, borderColor: s.bad ? c.bad : c.good }}>
+        <Pressable testID={s.bad ? 'toast-bad' : 'toast'} accessibilityRole="alert" onPress={() => tell(null)} style={{ maxWidth: 560, minHeight: 48, justifyContent: 'center', borderRadius: 14, paddingHorizontal: 18, paddingVertical: 12, backgroundColor: s.bad ? (NEW_LOOK ? '#6B1420' : '#5A1F17') : NEW_LOOK ? '#D6F8E2' : '#DDF3C0', borderWidth: 1, borderColor: s.bad ? c.bad : c.good }}>
           <Tx bold color={s.bad ? '#FFE3DB' : '#12300F'}>{s.text}</Tx>
         </Pressable>
       ) : null}

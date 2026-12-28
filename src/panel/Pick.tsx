@@ -43,7 +43,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
   return (
     <View style={{ gap: 14 }}>
       <View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 8 }}>
-        {(['foes', 'mates', 'me'] as const).map((s) => <Pressable key={s} testID={`side-${s}`} accessibilityRole="button" {...chosen(side === s)} onPress={() => setSide(s)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === s ? c.ink : c.raised }}><Tx bold size={15} color={side === s ? c.bg : c.ink}>{`${p.sides[s]} ${lists[s].length}/${MOST[s]}`}</Tx></Pressable>)}
+        {(['foes', 'mates', 'me'] as const).map((s) => <Pressable key={s} testID={`side-${s}`} accessibilityRole="button" {...chosen(side === s)} onPress={() => setSide(s)} style={{ flex: 1, minHeight: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: side === s ? c.pick : c.raised }}><Tx bold size={15} color={side === s ? c.onPick : c.ink}>{`${p.sides[s]} ${lists[s].length}/${MOST[s]}`}</Tx></Pressable>)}
       </View>
       <View style={{ flexDirection: 'row', gap: 6 }}>{[0, 1, 2, 3, 4].map((i) => <Fragment key={i}>{slot('foes', i)}</Fragment>)}</View>
       <View style={{ flexDirection: 'row', gap: 6 }}>{[0, 1, 2, 3].map((i) => <Fragment key={i}>{slot('mates', i)}</Fragment>)}{slot('me', 0)}</View>

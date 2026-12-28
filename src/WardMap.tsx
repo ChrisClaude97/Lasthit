@@ -1,3 +1,4 @@
+import { ON_MAP } from './look';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ItemArt, Wrap } from './art';
@@ -25,11 +26,11 @@ export function WardMap({ phases, label, games }: { phases: Phase[]; label: stri
   return (
     <Split
       top={<View style={{ gap: 10 }}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{t.phases.map((p, i) => <Chip key={p} label={p} on={i === phase} onPress={() => { setOn(null); setPhase(i); }} />)}</View>{games ? <Tx testID="whole-match" size={14}>{t.cl.ofMatch(t.phases[phase], num(n, lang), num(all, lang), num(games, lang), dec(all / games, lang))}</Tx> : null}</View>}
-      map={n < MIN.wards ? <NoData title={t.noData} /> : <RealMap tag={<><ItemArt k="ward_observer" w={26} /><Tx size={13} bold>{w.tag[0]}</Tx></>} label={`${label}, ${t.phases[phase]}`} heat={rows.slice(0, 60).map((r) => [r.at, r.k / top, c.all])} pins={best.map((r, i) => ({ at: r.at, label: String(i + 1), color: c.all, say: `${i + 1}. ${names[i]}` }))} on={on} pick={setOn} />}>
+      map={n < MIN.wards ? <NoData title={t.noData} /> : <RealMap tag={<><ItemArt k="ward_observer" w={26} /><Tx size={13} bold>{w.tag[0]}</Tx></>} label={`${label}, ${t.phases[phase]}`} heat={rows.slice(0, 60).map((r) => [r.at, r.k / top, ON_MAP.mark])} pins={best.map((r, i) => ({ at: r.at, label: String(i + 1), color: ON_MAP.mark, say: `${i + 1}. ${names[i]}` }))} on={on} pick={setOn} />}>
       {n < MIN.wards ? null : (
         <>
           <Tx testID="best-of" bold>{w.best(best.length, num(sum, lang), num(n, lang), pct(sum / n, lang, 0))}</Tx>
-          <Card style={{ gap: 2 }}>{best.map((r, i) => <Row key={i} i={i + 1} tone={c.all} title={names[i]} on={on === i} press={() => setOn(on === i ? null : i)} lines={[w.n(num(r.k, lang), r.k === 1, 0)]} />)}</Card>
+          <Card style={{ gap: 2 }}>{best.map((r, i) => <Row key={i} i={i + 1} tone={ON_MAP.mark} title={names[i]} on={on === i} press={() => setOn(on === i ? null : i)} lines={[w.n(num(r.k, lang), r.k === 1, 0)]} />)}</Card>
           <View testID="only-observers" style={{ gap: 6 }}><Tx size={14}>{w.onlyObs}</Tx><Wrap><Chip label={w.openMap} icon={<ItemArt k="ward_sentry" w={26} />} onPress={() => go({ k: 'map', kind: 1 })} /></Wrap></View>
           <Tx size={13} color={c.dim}>{`${t.patch} ${snap.patch.latest}. ${num(n, lang)} ${t.wards}. ${t.wardNote} ${w.credit}`}</Tx>
         </>

@@ -2,11 +2,12 @@
 import { box, fill, pic, type Pen } from '../overlay/draw';
 import { picture } from '../images';
 import type { Hero } from '../types';
+import { OVER } from '../look';
 import { f } from '../ui';
 import type { Tone } from './base';
 
 export interface Line { tone: Tone; /** DEADLY, CAREFUL or CHANCE: the color never says it alone. */ word: string; text: string; hero?: Hero; /** The key that closes it. */ hint: string }
-export const HUE: Record<Tone, string> = { red: '#FF5A47', yellow: '#FFC93C', green: '#8BE05A' };
+export const HUE: Record<Tone, string> = { red: OVER.red, yellow: OVER.yellow, green: OVER.green };
 /** On a screen 1080 dots tall. `most`: it never gets wider than this, so it stays far from both sides. */
 export const TIP = { h: 48, edge: 7, pad: 12, face: 52, word: 27, text: 22, hint: 15, most: 1100 };
 let ruler: CanvasRenderingContext2D | null = null;
@@ -16,12 +17,12 @@ export const sizeOfTip = (r: Line) => { const { all } = parts(r); return { w: Ma
 export function drawTip(r: Line, k: number, came: () => void, into?: HTMLCanvasElement): HTMLCanvasElement {
   const e = into ?? document.createElement('canvas'), p = parts(r), { w, h } = sizeOfTip(r), W = Math.ceil(w * k), H = Math.ceil(h * k); if (e.width !== W) e.width = W; if (e.height !== H) e.height = H;
   const g: Pen = e.getContext('2d')!, hue = HUE[r.tone]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(k, k); g.imageSmoothingQuality = 'high';
-  g.save(); box(g, 0.5, 0.5, w - 1, h - 1, 12); g.fillStyle = 'rgba(7,20,38,0.92)'; g.fill(); g.clip(); g.fillStyle = hue; g.fillRect(0, 0, TIP.edge, h); g.restore();
+  g.save(); box(g, 0.5, 0.5, w - 1, h - 1, 12); g.fillStyle = OVER.plate; g.fill(); g.clip(); g.fillStyle = hue; g.fillRect(0, 0, TIP.edge, h); g.restore();
   let x = TIP.edge + TIP.pad; g.textBaseline = 'middle'; g.textAlign = 'left';
   if (r.hero) { const i = pic(picture.hero(r.hero), came), fh = 34, y = (h - fh) / 2; g.save(); box(g, x, y, TIP.face, fh, 7); g.fillStyle = '#12305E'; g.fill(); g.clip(); if (i) fill(g, i, x, y, TIP.face, fh); g.restore(); x += TIP.face + 11; }
   g.font = `${TIP.word}px ${f.head}`; g.fillStyle = hue; g.fillText(r.word, x, h / 2 + 1); x += p.w + 11;
   // Too long for the game: the words get narrower, never cut.
   const room = w - x - p.h - 16; g.font = `${TIP.text}px ${f.bold}`; g.fillStyle = '#FFFFFF'; g.save(); g.translate(x, h / 2 + 1); g.scale(Math.min(1, room / p.t), 1); g.fillText(r.text, 0, 0); g.restore();
-  if (r.hint) { g.font = `${TIP.hint}px ${f.bold}`; g.fillStyle = '#A9BBD0'; g.textAlign = 'right'; g.fillText(r.hint, w - 14, h / 2 + 1); }
+  if (r.hint) { g.font = `${TIP.hint}px ${f.bold}`; g.fillStyle = OVER.hint; g.textAlign = 'right'; g.fillText(r.hint, w - 14, h / 2 + 1); }
   return e;
 }

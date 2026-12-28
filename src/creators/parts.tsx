@@ -13,10 +13,11 @@ import { say } from '../toast';
 import { meta } from '../stats';
 import { DESK, useTyped } from '../typed';
 import { Cols, useWide } from '../wide';
+import { ON_KEY } from '../look';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
 import { ApiError, CONNECTED, full, site, useServer, type By, type GuideCard, type Person } from './api';
 
-export const INK = '#2A0B04', PLATFORM: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok' };
+export const INK = c.onHot, PLATFORM: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', tiktok: 'TikTok' };
 export const Icon = ({ d, size = 22, color = c.ink, fill }: { d: string; size?: number; color?: string; fill?: boolean }) => (
   <Svg width={size} height={size} viewBox="0 0 24 24"><Path d={d} stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" fill={fill ? color : 'none'} /></Svg>
 );
@@ -25,7 +26,7 @@ export const PATHS = {
 };
 export const Verified = ({ size = 16 }: { size?: number }) => {
   const { t } = useStore();
-  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t.cr.verified}><Circle cx={12} cy={12} r={11} fill={c.int} /><Path d="m7 12.5 3.4 3.4L17.2 9" stroke="#0A1D20" strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
+  return <Svg width={size} height={size} viewBox="0 0 24 24" accessibilityLabel={t.cr.verified}><Circle cx={12} cy={12} r={11} fill={c.int} /><Path d="m7 12.5 3.4 3.4L17.2 9" stroke={ON_KEY} strokeWidth={2.6} fill="none" strokeLinecap="round" strokeLinejoin="round" /></Svg>
   ;
 };
 /** The channel's own picture, or initials. Never an uploaded image. */
@@ -39,7 +40,7 @@ export const Name = ({ by, size = 15, color, prefix = '' }: { by: By; size?: num
 );
 /** Says from afar that this is one person's guide and not the app's data. */
 export const Mark = ({ label, warn }: { label: string; warn?: boolean }) => (
-  <View style={{ alignSelf: 'flex-start', borderRadius: 7, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: warn ? c.old : 'transparent', borderWidth: 1, borderColor: warn ? c.old : c.all }}><Tx size={13} bold color={warn ? '#1B1238' : c.all}>{label}</Tx></View>
+  <View style={{ alignSelf: 'flex-start', borderRadius: 7, paddingHorizontal: 9, paddingVertical: 2, backgroundColor: warn ? c.old : 'transparent', borderWidth: 1, borderColor: warn ? c.old : c.all }}><Tx size={13} bold color={warn ? c.onOld : c.all}>{label}</Tx></View>
 );
 export function Thumb({ v, w = 112, big }: { v: { p: string; thumb: string | null }; w?: number; big?: boolean }) {
   const [bad, setBad] = useState(false);

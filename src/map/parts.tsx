@@ -5,12 +5,13 @@ import { useStore } from '../store';
 import type { Lang, Post } from '../types';
 import { c, chosen, num, pct, Tx } from '../ui';
 import { useWide } from '../wide';
+import { NEW_LOOK, ON_MAP } from '../look';
 import { apart, LIFE as STAY, near, place, WHOLE, type Dot, type Side } from './places';
 import { Badge, type Pin } from './RealMap';
 import { maps } from './text';
 
 /** Defensive, river, aggressive. */
-export const TONES = [c.agi, c.int, c.hot];
+export const TONES = NEW_LOOK ? ['#8FB8FF', '#D7B0FF', '#3CCBFF'] : [c.agi, c.int, c.hot];
 const LIFE = [STAY.obs, STAY.sen];
 export const time = (sec: number) => { const s = Math.abs(Math.round(sec)); return `${sec < 0 ? '−' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const dot = (p: { 0: number; 1: number }): Dot => place(p[0], p[1]);
@@ -32,8 +33,8 @@ export function Pickers<T extends string | number>({ label, list, on, set, tones
       {wide ? <Tx size={14} bold color={c.dim}>{label}</Tx> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: wide ? 8 : 6 }}>
         {list.map((x, i) => (
-          <Pressable key={x.k} accessibilityRole="button" {...chosen(on === x.k)} onPress={() => set(x.k)} style={({ pressed }) => ({ minHeight: 44, minWidth: 48, justifyContent: 'center', paddingHorizontal: wide ? 14 : 11, borderRadius: 22, borderWidth: 1, borderColor: on === x.k ? tones?.[i] ?? c.ink : c.line, backgroundColor: on === x.k ? tones?.[i] ?? c.ink : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
-            {x.icon}<Tx size={wide ? 15 : 14} bold color={on === x.k ? c.bg : c.ink}>{x.name}</Tx>
+          <Pressable key={x.k} accessibilityRole="button" {...chosen(on === x.k)} onPress={() => set(x.k)} style={({ pressed }) => ({ minHeight: 44, minWidth: 48, justifyContent: 'center', paddingHorizontal: wide ? 14 : 11, borderRadius: 22, borderWidth: 1, borderColor: on === x.k ? tones?.[i] ?? c.pick : c.line, backgroundColor: on === x.k ? tones?.[i] ?? c.pick : 'transparent', flexDirection: 'row', alignItems: 'center', gap: 8, opacity: pressed ? 0.7 : 1 })}>
+            {x.icon}<Tx size={wide ? 15 : 14} bold color={on === x.k ? (tones?.[i] ? ON_MAP.dark : c.onPick) : c.ink}>{x.name}</Tx>
           </Pressable>
         ))}
       </View>

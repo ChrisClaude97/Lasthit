@@ -28,7 +28,7 @@ function Tile({ hero, sub }: { hero: Hero; sub?: string }) {
     <Pressable accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={hero.name} onPress={() => toggleFav(hero.id)} style={({ pressed }) => ({ width: '31.5%', gap: 5, opacity: pressed ? 0.7 : 1 })}>
       <View style={{ borderRadius: 12, borderWidth: 3, borderColor: on ? c.hot : 'transparent', overflow: 'hidden', alignItems: 'center' }}>
         <Portrait hero={hero} w={104} r={8} />
-        {on ? <View style={{ position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx size={15} bold color="#2A0B04" style={{ lineHeight: 20 }}>✓</Tx></View> : null}
+        {on ? <View style={{ position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Tx size={15} bold color={c.onHot} style={{ lineHeight: 20 }}>✓</Tx></View> : null}
       </View>
       <Tx size={14} bold={on} numberOfLines={2} style={{ textAlign: "center" }}>{hero.name}</Tx>
       {sub ? <Tx size={13} color={c.dim} style={{ textAlign: 'center', marginTop: -4 }}>{sub}</Tx> : null}

@@ -105,9 +105,9 @@ export const useAsks = () => { const { match, gate } = useMatch(); return useNow
 export function TimerBar() {
   const { t } = useStore(), { go } = useNav(), { match, setup, last, hide, blind } = useMatch(), now = useClock(match), asks = useAsks(); if (!match || match.hid) return null;
   const next = coming(match, now, setup.on)[0], text = asks ? t.ky.ask.t : blind ? t.ky.hush : fresh(last) ?? (next ? `${nameOf(t, next)}: ${mmss(next.at - now)}` : t.pn.title);
-  const ink = fresh(last) ? '#2A0B04' : c.ink;
+  const ink = fresh(last) ? c.onFresh : c.ink;
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: fresh(last) ? c.hot : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: fresh(last) ? c.fresh : c.raised, borderBottomWidth: 1, borderBottomColor: c.line }}>
       <Pressable testID="timer-bar" accessibilityRole="button" accessibilityLabel={t.pn.title} onPress={() => go({ k: 'panel' })} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingLeft: 16 }}>
         <Head size={26} color={ink}>{mmss(now)}</Head><Tx bold numberOfLines={1} color={ink} style={{ flex: 1 }}>{match.held !== null ? t.gr.paused : text}</Tx>
       </Pressable>

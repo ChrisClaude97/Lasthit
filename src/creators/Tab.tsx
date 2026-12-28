@@ -18,7 +18,7 @@ function Corner() {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       {me ? <Pressable accessibilityRole="button" accessibilityLabel={`${t.cr.notices}${unread ? `: ${unread}` : ''}`} onPress={() => go({ k: 'notices' })} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon d={PATHS.bell} size={26} />{unread ? <View style={{ position: 'absolute', top: 6, right: 5, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Tx size={12} bold color="#2A0B04" style={{ lineHeight: 16 }}>{unread > 99 ? '99' : unread}</Tx></View> : null}
+        <Icon d={PATHS.bell} size={26} />{unread ? <View style={{ position: 'absolute', top: 6, right: 5, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.hot, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}><Tx size={12} bold color={c.onHot} style={{ lineHeight: 16 }}>{unread > 99 ? '99' : unread}</Tx></View> : null}
       </Pressable> : null}
       <Pressable accessibilityRole="button" accessibilityLabel={t.cr.account} onPress={() => go({ k: 'account' })} style={{ minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>{me ? <Avatar by={me} size={36} /> : <Icon d={PATHS.person} size={28} />}</Pressable>
     </View>

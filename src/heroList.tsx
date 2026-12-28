@@ -89,8 +89,8 @@ export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The p
         <Tx testID={at ? 'in-role' : undefined} size={13} color={c.dim} style={{ textAlign: 'right' }}>{t.ro.games(n)}</Tx>
       </View>
       {/* Under the row, in the whole width: which games the big number counts, and what it wins in all its positions. */}
-      {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : part ? t.ls.heroes.share(t.posName[at], num(part.n, lang), num(part.all, lang), pct(part.share, lang), part.pro) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.hot}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>
-        : few ? <Tx testID="thin-rate" size={13} bold color={c.hot} style={{ width: '100%' }}>{w.thinRate(num(THIN.draft, lang))}</Tx> : null}
+      {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : part ? t.ls.heroes.share(t.posName[at], num(part.n, lang), num(part.all, lang), pct(part.share, lang), part.pro) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.warn}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>
+        : few ? <Tx testID="thin-rate" size={13} bold color={c.warn} style={{ width: '100%' }}>{w.thinRate(num(THIN.draft, lang))}</Tx> : null}
     </Pressable>
   );
 }

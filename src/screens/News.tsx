@@ -1,3 +1,4 @@
+import { NEW_LOOK } from '../look';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { CONNECTED } from '../creators/api';
@@ -6,7 +7,7 @@ import { lines, type Kind, type Line } from '../news';
 import { heroById, useStore } from '../store';
 import { c, Card, day, moment, Section, Tx } from '../ui';
 
-const TONE: Record<Kind, string> = { patch: c.old, data: c.good, app: c.hot };
+const TONE: Record<Kind, string> = NEW_LOOK ? { patch: c.hot, data: c.dim, app: c.hot } : { patch: c.old, data: c.good, app: c.hot };
 export default function News() {
   const { t, lang, status, named } = useStore(), [all, setAll] = useState(false), list = useMemo(() => lines(status.log, t, lang, CONNECTED, (id) => heroById.get(id)?.name ?? '', undefined, named), [status, t, lang, named]);
   const days = useMemo(() => { const by = new Map<string, Line[]>(); for (const x of all ? list : list.slice(0, 20)) by.set(day(x.at, lang), [...(by.get(day(x.at, lang)) ?? []), x]); return [...by]; }, [list, all, lang]);

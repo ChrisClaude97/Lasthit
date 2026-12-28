@@ -87,7 +87,7 @@ export function Roles({ hero, side, role, set }: { hero: Hero; side: Side; role:
     <View testID="roles" style={{ gap: 7 }}>
       <View accessibilityLabel={t.ro.ask} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
         <Tx bold size={15} style={{ paddingRight: 2 }}>{t.ro.ask}</Tx>
-        {(role && !list.includes(role) ? [...list, role] : list).map((p) => { const on = p === role; return <View key={p} testID={`role-${p}`}><Chip label={t.ro.chip(t.posName[p], num(gamesAt(snap, hero.id, side, p), lang))} icon={<Role of={p} size={17} color={on ? c.bg : c.dim} />} on={on} onPress={() => set(p)} /></View>; })}
+        {(role && !list.includes(role) ? [...list, role] : list).map((p) => { const on = p === role; return <View key={p} testID={`role-${p}`}><Chip label={t.ro.chip(t.posName[p], num(gamesAt(snap, hero.id, side, p), lang))} icon={<Role of={p} size={17} color={on ? c.onPick : c.dim} />} on={on} onPress={() => set(p)} /></View>; })}
       </View>
     </View>
   );

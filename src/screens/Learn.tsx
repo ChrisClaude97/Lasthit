@@ -1,3 +1,4 @@
+import { NEW_LOOK } from '../look';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
@@ -18,7 +19,7 @@ import MapScreen, { type MapView } from './MapScreen';
 import { OldTimes } from '../panel/Game';
 import { useSaid } from '../say';
 
-const TONE: Record<Topic, string> = { start: c.good, pick: c.hot, lane: c.agi, place: KEYS.Q, map: c.int, fight: c.str, data: c.all };
+const TONE: Record<Topic, string> = NEW_LOOK ? { start: c.hot, pick: c.hot, lane: c.hot, place: c.hot, map: c.hot, fight: c.hot, data: c.hot } : { start: c.good, pick: c.hot, lane: c.agi, place: KEYS.Q, map: c.int, fight: c.str, data: c.all };
 /** Where the button of a tip goes, and what it says: the place it opens, always. Draft is the third section of the menu. */
 const OPENS: Record<NonNullable<TipCard['open']>, { label: (t: Strings, lang: Lang) => string; to: Route | number }> = {
   draft: { label: (t) => t.gr.openDraft, to: 3 }, map: { label: (t) => t.gr.openMap, to: { k: 'map' } }, camps: { label: (t) => t.cs.learn.camps, to: { k: 'map', tab: 2 } }, goals: { label: (t) => t.cs.learn.goals, to: { k: 'map', tab: 3 } },

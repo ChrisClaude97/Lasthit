@@ -32,7 +32,7 @@ export function OverPage() {
   return (
     <View testID="overlay" style={{ gap: 22 }}>
       {over && me ? <Ready /> : null}
-      <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.hot }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx><Tx testID="over-valve" size={15} bold>{w.valve}</Tx></Card>
+      <Card testID="over-notice" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.fresh }}><Head h={2} size={24}>{w.notice}</Head><Tx size={15}>{w.noticeText}</Tx><Tx size={14} color={c.dim}>{w.safe}</Tx><Tx testID="over-valve" size={15} bold>{w.valve}</Tx></Card>
       {/* In a browser there is nothing to switch on: a switch there would say that it works. */}
       {over ? <Card style={{ gap: 12 }}><Turn label={w.on} note={w.onNote} on={o.on} set={(on) => put({ on })} /></Card> : (
         <Card testID="over-steps" style={{ gap: 12 }}>
