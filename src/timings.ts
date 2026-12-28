@@ -9,7 +9,9 @@ export type Thing = 'water' | 'power' | 'bounty' | 'wisdom' | 'roshan' | 'tormen
 export const THINGS: Thing[] = ['roshan', 'tormentor', 'power', 'bounty', 'wisdom', 'water', 'stack'];
 const MIN = 60;
 /** Fixed times: first one, then every so often, and how many (0 = the whole match). Stacks: camps fill at every full minute if they are empty. */
-export const FIXED: Partial<Record<Thing, [first: number, every: number, times: number]>> = { water: [2 * MIN, 2 * MIN, 2], power: [6 * MIN, 2 * MIN, 0], bounty: [0, 4 * MIN, 0], wisdom: [7 * MIN, 7 * MIN, 0], stack: [2 * MIN, MIN, 0] };
+export const FIXED: Partial<Record<Thing, [first: number, every: number, times: number]>> = { water: [2 * MIN, 2 * MIN, 2], power: [6 * MIN, 2 * MIN, 0], bounty: [0, 4 * MIN, 0], wisdom: [7 * MIN, 7 * MIN, 0], stack: [2 * MIN, 2 * MIN, 4] };
+/** From here on nobody is told to stack a camp: it belongs to the first minutes (owner, Dec 28 2026: "solo los primeros 5-10 minutos, luego no más"). */
+export const STACKS = 10 * MIN;
 export const TORMENTOR = { first: 15 * MIN, again: 10 * MIN };
 /** Seconds until Roshan may be back after his nth death: 8 minutes, one less each time, never under 5. At most 3 minutes more. */
 export const roshanBack = (deaths: number): [number, number] => { const a = Math.max(5, 9 - deaths) * MIN; return [a, a + 3 * MIN]; };

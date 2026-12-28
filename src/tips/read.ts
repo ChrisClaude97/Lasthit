@@ -113,6 +113,8 @@ export function pack(b: Bag, l: Slot[]): Bag {
   const more = [...new Set(sure.filter((k) => !b.own?.includes(k)))], miss = Object.fromEntries((clear ? b.own ?? [] : []).filter((k) => !now.includes(k)).map((k) => [k, (b.miss[k] ?? 0) + 1])), gone = new Set(Object.keys(miss).filter((k) => miss[k] >= SOLD));
   return { run, looks, miss, own: b.own && !more.length && !gone.size ? b.own : [...(b.own ?? []).filter((k) => !gone.has(k)), ...more] };
 }
+/** An item seen once, or the first look: the next look decides, and it is worth taking it soon. */
+export const unsaid = (b: Bag) => b.looks < 2 || Object.keys(b.run).some((k) => b.run[k] === 1 && !b.own?.includes(k));
 
 /** Who has been away from the minimap, look after look. */
 export interface Watch { /** Second of the match each rival was last on the map, and looks in a row without them. */ last: Record<number, number>; away: Record<number, number>; /** Looks each rival has been recognised in. */ seen: Record<number, number> }

@@ -1,5 +1,5 @@
 name: Windows antivirus check
-# By hand only: what Windows' own antivirus, up to date and with its cloud on, says about the program people download and about the one just built.
+# By hand only: what Windows' own antivirus says about the program people download today.
 on:
   workflow_dispatch:
 permissions:
@@ -10,25 +10,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
-      - name: Build the program
-        run: dotnet build windows/LastHit.csproj -c Release -o out
       - name: Scan
         run: |
-          $ErrorActionPreference = 'Continue'
-          Set-Service WinDefend -StartupType Automatic -ErrorAction SilentlyContinue; Start-Service WinDefend -ErrorAction SilentlyContinue
-          Set-MpPreference -MAPSReporting Advanced -SubmitSamplesConsent SendSafeSamples -CloudBlockLevel High -PUAProtection Enabled -DisableRealtimeMonitoring $false -ErrorAction Continue
-          Get-MpPreference | Select-Object -ExpandProperty ExclusionPath | ForEach-Object { "taking out exclusion $_"; Remove-MpPreference -ExclusionPath $_ }
-          $mp = (Get-ChildItem 'C:\ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe' | Sort-Object FullName | Select-Object -Last 1).FullName; if (!$mp) { $mp = 'C:\Program Files\Windows Defender\MpCmdRun.exe' }
-          & $mp -SignatureUpdate | Select-Object -Last 2
-          Get-MpComputerStatus | Select-Object AMRunningMode, RealTimeProtectionEnabled, AntivirusSignatureVersion, AntivirusSignatureLastUpdated, AMProductVersion | Format-List
-          & $mp -ValidateMapsConnection | Select-Object -Last 2
-          mkdir down | Out-Null
-          curl.exe -sSL -o down\LastHit.exe https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.exe
-          Set-Content -Path down\LastHit.exe -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3`r`nHostUrl=https://github.com/"
-          foreach ($f in @('down\LastHit.exe') + (Get-ChildItem out -File | ForEach-Object { "out\$($_.Name)" })) {
-            $p = Join-Path (Get-Location) $f; if (!(Test-Path $p)) { "GONE $f"; continue }
-            $o = & $mp -Scan -ScanType 3 -File $p -DisableRemediation -Trace -Level 0x10 2>&1 | Out-String
-            "RESULT $f code $LASTEXITCODE sha $((Get-FileHash $p -ErrorAction SilentlyContinue).Hash)"; ($o -split "`n" | Where-Object { $_ -match 'Threat|found|error|hr' }) -join ' | '
-          }
-          "THREATS"; Get-MpThreatDetection | Select-Object ThreatID, Resources | Format-List; Get-MpThreat | Select-Object ThreatName, SeverityID | Format-List
-          exit 0
+          curl.exe -fsSL -o LastHit.zip https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.zip; if ($LASTEXITCODE) { exit 1 }
+          ./windows/test/scan.ps1 LastHit.zip

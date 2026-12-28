@@ -8,9 +8,9 @@ export const DATA_URL = 'https://raw.githubusercontent.com/ChrisClaude97/Lasthit
 /** Address of the creators server (server/). Empty = the section says it is not open yet. "/" = the same address the app is served from. */
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 /** The program for Windows (windows/), built by .github/workflows/windows.yml. Every account can download it (owner, Dec 26 2026). */
-export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.exe';
+export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.zip';
 /** Which one is there to download (windows/LastHit.csproj). An older one says so in its own window. */
-export const WINDOWS_V = '1.3.0';
+export const WINDOWS_V = '1.3.1';
 /** The row over Dota 2 is for every account (owner, Dec 26 2026). The proof on Windows has no accounts, so only its build opens it without one. */
 export const OVER_OPEN = process.env.EXPO_PUBLIC_OVER === '1';
 export const STALE_DAYS = 3;

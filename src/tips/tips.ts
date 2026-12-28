@@ -13,7 +13,7 @@ import type { Live, Plan } from '../coach/coach';
 import type { Kind as Stand } from '../stand';
 
 /** Seconds: the least between two of any kind, how long one stays, and the same rival missing again. */
-export const QUICK = 30, STAY = 20, AGAIN = 180;
+export const QUICK = 30, STAY = 8, AGAIN = 180;
 /** 3 to 5 every 10 minutes (owner, Dec 28 2026: "Ni 1.6 por partida ni spam de 14"): never more than this in a stretch this long, and how long it waits after one when nothing has just happened. Whoever is doing badly hears a little more. */
 export const MOST = 5, STRETCH = 600, PACE: Record<Form, number> = { badly: 150, well: 165, even: 185 };
 /** For so long they have to go on doing like this before it counts, and for so long without their numbers in sight nothing is said about it. */

@@ -1,34 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServer } from '../creators/api';
-import { lift } from '../build';
-import { sizeOf, type Row } from '../overlay/draw';
 import { useOver } from '../overlay/Over';
 import { variantsOf } from '../pick';
 import { standOf } from '../stand';
 import { useMedal } from '../me/use';
-import { nextBuys } from '../coach/shop';
 import { usePlan } from '../coach/use';
-import { host, marksFile, type Part } from '../scan/eye';
+import { costNow, host, marksFile, type Part } from '../scan/eye';
 import { keyName, type TipHand } from '../scan/keys';
 import { kitNow, useScan } from '../scan/scan';
 import { BAR, Grey, mineIn } from '../scan/see';
 import { heroById, items, useStore } from '../store';
-import { mmss, useMatch } from '../timer';
-import { num } from '../ui-text';
+import { useMatch } from '../timer';
 import { clockOf } from '../timings';
 import { say } from '../toast';
+import { spotOf } from './card';
 import { drawTip, sizeOfTip, type Line } from './draw';
-import { GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
+import { doubt, GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
 import type { Form, FormData, Stats } from './form';
-import { nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, itemsIn, LOW, MAP, pack, placeOf, seenOn, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
+import { nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, itemsIn, LOW, MAP, pack, placeOf, seenOn, unsaid, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
 import { mayTip, TIPS, type TipSet } from './set';
-import { placeIn } from './gap';
-import { drawShelf, type Slot } from './shelf';
 import { tipText } from './text';
-import { closed, foeOf, fresh, nameOf, sameGame, step, type Run, type Scene, type Tip } from './tips';
+import { closed, foeOf, fresh, nameOf, sameGame, STAY, step, type Run, type Scene, type Tip } from './tips';
 
-/** One look at the items every 2 seconds, and the lines are thought about once a second: more often costs and says nothing new. The minimap is looked at in one of every two: it is what costs the game most. The player's own numbers, in the other one. */
-const LOOK = 2000, THINK = 1000, SAMPLE = 10_000;
+/** Each copy of a piece of the screen makes the game's graphics card stop for a moment, so they are few (owner, Dec 28 2026: "fps drop con el overlay"): one look every 5 seconds, in turns: their items, their numbers and, only when it is on, the minimap. What changed is looked at again right away, alone, because it takes two looks to believe it. */
+const LOOK = 5000, /** With the notice about who is missing, which waits for three looks at the map. */ LOOK_MAP = 3000, AGAIN = 1500, /** On a computer where a look takes longer than this (ms), half as many. */ SLOW = 25, THINK = 1000, SAMPLE = 10_000;
 /** The portraits of the bar: whoever is in grey is dead and isn't missing. */
 const FACES = { from: 'middle', x: -430, y: 6, w: 860, h: 24 } as const satisfies Part;
 /** What is being read, for the page where it is set up. */
@@ -56,23 +51,23 @@ export function useTipsEngine() {
   const place = { over, shut: keys.b.shut ? w.close(keyName(keys.b.shut, lang)) : '' }, spot = useRef(place); spot.current = place;
   // The person's items, and the minimap only if they turned it on. One look after another, never two at once, and none without a match running.
   useEffect(() => {
-    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, looks = 0, seen = watch();
+    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, looks = 0, seen = watch(), again: 'items' | 'stats' | null = null; const turns = map ? (['items', 'map', 'stats', 'map'] as const) : (['items', 'stats'] as const);
     const once = async () => {
-      const even = looks++ % 2 === 0, due = map && even;
+      const what = again ?? turns[looks++ % turns.length], due = what === 'map'; again = null;
       try {
         const g = await (goods ??= file<TipMarks>('tipmarks').then(goodsOf)), kit = await kitNow(), h = due ? await (heads ??= file<HeadMarks>('tipheads').then(headsOf)) : null; if (!live) return;
-        const got = await host!.peek!(h ? [LOW, MAP, FACES] : [LOW]); if (!live) return; const [low, ground, faces] = got ?? [], { found: f } = now.current, ten = f?.ids.filter(Boolean) ?? []; let items: string[] | null = own.current.own;
+        const got = what === 'items' ? await host!.peek!([LOW]) : h ? await host!.peek!([MAP, FACES]) : null; if (!live) return; const low = what === 'items' ? got?.[0] : null, [ground, faces] = h ? got ?? [] : [], { found: f } = now.current, ten = f?.ids.filter(Boolean) ?? []; let items: string[] | null = own.current.own;
         if (low && ten.length) {
           // The bar at the bottom also shows an enemy or an ally when they are selected: only the person's own hero counts.
           const bar = mineIn({ g: new Grey(low), s: 1, cx: -LOW.x, top: -LOW.y }, ten, kit.owners, kit.skills);
           if (bar?.id === me) {
             // Where they are is looked for once, and again only after ten seconds without recognising any.
             const p = new Colour(low); if (blind % 5 === 0 && (by === null || blind)) { by = await placeOf(p, g, rest) ?? by; if (!live) return; }
-            const l = by === null ? [] : itemsIn(p, g, by); if (l.some(Boolean)) { blind = 0; own.current = pack(own.current, l); items = own.current.own; } else blind++;
+            const l = by === null ? [] : itemsIn(p, g, by); if (l.some(Boolean)) { blind = 0; own.current = pack(own.current, l); items = own.current.own; if (unsaid(own.current)) again = 'items'; } else { blind++; if (by === null) again = 'items'; }
           }
         }
         // Their kills, deaths, assists, last hits and gold, and the score: only what the game writes for them.
-        if (!even || !map) { const z = spot.current.over.game, p = z?.h ? await host!.peek!([STATS, SCORE, { from: 'left', x: Math.round((z.w * 1080) / z.h) - GOLD.right, y: GOLD.y, w: GOLD.w, h: GOLD.h }]) : null; if (!live) return; figs.current = settle(figs.current, statsIn(p?.[0], p?.[1], p?.[2], f && f.side !== null ? f.side === 1 : null)); }
+        if (what === 'stats') { const z = spot.current.over.game, p = z?.h ? await host!.peek!([STATS, SCORE, { from: 'left', x: Math.round((z.w * 1080) / z.h) - GOLD.right, y: GOLD.y, w: GOLD.w, h: GOLD.h }]) : null; if (!live) return; figs.current = settle(figs.current, statsIn(p?.[0], p?.[1], p?.[2], f && f.side !== null ? f.side === 1 : null)); if (p && doubt(figs.current)) again = 'stats'; }
         let allies: number | null = null; gone.current = undefined;
         if (h && ground && faces && f && f.side !== null && now.current.match) {
           const up = (i: number) => { const x = (i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + BAR.x - FACES.x; return colourOf(faces, x, 2, BAR.w, 18) >= ALIVE; }, team = (s: number) => f.ids.flatMap((id, i) => ((i < 5 ? 0 : 1) === s && id && up(i) ? [id] : [])), mine = team(f.side), them = team(1 - f.side);
@@ -83,7 +78,7 @@ export function useTipsEngine() {
         if (items?.length) hold(items);
         setRead((r) => { const { gold: _, ...q } = figs.current.ok, y: Reading = { items, map: map && !due ? r.map : allies, stats: Object.values(q).some((v) => v !== null) ? { ...q, gold: null } : null, form: run.current?.r.form ?? null }; return JSON.stringify(r) === JSON.stringify(y) ? r : y; });
       } catch (e) { console.warn('The items could not be read', e); goods = heads = null; await new Promise((r) => setTimeout(r, 15_000)); }
-      finally { if (live) timer = setTimeout(once, LOOK); }
+      finally { if (live) timer = setTimeout(once, again ? AGAIN : (map ? LOOK_MAP : LOOK) * ((costNow()?.ms ?? 0) > SLOW ? 2 : 1)); }
     };
     once(); return () => { live = false; clearTimeout(timer); gone.current = undefined; };
   }, [going, map, me]);
@@ -106,32 +101,17 @@ export function useTipsEngine() {
   }, []);
   useEffect(() => { if (!open) return; tipHand.current = act; return () => { tipHand.current = null; }; }, [open, act, tipHand]);
 
-  // Over the game, drawn only when the line changes.
+  // Over the game, right above the minimap, drawn only when the line changes. It goes away by itself in seconds of the clock on the wall too: with the game paused it would stay.
   useEffect(() => {
-    const paint = host?.tips; if (!on || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined;
+    const paint = host?.tips; if (!on || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined, old = { at: NaN, since: 0 };
     const turn = () => {
-      const { over: o, shut } = spot.current, { w: s, hid: h, going: go, match: m, lost: l } = now.current, g = o.game, tip = run.current?.r.now, test = Date.now() - example < SAMPLE, none = () => { if (was) { was = ''; paint(null); } };
+      const { over: o, shut } = spot.current, { w: s, hid: h, going: go, match: m, lost: l } = now.current, g = o.game, one = run.current?.r.now, test = Date.now() - example < SAMPLE, none = () => { if (was) { was = ''; paint(null); } }; if (one && one.at !== old.at) old = { at: one.at, since: Date.now() }; const tip = one && Date.now() - old.since < STAY * 1000 ? one : null;
       if (!g?.h || !(test || (tip && !h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
-      const i = lang === 'es' ? 0 : 1, line: Line = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : { tone: tip!.tone, ...(tip!.calm ? { calm: true as const } : {}), word: wordOf(s, tip!), text: tip!.line[i], ...(tip!.item && (tip!.kind === 'item' || !tip!.foe) ? { item: tip!.item } : { hero: heroById.get(tip!.foe) }), hint: shut };
-      // Under the row of timers while it is in its usual place, and right under the bar of the game when it isn't there.
-      const u = g.h / 1080, near = o.o.on && Math.abs(o.o.x) < 560 && o.o.y < 240, y = near ? o.o.y + (sizeOf({ list: [], more: '', note: '', on: null } as Row).h * o.o.size) / 100 + 4 : 100, z = sizeOfTip(line), key = JSON.stringify([line.text, line.tone, line.hint, g.w, g.h, y, came]); if (key === was) return; was = key;
-      const k = u * Math.min(1, (g.w / u - 40) / z.w); sheet = drawTip(line, k, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: Math.round(g.w / 2 - sheet.width / 2), y: Math.round(y * u) });
+      const i = lang === 'es' ? 0 : 1, line: Line = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : { tone: tip!.tone, ...(tip!.calm ? { calm: true as const } : {}), word: wordOf(s, tip!), text: tip!.line[i], ...(tip!.item ? { item: tip!.item } : {}), ...(tip!.foe ? { hero: heroById.get(tip!.foe) } : {}), hint: shut };
+      const { set: y } = now.current, key = JSON.stringify([line.text, line.tone, line.hint, g.w, g.h, y.side, y.big, came]); if (key === was) return; was = key;
+      const z = spotOf(g.w, g.h, sizeOfTip(line).h, y.side ?? 'left', y.big ?? 'm'); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); paint(null); };
-  }, [on, example, lang]);
-
-  // The next purchases beside the gold: a still picture, sent again only when one of them changes.
-  useEffect(() => {
-    const paint = host?.shop; if (!on || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined;
-    const turn = () => {
-      const { over: o } = spot.current, { hid: h, going: go, match: m, lost: l, plan: p, set: y } = now.current, g = o.game, test = Date.now() - example < SAMPLE, none = () => { if (was) { was = ''; paint(null); } };
-      if (!g?.h || !p?.g || !(test || (!h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
-      const list: Slot[] = nextBuys(p.g, items, m?.got ?? [], m ? clockOf(m, Date.now()) : 0, !!m?.got?.length, 3, p.late).map(({ x, cost }) => { const foe = x.proofs.find((q) => typeof q.foe === 'number' && lift(q) > 0)?.foe; return { k: x.k, cost: num(cost, lang), at: mmss(x.at), foe: typeof foe === 'number' ? heroById.get(foe) : undefined }; });
-      const z = placeIn(g.w, g.h, y.shop ?? 'right', list.length); if (!z) { none(); return; }
-      const key = JSON.stringify([list.map((q) => [q.k, q.cost, q.at, q.foe?.id]), g.w, g.h, y.shop, came]); if (key === was) return; was = key;
-      sheet = drawShelf(list, z, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
-    };
-    const id = setInterval(turn, 1000); turn(); return () => { clearInterval(id); paint(null); };
   }, [on, example, lang]);
 
   return useMemo(() => ({ open, ready, on, map, set, list, read, hid, going, w, test: () => setExample(Date.now()) }), [open, ready, on, map, set, list, read, hid, going, w]);

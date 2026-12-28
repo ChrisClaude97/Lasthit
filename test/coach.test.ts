@@ -10,7 +10,7 @@ import { lift } from '../src/build';
 import { kindsOn, KEYS, turned } from '../src/panel/live';
 import { gamesAt, mainRole, opens } from '../src/pick';
 import { seats } from '../src/plan';
-import { GAP, placeIn } from '../src/tips/gap';
+import { rowsOf, spotOf, TIP } from '../src/tips/card';
 import { tidyTips } from '../src/tips/set';
 import type { Hero, Notes, Snapshot, StaticData } from '../src/types';
 
@@ -74,10 +74,13 @@ test('the pieces of an item add up to its price', () => {
   const notes: Notes = readJson('src/data/notes.json'), price = (y: string) => items[y]?.c ?? notes.parts?.[y]?.c; let made = 0; for (const { p } of ALL) for (const x of [...(p.g ? [...queue(p.g, items), ...against(p.g, items)] : []), ...p.late]) { if (!items[x.k].of.length) continue; const q = pieces(x.k, items, price); assert.ok(q, x.k); assert.ok(q.recipe >= 0, `${x.k} ${q.recipe}`); made++; } assert.ok(made > 500, String(made));
   assert.deepEqual(pieces('magic_wand', items)!.l.find((x) => x.k === 'branches')!.q, 2);
 });
-test('the purchases over the game fit in the gap beside the gold on the usual screens, and are not drawn where they would cover something', () => {
-  for (const [w, h] of [[1920, 1080], [2560, 1440], [3840, 2160], [2560, 1080], [3440, 1440]]) { const z = placeIn(w, h, 'right', 3)!, u = h / 1080; assert.ok(z && !z.small, `${w}x${h}`); assert.ok(z.x >= w / 2 + GAP.core * u - 1 && z.x + z.w * u <= w - GAP.edge * u + 1 && z.y + z.h * u <= h, `${w}x${h}`); const l = placeIn(w, h, 'left', 3)!; assert.ok(l.x >= GAP.edge * u - 1 && l.x + l.w * u <= w / 2 - GAP.core * u + 1); }
-  assert.equal(placeIn(1920, 1200, 'right', 3)?.small ?? null, placeIn(1920, 1200, 'right', 3) ? true : null); assert.equal(placeIn(1280, 1024, 'right', 3), null); assert.equal(placeIn(1920, 1080, 'off', 3), null); assert.equal(placeIn(1920, 1080, 'right', 0), null);
-  assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'left' }), { v: 3, on: true, off: [], shop: 'left' }); assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'top' }), { v: 3, on: true, off: [] }); assert.equal(tidyTips({ v: 2, on: true, off: [], shop: 'left' }).shop, 'left'); assert.equal(tidyTips({ shop: 'off' }).shop, 'off');
+test('the card of a tip sits right above the minimap, small, on its side of the screen, and never over the middle', () => {
+  const wide = (t: string) => t.length * 7.6; for (const [w, h] of [[1920, 1080], [2560, 1440], [3840, 2160], [2560, 1080], [3440, 1440], [1920, 1200], [1280, 1024]]) for (const side of ['left', 'right'] as const) for (const big of ['s', 'm', 'l'] as const) for (const text of ['Compra ya', 'x'.repeat(9).concat(' ').repeat(10).trim()]) {
+    const u = h / 1080, tall = TIP.top + rowsOf(text, wide).length * TIP.row + TIP.low, z = spotOf(w, h, tall, side, big), W = TIP.w * z.k, H = tall * z.k; assert.ok(z.x >= 0 && z.x + W <= w && z.y > h * 0.45, `${w}x${h} ${side} ${big}`); assert.ok(z.y + H <= h - TIP.map * u, 'never over the minimap'); assert.ok(side === 'left' ? z.x + W < w * 0.4 : z.x > w * 0.6, 'never over the middle'); assert.ok(W * H < w * h * 0.045, 'small');
+  }
+  const l = rowsOf('Ya puedes comprar Magic Wand: le faltan 200 de oro, lo normal es al 1:43', wide); assert.ok(l.length >= 2 && l.length <= 3); assert.equal(l.join(' '), 'Ya puedes comprar Magic Wand: le faltan 200 de oro, lo normal es al 1:43'); assert.ok(l.every((x) => wide(x) <= TIP.w - TIP.edge - 2 * TIP.pad));
+  // Whoever had the list of purchases on the left has the minimap on the right. The list itself is gone.
+  assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'left' }), { v: 3, on: true, off: [], side: 'right' }); assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'off' }), { v: 3, on: true, off: [] }); assert.deepEqual(tidyTips({ v: 3, on: true, off: [], side: 'top', big: 'l' }), { v: 3, on: true, off: [], big: 'l' });
 });
 test('ultimates, BKBs and buybacks turn off one by one, and whoever had the three off keeps them off', () => {
   assert.deepEqual(kindsOn({ foes: true }), KEYS); assert.deepEqual(kindsOn({ foes: false }), []); const a = turned({ foes: true }, 'bkb', false); assert.deepEqual(kindsOn(a), ['ult', 'back']); assert.deepEqual(kindsOn(turned(a, 'bkb', true)), KEYS); const b = turned({ foes: false }, 'back', true); assert.deepEqual(kindsOn(b), ['back']); assert.equal(turned(b, 'back', false).foes, false);

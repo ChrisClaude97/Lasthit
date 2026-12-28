@@ -16,7 +16,7 @@ const times = (k: Thing, until: number) => { const out: number[] = []; for (let 
 
 test('runes, camps and the Tormentor come when the rules say', () => {
   assert.deepEqual(times('water', 20 * M), [2, 4]); assert.deepEqual(times('power', 12 * M), [6, 8, 10, 12]); assert.deepEqual(times('bounty', 12 * M), [0, 4, 8, 12]);
-  assert.deepEqual(times('wisdom', 21 * M), [7, 14, 21]); assert.deepEqual(times('stack', 5 * M), [2, 3, 4, 5]); assert.deepEqual(times('tormentor', 60 * M), [15]);
+  assert.deepEqual(times('wisdom', 21 * M), [7, 14, 21]); /* Only in the first minutes, every other one (owner, Dec 28 2026). */ assert.deepEqual(times('stack', 60 * M), [2, 4, 6, 8]); assert.deepEqual(times('tormentor', 60 * M), [15]);
   assert.deepEqual(coming({ roshan: [], tormentor: [1000] }, 1001, ['tormentor']), [{ k: 'tormentor', at: 1600 }]);
 });
 test('Roshan comes back one minute sooner after every death, never under five', () => {
@@ -28,7 +28,7 @@ test('Roshan comes back one minute sooner after every death, never under five', 
 test('every warning sounds once, at its moment, and a jump of the clock says nothing old', () => {
   const heard: [string, number][] = []; for (let t = 0; t < 16 * M; t += 0.4) for (const x of warnings(fresh, t, t + 0.4, 15, THINGS)) heard.push([x.k, x.at / M]);
   const of = (k: Thing) => heard.filter((x) => x[0] === k).map((x) => x[1]);
-  assert.deepEqual(of('power'), [6, 8, 10, 12, 14, 16]); assert.deepEqual(of('bounty'), [4, 8, 12, 16]); assert.deepEqual(of('water'), [2, 4]); assert.deepEqual(of('wisdom'), [7, 14]); assert.deepEqual(of('tormentor'), [15]); assert.equal(of('stack').length, 15);
+  assert.deepEqual(of('power'), [6, 8, 10, 12, 14, 16]); assert.deepEqual(of('bounty'), [4, 8, 12, 16]); assert.deepEqual(of('water'), [2, 4]); assert.deepEqual(of('wisdom'), [7, 14]); assert.deepEqual(of('tormentor'), [15]); assert.deepEqual(of('stack'), [2, 4, 6, 8]);
   assert.deepEqual(warnings(fresh, 0, 600, 15, THINGS), []); assert.deepEqual(warnings(fresh, 300, 290, 15, THINGS), []); assert.deepEqual(warnings(fresh, 344, 346, 15, ['bounty']), []);
 });
 test('the game clock is read however people type it', () => {

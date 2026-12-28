@@ -30,23 +30,16 @@ namespace LastHit
             using var one = new Mutex(true, "LastHit.Panel", out var first);
             // Already open: that window comes to the front, instead of nothing happening.
             if (!first) { var w = Native.FindWindow(null, "LastHit"); if (w != IntPtr.Zero) { if (Native.IsIconic(w)) Native.ShowWindow(w, Native.Restore); Native.SetForegroundWindow(w); } return 0; }
-            AppDomain.CurrentDomain.AssemblyResolve += (_, x) => Inside(new AssemblyName(x.Name).Name + ".dll") is byte[] dll ? Assembly.Load(dll) : null;
+            // Microsoft's three files go next to this one, in plain sight. Opened from inside the ZIP they aren't there: Windows only takes out the file that was tapped.
+            var here = AppDomain.CurrentDomain.BaseDirectory;
+            if (!new[] { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll" }.All(x => File.Exists(Path.Combine(here, x))))
+            {
+                MessageBox.Show(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en" ? "Primero extrae el ZIP: clic derecho, «Extraer todo». Después abre LastHit desde esa carpeta." : "Extract the ZIP first: right click, “Extract All”. Then open LastHit from that folder.", "LastHit", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return 1;
+            }
             return Run(args);
         }
-        /// <summary>One of Microsoft's pieces that travel inside this file.</summary>
-        static byte[]? Inside(string name)
-        {
-            using var from = Assembly.GetExecutingAssembly().GetManifestResourceStream(name); if (from == null) return null;
-            using var to = new MemoryStream(); from.CopyTo(to); return to.ToArray();
-        }
         public static readonly string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LastHit");
-        /// <summary>The one piece Windows itself has to load needs a place on the disk.</summary>
-        static void Loader()
-        {
-            var dll = Inside("WebView2Loader.dll")!; var folder = Path.Combine(Folder, "loader-" + Application.ProductVersion.Split('+')[0]); var file = Path.Combine(folder, "WebView2Loader.dll");
-            Directory.CreateDirectory(folder); if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(dll)) File.WriteAllBytes(file, dll);
-            CoreWebView2Environment.SetLoaderDllFolderPath(folder);
-        }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         static int Run(string[] args)
@@ -59,7 +52,6 @@ namespace LastHit
             // Only the build's own test passes these: a page of its own, a file to write what happened, and the size of the dots of a screen that isn't there.
             string? page = null, log = null; double? scale = null;
             for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; else if (args[i] == "--test-scale") scale = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); }
-            Loader();
             try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
             catch (WebView2RuntimeNotFoundException)
             {
@@ -80,7 +72,7 @@ namespace LastHit
         readonly string start, place;
         readonly bool spanish;
         readonly string? log; readonly double? pretend;
-        readonly Over over, tips, shop;
+        readonly Over over, tips;
         bool looking, peeking;
 
         public Panel(string start, bool spanish, string? log, double? scale)
@@ -89,7 +81,7 @@ namespace LastHit
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); over = new Over("LastHit overlay", "paint", Tell, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark); shop = new Over("LastHit shop", "shop", _ => { }, Note, Mark); Put();
+            Controls.Add(view); over = new Over("LastHit overlay", "paint", x => { Tell(x); Rest(); }, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark, over); Resize += (_, __) => Rest(); Put();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -117,8 +109,7 @@ namespace LastHit
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
-            if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose();
-            if (shop.Painted > 0) Note($"shop: {shop.Painted} pictures, the slowest {shop.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); shop.Dispose();
+            if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose(); Note($"moved: {over.Moved} and {tips.Moved} times");
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
             base.OnFormClosing(e);
@@ -129,8 +120,8 @@ namespace LastHit
             base.OnLoad(e);
             try
             {
-                // Behind the game the page has to go on counting, and its voice has to sound without a click first.
-                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required" + (log == null ? "" : " --remote-debugging-port=9333"));
+                // Behind the game the page has to go on counting, and its voice has to sound without a click first. The graphics card is left whole for the game.
+                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-gpu" + (log == null ? "" : " --remote-debugging-port=9333"));
                 await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "web"), options));
                 var web = view.CoreWebView2;
                 web.Settings.UserAgent += " LastHitWindows/" + Application.ProductVersion.Split('+')[0];
@@ -147,6 +138,13 @@ namespace LastHit
         /// <summary>LastHit's own address, or the page of the build's test.</summary>
         bool Mine(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) && Uri.TryCreate(start, UriKind.Absolute, out var s) && u.Scheme == s.Scheme && u.Authority == s.Authority;
         static void Out(string address) { if (Uri.TryCreate(address, UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http")) Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true }); }
+        /// <summary>Behind the game, or put away, the page goes on counting but isn't drawn: there is nobody to see it. On another screen, or pinned on top, it is.</summary>
+        void Rest()
+        {
+            if (view.CoreWebView2 == null || IsDisposed) return; var dota = Eye.Window();
+            var see = WindowState != FormWindowState.Minimized && (TopMost || dota == IntPtr.Zero || Native.GetForegroundWindow() != dota || Screen.FromHandle(dota).DeviceName != Screen.FromHandle(Handle).DeviceName);
+            if (see != view.Visible) { view.Visible = see; Note(see ? "drawn" : "not drawn"); }
+        }
         void Tell(object x) { if (view.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); }
         /// <summary>When something was done and how long it took, for the build's test only.</summary>
         void Mark(string what, double ms) { if (log != null) Note($"@{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} {what} {ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}"); }
@@ -158,12 +156,12 @@ namespace LastHit
             switch (k as string)
             {
                 case "bind": Bind(x); break;
-                case "pin": TopMost = x.TryGetValue("on", out var on) && on is true; break;
+                case "pin": TopMost = x.TryGetValue("on", out var on) && on is true; Rest(); break;
                 case "look": _ = Look(x); break;
                 case "peek": _ = Peek(x); break;
                 // The row of timers over the game: the panel draws it, this program only puts it on the screen.
-                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); tips.Watch(w is true); shop.Watch(w is true); break;
-                case "over": (!x.TryGetValue("id", out var which) ? over : which as string == "tips" ? tips : which as string == "shop" ? shop : over).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
+                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); break;
+                case "over": if (x.TryGetValue("id", out var which) && which as string != "tips") break; (which == null ? over : tips).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
                 case "move": over.Move(x.TryGetValue("on", out var v) && v is true); break;
                 case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
                 case "end": if (log != null) Close(); break;
@@ -200,9 +198,9 @@ namespace LastHit
             try
             {
                 var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, clock ? 40 : 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
-                Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1] });
+                Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1], ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
             }
-            finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); }
+            finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); Mark("copies", low ? 2 : 1); }
         }
         /// <summary>Copies up to three small pieces of the game for the live tips: the person's own items, and the minimap when they ask for it. Apart from the look above, so neither waits for the other.</summary>
         async Task Peek(Dictionary<string, object> x)
@@ -213,9 +211,9 @@ namespace LastHit
             try
             {
                 var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? all.OfType<Dictionary<string, object>>().Take(3).Select(p => Eye.Piece(r, p.TryGetValue("from", out var f) && f as string == "middle", At(p, "x"), At(p, "y"), At(p, "w"), At(p, "h"))).ToArray() : null; });
-                Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got });
+                Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got, ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
             }
-            finally { peeking = false; Mark("peek", took.Elapsed.TotalMilliseconds); }
+            finally { peeking = false; Mark("peek", took.Elapsed.TotalMilliseconds); Mark("copies", Math.Min(3, all.Length)); }
         }
     }
 }

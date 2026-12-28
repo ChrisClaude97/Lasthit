@@ -27,11 +27,11 @@ const frame = (pic: Pic, s: number, half: number, y: number): Frame => ({ g: new
 function unpack(b64: string, w: number, h: number): Pic { const s = atob(b64), data = new Uint8Array(w * h * 4); for (let i = 0; i < data.length; i += 4) { data[i] = s.charCodeAt(i + 2); data[i + 1] = s.charCodeAt(i + 1); data[i + 2] = s.charCodeAt(i); data[i + 3] = 255; } return { w, h, data }; }
 
 interface Bridge { postMessage(x: unknown): void; addEventListener(k: 'message', f: (e: { data: unknown }) => void): void }
-type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string } | { k: 'piece'; n: number; seen: boolean; parts?: (string | null)[] } | ({ k: 'game' } & Game) | { k: 'moved'; x: number; y: number; w: number };
+type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string; ms?: number } | { k: 'piece'; n: number; seen: boolean; parts?: (string | null)[]; ms?: number } | ({ k: 'game' } & Game) | { k: 'moved'; x: number; y: number; w: number };
 function open(): Host | null {
   const b = typeof window === 'undefined' ? undefined : (window as unknown as { chrome?: { webview?: Bridge } }).chrome?.webview, v = /LastHitWindows\/([\d.]+)/.exec(typeof navigator === 'undefined' ? '' : navigator.userAgent)?.[1]; if (!b || !v) return null;
-  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(), peeks = new Map<number, (x: Said & { k: 'piece' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1, new12 = a > 1 || c >= 2, new13 = a > 1 || c >= 3;
-  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'piece') { peeks.get(x.n)?.(x); peeks.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on, front: x.front, full: x.full }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
+  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(), peeks = new Map<number, (x: Said & { k: 'piece' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1, new12 = a > 1 || c >= 2;
+  b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { count(x.ms, x.low ? 2 : 1); waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'piece') { count(x.ms, x.parts?.length ?? 0); peeks.get(x.n)?.(x); peeks.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on, front: x.front, full: x.full }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
   return {
     v, bind: (keys, done) => { bound = done; b.postMessage({ k: 'bind', keys }); }, onKey: (f) => { ears.add(f); return () => { ears.delete(f); }; }, pin: (on) => b.postMessage({ k: 'pin', on }),
     ...(new11 ? { over: { watch: (game, moved) => { told = { game, moved }; b.postMessage({ k: 'watch', on: true }); return () => { told = null; b.postMessage({ k: 'watch', on: false }); }; }, paint: (p) => b.postMessage({ k: 'over', ...(p ?? { png: null }) }), move: (on) => b.postMessage({ k: 'move', on }) } } : {}),
@@ -42,7 +42,6 @@ function open(): Host | null {
         b.postMessage({ k: 'peek', n: id, parts: parts.map(({ from, x, y, w, h }) => ({ from, x, y, w, h })) });
       }),
     } satisfies Pick<Host, 'tips' | 'peek'> : {}),
-    ...(new13 ? { shop: (p) => b.postMessage({ k: 'over', id: 'shop', ...(p ?? { png: null }) }) } satisfies Pick<Host, 'shop'> : {}),
     eye: {
       stop() {}, quick: new11,
       look: (low, clock) => new Promise((done) => {
@@ -53,6 +52,11 @@ function open(): Host | null {
     },
   };
 }
+/** The copies of the screen of the last minute, as the program for Windows measured them on this computer. */
+const did: { at: number; ms: number; n: number }[] = [];
+const count = (ms: number | undefined, n: number) => { if (ms === undefined || !n) return; const at = Date.now(); did.push({ at, ms, n }); while (did.length && at - did[0].at > 60_000) did.shift(); };
+/** How many every 10 seconds, and how long one look usually takes. Nothing until there are some. */
+export const costNow = (): { per: number; ms: number } | null => { const t = Date.now(), l = did.filter((x) => t - x.at <= 60_000); if (l.length < 4) return null; const span = Math.max(10_000, t - l[0].at); return { per: (l.reduce((a, x) => a + x.n, 0) * 10_000) / span, ms: l.map((x) => x.ms).sort((a, b) => a - b)[l.length >> 1] }; };
 export const host: Host | null = open();
 const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
 /** A computer has a mouse. Phones either can't share the screen or can't show the game. */

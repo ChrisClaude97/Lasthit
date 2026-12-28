@@ -76,3 +76,5 @@ export function settle(s: Sure, x: Stats): Sure {
   if (x.gold === null) ok.gold = null; else if (near(x.gold, s.was.gold, 600, 6000)) ok.gold = x.gold;
   return { ok, was: { ...x }, less };
 }
+/** The last look said other kills, deaths, assists or score than what is taken for good: the next one decides. */
+export const doubt = (s: Sure) => ROWS.some((r) => (r as readonly (keyof Stats)[]).every((k) => s.was[k] !== null) && (r as readonly (keyof Stats)[]).some((k) => s.was[k] !== s.ok[k]));

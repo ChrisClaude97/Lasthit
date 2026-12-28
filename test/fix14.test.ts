@@ -34,7 +34,7 @@ test('10. the panel has the same tabs on every page, and what is not on the map 
 test('11. camps are warned 15 seconds before at most, and the rest when the person chose', () => {
   assert.equal(STACK_LEAD, 15); assert.deepEqual([10, 15, 30, 60].map((n) => leadOf('stack', n)), [10, 15, 15, 15]); assert.equal(leadOf('power', 60), 60);
   const m = { roshan: [], tormentor: [] }, said: [number, string, number][] = []; for (let t = 0; t < 600; t++) for (const [n, l] of byLead(warnings(m, t, t + 1, 60, THINGS), 60)) { for (const x of l) said.push([t + 1, x.k, n]); assert.ok(warned(l, n).every((x) => x.startsWith(`${n}/`))); }
-  const camps = said.filter((x) => x[1] === 'stack'); assert.ok(camps.length >= 8 && camps.every((x) => x[0] % 60 === 45 && x[2] === 15), JSON.stringify(camps)); assert.ok(said.some((x) => x[1] === 'power' && x[0] === 300 && x[2] === 60));
+  const camps = said.filter((x) => x[1] === 'stack'); assert.ok(camps.length === 4 && camps.every((x) => x[0] % 60 === 45 && x[2] === 15), JSON.stringify(camps)); assert.ok(said.some((x) => x[1] === 'power' && x[0] === 300 && x[2] === 60));
 });
 test('11. trying the voice answers in 4 seconds or less, and says so when it did not sound', () => {
   const v = read('src/voice.ts'), n = Number(/ANSWER = (\d+)/.exec(v)![1]); assert.ok(n <= 4000); assert.match(read('src/screens/Panel.tsx'), /setHeard\('none'\); \}, ANSWER\)/);

@@ -18,21 +18,23 @@ namespace LastHit
         readonly Timer clock = new Timer { Interval = 500 };
         readonly Action<object> tell;
         readonly Action<string> note; readonly Action<string, double> mark; readonly string what;
-        Rectangle? game; Size size; Point at; bool has, shown, watching, moving, full; Point? grip; string told = "";
+        Rectangle? game; Size size; Point at; bool has, shown, watching, moving, full; Point? grip, put; IntPtr last; string told = "";
+        /// <summary>The one that looks where the game is, and the others that go with it: the game's window is only looked for once.</summary>
+        readonly bool first; readonly System.Collections.Generic.List<Over> rest = new System.Collections.Generic.List<Over>();
         /// <summary>For the build's proof: how many pictures, and how long the slowest took.</summary>
-        public int Painted { get; private set; } public double Slowest { get; private set; }
+        public int Painted { get; private set; } public int Moved { get; private set; } public double Slowest { get; private set; }
 
-        /// <summary>There are three: the row of timers, the line of the live tips, and the next purchases beside the shop. Each is drawn only when it changes.</summary>
-        public Over(string name, string what, Action<object> tell, Action<string> note, Action<string, double> mark)
+        /// <summary>There are two: the row of timers, and the card of the live tips. Each is drawn only when it changes, and is taken off the screen when it has nothing to show.</summary>
+        public Over(string name, string what, Action<object> tell, Action<string> note, Action<string, double> mark, Over? with = null)
         {
             this.tell = tell; this.note = note; this.mark = mark; this.what = what;
             CreateHandle(new CreateParams { Caption = name, Style = unchecked((int)Native.Popup), ExStyle = Native.Layered | Native.Through | Native.NoActivate | Native.ToolWindow | Native.TopMost });
-            clock.Tick += (_, __) => Follow();
+            first = with == null; if (first) clock.Tick += (_, __) => Follow(); else with!.rest.Add(this);
         }
         public void Dispose() { clock.Dispose(); if (Handle != IntPtr.Zero) DestroyHandle(); }
 
         /// <summary>From here on it follows the game's window: where it is, and whether it is in front.</summary>
-        public void Watch(bool on) { watching = on; told = ""; clock.Enabled = on; if (on) Follow(); else { has = false; Show(false); } }
+        public void Watch(bool on) { watching = on; told = ""; clock.Enabled = on && first; foreach (var x in rest) x.Watch(on); if (!on) { has = false; Show(false); } else if (first) Follow(); }
         void Follow()
         {
             // Without the game, and only while the person is choosing its place, the main screen stands in for it.
@@ -41,7 +43,7 @@ namespace LastHit
             var front = found != null && Native.GetForegroundWindow() == Eye.Window(); if (front) full = Native.Full();
             var now = $"{game?.Width ?? 0} {game?.Height ?? 0} {found != null} {front} {full}";
             if (now != told) { told = now; tell(new { k = "game", w = game?.Width ?? 0, h = game?.Height ?? 0, on = found != null, front, full }); }
-            Place();
+            Place(); foreach (var x in rest) { x.game = game; x.Place(); }
         }
         /// <summary>The game in front, this program in front, or whatever is in front being on another screen. Over the browser or the desktop there is nothing to see.</summary>
         bool InFront()
@@ -52,7 +54,8 @@ namespace LastHit
         void Place()
         {
             if (!(watching && has && game is Rectangle g && InFront())) { Show(false); return; }
-            if (grip == null) Native.SetWindowPos(Handle, Native.OnTop, g.X + at.X, g.Y + at.Y, 0, 0, Native.NoSize | Native.NoActivateMove); Show(true);
+            // Windows is only asked to move it when its place changed, or when another window came to the front and may be over it: asking twice a second for nothing made it draw the game again.
+            var to = new Point(g.X + at.X, g.Y + at.Y); var front = Native.GetForegroundWindow(); if (grip == null && (to != put || front != last || !shown)) { Native.SetWindowPos(Handle, Native.OnTop, to.X, to.Y, 0, 0, Native.NoSize | Native.NoActivateMove); put = to; last = front; Moved++; } Show(true);
         }
         void Show(bool on) { if (on == shown) return; shown = on; Native.ShowWindow(Handle, on ? Native.ShowNoActivate : Native.Hide); }
 
@@ -81,7 +84,7 @@ namespace LastHit
         /// <summary>While the person chooses its place the window takes the mouse. The rest of the time it lets everything through.</summary>
         public void Move(bool on)
         {
-            moving = on; grip = null; var x = Native.GetWindowLong(Handle, Native.ExStyle); Native.SetWindowLong(Handle, Native.ExStyle, on ? x & ~Native.Through : x | Native.Through); note($"moving {on}"); if (watching) Follow();
+            moving = on; grip = null; put = null; var x = Native.GetWindowLong(Handle, Native.ExStyle); Native.SetWindowLong(Handle, Native.ExStyle, on ? x & ~Native.Through : x | Native.Through); note($"moving {on}"); if (watching) Follow();
         }
         protected override void WndProc(ref Message m)
         {
