@@ -11,10 +11,11 @@ import { useScan } from '../scan/scan';
 import { heroById, items, useStore } from '../store';
 import { mmss } from '../timer';
 import { say } from '../toast';
+import { num } from '../ui-text';
 import { c, Card, Chip, Head, Row, s, Section, Tx } from '../ui';
-import { COACH, HUE } from './draw';
+import { CALM, HUE } from './draw';
 import { foeOf } from './tips';
-import type { Live } from './Live';
+import { wordOf, type Live } from './Live';
 import { KINDS, MAIN, SHELVES, type Kind } from './set';
 import { placeIn } from './gap';
 
@@ -25,6 +26,7 @@ export function TipsCard({ x }: { x: Live }) {
   const shelf = set.shop ?? 'right', put = (v: Partial<typeof set>) => setKeys({ ...keys, tips: { ...set, ...v } }), i = lang === 'es' ? 0 : 1, old = !!host && older(host.v, WINDOWS_V), names = foes.map((id) => heroById.get(id)).filter((h) => !!h && !!foeOf(h)).map((h) => h!.name);
   const turn = (label: string, on: boolean, change: (v: boolean) => void, note?: string) => <View key={label} style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={change} /></View>;
   const one = (k: Kind) => turn(w.kinds[k], !set.off.includes(k), (v) => put({ off: KINDS.filter((z) => (z === k ? !v : set.off.includes(z))) }), w.notes[k]);
+  const q = read.stats, mine = q ? [q.d !== null ? `${q.k ?? '?'}/${q.d}/${q.a ?? '?'}` : '', q.lh !== null ? w.hits(num(q.lh, lang)) : '', q.us !== null && q.them !== null ? w.score(q.us, q.them) : ''].filter(Boolean).join(', ') : '';
   return (
     <Section title={w.title} note={w.only}>
       <Card testID="tips" style={{ gap: 12 }}>
@@ -36,6 +38,8 @@ export function TipsCard({ x }: { x: Live }) {
           <Head h={3} size={20}>{w.state}</Head>
           {x.going || x.list.length ? <>
             <Tx size={15}><Tx bold>{`${w.items}: `}</Tx>{read.items ? read.items.map((k) => items[k]?.en ?? k.replaceAll('_', ' ')).join(', ') || w.none : w.noItems}</Tx>
+            <Tx testID="tips-stats" size={15}><Tx bold>{`${w.stats}: `}</Tx>{mine || w.noStats}</Tx>
+            <Tx testID="tips-form" size={15}><Tx bold>{`${w.form}: `}</Tx>{read.form ? `${w.forms[read.form]}. ${w.formNote}` : w.formNo}</Tx>
             <Tx size={15}><Tx bold>{`${w.map}: `}</Tx>{!x.map ? w.mapOff : read.map === null ? w.mapNo : w.mapYes(read.map)}</Tx>
             {foes.length ? <Tx size={15}>{names.length ? w.known(names.join(', ')) : w.few}</Tx> : null}
           </> : <Tx size={15}>{w.wait}</Tx>}
@@ -44,7 +48,7 @@ export function TipsCard({ x }: { x: Live }) {
       {x.on || x.list.length ? (
         <Card testID="tips-list" style={{ gap: 12 }}>
           <View style={{ gap: 2 }}><Head h={3} size={20}>{w.list}</Head><Tx size={14} color={c.dim}>{x.list.length ? `${w.count(x.list.length)}. ${w.listNote}` : w.empty}</Tx></View>
-          {[...x.list].reverse().map((y) => <View key={`${y.id}${y.at}`} style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: y.kind === 'coach' ? COACH : HUE[y.tone], paddingLeft: 10 }}><Tx bold>{`${clock(y.at)}  ${y.line[i]}`}</Tx><Tx size={14} color={c.dim}>{`${y.kind === 'coach' ? w.now : w.tones[y.tone]}. ${y.why[i]}`}</Tx></View>)}
+          {[...x.list].reverse().map((y) => <View key={`${y.id}${y.at}`} style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: y.calm ? CALM : HUE[y.tone], paddingLeft: 10 }}><Tx bold>{`${clock(y.at)}  ${y.line[i]}`}</Tx><Tx size={14} color={c.dim}>{`${wordOf(w, y)}. ${y.why[i]}`}</Tx></View>)}
         </Card>
       ) : null}
       <Card testID="shelf" style={{ gap: 12 }}>
@@ -52,7 +56,7 @@ export function TipsCard({ x }: { x: Live }) {
         <Row>{SHELVES.map((k) => <Chip key={k} label={w.shelves[k]} on={shelf === k} onPress={() => put({ shop: k })} />)}</Row>
         {x.ready && !host?.shop ? <Tx size={14} bold color={c.all}>{w.shelfNeed(WINDOWS_V)}</Tx> : shelf !== 'off' && game?.w && !placeIn(game.w, game.h, shelf, 3) ? <Tx size={14} bold color={c.all}>{w.shelfNo}</Tx> : <Tx size={14} color={c.dim}>{w.shelfLeft}</Tx>}
       </Card>
-      <Card testID="tips-main" style={{ gap: 14 }}><Head h={3} size={20}>{w.main}</Head>{MAIN.map(one)}</Card>
+      <Card testID="tips-main" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{w.main}</Head><Tx size={14} color={c.dim}>{w.mainNote}</Tx></View>{MAIN.map(one)}</Card>
       <Card testID="tips-more" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{w.more}</Head><Tx size={14} color={c.dim}>{w.moreNote}</Tx></View>{KINDS.filter((k) => !MAIN.includes(k)).map(one)}</Card>
       <Card style={{ gap: 10 }}><Head h={3} size={20}>{w.keys}</Head><KeyCells list={TIP_HANDS} names={(a) => w.hands[a]} /><Button tone="plain" label={w.pad} onPress={() => setKeys(withOver(keys, PAD_TIPS))} /><Tx size={14} color={c.dim}>{w.padNote}</Tx></Card>
     </Section>

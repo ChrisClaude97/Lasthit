@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { FOES, ITEMS, LEFT_OUT, LINES, MINE, OWN, type Say, type Threat, type Way } from '../src/tips/base';
-import { KINDS, TIPS } from '../src/tips/set';
-import { APART, closed, COST, FIRST, fresh, GAMES, HEAVY, MISSING, QUICK, step, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
+import { KINDS } from '../src/tips/set';
+import { closed, COST, fresh, GAMES, MISSING, MOST, QUICK, step, STRETCH, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
 import { variantsOf } from '../src/pick';
 import type { Ability, Hero, Snapshot, StaticData } from '../src/types';
 
@@ -69,38 +69,32 @@ const goods = stat.items, find = (...k: string[]) => k.map(hero), scene = (me: s
 /** A whole match second by second. `buys`: item and second. */
 const play = (s: Scene, to: number, buys: [string, number][] = [], at?: (t: number, r: Run) => Run | void) => { let r = fresh(); const out: (Tip & { at: number })[] = []; for (let t = -60; t < to; t++) { const was = r.last; r = step(r, { ...s, items: buys.filter(([, m]) => m <= t).map(([k]) => k) }, t); if (r.last !== was && r.now) out.push(r.now); r = at?.(t, r) ?? r; } return out; };
 const HARD = ['doom_bringer', 'naga_siren', 'pudge', 'magnataur', 'nyx_assassin'];
-test('unless more is asked for, only what matters comes out: a deadly skill or the item that answers it, a few times in a whole match', () => {
-  const w = (c?: string) => all.find((x) => x.t.s === c)!.t.w; let most = 0, n = 0, tot = 0; assert.deepEqual(KINDS.filter((k) => !TIPS.off.includes(k)), ['item', 'power']);
-  for (const me of stat.heroes) for (const [i, pos] of [[0, 1], [1, 4]] as const) { const them = FOES.filter((f) => f.k !== me.key).map((f) => f.k), foes = [0, 1, 2, 3, 4].map((k) => them[(me.id + i * 3 + k * 4) % them.length]); if (new Set(foes).size < 5) continue; const l = play(scene(me.key, pos, foes, { off: TIPS.off }), 2700, [['black_king_bar', 1300], ['boots', 200]]); n++; tot += l.length; most = Math.max(most, l.length); for (const x of l) { assert.ok(['item', 'power'].includes(x.kind)); assert.ok(w(x.skill) >= HEAVY, `${me.key} ${x.id}`); } assert.ok(l.filter((x) => x.at < 300).length <= 1); assert.ok(l.filter((x) => x.kind === 'item').length <= 1, 'one line for one purchase'); }
-  // Five dangerous rivals in every match is the worst case there is.
-  assert.ok(n > 200 && most <= 6 && tot / n < 5, `${most} at most, ${(tot / n).toFixed(1)} in the middle`); assert.deepEqual(play(scene('juggernaut', 1, ['axe', 'lina', 'viper', 'tidehunter', 'lich'], { off: TIPS.off }), 2700, [['black_king_bar', 1300]]), []);
-});
-test('one tip at the start, and never two within three minutes unless it answers something the player has just done', () => {
+test('never more than 5 in any ten minutes nor two within 30 seconds, and each dangerous rival gets a line of their own', () => {
   for (const me of ['antimage', 'storm_spirit', 'crystal_maiden', 'pudge', 'luna'].filter((x) => !HARD.includes(x))) for (const pos of [1, 2, 3, 4, 5]) {
-    const l = play(scene(me, pos, HARD), 3000, [['manta', 1100], ['black_king_bar', 1105], ['sphere', 1110]]), first = l.filter((x) => x.at < 300); assert.ok(first.length && first.length <= FIRST, `${me}: ${first.length}`); assert.equal(new Set(first.map((x) => x.foe)).size, first.length);
-    for (let i = 1; i < l.length; i++) assert.ok(l[i].at - l[i - 1].at >= (['item', 'time'].includes(l[i].kind) ? QUICK : APART), `${me} ${l[i].id}`); assert.deepEqual([FIRST, QUICK, APART], [1, 30, 180]); assert.equal(new Set(l.map((x) => x.id)).size, l.length, 'each one once'); assert.ok(l.every((x) => !/[{}]/.test(x.line.join() + x.why.join())), 'nothing left to fill');
+    const l = play(scene(me, pos, HARD, { off: ['map'] }), 3000, [['manta', 1100], ['black_king_bar', 1105], ['sphere', 1110]]), first = l[0]; assert.ok(first.at < 60 && first.kind === 'skill' && first.foe, `${me}: starts with a skill to respect`); assert.deepEqual([MOST, STRETCH, QUICK], [5, 600, 30]);
+    for (const [i, x] of l.entries()) { if (i) assert.ok(x.at - l[i - 1].at >= QUICK, `${me} ${x.id}`); assert.ok(l.filter((y) => y.at >= x.at && y.at < x.at + STRETCH).length <= MOST, `${me} ${pos} from ${x.at}`); } assert.ok(l.every((x) => !/[{}]|undefined|NaN/.test(x.line.join() + x.why.join())), 'nothing left to fill'); assert.ok(HARD.every((k) => k === me || l.some((x) => x.foe === hero(k).id)), `${me} ${pos}`);
   }
 });
 test('an item that has just arrived says what it is for against these rivals, and nothing if it answers nothing', () => {
-  const said = (foes: string[], k: string, me = 'juggernaut') => play(scene(me, 1, foes), 1500, [[k, 1200]]).filter((x) => x.kind === 'item'), calm = ['axe', 'lina', 'viper', 'tidehunter', 'lich'];
+  const said = (foes: string[], k: string, me = 'juggernaut') => play(scene(me, 1, foes), 1500, [[k, 1200]]).filter((x) => x.item === k), calm = ['axe', 'lina', 'viper', 'tidehunter', 'lich'];
   assert.deepEqual(said(['naga_siren', ...calm.slice(1)], 'manta').map((x) => x.line[0]), ['Guarda Manta Style para quitarte Ensnare de Naga Siren']);
   assert.deepEqual(said(['doom_bringer', ...calm.slice(1)], 'sphere').map((x) => x.line[0]), ["No pelees sin Linken's Sphere lista: Doom te quita los poderes"]);
   assert.match(said(['doom_bringer', ...calm.slice(1)], 'black_king_bar')[0].line[0], /Tu BKB no frena la ulti de Doom/); for (const k of ['manta', 'sphere', 'black_king_bar', 'boots']) assert.deepEqual(said(calm, k), [], k); assert.deepEqual(said(HARD, 'boots'), []);
   // Reverse Polarity was already said to go through a BKB: buying one doesn't say it again.
   const m = play(scene('juggernaut', 1, ['magnataur', ...calm.slice(1)]), 1500, [['black_king_bar', 1200]]); assert.ok(m.some((x) => /atraviesa BKB/.test(x.line[0]))); assert.ok(!m.some((x) => /no frena/.test(x.line[0])));
   // What was already there at the first look isn't new.
-  assert.deepEqual(play(scene('juggernaut', 1, HARD), 900, [['manta', -90]]).filter((x) => x.kind === 'item'), []);
+  assert.deepEqual(play(scene('juggernaut', 1, HARD), 900, [['manta', -90]]).filter((x) => x.item === 'manta'), []);
 });
 test('a rival missing from the map is said only when the map is being read, once each time, and not again soon', () => {
   const foes = ['pudge', 'lina', 'viper', 'tidehunter', 'lich'], id = hero('pudge').id, s = scene('juggernaut', 1, foes), run = (gone: (t: number) => Scene['gone'], off: Scene['off'] = []) => { let r = fresh(); const out: number[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, gone: gone(t), off }, t); if (r.last !== was && r.now?.kind === 'map') out.push(r.now.at); } return out; };
   assert.deepEqual(run(() => undefined), [], 'the map can\'t be read'); assert.deepEqual(run(() => []), [], 'everybody is on the map');
   const away = (from: number, to: number) => (t: number) => (t >= from && t < to ? [{ id, secs: t - from }] : []); assert.deepEqual(run(away(300, 420)), [300 + MISSING]); assert.deepEqual(run(away(300, 305)), []); assert.deepEqual(run(away(300, 420), ['map']), [], 'off');
-  assert.deepEqual(run((t) => away(300, 340)(t).concat(away(350, 380)(t), away(600, 640)(t))), [312, 600 + QUICK], 'the line of the new stage came out at 10:00: 30 seconds after it');
+  assert.deepEqual(run((t) => away(300, 340)(t).concat(away(350, 380)(t), away(600, 640)(t))), [312, 600 + MISSING], 'twice, and not in between: it was too soon');
   assert.deepEqual(run((t) => (t > 300 ? [{ id: hero('lina').id, secs: t - 300 }] : [])), [], 'nobody we have written about');
 });
 test('a rival who is missing waits for the 30 seconds after another line, and is still said if they have not come back', () => {
   const id = hero('magnataur').id, s = scene('juggernaut', 1, HARD), run = (back: number) => { let r = fresh(); const out: (Tip & { at: number })[] = []; for (let t = 0; t < 400; t++) { const was = r.last; r = step(r, { ...s, items: t >= 300 ? ['manta'] : [], gone: t >= 292 && t < back ? [{ id, secs: t - 292 }] : [] }, t); if (r.last !== was && r.now) out.push(r.now); } return out; };
-  const l = run(400), i = l.findIndex((x) => x.kind === 'item'), m = l.findIndex((x) => x.kind === 'map'); assert.ok(i >= 0 && m > i, l.map((x) => `${x.at} ${x.id}`).join()); for (let k = 1; k < l.length; k++) assert.ok(l[k].at - l[k - 1].at >= QUICK, `${l[k].at}`); assert.equal(l[m].at, l[i].at + QUICK); assert.equal(run(320).filter((x) => x.kind === 'map').length, 0, 'back before it could be said');
+  const l = run(400), i = l.findIndex((x) => x.item === 'manta'), m = l.findIndex((x) => x.kind === 'map'); assert.ok(i >= 0 && m > i, l.map((x) => `${x.at} ${x.id}`).join()); for (let k = 1; k < l.length; k++) assert.ok(l[k].at - l[k - 1].at >= QUICK, `${l[k].at}`); assert.equal(l[m].at, l[i].at + QUICK); assert.equal(run(320).filter((x) => x.kind === 'map').length, 0, 'back before it could be said');
 });
 test('who is back on the map is never said to be missing: neither waiting its turn nor already on the screen', () => {
   const id = hero('pudge').id, s = scene('juggernaut', 1, ['pudge', 'lina', 'viper', 'tidehunter', 'lich']), looked = (t: number) => t % 4 < 2;
@@ -112,7 +106,7 @@ test('who is back on the map is never said to be missing: neither waiting its tu
   function missingTip(): Tip { let q = fresh(); for (let t = 0; t < 400; t++) { q = step(q, { ...s, gone: t >= 300 ? [{ id, secs: t - 300 }] : [] }, t); if (q.now?.kind === 'map') { const { at: _, ...tip } = q.now; return tip; } } throw new Error('never said'); }
 });
 test('what the player marks is said once, with the second it can be back', () => {
-  const h = hero('magnataur'); let r = fresh(); const s = scene('juggernaut', 1, HARD), out: Tip[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, taps: t >= 700 ? [{ id: h.id, k: 'ult', at: 700 }] : [] }, t); if (r.last !== was && r.now?.kind === 'time') out.push(r.now); } assert.equal(out.length, 1); assert.match(out[0].line[0], /^Magnus gastó Reverse Polarity: pelea antes de 1\d:\d\d$/);
+  const h = hero('magnataur'); let r = fresh(); const s = scene('juggernaut', 1, HARD), out: Tip[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, taps: t >= 700 ? [{ id: h.id, k: 'ult', at: 700 }] : [] }, t); if (r.last !== was && r.now?.id.endsWith(':used')) out.push(r.now); } assert.equal(out.length, 1); assert.match(out[0].line[0], /^Magnus gastó Reverse Polarity: pelea antes de 1\d:\d\d$/);
 });
 test('a kind that is off says nothing, a closed tip goes away, and a pause brings nothing new', () => {
   const all = KINDS.map((k) => play(scene('juggernaut', 1, HARD, { off: KINDS.filter((x) => x !== k) }), 2400, [['manta', 1100]])); all.forEach((l, i) => assert.ok(l.every((x) => x.kind === KINDS[i]), KINDS[i])); assert.deepEqual(play(scene('juggernaut', 1, HARD, { off: [...KINDS] }), 2400, [['manta', 1100]]), []);

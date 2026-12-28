@@ -11,8 +11,7 @@ import { kindsOn, KEYS, turned } from '../src/panel/live';
 import { gamesAt, mainRole, opens } from '../src/pick';
 import { seats } from '../src/plan';
 import { GAP, placeIn } from '../src/tips/gap';
-import { tidyTips, TIPS } from '../src/tips/set';
-import { CALM, fresh, step, type Scene, type Tip } from '../src/tips/tips';
+import { tidyTips } from '../src/tips/set';
 import type { Hero, Notes, Snapshot, StaticData } from '../src/types';
 
 const stat: StaticData = readJson('src/data/static.json'), snap: Snapshot = readJson('src/data/snapshot.json'), items = stat.items, heroes = new Map(stat.heroes.map((h) => [h.id, h])), id = (k: string) => stat.heroes.find((h) => h.key === k)!.id;
@@ -75,15 +74,10 @@ test('the pieces of an item add up to its price', () => {
   const notes: Notes = readJson('src/data/notes.json'), price = (y: string) => items[y]?.c ?? notes.parts?.[y]?.c; let made = 0; for (const { p } of ALL) for (const x of [...(p.g ? [...queue(p.g, items), ...against(p.g, items)] : []), ...p.late]) { if (!items[x.k].of.length) continue; const q = pieces(x.k, items, price); assert.ok(q, x.k); assert.ok(q.recipe >= 0, `${x.k} ${q.recipe}`); made++; } assert.ok(made > 500, String(made));
   assert.deepEqual(pieces('magic_wand', items)!.l.find((x) => x.k === 'branches')!.q, 2);
 });
-test('over the game: what to do now waits until nothing has been said for 3 minutes, goes last, and only comes out for whoever turns it on', () => {
-  const tip = (x: Cue): Tip => ({ id: `coach:${x.id}`, kind: 'coach', tone: 'green', foe: x.foe ?? 0, line: x.line, why: x.why }), h = heroes.get(id('sven'))!, foes = ['axe', 'juggernaut', 'lion', 'sniper', 'viper'].map(id), p = plan(h, 1, foes);
-  const play = (off: Scene['off'], taps: Scene['taps'] = []) => { let r = fresh(); const out: { at: number; kind: string; id: string }[] = []; for (let t = -30; t < 2400; t++) { const was = r.now?.at; r = step(r, { me: h, pos: 1, foes: foes.map((x) => heroes.get(x)!), items: null, taps: taps.filter((x) => x.at <= t), goods: items, off, coach: coach(p, NONE, t).filter((x) => !x.quiet).map(tip) }, t); if (r.now && r.now.at !== was) out.push({ at: t, kind: r.now.kind, id: r.now.id }); } return out; };
-  const l = play([]), c = l.filter((x) => x.kind === 'coach'); assert.ok(c.length >= 4 && c.length <= 14, String(c.length)); for (const x of c) { const i = l.indexOf(x); if (i) assert.ok(x.at - l[i - 1].at >= CALM, x.id); } assert.equal(new Set(c.map((x) => x.id)).size, c.length, 'each line once'); for (const off of [['coach'], TIPS.off] as const) assert.equal(play([...off]).filter((x) => x.kind === 'coach').length, 0);
-});
 test('the purchases over the game fit in the gap beside the gold on the usual screens, and are not drawn where they would cover something', () => {
   for (const [w, h] of [[1920, 1080], [2560, 1440], [3840, 2160], [2560, 1080], [3440, 1440]]) { const z = placeIn(w, h, 'right', 3)!, u = h / 1080; assert.ok(z && !z.small, `${w}x${h}`); assert.ok(z.x >= w / 2 + GAP.core * u - 1 && z.x + z.w * u <= w - GAP.edge * u + 1 && z.y + z.h * u <= h, `${w}x${h}`); const l = placeIn(w, h, 'left', 3)!; assert.ok(l.x >= GAP.edge * u - 1 && l.x + l.w * u <= w / 2 - GAP.core * u + 1); }
   assert.equal(placeIn(1920, 1200, 'right', 3)?.small ?? null, placeIn(1920, 1200, 'right', 3) ? true : null); assert.equal(placeIn(1280, 1024, 'right', 3), null); assert.equal(placeIn(1920, 1080, 'off', 3), null); assert.equal(placeIn(1920, 1080, 'right', 0), null);
-  assert.deepEqual(tidyTips({ v: 2, on: true, off: [], shop: 'left' }), { v: 2, on: true, off: [], shop: 'left' }); assert.deepEqual(tidyTips({ v: 2, on: true, off: [], shop: 'top' }), { v: 2, on: true, off: [] }); assert.equal(tidyTips({ shop: 'off' }).shop, 'off');
+  assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'left' }), { v: 3, on: true, off: [], shop: 'left' }); assert.deepEqual(tidyTips({ v: 3, on: true, off: [], shop: 'top' }), { v: 3, on: true, off: [] }); assert.equal(tidyTips({ v: 2, on: true, off: [], shop: 'left' }).shop, 'left'); assert.equal(tidyTips({ shop: 'off' }).shop, 'off');
 });
 test('ultimates, BKBs and buybacks turn off one by one, and whoever had the three off keeps them off', () => {
   assert.deepEqual(kindsOn({ foes: true }), KEYS); assert.deepEqual(kindsOn({ foes: false }), []); const a = turned({ foes: true }, 'bkb', false); assert.deepEqual(kindsOn(a), ['ult', 'back']); assert.deepEqual(kindsOn(turned(a, 'bkb', true)), KEYS); const b = turned({ foes: false }, 'back', true); assert.deepEqual(kindsOn(b), ['back']); assert.equal(turned(b, 'back', false).foes, false);
@@ -92,7 +86,7 @@ test('ultimates, BKBs and buybacks turn off one by one, and whoever had the thre
 test('while the numbers of the role are on their way it says that it is loading, never that there is nothing to do; on a phone the first line is over the enemies', () => {
   const u = readFileSync('src/coach/use.ts', 'utf8'), n = readFileSync('src/coach/Now.tsx', 'utf8'), p = readFileSync('src/screens/Panel.tsx', 'utf8'); assert.match(u, /if \(!hero \|\| !full\) return null/); assert.match(u, /needAll\(\)/); assert.ok(n.indexOf('if (me && !full)') > 0 && n.indexOf('if (me && !full)') < n.indexOf('w.quiet')); assert.match(p, /<><First \/>\{Game\}<\/>/);
   // Eight tabs in a narrow window: two rows, not glued to each other.
-  assert.match(p, /two = !useWide\(\) && list\.length > 6/); assert.equal(CALM, 180); assert.match(readFileSync('src/tips/text.ts', 'utf8'), /3 minutos[\s\S]*3 minutes/);
+  assert.match(p, /two = !useWide\(\) && list\.length > 6/);
 });
 test('the texts of the panel are the same in both languages and say that gold and level are not known', () => {
   assert.deepEqual(Object.keys(coachText.es), Object.keys(coachText.en)); assert.match(coachText.es.who('1', 'a', 'b', 'c'), /No sabemos tu oro ni tu nivel/); assert.match(coachText.en.who('1', 'a', 'b', 'c'), /We don't know your gold or your level/); assert.match(coachText.es.few('a', 'b', '1', 30), /^SIN DATO/);

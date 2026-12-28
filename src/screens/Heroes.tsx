@@ -14,6 +14,7 @@ import { heroById, heroes, useStore } from '../store';
 import { c, Chip, Head, num, Row, s, Tx } from '../ui';
 import { RoleStamp, Stamp } from '../Stamp';
 import { useCount } from '../wide';
+import { pickText } from '../pickText';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
@@ -56,6 +57,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           </View>
           <SearchBox id="list-search" value={q} onChange={setQ} placeholder={t.search} />
           <PosPick value={pos} any={t.all} onPick={setPos} />
+          <Pressable testID="to-tiers" accessibilityRole="button" onPress={() => go({ k: 'tiers', ...(pos ? { pos } : {}) })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx bold color={c.hot}>{pickText[lang].tier.link}</Tx></Pressable>
           {more ? (
             <View style={s.card}>
               <Group label={t.attribute}>{(['', 'str', 'agi', 'int', 'all'] as const).map((x) => <Chip key={x} label={x ? t.attr[x] : t.all} icon={x ? <Attribute attr={x} /> : undefined} on={attr === x} onPress={() => setAttr(x)} />)}</Group>

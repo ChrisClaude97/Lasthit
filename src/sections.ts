@@ -10,6 +10,7 @@ export const PARTS: Part[] = [
   part('heroes', 1, 'Héroes', 'Heroes', 'Los 128 héroes por posición, victorias o elección.', 'The 128 heroes by position, wins or picks.', 'meta lista tier list posiciones roles carry mid offlane support soporte central'),
   part('creators', 2, 'Creadores', 'Creators', 'Guías escritas por personas y quién las escribe.', 'Guides written by people, and who writes them.', 'guias guides autores streamers'),
   part('draft', 3, 'Selección', 'Draft', 'A quién elegir contra el equipo rival y con el tuyo.', 'Who to pick against the enemy team and with yours.', 'draft pick picks counter counters bans equipo'),
+  part('tiers', { k: 'tiers' }, 'Tier list', 'Tier list', 'Qué héroes ganan más en cada posición, por grupos.', 'Which heroes win the most in each position, in groups.', 'tierlist tiers niveles mejores best meta posicion position'),
   part('compare', { k: 'compare', a: 74, from: 'first' }, 'Comparar', 'Compare', 'Dos héroes, uno al lado del otro.', 'Two heroes, side by side.', 'versus vs cara a cara'),
   part('vision', { k: 'map', tab: 0 }, 'Mapa: visión', 'Map: wards', 'Dónde se ponen observadores y centinelas.', 'Where observers and sentries go.', 'wards ward guardianes observador centinela sentry observer vision'),
   part('blocks', { k: 'map', tab: 1 }, 'Mapa: bloqueos', 'Map: blocks', 'Dónde se bloquean campamentos al principio.', 'Where camps are blocked early on.', 'bloquear campamentos camps block'),

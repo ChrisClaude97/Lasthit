@@ -6,9 +6,9 @@ import { OVER } from '../look';
 import { f } from '../ui';
 import type { Tone } from './base';
 
-export interface Line { tone: Tone; /** What to do now has a color of its own: it is neither a danger nor a chance. */ coach?: true; /** DEADLY, CAREFUL or CHANCE: the color never says it alone. */ word: string; text: string; hero?: Hero; /** Instead of a hero. */ item?: string; /** The key that closes it. */ hint: string }
+export interface Line { tone: Tone; /** What to do has a color of its own: it is neither a danger nor a chance. */ calm?: true; /** DEADLY, CAREFUL, CHANCE or what it is about (BUY, FARM): the color never says it alone. */ word: string; text: string; hero?: Hero; /** Instead of a hero. */ item?: string; /** The key that closes it. */ hint: string }
 /** The blue of the timers that are calm. */
-export const COACH = OVER.calm;
+export const CALM = OVER.calm;
 export const HUE: Record<Tone, string> = { red: OVER.red, yellow: OVER.yellow, green: OVER.green };
 /** On a screen 1080 dots tall. `most`: it never gets wider than this, so it stays far from both sides. */
 export const TIP = { h: 48, edge: 7, pad: 12, face: 52, word: 27, text: 22, hint: 15, most: 1100 };
@@ -18,7 +18,7 @@ function parts(r: Line) { const w = long(r.word, `${TIP.word}px ${f.head}`), t =
 export const sizeOfTip = (r: Line) => { const { all } = parts(r); return { w: Math.min(TIP.most, Math.ceil(all)), h: TIP.h }; };
 export function drawTip(r: Line, k: number, came: () => void, into?: HTMLCanvasElement): HTMLCanvasElement {
   const e = into ?? document.createElement('canvas'), p = parts(r), { w, h } = sizeOfTip(r), W = Math.ceil(w * k), H = Math.ceil(h * k); if (e.width !== W) e.width = W; if (e.height !== H) e.height = H;
-  const g: Pen = e.getContext('2d')!, hue = r.coach ? COACH : HUE[r.tone]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(k, k); g.imageSmoothingQuality = 'high';
+  const g: Pen = e.getContext('2d')!, hue = r.calm ? CALM : HUE[r.tone]; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(k, k); g.imageSmoothingQuality = 'high';
   g.save(); box(g, 0.5, 0.5, w - 1, h - 1, 12); g.fillStyle = OVER.plate; g.fill(); g.clip(); g.fillStyle = hue; g.fillRect(0, 0, TIP.edge, h); g.restore();
   let x = TIP.edge + TIP.pad; g.textBaseline = 'middle'; g.textAlign = 'left';
   if (r.hero || r.item) { const i = pic(r.hero ? picture.hero(r.hero) : picture.item(r.item!), came), fh = 34, y = (h - fh) / 2; g.save(); box(g, x, y, TIP.face, fh, 7); g.fillStyle = '#12305E'; g.fill(); g.clip(); if (i) fill(g, i, x, y, TIP.face, fh); g.restore(); x += TIP.face + 11; }

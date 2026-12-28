@@ -10,6 +10,7 @@ import { MIN, THIN } from '../config';
 import { wonAt } from '../pick';
 import { against, perHero, spread, thin, type Suggestion } from '../stats';
 import { options, shown } from '../draft/options';
+import { Danger, FivePicks, TeamHas } from '../draft/Before';
 import { heroById, useStore } from '../store';
 import { c, Card, chosen, Head, num, pct, pts, Tx } from '../ui';
 
@@ -70,6 +71,7 @@ export function PanelDraft({ toLane }: { toLane: () => void }) {
           ) : null}
         </View>
       ) : <Tx size={14} color={c.dim}>{foes.length + mates.length ? t.draftNone : p.bestWait}</Tx>}
+      <FivePicks tap={(id) => setDraft({ me: id })} /><TeamHas /><Danger />
       {taken.length >= 10 ? <Tx bold>{p.full}</Tx> : (
         <View style={{ gap: 10 }}>
           <Head h={2} size={24}>{p.tapNow[side]}</Head>

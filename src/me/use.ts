@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useServer } from '../creators/api';
 import { heroes, items, purposes, useStore } from '../store';
+import { ownOf, type Own } from '../draft/five';
 import { ten } from '../ten';
 import { Busy, empty, openDota, pause, stateOf, visit, whose, type Kept } from './games';
 
@@ -23,6 +24,8 @@ export async function look(id: number, since: number, soon = false) {
   try { await visit(k, openDota(fetch), { heroes, items, purposes }, Math.floor(Date.now() / 1000), since, (x) => { if (now.kept?.id === id) save(x); }); set({ busy: false }); }
   catch (e) { set({ busy: false, fail: e instanceof Busy ? 'busy' : 'net' }); }
 }
+/** Whoever opens their summary has probably just played: it looks now, unless it did three minutes ago. */
+export const lookNow = (id: number, since: number) => { if (Date.now() / 1000 - (now.kept?.id === id ? now.kept.at : 0) > 180) look(id, since, true); };
 /** Disconnected: nothing of theirs stays here either. */
 export function forget() { run++; now = { kept: null, busy: false, fail: null }; set({}); AsyncStorage.removeItem(KEY).catch(() => {}); }
 let who: { id: number; is: Promise<{ name: string; medal: number } | null> } | null = null;
@@ -47,4 +50,18 @@ export function useGames() {
     const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null;
     return { id, kept, state, busy: x.busy, fail: x.fail, sum: state?.set.length && full ? ten(state.set, snap, { heroes, items, purposes }, kept!.medal) : null };
   }, [id, kept, x.busy, x.fail, full, snap, since]);
+}
+let asked = false;
+/** The medal of the connected account, 1 to 8, out of what this device already has: it asks nobody. null: not known. */
+export function useMedal(): number | null {
+  const { me } = useServer(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null;
+  useEffect(() => { if (id && !asked && now.kept?.id !== id) { asked = true; AsyncStorage.getItem(KEY).then((v) => { const k: Kept | null = JSON.parse(v ?? 'null'); if (k?.id === id && !now.kept) set({ kept: { ...empty(id), ...k } }); }).catch(() => {}); } }, [id]);
+  return id && x.kept?.id === id && x.kept.medal ? x.kept.medal : null;
+}
+const NONE: Own[] = [];
+/** Their ranked games of this patch by hero, for the heroes to pick. It comes from the list on this device: our server never sees it. */
+export function useOwn(): Own[] {
+  const { me } = useServer(), { snap } = useStore(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null, since = snap.patch.since, list = id && x.kept?.id === id ? x.kept.list : null;
+  useEffect(() => { if (id) look(id, since, !!list?.length && list.every((y) => y.h === undefined)); }, [id, since, list]);
+  return useMemo(() => (list ? ownOf(list, since) : NONE), [list, since]);
 }

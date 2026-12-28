@@ -8,9 +8,9 @@ export const panelTab = (x: string): PanelTab | undefined => (Object.keys(PANEL)
 export type Page =
   | { k: 'hero'; id: number; /** The position its guide opens in. */ pos?: number } | { k: 'guides'; hero: number } | { k: 'guide'; id: number } | { k: 'user'; name: string }
   | { k: 'write'; id?: number; hero?: number } | { k: 'account'; join?: boolean; /** The hero of a guide written without an account: once in, it is published. */ hero?: number; /** They were doing something that needs the account: once in, back to it. Otherwise they stay on their profile. */ act?: boolean } | { k: 'manage' } | { k: 'picks' } | { k: 'verify'; token?: string } | { k: 'reset'; token?: string } | { k: 'install' } | { k: 'mine' } | { k: 'notices' } | { k: 'owner' } | { k: 'following' } | { k: 'patch'; hero?: number } | { k: 'settings' } | { k: 'compare'; a: number; b?: number; /** Who put the first hero there when they didn't choose it: the list they had filtered, their own heroes, or the app. */ from?: 'list' | 'mine' | 'first'; /** The position both are compared in. Without it, each one in its own. */ pos?: number; /** The first heroes of the list they came from, to offer them. */ list?: number[] }
-  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'items'; /** One item by its key, or a group of them ('neutral'). */ of?: string } | { k: 'panel'; /** The tab it opens on. */ tab?: PanelTab } | { k: 'news' } | { k: 'map'; tab?: number; plan?: 0 | 2; /** 1: sentries. */ kind?: 0 | 1 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc }
+  | { k: 'summary' } | { k: 'learn'; card?: string } | { k: 'items'; /** One item by its key, or a group of them ('neutral'). */ of?: string } | { k: 'panel'; /** The tab it opens on. */ tab?: PanelTab } | { k: 'news' } | { k: 'tiers'; pos?: number } | { k: 'map'; tab?: number; plan?: 0 | 2; /** 1: sentries. */ kind?: 0 | 1 } | { k: 'feedback'; kind: 'error' | 'idea'; about?: { hero?: number; tab?: number } } | { k: 'invite' } | { k: 'invited'; name: string } | { k: 'legal'; doc: Doc }
   | { k: 'lost'; /** The address as they opened it. */ at: string; /** What it said where the name of a hero goes. */ hero?: string };
-const PLAIN = ['notices', 'mine', 'panel', 'learn', 'news', 'settings', 'account', 'install', 'patch', 'summary', 'following', 'picks', 'manage', 'owner', 'invite', 'write', 'map', 'items'] as const;
+const PLAIN = ['notices', 'mine', 'panel', 'learn', 'news', 'settings', 'account', 'install', 'patch', 'summary', 'following', 'picks', 'manage', 'owner', 'invite', 'write', 'map', 'items', 'tiers'] as const;
 /** The groups of the list of items. Which one is open goes after /items, written by the page itself. */
 export const GROUPS = ['all', 'use', 'one', 'up', 'part', 'neutral', 'drop'] as const;
 export const isGroup = (k?: string): k is (typeof GROUPS)[number] => GROUPS.some((x) => x === k);
@@ -23,7 +23,7 @@ export const COMPARE = 6;
 /** The section of the menu a page belongs to, or none (-1): the patch, the settings, the account, learning, the panel or the legal texts are not inside any section, so none is lit. */
 export function sectionOf(p: Page): number {
   switch (p.k) {
-    case 'hero': return 1;
+    case 'hero': case 'tiers': return 1;
     case 'guides': case 'guide': case 'user': case 'write': case 'mine': case 'following': case 'owner': return 2;
     case 'map': return 4;
     case 'compare': return COMPARE;
@@ -90,7 +90,7 @@ export function addressOf(p: Page | undefined, heroes: Named[]): string {
   }
 }
 /** The whole link of a page: its address, and the position when it is a hero's guide or a comparison in one of them. */
-export const linkOf = (p: Page, heroes: Named[]) => `${addressOf(p, heroes)}${p.k === 'panel' && p.tab ? `/${PANEL[p.tab]}` : ''}${(p.k === 'hero' || p.k === 'compare') && p.pos ? `?pos=${p.pos}` : ''}`;
+export const linkOf = (p: Page, heroes: Named[]) => `${addressOf(p, heroes)}${p.k === 'panel' && p.tab ? `/${PANEL[p.tab]}` : ''}${(p.k === 'hero' || p.k === 'compare' || p.k === 'tiers') && p.pos ? `?pos=${p.pos}` : ''}`;
 /** The tabs of a hero as they are written in its address. Their numbers never change: reports sent before keep the tab they talked about. */
 export const SLUGS = ['', 'skills', 'items', 'situational', 'combos', 'lane', 'farm', 'map', 'counters', 'guides', 'matches'];
 /** The order they have on the screen. */

@@ -3,7 +3,8 @@ import { ActivityIndicator, Platform, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { CONNECTED, site, useServer, type Me } from '../creators/api';
 import { Button, Fail, Page, Status, Twice, useOpen, useSend } from '../creators/parts';
-import { forget, look, useGames, useWhose } from '../me/use';
+import { forget, look, lookNow, useGames, useWhose } from '../me/use';
+import { LastGame } from '../me/LastGame';
 import TenView from '../me/TenView';
 import { whyNot } from '../me/games';
 import WhyNot from '../me/WhyNot';
@@ -71,6 +72,7 @@ function Guest({ open, onEnter }: { open: boolean; onEnter: () => void }) {
 export default function Summary() {
   const { t, snap } = useStore(), w = t.ten.acc, { me, steam, state, refresh } = useServer(), { go } = useNav(), g = useGames(), [told, setTold] = useState(() => landed);
   useEffect(() => { landed = undefined; if (told === 'ok') { say(w.ok); setTold(undefined); } }, [told, w]);
+  useEffect(() => { if (g.id) lookNow(g.id, snap.patch.since); }, [g.id, snap.patch.since]);
   if (!CONNECTED || state !== 'ok') return <Page wide="own" title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
   const st = g.state, left = st ? Math.max(0, TEN - st.fresh) : 0, why = whyNot(st, g.busy), other = !g.sum && (why === 'few' || why === 'none');
   return (
@@ -88,6 +90,7 @@ export default function Summary() {
               {g.busy ? null : <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.again} onPress={() => look(g.id!, snap.patch.since, true)} /></View>}
             </Card>
           ) : null}
+          {g.kept?.games.length ? <LastGame kept={g.kept} trend={!!g.sum} /> : null}
           {g.sum ? <TenView d={g.sum} medal={g.kept!.medal} /> : null}
           <Yours me={me} id={g.id} brief={other} />
         </>

@@ -39,6 +39,7 @@ import Learn, { MapPage } from './src/screens/Learn';
 import Legal from './src/screens/Legal';
 import Lost from './src/screens/Lost';
 import News from './src/screens/News';
+import Tiers from './src/screens/Tiers';
 import Panel from './src/screens/Panel';
 import Settings from './src/screens/Settings';
 import Summary from './src/screens/Summary';
@@ -87,6 +88,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel tab={p.tab} />;
     case 'news': return <News />;
+    case 'tiers': return <Tiers pos={p.pos} />;
     case 'map': return <MapPage tab={p.tab} plan={p.plan} kind={p.kind} />;
     case 'feedback': return <Feedback kind={p.kind} about={p.about} />;
     case 'legal': return <Legal doc={p.doc} />;
@@ -97,7 +99,7 @@ const Screen = ({ p }: { p: Page }) => {
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
 /** Pages of numbers: a long text never goes before them. */
-const NUMBERS: Page['k'][] = ['hero', 'compare', 'patch', 'items', 'map', 'summary'];
+const NUMBERS: Page['k'][] = ['hero', 'compare', 'patch', 'items', 'map', 'summary', 'tiers'];
 const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'items', 'map', 'summary'];
 /** The part of the screen the phone's keyboard leaves free. It is apart from the pages so that the keyboard coming up or going away never draws them again: a button drawn again in the middle of a tap loses it. */
 function Above({ children }: { children: ReactNode }) {

@@ -22,6 +22,7 @@
     "pics": "node --import tsx pipeline/pictures.ts --list | python3 scripts/pics.py && python3 scripts/tiles.py",
     "marks": "node --import tsx pipeline/marks.ts",
     "tipmarks": "node --import tsx pipeline/tipmarks.ts",
+    "form": "node --max-old-space-size=7000 --import tsx pipeline/form.ts",
     "notify": "tsx pipeline/notify.ts"
   },
   "dependencies": {

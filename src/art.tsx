@@ -143,10 +143,10 @@ export const Positions = ({ list, on, size = 14, color = c.dim }: { list: number
 };
 export const PosChip = ({ p, on, any, onPress }: { p: number; on?: boolean; /** How "all" is called here. */ any?: string; onPress: () => void }) => { const { t } = useStore(); return <Chip label={p ? t.posName[p] : any ?? t.all} icon={p ? <Role of={p} size={17} color={on ? c.onPick : c.dim} /> : undefined} on={on} onPress={onPress} />; };
 /** The position somebody is going to play, all six choices on one line of any phone, so what comes below stays on the screen. */
-export const PosPick = ({ value, any, onPick, real }: { value: number; any: string; onPick: (p: number) => void; /** The only positions there are games of. The others can't be chosen. */ real?: number[] }) => {
+export const PosPick = ({ value, any, onPick, real }: { value: number; /** Without it, only the five positions. */ any?: string; onPick: (p: number) => void; /** The only positions there are games of. The others can't be chosen. */ real?: number[] }) => {
   const { t } = useStore();
   return (
-    <View style={{ flexDirection: 'row', gap: 5 }}>{[0, 1, 2, 3, 4, 5].map((p) => { const on = value === p, name = p ? t.posName[p] : any, off = !!real && !!p && !real.includes(p); return (
+    <View style={{ flexDirection: 'row', gap: 5 }}>{(any ? [0, 1, 2, 3, 4, 5] : [1, 2, 3, 4, 5]).map((p) => { const on = value === p, name = p ? t.posName[p] : any!, off = !!real && !!p && !real.includes(p); return (
       <Pressable key={p} testID={`pos-${p}`} accessibilityRole="button" accessibilityLabel={off ? `${name}: ${t.ro.draft.off}` : name} {...chosen(on)} disabled={off} aria-disabled={off} onPress={() => onPick(p)} style={({ pressed }) => ({ flex: 1, maxWidth: 112, minHeight: 62, borderRadius: 12, borderWidth: 1.5, borderColor: on ? c.pick : c.line, backgroundColor: on ? c.pick : 'transparent', alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 5, paddingHorizontal: 4, opacity: pressed ? 0.7 : 1, ...(off ? { borderStyle: 'dashed' as const } : {}) })}>
         {p ? <Role of={p} size={17} color={on ? c.onPick : c.dim} /> : null}<Tx size={12} bold color={on ? c.onPick : off ? c.dim : c.ink} style={{ textAlign: 'center', lineHeight: 14 }}>{name}</Tx>{off ? <Tx size={11} color={c.dim} style={{ textAlign: 'center' }}>{t.ro.draft.off}</Tx> : null}
       </Pressable>); })}</View>

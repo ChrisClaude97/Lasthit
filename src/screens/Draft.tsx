@@ -6,6 +6,7 @@ import { Button, Copied, Icon, PATHS, useLink } from '../creators/parts';
 import { MOST, options, shown, strong } from '../draft/options';
 import { Crosses, Higher, Rest, Sum, Why } from '../draft/Sum';
 import { TopPick } from '../draft/Top';
+import { Danger, FivePicks, TeamHas } from '../draft/Before';
 import { fastText } from '../fastText';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
@@ -187,11 +188,14 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
             <Tx testID="ask-note" size={14} color={c.dim}>{my && real?.length ? t.ro.draft.real(my.name, real.map((p) => t.posName[p]).join(', ')) : pos ? t.cs.draft.chosen(t.posName[pos]) : t.tc.draft.askWhy}</Tx>
             {!pos && !my && roles.length && roles.length < 3 ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{roles.map((p) => <Chip key={p} label={t.tc.draft.role(t.posName[p])} onPress={() => setDraft({ pos: p })} />)}</View> : null}
           </View>
+          {taken.length ? null : <FivePicks tap={open} />}
           {left > 0 && !adding ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone={ready ? 'main' : 'plain'} label={`+ ${w.more[next]}`} onPress={() => pickFor(next)} />{ready ? <Button tone="plain" label={w.seePlan} onPress={toResults} /> : null}</View> : null}
         </View>
         <Tx size={14} color={c.dim}>{taken.length ? t.cl.draftHere : w.note}</Tx>
         {left > 0 && adding ? <View testID="chooser" style={{ gap: 10 }}><View style={s.between}><Head h={2} size={24} style={{ flex: 1 }}>{t.pn.tapNow[side]}</Head>{taken.length ? <Chip label={w.close} onPress={() => setAdding(false)} /> : null}</View><ChooseHero id="draft-search" taken={taken} onPick={add} placeholder={w.search} pos={side === 'me' ? pos : 0} /></View> : null}
       </Full>
+      {taken.length && paired ? <Full><FivePicks tap={open} /></Full> : null}
+      {taken.length ? <TeamHas /> : null}{taken.length ? <Danger /> : null}
       {!picks || !paired ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
         {rows.length ? null : <NoData title={pool ? t.me.mineNone : t.draftNone} />}
