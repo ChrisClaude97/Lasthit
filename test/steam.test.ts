@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { reader } from '../server/reader';
 import { github } from '../server/robot';
-import { steam } from '../server/steam';
+import { countTens, steam } from '../server/steam';
 import { web } from '../server/web';
 import { DAYS, ORIGIN, start } from './server';
 
@@ -54,7 +54,9 @@ test('the general summaries follow the account: only counts, only theirs, the fi
   assert.deepEqual((await send([block(1)], 0, token, { matches: [9_160_757_583], name: 'Ana' })).body.kept, { blocks: [block(1)], slips }); assert.ok(!/9160757583|Ana/.test(JSON.stringify(await x.db.q('select * from tens'))), 'only the counts'); assert.deepEqual((await look()).blocks, [block(1)]); assert.equal(await look(bea.token), null);
   const late = await send([block(2, { won: 9 })], 0); assert.equal(late.status, 200); assert.deepEqual(late.body.kept.blocks, [block(1)], 'a device that started from nothing gets the copy of the account back'); assert.deepEqual((await send([block(1), block(2)], block(1).b)).body.kept.blocks, [block(1), block(2)]);
   for (const bad of [[], [block(3, { won: 99 })], [block(3, { c: { hola: [1, 1, 2] } })], [block(3, { b: 9_000_000_000 })]]) assert.equal((await send(bad, block(2).b)).status, 422); assert.equal((await send([block(1)], block(2).b)).status, 422, 'never backwards'); assert.equal((await look()).blocks.length, 2);
-  await x.call('DELETE', '/api/steam', token); assert.equal((await x.db.q('select * from tens')).length, 0);
+  // The page says it is saved with what the server read back, not with what the device sent.
+  const told = (await x.call('GET', '/api/steam/tens', token)).body; assert.ok(Math.abs(told.at - x.app.now() / 1000) < 5, 'when it was written'); assert.equal((await x.call('GET', '/api/steam/tens', bea.token)).body.at, null); assert.equal(await countTens(x.db), 'In all: 2 general in 1 account.');
+  await x.call('DELETE', '/api/steam', token); assert.equal((await x.db.q('select * from tens')).length, 0); assert.equal(await countTens(x.db), 'In all: 0 general in 0 accounts.');
 });
 test('giving games is a separate yes, starts off, and the list does not say whose they are', async () => {
   const x = await world(), { token } = await x.join('Ana'), m = 9_160_757_583, give = (list: unknown) => x.call('POST', '/api/steam/games', token, { matches: list }); assert.equal((await x.call('POST', '/api/steam/gift', token, { on: true })).body.error, 'noSteam');

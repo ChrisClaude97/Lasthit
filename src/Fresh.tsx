@@ -16,7 +16,8 @@ export function Fresh() {
   return <Tx testID="fresh" size={14}><Tx size={14} bold>{w.ago(useHours())}</Tx>{` ${w.agoWhen(when(snap.sources.ranked.to, lang), t.ct.clock)}`}</Tx>;
 }
 /** `edge`: with the margins of a page that has none of its own there. */
-export function OldData({ side = 'ranked', edge }: { side?: 'ranked' | 'pro'; edge?: boolean }) {
-  const { snap, status, lang } = useStore(), now = useNow(), /** Days without a professional match do not make the data old: the 7k+ ones say when it is. */ x = ageOf(newest(snap, 'ranked'), snap.generatedAt, status, now), w = scopeText[lang]; if (!x) return null; const last = newest(snap, side), at = moment(last, lang), h = String(since(last, now));
+/** `side`: on a guide, the moment its header says. Without it, the same one as the line of hours next to it. */
+export function OldData({ side, edge }: { side?: 'ranked' | 'pro'; edge?: boolean }) {
+  const { snap, status, lang } = useStore(), now = useNow(), /** Days without a professional match do not make the data old: the 7k+ ones say when it is. */ x = ageOf(side ? newest(snap, 'ranked') : snap.sources.ranked.to, snap.generatedAt, status, now), w = scopeText[lang]; if (!x) return null; const last = side ? newest(snap, side) : snap.sources.ranked.to, at = moment(last, lang), h = String(since(last, now));
   return <View testID="data-age" style={{ ...(edge ? { marginHorizontal: 16, marginTop: 6 } : null), borderLeftWidth: 4, borderLeftColor: c.warn, paddingLeft: 10 }}><Tx size={14} bold>{x.failed ? w.failed(at, h) : w.old(at, h, STALE)}</Tx></View>;
 }
