@@ -8,16 +8,16 @@ import type { Ability, Hero, Item, Variants } from '../types';
 import { FOES, ITEMS, LINES, MINE, OWN, type Foe, type Own, type Phase, type Say, type Threat, type Tone, type Way } from './base';
 import type { Kind } from './set';
 
-/** Seconds: between two new tips, how long one stays, the least between two when the danger is now, and the same rival missing again. */
-export const APART = 30, STAY = 20, NOW = 8, AGAIN = 180;
+/** Seconds: between two new tips, the least when it answers something the player has just done (an item bought, a mark), how long one stays, the least between two when the danger is now, and the same rival missing again. */
+export const APART = 180, QUICK = 30, STAY = 20, NOW = 8, AGAIN = 180;
+/** Only what matters: a skill of less weight than this is never said by itself, nor an item that answers one (owner, Dec 28 2026). */
+export const HEAVY = 8;
 /** What to do now is only said when nothing has come out for this long: it never takes the place of a tip about an enemy. */
 export const CALM = 180;
-/** At the start of the match. */
-export const FIRST = 3;
+/** At the start of the match: the worst one of the five. */
+export const FIRST = 1;
 /** Games a purchase needs before it is said, how long before its usual minute it is said, what it has to cost, how clear the difference has to be (in units of chance) and how many in a match. */
 export const GAMES = 30, AHEAD = 480, COST = 2000, CLEAR = 2, BUYS = 2;
-/** A Black King Bar that stops nothing worse than this is only told what it doesn't stop. */
-const WORTH = 6;
 const mmss = (v: number) => `${Math.floor(v / 60)}:${String(Math.floor(v % 60)).padStart(2, '0')}`;
 export const phaseAt = (t: number): Phase => (t < 600 ? 'lane' : t < 1500 ? 'mid' : 'late');
 
@@ -78,9 +78,9 @@ export function forItem(k: string, s: Scene): (Tip & { w: number }) | null {
   const f: Fill = { foe: x.h, t: x.t, item: k, me: s.me, goods: s.goods }; return { id: `${x.t.s}:${x.way}`, kind: 'item', tone: x.t.tone, foe: x.h.id, skill: x.t.s, item: k, w: x.t.w, line: fill(x.own === true ? LINES[x.way].line : x.own, f), why: fill(LINES[x.way].why, f) };
 }
 /** Whoever has a Black King Bar hears once what it doesn't stop. */
-export function through(s: Scene): Tip | null {
+export function through(s: Scene): (Tip & { w: number; /** The line about the skill itself already says it. */ told: boolean }) | null {
   const x = s.foes.flatMap((h) => (foeOf(h)?.list ?? []).filter((t) => t.through && skill(h, t.s)).map((t) => ({ h, t }))).sort((a, b) => b.t.w - a.t.w)[0]; if (!x) return null;
-  const f: Fill = { foe: x.h, t: x.t, item: 'black_king_bar', me: s.me, goods: s.goods }; return { id: `${x.t.s}:through`, kind: 'item', tone: 'red', foe: x.h.id, skill: x.t.s, item: 'black_king_bar', line: fill(x.t.through!, f), why: fill(x.t.why, f) };
+  const f: Fill = { foe: x.h, t: x.t, item: 'black_king_bar', me: s.me, goods: s.goods }; return { id: `${x.t.s}:through`, w: x.t.w, told: /BKB/.test(x.t.play[0]), kind: 'item', tone: 'red', foe: x.h.id, skill: x.t.s, item: 'black_king_bar', line: fill(x.t.through!, f), why: fill(x.t.why, f) };
 }
 const share = (k: number, n: number) => Math.round((100 * k) / n);
 /** An item players of 7k or more and pros buy more against one of these rivals, with its games. Without enough of them, nothing. */
@@ -114,13 +114,14 @@ export function step(r0: Run, s: Scene, t: number): Run {
   /** The most dangerous things nobody has said yet, one for each rival. */
   const worst = (n: number, p: number, stay: number, ok: (x: Threat) => boolean = () => true) => { const who = new Set<number>(); let left = n; for (const { h, t: x, w } of dangers(s, ph)) { if (!left) break; const tip = skillTip(h, x, s); if (who.has(h.id) || !ok(x) || !on(tip.kind) || known(tip.id)) continue; who.add(h.id); left--; add(tip, p + w / 1000, stay); } };
 
+  const heavy = (x: Threat) => x.w >= HEAVY && x.kind !== 'fight';
   // A portrait nobody knows must not keep the others quiet.
-  if (!r.begun && s.me && s.foes.length >= (t < 60 ? 5 : 1)) { r.begun = true; r.phase = ph; worst(FIRST, 30, 240); }
+  if (!r.begun && s.me && s.foes.length >= (t < 60 ? 5 : 1)) { r.begun = true; r.phase = ph; worst(FIRST, 30, 240, heavy); }
   if (r.begun) {
     // An item that wasn't there before. What there was at the first look isn't new.
-    if (s.items) { const had = r.had; if (had) { const more = s.items.filter((k) => !had.includes(k)); for (const k of more) { const x = forItem(k, s), but = k === 'black_king_bar' ? through(s) : null; if (!but || (x && x.w >= WORTH)) add(x, 50, 150); add(but, 20, 300); } if (more.length) r.had = [...had, ...more]; } else r.had = [...s.items]; }
+    if (s.items) { const had = r.had; if (had) { const more = s.items.filter((k) => !had.includes(k)); for (const k of more) { const x = forItem(k, s), but = k === 'black_king_bar' ? through(s) : null; /* One line for one purchase, and not again when the line about that skill already said that it goes through a BKB. */ if (x && x.w >= HEAVY) add(x, 50, 150); else if (but && but.w >= HEAVY && !(but.told && r.said[`${but.skill}:play`] !== undefined)) add(but, 20, 150); } if (more.length) r.had = [...had, ...more]; } else r.had = [...s.items]; }
     const count = s.taps.reduce((a, x) => Math.max(a, x.at), -1); if (count > r.taps) { for (const x of s.taps) if (x.at > r.taps && x.at > t - 20 && tapOf(s.taps, x.id, x.k) === x) add(used(x, s), 40, 45); r.taps = count; } else if (count < r.taps) r.taps = count;
-    if (ph !== r.phase) { const later = r.phase !== null && t > 0; r.phase = ph; if (later) { worst(1, 25, 240); worst(1, 24, 300, (x) => x.kind === 'fight'); } }
+    if (ph !== r.phase) { const later = r.phase !== null && t > 0; r.phase = ph; if (later) { worst(1, 25, 240, heavy); worst(1, 24, 300, (x) => x.kind === 'fight'); } }
     if (Object.keys(r.said).filter((x) => x.startsWith('buy:')).length + r.wait.filter((x) => x.kind === 'buy').length < BUYS) add(toBuy(s, t, known), 22, 240);
     if (t - r.last >= CALM && !r.wait.some((x) => x.until > t && on(x.kind))) add(s.coach?.find((x) => r.said[x.id] === undefined) ?? null, 10, 5);
     for (const g of s.gone ?? []) if (g.secs >= MISSING && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 10 }); r.lost[g.id] = t; } }
@@ -130,7 +131,7 @@ export function step(r0: Run, s: Scene, t: number): Run {
   // Who is missing is only said while a look at the map says so: whoever is back on it is neither waiting nor on the screen.
   const back = (x: Tip) => x.kind === 'map' && !!s.gone && !s.gone.some((g) => g.id === x.foe); if (r.now && back(r.now)) r.now = null;
   r.wait = r.wait.filter((x) => x.until > t && on(x.kind) && !back(x)).sort((x, y) => y.p - x.p);
-  const next = r.wait.find((x) => x.kind !== 'map' || s.gone); if (next && t - r.last >= (next.kind === 'map' ? NOW : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.filter((x) => x !== next); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
+  const next = r.wait.find((x) => x.kind !== 'map' || s.gone); if (next && t - r.last >= (next.kind === 'map' ? NOW : next.kind === 'item' || next.kind === 'time' ? QUICK : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.filter((x) => x !== next); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
   return r;
 }
 /** Whether what is on the screen is still the match of before: a clock that starts again or other rivals are another one. One portrait that was read late or corrected isn't. */

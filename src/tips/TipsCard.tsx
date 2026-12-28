@@ -15,7 +15,7 @@ import { c, Card, Chip, Head, Row, s, Section, Tx } from '../ui';
 import { COACH, HUE } from './draw';
 import { foeOf } from './tips';
 import type { Live } from './Live';
-import { KINDS, SHELVES, type Kind } from './set';
+import { KINDS, MAIN, SHELVES, type Kind } from './set';
 import { placeIn } from './gap';
 
 const clock = (v: number) => (v < 0 ? `-${mmss(-v)}` : mmss(v));
@@ -24,6 +24,7 @@ export function TipsCard({ x }: { x: Live }) {
   const { lang, foes } = useStore(), { keys, setKeys } = useScan(), { game } = useOver(), { w, set, read } = x;
   const shelf = set.shop ?? 'right', put = (v: Partial<typeof set>) => setKeys({ ...keys, tips: { ...set, ...v } }), i = lang === 'es' ? 0 : 1, old = !!host && older(host.v, WINDOWS_V), names = foes.map((id) => heroById.get(id)).filter((h) => !!h && !!foeOf(h)).map((h) => h!.name);
   const turn = (label: string, on: boolean, change: (v: boolean) => void, note?: string) => <View key={label} style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={change} /></View>;
+  const one = (k: Kind) => turn(w.kinds[k], !set.off.includes(k), (v) => put({ off: KINDS.filter((z) => (z === k ? !v : set.off.includes(z))) }), w.notes[k]);
   return (
     <Section title={w.title} note={w.only}>
       <Card testID="tips" style={{ gap: 12 }}>
@@ -51,7 +52,8 @@ export function TipsCard({ x }: { x: Live }) {
         <Row>{SHELVES.map((k) => <Chip key={k} label={w.shelves[k]} on={shelf === k} onPress={() => put({ shop: k })} />)}</Row>
         {x.ready && !host?.shop ? <Tx size={14} bold color={c.all}>{w.shelfNeed(WINDOWS_V)}</Tx> : shelf !== 'off' && game?.w && !placeIn(game.w, game.h, shelf, 3) ? <Tx size={14} bold color={c.all}>{w.shelfNo}</Tx> : <Tx size={14} color={c.dim}>{w.shelfLeft}</Tx>}
       </Card>
-      <Card style={{ gap: 14 }}>{KINDS.map((k: Kind) => turn(w.kinds[k], !set.off.includes(k), (v) => put({ off: KINDS.filter((z) => (z === k ? !v : set.off.includes(z))) }), w.notes[k]))}</Card>
+      <Card testID="tips-main" style={{ gap: 14 }}><Head h={3} size={20}>{w.main}</Head>{MAIN.map(one)}</Card>
+      <Card testID="tips-more" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{w.more}</Head><Tx size={14} color={c.dim}>{w.moreNote}</Tx></View>{KINDS.filter((k) => !MAIN.includes(k)).map(one)}</Card>
       <Card style={{ gap: 10 }}><Head h={3} size={20}>{w.keys}</Head><KeyCells list={TIP_HANDS} names={(a) => w.hands[a]} /><Button tone="plain" label={w.pad} onPress={() => setKeys(withOver(keys, PAD_TIPS))} /><Tx size={14} color={c.dim}>{w.padNote}</Tx></Card>
     </Section>
   );
