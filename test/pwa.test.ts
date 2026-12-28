@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { COMPARE, addressOf, atTheDoor, lostOf, pageOf, sectionOf, type Page } from '../src/nav';
@@ -8,7 +9,11 @@ const png = (f: string) => { const b = readFileSync(`public/${f}`); assert.equal
 test('the website can be installed: manifest, icons of the right size, and nothing the security rules would block', () => {
   const m = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')), page = readFileSync('public/index.html', 'utf8'); assert.deepEqual([m.name, m.short_name, m.display, m.start_url, m.scope], ['LastHit', 'LastHit', 'standalone', '/', '/']);
   for (const i of m.icons) assert.deepEqual(png(i.src), i.sizes.split('x').map(Number)); assert.ok(['192x192', '512x512'].every((s) => m.icons.some((i: any) => i.sizes === s && i.purpose === 'any'))); assert.ok(m.icons.some((i: any) => i.purpose === 'maskable'));
-  assert.deepEqual(png('apple-touch-icon.png'), [180, 180]); assert.deepEqual(png('share.png'), [1200, 630]); assert.match(page, /rel="manifest" href="\/manifest.webmanifest"/); assert.match(page, /rel="apple-touch-icon"/); assert.match(page, /viewport-fit=cover/); assert.ok(!/<script(?![^>]*\ssrc=)/.test(page));
+  assert.deepEqual(png('apple-touch-icon.png'), [180, 180]); assert.deepEqual(png('share.png'), [1200, 630]); assert.match(page, /rel="manifest" href="\/manifest.webmanifest"/); assert.match(page, /rel="apple-touch-icon"/); assert.match(page, /viewport-fit=cover/); 
+  // The only line of program inside the page puts the chosen colors before anything is drawn: the security rules let that one run, by its hash, and no other.
+  const inside = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((x) => x[1]), rules = /script-src ([^;]*);/.exec(readFileSync('server/web.ts', 'utf8'))![1];
+  assert.equal(inside.length, 1); assert.equal(rules, `'self' 'sha256-${createHash('sha256').update(inside[0]).digest('base64')}'`);
+  const look = (kept: string | null) => { const set: string[] = []; new Function('localStorage', 'document', inside[0])({ getItem: () => kept }, { documentElement: { setAttribute: (a: string, b: string) => set.push(`${a}=${b}`) } }); return set; }; assert.deepEqual([look(null), look('dark'), look('light')], [[], [], ['data-look=light']]);
 });
 test('a program that does not arrive is asked for again, five times at most, and then the page says what to do', () => {
   const kept: Record<string, string> = {}, waits: number[] = []; let reloads = 0;

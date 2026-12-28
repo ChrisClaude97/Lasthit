@@ -1,7 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewProps } from 'react-native';
 
-import { c, grown, NEW_LOOK, ON_KEY } from './look';
+import { c, grown, ON_KEY } from './look';
 import { useShown } from './nav';
 import { useWide } from './wide';
 
@@ -91,7 +91,7 @@ export const KeyCap = ({ k, size = 34 }: { k: string; size?: number }) => (
 export const wrColor = (v: number) => (v >= 0.51 ? c.good : v <= 0.49 ? c.bad : c.ink);
 
 export const s = StyleSheet.create({
-  card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12, ...(NEW_LOOK ? { borderWidth: 1, borderColor: c.edge } : null) },
+  card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12, borderWidth: 1, borderColor: c.edge },
   none: { borderWidth: 1, borderStyle: 'dashed', borderColor: c.line, borderRadius: 16, padding: 16, gap: 4 },
   chip: { minHeight: 44, paddingHorizontal: 15, borderRadius: 22, borderWidth: 1, borderColor: c.line, justifyContent: 'center' },
   input: { minHeight: 52, borderRadius: 26, backgroundColor: c.raised, color: c.ink, paddingHorizontal: 20, fontSize: 17, fontFamily: f.body },

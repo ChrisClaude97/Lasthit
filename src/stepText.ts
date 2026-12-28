@@ -1,4 +1,3 @@
-import { NEW_LOOK } from './newLook';
 /** Routes of big items, the pieces on the way and what changed this week. Short lines: the number goes first. */
 const es = {
   title: 'Rutas más usadas', one: 'Ruta más usada', size: (k: number): string => (k === 3 ? 'Los 3 primeros objetos grandes que más van juntos en una misma partida' : 'Los 2 primeros objetos grandes que más van juntos en una misma partida'),
@@ -11,7 +10,7 @@ const es = {
   same: 'Compra lo mismo que antes: ningún objeto sube o baja claramente.', few: (b: string, a: string, min: number) => `SIN DATO para comparar: ${b} partidas esta semana y ${a} antes, y pedimos ${min} en cada lado.`,
   move: (a: string, b: string) => `${a} → ${b}`, up: 'sube', down: 'baja', rowNote: (b: string, nb: string, a: string, na: string) => `${b} de ${nb} partidas esta semana. Antes, ${a} de ${na}.`, won: (p: string) => `Gana ${p} esta semana.`,
   weekNote: 'Solo sale lo que pasa del margen: lo demás puede ser suerte.',
-  hard: 'Líneas difíciles', easy: 'Líneas favorables', ahead: `Oro contra el rival al min 10. ${NEW_LOOK ? 'Sin color' : 'En blanco'}, puede ser suerte.`, pair: (n: string, min: number) => `Partida entera: SIN DATO, ${n} de ${min} con el más jugado.`, also: (i: string, n: string) => `Casi igual: ${i}, en ${n}.`,
+  hard: 'Líneas difíciles', easy: 'Líneas favorables', ahead: `Oro contra el rival al min 10. Sin color, puede ser suerte.`, pair: (n: string, min: number) => `Partida entera: SIN DATO, ${n} de ${min} con el más jugado.`, also: (i: string, n: string) => `Casi igual: ${i}, en ${n}.`,
   gold: (g: string, all: string) => `${g} de ${all} de oro`, top: (same: string, n: string, one: boolean) => `${same} de ${n} partidas ${one ? 'salió' : 'salieron'} exactamente con esto: es la salida que más se repite.`,
   like: (same: string, n: string, one: boolean) => `La salida real que más se parece a las demás: ${same} de ${n} partidas ${one ? 'salió' : 'salieron'} exactamente con esto, y las otras cambian algo.`,
   near: (same: string, n: string, one: boolean) => `${same} de ${n} partidas ${one ? 'salió' : 'salieron'} exactamente con esto.`,
@@ -30,7 +29,7 @@ const en: typeof es = {
   same: 'It buys the same as before: no item clearly goes up or down.', few: (b, a, min) => `NO DATA to compare: ${b} games this week and ${a} before, and we ask for ${min} on each side.`,
   move: (a, b) => `${a} \u2192 ${b}`, up: 'going up', down: 'going down', rowNote: (b, nb, a, na) => `${b} of ${nb} games this week. Before, ${a} of ${na}.`, won: (p) => `Wins ${p} this week.`,
   weekNote: 'Only what goes beyond the margin is here: the rest can be luck.',
-  hard: 'Hard lanes', easy: 'Good lanes', ahead: `Gold against the rival at min 10. ${NEW_LOOK ? 'Without color' : 'In white'}, it can be luck.`, pair: (n, min) => `Whole game: NO DATA, ${n} of ${min} with the most played.`, also: (i, n) => `Nearly the same: ${i}, in ${n}.`,
+  hard: 'Hard lanes', easy: 'Good lanes', ahead: `Gold against the rival at min 10. Without color, it can be luck.`, pair: (n, min) => `Whole game: NO DATA, ${n} of ${min} with the most played.`, also: (i, n) => `Nearly the same: ${i}, in ${n}.`,
   gold: (g, all) => `${g} of ${all} gold`, top: (same, n) => `${same} of ${n} games left with exactly this: it is the start repeated the most.`,
   like: (same, n) => `The real start that looks most like the rest: ${same} of ${n} games left with exactly this, and the others change something.`,
   near: (same, n) => `${same} of ${n} games left with exactly this.`,

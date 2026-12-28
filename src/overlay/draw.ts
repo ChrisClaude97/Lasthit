@@ -71,7 +71,7 @@ export const sizeOf = (r: Row) => ({ w: wide(r.list.length) + (r.more ? 40 : 0),
 export function draw(r: Row, k: number, came: () => void, into?: HTMLCanvasElement): HTMLCanvasElement {
   const e = into ?? document.createElement('canvas'), { w, h } = sizeOf(r), W = Math.ceil(w * k), H = Math.ceil(h * k); if (e.width !== W) e.width = W; if (e.height !== H) e.height = H;
   const g = e.getContext('2d')!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.scale(k, k); g.imageSmoothingQuality = 'high';
-  if (r.grab) { box(g, 1.5, 1.5, w - 3, h - 3, 14); g.fillStyle = 'rgba(7,20,38,0.6)'; g.fill(); g.setLineDash([8, 6]); g.lineWidth = 2; g.strokeStyle = '#FFFFFF'; g.stroke(); g.setLineDash([]); }
+  if (r.grab) { box(g, 1.5, 1.5, w - 3, h - 3, 14); g.fillStyle = 'rgba(8,14,38,0.6)'; g.fill(); g.setLineDash([8, 6]); g.lineWidth = 2; g.strokeStyle = '#FFFFFF'; g.stroke(); g.setLineDash([]); }
   const n = r.list.length, from = w / 2 - (r.more ? 20 : 0) - ((n - 1) * BOX.step) / 2; g.save(); g.globalAlpha = r.dim ? 0.55 : 1;
   r.list.forEach((x, i) => one(g, x, from + i * BOX.step, BOX.pad, x.cell.id === r.on, came)); if (r.more) write(g, r.more, from + n * BOX.step - 24, BOX.pad + 40, 24, f.head, 40); g.restore();
   const text = r.note || r.grab; if (text) {

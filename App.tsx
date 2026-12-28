@@ -1,4 +1,3 @@
-import { NEW_LOOK } from './src/look';
 import { SofiaSans_400Regular } from '@expo-google-fonts/sofia-sans/400Regular';
 import { SofiaSans_700Bold } from '@expo-google-fonts/sofia-sans/700Bold';
 import { SofiaSansExtraCondensed_800ExtraBold } from '@expo-google-fonts/sofia-sans-extra-condensed/800ExtraBold';
@@ -106,7 +105,7 @@ function Above({ children }: { children: ReactNode }) {
   // The three parts of `flex` are always written, never `flex` itself: taking away one part of it afterwards also took away the rest, and once the keyboard closed the page went back to the top and was taller than the screen.
   return <SafeAreaView style={{ backgroundColor: c.bg, flexGrow: room ? 0 : 1, flexShrink: room ? 0 : 1, flexBasis: room ? 'auto' : '0%', height: room ?? 'auto' }}>{children}</SafeAreaView>;
 }
-const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, backgroundImage: NEW_LOOK ? 'linear-gradient(transparent,var(--bg))' : 'linear-gradient(rgba(8,34,38,0),rgba(8,34,38,.92))' };
+const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, backgroundImage: 'linear-gradient(transparent,var(--bg))' };
 /** The hero of a page, to write its name while its numbers arrive. */
 const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);

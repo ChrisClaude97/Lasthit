@@ -45,7 +45,7 @@ export function InstallSheet() {
   const { t } = useStore(), on = useSyncExternalStore((f) => { ears.add(f); return () => { ears.delete(f); }; }, () => shown, () => false), how = useInstall(), x = t.gr.put; if (!on || !how) return null;
   return (
     <View testID="install-sheet" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, justifyContent: 'flex-end', alignItems: 'center' }}>
-      <Pressable accessibilityLabel={x.close} onPress={() => sheet(false)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#04161ACC' }} />
+      <Pressable accessibilityLabel={x.close} onPress={() => sheet(false)} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#050A1ECC' }} />
       <View accessibilityViewIsModal style={{ width: '100%', maxWidth: 560, backgroundColor: c.raised, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28, gap: 18 }}>
         <Head h={2} size={30}>{t.ct.put.title}</Head><What how={how} />{how === 'ask' ? <Button label={t.ct.put.go} onPress={() => ask(t.say.oops)} /> : <Steps how={how} />}
         {how === 'inside' ? <CopyButton label={t.cr.copyLink} text={withLang(site())} /> : how === 'computer' || how === 'ask' ? null : <Button label={x.ready} onPress={() => { already(); sheet(false); }} />}

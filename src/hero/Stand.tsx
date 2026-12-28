@@ -19,10 +19,10 @@ function Strip({ hero, kind }: { hero: Hero; kind: Kind }) {
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><Tx size={13} color={c.dim}>{w.yours}</Tx><Tx size={13} color={c.bad}>{`${w.theirs} \u2192`}</Tx></View>
       <View style={{ flexDirection: 'row', gap: 5 }}>{LINE.map((k) => { const on = k === kind; return (
         <View key={k} style={{ flex: 1, minHeight: 62, borderRadius: 8, alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 6, backgroundColor: on ? c.hot : c.raised }}>
-          {on ? <Portrait hero={hero} w={46} r={5} /> : null}<Tx size={13} bold={on} color={on ? c.bg : c.dim} style={{ textAlign: 'center' }}>{w.zone[k]}</Tx>
+          {on ? <Portrait hero={hero} w={46} r={5} /> : null}<Tx size={13} bold={on} color={on ? c.onHot : c.dim} style={{ textAlign: 'center' }}>{w.zone[k]}</Tx>
         </View>); })}</View>
       <View style={{ minHeight: side ? 50 : 30, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, paddingHorizontal: 8, ...(side ? { backgroundColor: c.hot } : { borderWidth: 1, borderStyle: 'dashed', borderColor: c.line }) }}>
-        {side ? <Portrait hero={hero} w={46} r={5} /> : null}<Tx size={13} bold={side} color={side ? c.bg : c.dim}>{w.zone.flank}</Tx>
+        {side ? <Portrait hero={hero} w={46} r={5} /> : null}<Tx size={13} bold={side} color={side ? c.onHot : c.dim}>{w.zone.flank}</Tx>
       </View>
     </View>
   );

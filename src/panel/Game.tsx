@@ -1,4 +1,3 @@
-import { NEW_LOOK } from '../look';
 import { memo, useCallback, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, Portrait, Skill } from '../art';
@@ -15,7 +14,7 @@ import type { Hero } from '../types';
 import { c, Card, Chip, Head, num, s, Tx } from '../ui';
 import { bigOf, BOUGHT, KEYS, levels, marksOf, sooner, span, stateOf, tapOf, type Key, type Mark } from './live';
 
-export const TONE: Record<Thing, string> = NEW_LOOK ? { roshan: '#C9A6FF', tormentor: '#8FB8FF', power: '#3CCBFF', bounty: '#FFB98A', wisdom: '#A98BFF', water: '#8FE3F0', stack: '#9DB0DC' } : { roshan: c.str, tormentor: c.int, power: c.hot, bounty: c.all, wisdom: '#B79CF2', water: '#8FD0DA', stack: c.agi };
+export const TONE: Record<Thing, string> = { roshan: '#C9A6FF', tormentor: '#8FB8FF', power: '#3CCBFF', bounty: '#FFB98A', wisdom: '#A98BFF', water: '#8FE3F0', stack: '#9DB0DC' };
 /** How long a button shines after something came back. */
 const SHINE = 20;
 type Look = 'idle' | 'away' | 'may' | 'new' | 'back';

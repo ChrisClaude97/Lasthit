@@ -17,7 +17,7 @@ export function Toggle({ label, on, onChange }: { label: string; on: boolean; on
 export function AskSheet() {
   const { t } = useStore(), { ask, allow, close } = useAlerts(); if (!ask) return null;
   return (
-    <View testID="ask-alerts" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#04161ACC', justifyContent: 'flex-end' }}>
+    <View testID="ask-alerts" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#050A1ECC', justifyContent: 'flex-end' }}>
       <View accessibilityViewIsModal style={{ backgroundColor: c.raised, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 28, gap: 12 }}>
         <Head h={2} size={30}>{t.push.askTitle}</Head><Tx size={17}>{ask.why === 'follow' ? t.push.askFollow(ask.name ?? '') : t.push.askFav}</Tx><Tx size={14} color={c.dim}>{t.push.askRules}</Tx>
         <Button label={t.push.yes} onPress={() => allow()} /><Button tone="plain" label={t.push.no} onPress={close} />

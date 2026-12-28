@@ -7,7 +7,7 @@ import LangSwitch from '../LangSwitch';
 import { useInstall } from '../install';
 import { useNav } from '../nav';
 import { useStore } from '../store';
-import { NEW_LOOK, paint, themeNow, type Theme } from '../look';
+import { paint, themeNow, type Theme } from '../look';
 import { c, Chip, Row, s, Tx } from '../ui';
 
 /** Dark or light. Dark is how everybody starts. */
@@ -21,7 +21,7 @@ export default function Settings() {
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
-      {NEW_LOOK && Platform.OS === 'web' ? <Colors /> : null}
+      {Platform.OS === 'web' ? <Colors /> : null}
       {lang === 'es' ? <View testID="both-names" style={{ gap: 2 }}><Check label={t.cl.both} on={both} onPress={() => setBoth(!both)} /><Tx size={14} color={c.dim}>{t.cl.bothNote}</Tx></View> : null}
       <View style={{ gap: 10 }}>
         {CONNECTED ? <><Tx testID="sync-note" size={14} color={c.dim}>{me ? t.say.syncOn(me.name) : state === 'ok' ? t.say.syncOff : state === 'wait' ? t.say.syncWait : t.say.syncFail}</Tx><Button label={me ? t.cr.account : t.me.enter} onPress={() => go({ k: 'account' })} /></> : null}

@@ -5,13 +5,13 @@ import { useStore } from '../store';
 import type { Lang, Post } from '../types';
 import { c, chosen, num, pct, Tx } from '../ui';
 import { useWide } from '../wide';
-import { NEW_LOOK, ON_MAP } from '../look';
+import { ON_MAP } from '../look';
 import { apart, LIFE as STAY, near, place, WHOLE, type Dot, type Side } from './places';
 import { Badge, type Pin } from './RealMap';
 import { maps } from './text';
 
 /** Defensive, river, aggressive. */
-export const TONES = NEW_LOOK ? ['#8FB8FF', '#D7B0FF', '#3CCBFF'] : [c.agi, c.int, c.hot];
+export const TONES = ['#8FB8FF', '#D7B0FF', '#3CCBFF'];
 const LIFE = [STAY.obs, STAY.sen];
 export const time = (sec: number) => { const s = Math.abs(Math.round(sec)); return `${sec < 0 ? '−' : ''}${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const dot = (p: { 0: number; 1: number }): Dot => place(p[0], p[1]);

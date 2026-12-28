@@ -14,7 +14,7 @@ export const SIDES = [1, 0] as const;
 const MID = 54, LINE = 3;
 function Leaf({ hero, x }: { hero: Hero; x: Branch | null }) {
   const box = { flex: 1, borderRadius: 14, borderWidth: 1.5, padding: 10, gap: 5, minHeight: 62 } as const; if (!x) return <View style={[box, { borderColor: 'transparent' }]} />;
-  const look = { borderColor: x.on ? c.all : c.line, backgroundColor: x.on ? c.raised : 'transparent' }, inside = (
+  const look = { borderColor: x.on ? c.hot : c.line, backgroundColor: x.on ? c.raised : 'transparent' }, inside = (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}><Talent hero={hero} t={x} size={30} />{x.big ? <Head size={24} color={x.on ? c.ink : c.dim}>{x.big}</Head> : null}</View>
       <Tx size={14} bold={x.on} color={x.on ? c.ink : c.dim}>{x.name}</Tx>
@@ -32,7 +32,7 @@ export function TalentTree({ hero, levels }: { hero: Hero; levels: Level[] }) {
       {rows.map((r) => (
         <View key={r.level} testID={`level-${r.level}`} role="group" accessibilityLabel={`${t.level} ${r.level}`} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'stretch' }}>
-            <View style={{ position: 'absolute', zIndex: 1, left: '50%', marginLeft: -19, top: 0, bottom: 0, justifyContent: 'center', pointerEvents: 'none' }}><View accessible accessibilityLabel={`${t.level} ${r.level}`} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: r.pair.some((x) => x?.on) ? c.all : c.line, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Head size={20}>{String(r.level)}</Head></View></View>
+            <View style={{ position: 'absolute', zIndex: 1, left: '50%', marginLeft: -19, top: 0, bottom: 0, justifyContent: 'center', pointerEvents: 'none' }}><View accessible accessibilityLabel={`${t.level} ${r.level}`} style={{ width: 38, height: 38, borderRadius: 19, borderWidth: 2, borderColor: r.pair.some((x) => x?.on) ? c.hot : c.line, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}><Head size={20}>{String(r.level)}</Head></View></View>
             <Leaf hero={hero} x={r.pair[SIDES[0]]} />
             <View aria-hidden style={{ width: MID }}>
               {SIDES.map((k, i) => <View key={k} style={{ position: 'absolute', top: '50%', marginTop: -LINE / 2, height: LINE, width: MID / 2, left: i * (MID / 2), backgroundColor: r.pair[k]?.on ? c.all : r.pair[k] ? c.line : 'transparent' }} />)}

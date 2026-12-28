@@ -13,7 +13,7 @@ import { say } from '../toast';
 import { meta } from '../stats';
 import { DESK, useTyped } from '../typed';
 import { Cols, useWide } from '../wide';
-import { ON_KEY } from '../look';
+import { ON_KEY, ON_MAP } from '../look';
 import { c, Card, f, Head, NoData, num, s, Tx } from '../ui';
 import { ApiError, CONNECTED, full, site, useServer, type By, type GuideCard, type Person } from './api';
 
@@ -49,7 +49,7 @@ export function Thumb({ v, w = 112, big }: { v: { p: string; thumb: string | nul
   return (
     <View style={[{ aspectRatio: 16 / 9, borderRadius: 10, overflow: 'hidden', backgroundColor: c.raised, alignItems: 'center', justifyContent: 'center' }, big ? { width: '100%' } : { width: w }]}>
       {v.thumb && !bad ? <Image source={{ uri: full(v.thumb) }} onError={() => setBad(true)} resizeMode="cover" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : <Tx size={17} bold color={c.dim} style={{ position: 'absolute', bottom: 12 }}>{PLATFORM[v.p]}</Tx>}
-      <View style={{ width: big ? 56 : 32, height: big ? 56 : 32, borderRadius: 28, backgroundColor: 'rgba(8,34,38,0.82)', alignItems: 'center', justifyContent: 'center' }}><Icon d={PATHS.play} size={big ? 28 : 16} fill /></View>
+      <View style={{ width: big ? 56 : 32, height: big ? 56 : 32, borderRadius: 28, backgroundColor: 'rgba(8,14,38,0.82)', alignItems: 'center', justifyContent: 'center' }}><Icon d={PATHS.play} size={big ? 28 : 16} color={ON_MAP.ink} fill /></View>
     </View>
   );
 }

@@ -1,11 +1,10 @@
-import { NEW_LOOK } from './newLook';
 /** Texts of the live panel. */
 export const es = {
   title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. En la computadora detecta los héroes y el reloj de tu partida; tú solo marcas lo que pasa, con un toque o con tu tecla.', go: 'Abrir el panel',
   tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'farm' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
-  foesNote: `Toca un botón justo cuando veas que ese rival lo usa: ahí empieza la cuenta. Si no lo ha usado, o todavía no tiene la BKB, no toques nada. Verde: usado, se está recargando. Amarillo: puede haber vuelto. ${NEW_LOOK ? 'Rojo' : 'Naranja'}: acaba de volver.`, noFoes: 'Toca los héroes rivales en Selección y aquí salen sus botones.', toDraft: 'Elegir rivales',
+  foesNote: `Toca un botón justo cuando veas que ese rival lo usa: ahí empieza la cuenta. Si no lo ha usado, o todavía no tiene la BKB, no toques nada. Verde: usado, se está recargando. Amarillo: puede haber vuelto. Rojo: acaba de volver.`, noFoes: 'Toca los héroes rivales en Selección y aquí salen sus botones.', toDraft: 'Elegir rivales',
   bkb: 'BKB', back: 'Recompra', big: 'Ulti', noBig: 'Sin ulti larga', level: (n: number) => (n ? `Ulti ${n}` : 'Ulti ?'), levelA11y: (h: string, n: number) => `Nivel de la ulti de ${h}: ${n || 'sin marcar'}. Toca para cambiarlo.`,
   may: 'puede volver', returned: '¡Volvió!', ready: 'Lista', away: 'usada, se está recargando', undo: (x: string) => `Deshacer: ${x}`, marks: (n: number) => `Quitar otra de las ${n} marcas`, marksHide: 'Cerrar la lista', unmark: (x: string, at: string) => `Quitar ${x}, minuto ${at}`, ultAt: (h: string, n: number, a: string, s: string) => `${h}, ulti ${n}: ${a} vuelve ${s} s después de usarla.`, ultAny: (h: string, a: string, x: string, y: string) => `${h}, nivel de su ulti: SIN DATO. ${a} tarda de ${x} a ${y} s según el nivel. Toca su cara para marcarlo.`, of: (x: string, h: string) => `${x} de ${h}`,
   a11y: (x: string, h: string, state: string) => `${x} de ${h}. ${state}`, idle: 'Sin marcar. Toca justo cuando la use.',
@@ -32,7 +31,7 @@ export const en: typeof es = {
   title: 'Live panel', card: 'For your second screen or your phone while you play. On a computer it detects the heroes and the clock of your match; you only mark what happens, with a tap or your own key.', go: 'Open the panel',
   tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', farm: 'Farm', alerts: 'Alerts' },
   adjust: 'Adjust the clock', first: 'Start the match clock first.',
-  foesNote: `Tap a button right when you see that enemy use it: the countdown starts there. If it was not used, or they don't have a BKB yet, tap nothing. Green: used, recharging. Yellow: it may be back. ${NEW_LOOK ? 'Red' : 'Orange'}: it just came back.`, noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',
+  foesNote: `Tap a button right when you see that enemy use it: the countdown starts there. If it was not used, or they don't have a BKB yet, tap nothing. Green: used, recharging. Yellow: it may be back. Red: it just came back.`, noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',
   bkb: 'BKB', back: 'Buyback', big: 'Ultimate', noBig: 'No long ultimate', level: (n) => (n ? `Ult ${n}` : 'Ult ?'), levelA11y: (h, n) => `Level of ${h}'s ultimate: ${n || 'not marked'}. Tap to change it.`,
   may: 'may be back', returned: 'Back!', ready: 'Ready', away: 'used, recharging', undo: (x) => `Undo: ${x}`, marks: (n) => `Remove another of the ${n} marks`, marksHide: 'Close the list', unmark: (x, at) => `Remove ${x}, minute ${at}`, ultAt: (h, n, a, s) => `${h}, ult ${n}: ${a} is back ${s} s after it is used.`, ultAny: (h, a, x, y) => `${h}, level of the ultimate: NO DATA. ${a} takes from ${x} to ${y} s depending on it. Tap the face to mark it.`, of: (x, h) => `${h}'s ${x}`,
   a11y: (x, h, state) => `${h}'s ${x}. ${state}`, idle: 'Not marked. Tap right when it is used.',
