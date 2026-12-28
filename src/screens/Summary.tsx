@@ -30,12 +30,15 @@ export function Whose({ id }: { id: number }) {
   );
 }
 const Steps = () => { const w = useStore().t.ten.acc; return <Card style={{ gap: 10 }}>{w.how.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 12 }}><Head size={24} color={c.hot}>{`${i + 1}`}</Head><Tx style={{ flex: 1 }}>{x}</Tx></View>)}</Card>; };
+/** What it takes, before anybody goes to Steam: public games and ranked ones, and without an account, the account first. */
+export const Before = ({ free = false }: { free?: boolean }) => { const { t, snap } = useStore(), w = t.ten.acc; return <Card testID="steam-before" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.fresh }}><Tx bold>{w.first1}</Tx>{w.need(snap.patch.id, free).map((x) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><Tx aria-hidden color={c.dim}>•</Tx><Tx size={15} style={{ flex: 1 }}>{x}</Tx></View>)}</Card>; };
 /** The way to Steam. `short`: on the profile, without the three steps. */
 export function Connect({ short }: { short?: boolean }) {
   const { t } = useStore(), w = t.ten.acc, { start, busy, fail } = useSteam(), web = Platform.OS === 'web';
   return (
     <View style={{ gap: 16 }}>
       <Tx size={17}>{w.why}</Tx>
+      <Before />
       {short ? <Tx color={c.dim}>{w.safe}</Tx> : <Steps />}
       {web ? null : <Tx color={c.dim}>{w.web}</Tx>}<Fail text={fail?.text} /><Button label={web ? w.connect : w.openWeb} busy={busy} onPress={start} />
       {short ? null : <Tx size={14} color={c.dim}>{w.where}</Tx>}
@@ -63,6 +66,7 @@ function Guest({ open, onEnter }: { open: boolean; onEnter: () => void }) {
     <View testID="steam-guest" style={{ gap: 16 }}>
       <Section title={q.title}>
         <Tx size={17}>{w.why}</Tx>
+        <Before free />
         <Card style={{ gap: 10 }}><Tx bold>{q.guest}</Tx><Button label={open ? q.button : w.signIn} onPress={onEnter} />{open ? <Tx size={14} color={c.dim}>{q.after}</Tx> : <Tx>{w.soon}</Tx>}</Card>
       </Section>
       <Section title={q.steps}><Steps /><Tx size={14} color={c.dim}>{w.where}</Tx></Section>

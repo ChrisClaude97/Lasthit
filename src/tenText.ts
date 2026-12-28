@@ -34,6 +34,7 @@ export const es = {
   games: 'Las 10 partidas', won: 'Ganada', lost: 'Perdida', row: (gpm: string, lh: string, d: number, m: string) => `${gpm} de oro por minuto, ${lh} últimos golpes al 10, ${d === 1 ? '1 muerte' : `${d} muertes`}, ${m} min`,
   acc: {
     connect: 'Conectar Steam', why: 'Conecta tu cuenta de Dota y cada 10 clasificatorias nuevas te decimos qué mejorar, con tus números al lado de lo normal en tu posición y tu medalla.',
+    first1: 'Antes de conectar', need: (p: string, free: boolean) => [...(free ? ['Una cuenta de LastHit, gratis. Ahí se guarda tu número de Dota.'] : []), 'Que tus partidas sean públicas. En los ajustes de Dota 2 la opción se llama "Expose Public Match Data". Si está apagada, nadie las puede leer y no hay resumen.', `Que juegues clasificatorias. Solo cuentan las del Parche ${p}: las normales, Turbo y contra bots no entran.`],
     how: ['Se abre la página oficial de Steam. Tu contraseña la escribes allí: LastHit no la pide ni la ve.', 'Steam solo nos dice tu número público de Dota. Es lo único que guardamos.', 'Puedes desconectarla cuando quieras y se borra al momento.'],
     safe: 'Se abre la página oficial de Steam. LastHit nunca pide ni ve tu contraseña: solo guarda tu número público de Dota, y lo puedes borrar cuando quieras.',
     account: 'Para conectar Steam primero necesitas tu cuenta de LastHit.', signIn: 'Entrar o crear cuenta', soon: 'Tu resumen personal todavía está en pruebas. Pronto podrás conectar tu cuenta de Steam.', web: 'Steam se conecta desde la web. Al volver aquí ya estará.', openWeb: 'Abrir la web',
@@ -85,6 +86,7 @@ export const en: TenText = {
   games: 'The 10 games', won: 'Won', lost: 'Lost', row: (gpm, lh, d, m) => `${gpm} gold per minute, ${lh} last hits at 10, ${d === 1 ? '1 death' : `${d} deaths`}, ${m} min`,
   acc: {
     connect: 'Connect Steam', why: 'Connect your Dota account and every 10 new ranked games we tell you what to improve, with your numbers next to what is normal in your position and medal.',
+    first1: 'Before you connect', need: (p, free) => [...(free ? ['A LastHit account, free. Your Dota number is kept in it.'] : []), 'Your games have to be public. In the Dota 2 settings the option is called "Expose Public Match Data". If it is off, nobody can read them and there is no summary.', `You have to play ranked. Only games of Patch ${p} count: normal, Turbo and bot games are left out.`],
     how: ["Steam's official page opens. You write your password there: LastHit never asks for it or sees it.", 'Steam only tells us your public Dota number. It is the only thing we keep.', 'You can disconnect it at any time and it is deleted right away.'],
     safe: "Steam's official page opens. LastHit never asks for or sees your password: it only keeps your public Dota number, and you can delete it at any time.",
     account: 'To connect Steam you first need your LastHit account.', signIn: 'Sign in or create an account', soon: 'Your personal summary is still being tested. You will be able to connect your Steam account soon.', web: 'Steam is connected from the website. It will be ready when you come back here.', openWeb: 'Open the website',

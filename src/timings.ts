@@ -44,10 +44,13 @@ export function alive(m: Pick<Match, 'roshan' | 'tormentor'>, k: 'roshan' | 'tor
   if (last === undefined) return true;
   const [a, b] = roshanBack(m.roshan.length); return t < last + a ? false : t >= last + b ? true : null;
 }
+/** Camps fill every minute: warned a whole minute before, it would sound all the time and at the wrong moment. Theirs is never earlier than this. */
+export const STACK_LEAD = 15;
+export const leadOf = (k: Thing, lead: number) => (k === 'stack' ? Math.min(lead, STACK_LEAD) : lead);
 /** Things whose warning moment (`lead` seconds before) falls after `from` and up to `to`. A jump of the clock warns about nothing old. */
 export function warnings(m: Pick<Match, 'roshan' | 'tormentor'>, from: number, to: number, lead: number, on: Thing[]): Next[] {
   if (to <= from || to - from > 20) return [];
-  return coming(m, from + lead + 0.001, on).filter((x) => x.at - lead <= to);
+  return [...new Set(on.map((k) => leadOf(k, lead)))].sort((a, b) => b - a).flatMap((n) => coming(m, from + n + 0.001, on.filter((k) => leadOf(k, lead) === n)).filter((x) => x.at - n <= to));
 }
 /** "12:34", "12.34", "1234" or "12" as seconds. null if it isn't a time. */
 /** No match has lasted this many minutes. */

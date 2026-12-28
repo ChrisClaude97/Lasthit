@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { cost, fits, left, net, opening, outs, priceOf, read, type Out } from '../pipeline/opening';
+import { cost, fits, left, net, opening, outs, priceOf, read, soundStart, type Out } from '../pipeline/opening';
 import { goods } from '../src/build';
 import { MIN, START_GOLD } from '../src/config';
 import { counted } from '../src/creators';
@@ -98,4 +98,9 @@ test('every start says how common it is, when to copy it and which games it come
   // The published ones, once they bring it: nothing counts more games than there are.
   let told = 0; for (const { h, side, pos, where } of everywhere) { const o = itemPlan(viewOf(live, h.id, side, pos), items)?.opens; if (!o?.is || o.won === undefined) continue; told++; assert.ok(o.is.w <= o.same && o.won <= o.n && o.is.mate <= o.same && o.is.then.every(([k, n]) => items[k] && n <= o.same) && o.is.lane.length === 3 && o.is.lane.every(([a, b]) => b <= a && a <= o.n), where); if (o.over) assert.ok(o.over[0] >= o.same && o.over[1] <= o.over[0], where); }
   assert.ok(told === 0 || told > 200);
+});
+test('whatever start is made passes the check before going out, and a wrong one does not (Dec 28: they disagreed and a day of data was lost)', () => {
+  const lists = [many(80, LESS), many(30, LESS).concat(many(70, 'tango,branches*2')), many(40, LESS).concat(many(35, 'tango,branches*3'), many(25, 'tango,quelling_blade')), many(3, LESS).concat(many(3, 'tango,branches'), many(3, 'tango,quelling_blade'), many(3, 'tango,circlet'), many(4, 'tango,slippers')), many(60, LESS, 5).concat(many(50, 'tango,branches*2', 45))];
+  let like = 0, top = 0; for (const l of lists) { const o = opening(l, price)!; assert.ok(o); if (o.top) top++; else like++; assert.ok(soundStart(o, l.length, price), JSON.stringify(o)); assert.ok(!soundStart({ ...o, gold: START_GOLD + 5 }, l.length, price)); assert.ok(!soundStart({ ...o, same: o.n + 1 }, l.length, price)); if (o.top && !o.over) assert.ok(!soundStart({ ...o, top: undefined }, l.length, price)); }
+  assert.ok(like && top, `${like} ${top}`); assert.match(readFileSync('pipeline/validate.ts', 'utf8'), /must\(soundStart\(open/);
 });

@@ -8,6 +8,7 @@ import { c, Card, Chip, NoData, num, Section, Tx } from '../ui';
 import { EdgeList, EdgeRow, useHero, type TabProps } from './shared';
 import { General } from '../General';
 import { Stamp } from '../Stamp';
+import { ProPairs } from './ProPairs';
 import Rising from './Rising';
 
 const LANE = 5, CHANGE = 3;
@@ -18,6 +19,7 @@ export default function Counters({ hero, open, to }: TabProps) {
   const { hits, line } = useHits(q, 4, (h) => h.id !== hero.id);
   return (
     <>
+      <ProPairs hero={hero} />
       <Fewer hero={hero} kind="vs" known={vs.length} open={open} />
       {vs.length ? <EdgeList title={t.worst} known={vs.length} stamp={stamp} {...leaning(vs, false)} onOpen={open} /> : null}
       {vs.length ? <EdgeList title={t.good} known={vs.length} stamp={stamp} {...leaning(vs, true)} onOpen={open} /> : null}

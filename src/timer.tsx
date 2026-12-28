@@ -5,11 +5,11 @@ import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
 import { kindsOn, lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
-import { clockOf, coming, forgotten, THINGS, unsure, warnings, type Match, type Next, type Thing } from './timings';
+import { clockOf, coming, forgotten, leadOf, THINGS, unsure, warnings, type Match, type Next, type Thing } from './timings';
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { say as tell } from './toast';
-import { again, joined, warned } from './lines';
+import { again, byLead, joined, warned } from './lines';
 import { bring, buzz, speak, type Heard } from './voice';
 
 export { LEADS } from './lines';
@@ -38,7 +38,7 @@ function useTimer() {
   useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
   const warn = useCallback((text: string, said: string[], /** The voice was turned on with this same tap. */ on = setup.voice): Promise<Heard> => { setLast({ text, at: Date.now() }); const x = on ? speak(text, lang, said) : Promise.resolve<Heard>('none'); if (setup.buzz) buzz(); return x; }, [setup, lang]);
   // The recordings of this match, before the first one is needed: the warnings and the enemies somebody marked.
-  const marked = (match?.taps ?? []).map((x) => x.id).join(); useEffect(() => { if (match && setup.voice) bring(lang, ['base', String(setup.lead), ...marked.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [!!match, setup.voice, setup.lead, lang, marked]);
+  const marked = (match?.taps ?? []).map((x) => x.id).join(); useEffect(() => { if (match && setup.voice) bring(lang, ['base', ...new Set([setup.lead, ...(setup.on.includes('stack') ? [leadOf('stack', setup.lead)] : [])].map(String)), ...marked.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [!!match, setup.voice, setup.lead, setup.on, lang, marked]);
   /** The first tap on an ultimate that can't be learned yet: it waits for a second one. */ const asked = useRef<{ id: number; k: Key; at: number } | null>(null);
   /** The last warning sent. When the clock of the screen corrects ours by half a second, the same second passes twice. */ const sent = useRef({ text: '', at: 0 });
   const finish = useCallback(() => { kept.current = now.current; setMatch(null); setLast(null); }, []);
@@ -49,7 +49,7 @@ function useTimer() {
     let from = clockOf(match, Date.now());
     const id = setInterval(() => {
       const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on), mine = kindsOn(setup), back = returned(match.taps ?? [], (x) => spanOf(match, x), from, to).filter((x) => mine.includes(x.tap.k)); from = to;
-      const said = [...(list.length ? [sentence(t, list, setup.lead)] : []), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))], pieces = [...warned(list, setup.lead), ...back.map(({ tap, sure }) => again(tap.id, tap.k, sure))];
+      const said = [...byLead(list, setup.lead).map(([n, l]) => sentence(t, l, n)), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))], pieces = [...byLead(list, setup.lead).flatMap(([n, l]) => warned(l, n)), ...back.map(({ tap, sure }) => again(tap.id, tap.k, sure))];
       if (!gate.current && unsure(match, to)) { if (forgotten(match, to)) { finish(); tell(t.ky.over.done); } return; }
       if (said.length) { const text = said.join('. '); if (text === sent.current.text && Date.now() - sent.current.at < 8000) return; sent.current = { text, at: Date.now() }; if (gate.current) gate.current(() => warn(text, pieces)); else warn(text, pieces); }
     }, 400);

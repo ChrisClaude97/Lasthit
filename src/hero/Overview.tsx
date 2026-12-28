@@ -15,6 +15,7 @@ import { Todo } from './Todo';
 import { Bar, c, Card, Chip, clock, day, Fact, Head, NoData, num, pct, pts, s, Section, shown, Tx, wrColor } from '../ui';
 import { ChangesCard } from './Changes';
 import { SituationalCard } from './Situational';
+import { Turn } from './Lift';
 import { useHero, type TabProps } from './shared';
 import { Stand } from './Stand';
 import { Gold, Share, useFrom } from './Start';
@@ -115,6 +116,7 @@ export default function Overview({ hero, to }: TabProps) {
                 </View>
               </View>
             ))}
+            <Turn hero={hero} />
             <Tx size={13} color={c.dim}>{sample(plan!.n)}</Tx>
           </Card>
         </Section></View>

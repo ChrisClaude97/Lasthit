@@ -4,7 +4,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { lines, print } from '../scripts/voice/lines';
 import { en, es } from '../src/growth';
-import { again, joined, LEADS, OF_HERO, open, PLAIN, plain, speaker, used, warned } from '../src/lines';
+import { byLead, again, joined, LEADS, OF_HERO, open, PLAIN, plain, speaker, used, warned } from '../src/lines';
 import { HEROES, PRINT, VERSION } from '../src/recorded';
 import { coming, THINGS, warnings, type Next } from '../src/timings';
 
@@ -20,7 +20,7 @@ test('everything the voice can say has its own recording, in both languages', ()
   for (const id of HEROES) { for (const k of ['ult', 'bkb', 'back'] as const) { want.add(used(id, k)); want.add(again(id, k, true)); want.add(again(id, k, false)); } }
   // A whole match, second by second, with every group of warnings and marks somebody could have.
   for (const lead of LEADS) for (const on of [THINGS, THINGS.filter((x) => x !== 'stack'), ['power', 'bounty'] as typeof THINGS, ['bounty', 'water'] as typeof THINGS]) for (const m of [{ roshan: [], tormentor: [] }, { roshan: [1200, 1800], tormentor: [900] }, { roshan: [1260], tormentor: [1140] }])
-    for (let t = -30; t < 5400; t++) for (const x of warned(warnings(m, t, t + 1, lead, on), lead)) want.add(x);
+    for (let t = -30; t < 5400; t++) for (const [n, l] of byLead(warnings(m, t, t + 1, lead, on), lead)) for (const x of warned(l, n)) want.add(x);
   for (const l of ['es', 'en']) for (const x of want) { const b = sound(l, x); assert.ok(b, `${l} ${x}`); const head = new Uint8Array(b, 0, 2); assert.ok(head[0] === 0xff && (head[1] & 0xe0) === 0xe0, `${l} ${x} is not a recording`); assert.ok(seconds(b) > 0.4 && seconds(b) < 8, `${l} ${x}: ${seconds(b)} s`); }
   assert.ok(want.size > 950, String(want.size));
 });

@@ -6,6 +6,7 @@ import { goldRows, total } from '../stats';
 import { Bar, c, Card, clock, dec, Fact, Head, NoData, num, pct, s, Section, shown, Tx } from '../ui';
 import { HalfBars, useHero, type TabProps } from './shared';
 import { NeutralWay } from './Neutrals';
+import { Lap } from '../map/Lap';
 import { Todo, type Do } from './Todo';
 import { Stamp } from '../Stamp';
 import { useBigSum } from '../bigSum';
@@ -65,6 +66,7 @@ export default function Farm({ hero }: TabProps) {
           </Card>
         </Section>
       ) : null}
+      {pos <= 3 ? <Lap /> : null}
       <NeutralWay hero />
       <Section title={t.itemClock} note={t.itemClockNote(who)}>
         {b.plan && big.length ? (

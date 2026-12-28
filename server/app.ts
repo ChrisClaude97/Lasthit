@@ -1,5 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
-import { AGHS, blankSwap, buildProblem, neuProblem, readNeu, type NeuTiers, emptyBuild, hasBuild, MAX_WHY, onlyPoints, PHASES, readAghs, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
+import { AGHS, blankSwap, buildProblem, neuProblem, readNeu, type NeuTiers, emptyBuild, hasBuild, LEAST, MAX_WHY, onlyPoints, PHASES, readAghs, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
 import { clean } from '../src/scan/keys';
 import type { Hero, StaticData } from '../src/types';
 import { Busy, fits, hash, tidyEmail, token } from './auth';
@@ -26,7 +26,7 @@ export const AGE = 3 * DAY;
 export const LIMITS = { guides: 3, guidesNew: 1, /** Guides somebody can publish in one day counting the ones they deleted. Only against abuse. */ posts: 12, /** Saved changes a day, all guides together. Only against abuse. */ edits: 60, comments: 20, commentsNew: 5, likes: 200, follows: 100, reports: 20, feedback: 5, crashes: 10, /** Times a day somebody can have links looked up. */ links: 40 };
 /** Questions a minute from one address, all together and searching. */
 export const FAST = { all: 600, search: 40 };
-export const SIZE = { title: [6, 80], body: [40, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
+export const SIZE = { title: [LEAST.title, 80], body: [LEAST.body, 6000], comment: [2, 800], bio: 300, videos: 4, channels: 3, feedback: [5, 1000] } as const;
 /** This many different accounts with some age hide something until the owner looks. */
 const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];

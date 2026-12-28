@@ -4,7 +4,7 @@ import { ItemArt, Portrait, Skill } from '../art';
 import { Button, Field, INK, Twice } from '../creators/parts';
 import { heroById, items, useStore } from '../store';
 import { mmss, nameOf, spanOf, useMatch, useNow, what } from '../timer';
-import { alive, clockFault, coming, LONGEST, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
+import { alive, clockFault, coming, leadOf, LONGEST, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
 import { newer } from '../download';
 import { keyName, type Act } from '../scan/keys';
 import { move } from '../scan/order';
@@ -17,9 +17,10 @@ import { bigOf, BOUGHT, KEYS, levels, marksOf, sooner, span, stateOf, tapOf, typ
 export const TONE: Record<Thing, string> = { roshan: '#C9A6FF', tormentor: '#8FB8FF', power: '#3CCBFF', bounty: '#FFB98A', wisdom: '#A98BFF', water: '#8FE3F0', stack: '#9DB0DC' };
 /** How long a button shines after something came back. */
 const SHINE = 20;
-type Look = 'idle' | 'away' | 'may' | 'new' | 'back';
+/** `not`: it isn't on the map, so there is nothing to mark. Green is only for a power the enemy doesn't have. */
+type Look = 'idle' | 'away' | 'may' | 'new' | 'back' | 'not';
 const LOOK: Record<Look, { bg: string; ink: string; edge: string }> = {
-  idle: { bg: c.raised, ink: c.ink, edge: c.line }, away: { bg: c.goodBack, ink: c.good, edge: c.goodLine }, may: { bg: c.all, ink: c.onAll, edge: c.all }, new: { bg: c.alarm, ink: c.onAlarm, edge: c.alarm }, back: { bg: c.raised, ink: c.ink, edge: c.alarm },
+  idle: { bg: c.raised, ink: c.ink, edge: c.line }, away: { bg: c.goodBack, ink: c.good, edge: c.goodLine }, may: { bg: c.all, ink: c.onAll, edge: c.all }, new: { bg: c.alarm, ink: c.onAlarm, edge: c.alarm }, back: { bg: c.raised, ink: c.ink, edge: c.alarm }, not: { bg: c.card, ink: c.dim, edge: c.line },
 };
 /** One big button: a picture, and over it the countdown. */
 function Big({ look, icon, time, label, sub, a11y, onPress, off, tall, testID }: { look: Look; icon?: ReactNode; time?: string | null; label: string; sub?: string; a11y: string; onPress: () => void; off?: boolean; tall: number; testID: string }) {
@@ -68,12 +69,12 @@ function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
   const { t } = useStore(), { match, fell } = useMatch(), p = t.pn;
   const [look, left, note] = useNow(match, (now) => {
     // Before the match it says what there is at 0:00, not two buttons that look the same: Roshan is there and the Tormentor isn't yet.
-    const m = match; if (!m) return k === 'roshan' ? `idle||${p.alive}` : `away||${p.from(mmss(TORMENTOR.first))}`; const up = alive(m, k, now), n = m[k].length, last = m[k][n - 1];
+    const m = match; if (!m) return k === 'roshan' ? `idle||${p.alive}` : `not||${p.from(mmss(TORMENTOR.first))}`; const up = alive(m, k, now), n = m[k].length, last = m[k][n - 1];
     if (up) return `idle||${p.alive}`; if (up === null) return `may|${mmss(Math.ceil(last + roshanBack(n)[1] - now))}|${p.mayBe}`;
-    const at = n ? last + (k === 'roshan' ? roshanBack(n)[0] : TORMENTOR.again) : TORMENTOR.first; return `away|${mmss(Math.ceil(at - now))}|${!n ? p.from(mmss(at)) : k === 'roshan' ? p.between(mmss(at), mmss(last + roshanBack(n)[1])) : p.backAt(mmss(at))}`;
+    const at = n ? last + (k === 'roshan' ? roshanBack(n)[0] : TORMENTOR.again) : TORMENTOR.first; return `not|${mmss(Math.ceil(at - now))}|${!n ? p.from(mmss(at)) : k === 'roshan' ? p.between(mmss(at), mmss(last + roshanBack(n)[1])) : p.backAt(mmss(at))}`;
   }).split('|') as [Look, string, string];
   const name = p[k];
-  return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ borderRadius: 7, borderWidth: 2, borderColor: TONE[k] }}><ItemArt k={DROPS[k]} w={40} name={name} /></View>} label={look === 'away' ? t.gr.things[k] : name} sub={note} a11y={`${look === 'away' ? t.gr.things[k] : name}. ${look === 'away' && left ? `${note}. ${p.left(left)}` : note || left}`} off={look === 'away'} onPress={() => (match ? fell(k) : say(p.first))} />;
+  return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ borderRadius: 7, borderWidth: 2, borderColor: TONE[k] }}><ItemArt k={DROPS[k]} w={40} name={name} /></View>} label={look === 'not' ? t.gr.things[k] : name} sub={note} a11y={`${look === 'not' ? t.gr.things[k] : name}. ${look === 'not' && left ? `${note}. ${p.left(left)}` : note || left}`} off={look === 'not'} onPress={() => (match ? fell(k) : say(p.first))} />;
 }
 export const Bosses = ({ tall }: { tall: number }) => <View style={{ flexDirection: 'row', gap: 8 }}><Boss k="roshan" tall={tall} /><Boss k="tormentor" tall={tall} /></View>;
 /** Takes back the last thing marked with one tap, or any other from the list. */
@@ -87,7 +88,7 @@ export function Undo() {
 }
 function Row({ i, m, big }: { i: number; m: Match; big?: boolean }) {
   const { t } = useStore(), { setup } = useMatch();
-  const [k, name, at, left, hot] = useNow(m, (now) => { const x = coming(m, now, setup.on)[i]; return x ? [x.k, nameOf(t, x), mmss(x.at), x.at - now < 1 ? t.gr.now : mmss(Math.ceil(x.at - now)), x.at - now <= setup.lead ? 1 : ''].join('|') : ''; }).split('|');
+  const [k, name, at, left, hot] = useNow(m, (now) => { const x = coming(m, now, setup.on)[i]; return x ? [x.k, nameOf(t, x), mmss(x.at), x.at - now < 1 ? t.gr.now : mmss(Math.ceil(x.at - now)), x.at - now <= leadOf(x.k, setup.lead) ? 1 : ''].join('|') : ''; }).split('|');
   return k ? <View testID="coming" style={[s.line, { minHeight: big ? 52 : 44 }, i ? { borderTopWidth: 1, borderTopColor: c.line } : null]}><View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: TONE[k as Thing] }} /><Tx bold size={i ? 16 : 18} style={{ flex: 1 }}>{name}</Tx><Tx size={14} color={c.dim}>{t.gr.at(at)}</Tx><Head size={i ? 24 : 32} color={hot ? c.warn : c.ink} style={{ fontVariant: ['tabular-nums'], minWidth: 58, textAlign: 'right' }}>{left}</Head></View> : null;
 }
 /** What the map brings next. */

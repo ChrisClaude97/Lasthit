@@ -1,5 +1,5 @@
 import type { Key } from './panel/live';
-import type { Next, Thing } from './timings';
+import { leadOf, type Next, type Thing } from './timings';
 import type { Lang } from './types';
 
 /**
@@ -20,6 +20,9 @@ export const warned = (list: Pick<Next, 'k' | 'kind'>[], lead: number): string[]
   const l = list.map((x) => (x.k === 'roshan' ? x.kind ?? 'may' : x.k)), all = l.join('+'); if (!l.length) return [];
   return (RECORDED.has(all) ? [all] : l).map((x) => `${lead}/${x}`);
 };
+
+/** The same with each thing's own time: what is said with one number and what with another. */
+export const byLead = <T extends Pick<Next, 'k' | 'kind'>>(list: T[], lead: number): [lead: number, list: T[]][] => [...new Set(list.map((x) => leadOf(x.k, lead)))].map((n) => [n, list.filter((x) => leadOf(x.k, lead) === n)]);
 
 /** What an enemy used, and when it is back. Kept in one small file per hero. */
 export const used = (id: number, k: Key) => `h${id}/${k}`;

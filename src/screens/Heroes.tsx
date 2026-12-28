@@ -11,6 +11,7 @@ import { fastText } from '../fastText';
 import { useTitle, useView, viewAt } from '../address';
 import { asQuery, fromQuery, useNav } from '../nav';
 import { heroById, heroes, useStore } from '../store';
+import { WrKey } from '../WrKey';
 import { c, Chip, Head, num, Row, s, Tx } from '../ui';
 import { RoleStamp, Stamp } from '../Stamp';
 import { useCount } from '../wide';
@@ -72,6 +73,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
             <Pressable testID="how-list" accessibilityRole="button" aria-expanded={how} onPress={() => setHow(!how)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, marginLeft: 'auto' }}><Tx bold color={c.hot}>{`${fastText[lang].how} ${how ? '\u25B4' : '\u25BE'}`}</Tx></Pressable></View>
           {left ? <Tx testID="left" size={14}>{left}</Tx> : null}
           {how ? <View testID="list-how" style={{ gap: 2 }}><Tx testID="order" size={14}>{sort === 'wr' ? w.order.wr(pos ? num(THIN.draft, lang) : '') : sort === 'pick' ? w.order.pick(pos ? t.posName[pos] : '') : w.order.name()}</Tx>{pos ? <RoleStamp pos={pos} list left={left} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{w.only(t.posName[pos])}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View> : null}
+          <WrKey />
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}
         </View>

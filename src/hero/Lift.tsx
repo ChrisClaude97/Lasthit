@@ -87,13 +87,19 @@ export function Openings({ hero }: { hero: Hero }) {
 /** The whole build in one look: each item with its middle minute and its games. */
 export function BuildLine({ hero }: { hero: Hero }) {
   const { b, lang, iname, sample } = useHero(hero), w = deepText[lang], plan = b.plan; if (!plan) return null;
-  const list = [...new Map([...plan.early, ...plan.main].map((e) => [e.k, e])).values()].filter((e) => items[e.k]).sort((x, y) => x.at - y.at);
+  const list = [...new Map([...plan.early, ...plan.main].map((e) => [e.k, e])).values()].filter((e) => items[e.k] && e.k !== plan.turn?.down).sort((x, y) => x.at - y.at);
   return !list.length ? null : (
     <Section title={w.build}>
       <Card testID="build-line" style={{ gap: 10 }}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 12 }}>{list.map((e) => <View key={e.k} testID="build-item" accessible accessibilityLabel={`${iname(e.k)}, min ${clock(e.at)}, ${num(e.n, lang)}`} style={{ width: 58, alignItems: 'center' }}><ItemArt k={e.k} w={58} /><Head size={20}>{`${clock(e.at)}′`}</Head><Tx size={13} color={c.dim}>{num(e.n, lang)}</Tx>{e.into && items[e.into] ? <View accessible accessibilityLabel={stepText[lang].into(iname(e.into))} style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><Tx size={13} color={c.dim}>{'\u2192'}</Tx><ItemArt k={e.into} w={28} /></View> : null}</View>)}</View>
+        <Turn hero={hero} />
         <Tx size={13} color={c.dim}>{`${w.buildNote} ${sample(plan.n)}`}</Tx>
       </Card>
     </Section>
   );
+}
+/** Two pairs of boots that changed places this week: which one goes in the plan and why, with both counts. */
+export function Turn({ hero }: { hero: Hero }) {
+  const { b, lang, iname } = useHero(hero), x = b.plan?.turn; if (!x) return null; const p = (v: number) => pct(v, lang, 0);
+  return <Tx testID="boots-turn" size={14}>{stepText[lang].turn(iname(x.up), p(x.now[0]), iname(x.down), p(x.now[1]), p(x.all[0]), p(x.all[1]), num(x.n, lang))}</Tx>;
 }

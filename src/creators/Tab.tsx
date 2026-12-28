@@ -4,10 +4,11 @@ import { HeroLine, Nothing, SearchBox, useHits, useQuery } from '../heroList';
 import LangSwitch from '../LangSwitch';
 import { useTitle } from '../address';
 import { useNav, useShown } from '../nav';
-import { useStore } from '../store';
-import { c, Card, Chip, Head, NoData, Row, s, Section, Tx } from '../ui';
+import { heroById, useStore } from '../store';
+import { c, Card, Chip, day, Head, NoData, Row, s, Section, Tx } from '../ui';
 import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
+import { useMyDraft } from './mine';
 import { DataGuides, Deal, Example, Tools } from './Welcome';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
@@ -42,9 +43,10 @@ function Found({ q, early, clear }: { q: string; early: boolean; clear: () => vo
 }
 /** Nobody has published yet. It says so, tells how it works and lets anybody try it, without an account and without made-up guides. */
 function First() {
-  const { t } = useStore(), { me } = useServer(), { go } = useNav(), wide = useWide();
+  const { t, lang } = useStore(), { me } = useServer(), { go } = useNav(), wide = useWide(), mine = useMyDraft();
   return (
     <Full><Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
+      {mine ? <Card testID="my-draft" style={{ gap: 10, borderLeftWidth: 4, borderLeftColor: c.fresh }}><Tx bold>{t.cl.kept.guide(heroById.get(mine.hero)?.name ?? '', day(mine.at / 1000, lang))}.</Tx><View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={t.cl.kept.go} onPress={() => go({ k: 'write' })} /></View></Card> : null}
       <Card testID="first-guide" style={{ gap: wide ? 22 : 16, padding: wide ? 24 : 16 }}>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
         <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}

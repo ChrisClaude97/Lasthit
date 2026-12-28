@@ -27,7 +27,7 @@ test('the creators page names the live panel, the overlay, the voice and Steam, 
   for (const x of ["{ k: 'panel' }]", "{ k: 'panel', tab: 'over' }", "{ k: 'panel', tab: 'alerts' }", "{ k: 'summary' }"]) assert.ok(f.includes(x), x);
   for (const l of LANGS) { const w = doorText[l].tools; for (const k of ['panel', 'over', 'voice', 'steam'] as const) assert.match(w[k][1], l === 'es' ? /cuenta/ : /account/, `${k}: it says whether it needs an account`); }
   // Whoever comes to the overlay by its link without an account sees what it is, and that it needs one.
-  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /over \|\| own === 'over'/);
+  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /const SIDE: Tab\[\] = \[.*'over'/);
 });
 test('the test of the alert: with the voice off it is off too, and with it on it says what sounded', () => {
   const f = read('src/screens/Panel.tsx'), at = f.indexOf('function Test()'), box = f.slice(at, f.indexOf('function Alerts()')); assert.ok(at > 0);

@@ -48,6 +48,13 @@ export function left(set: string, all: Out[]): Left {
     mate: own.filter((x) => x.mate).length, lane: [0, 1, 2].map((k) => [all.filter((x) => x.lane === k).length, own.filter((x) => x.lane === k).length] as [number, number]) };
 }
 
+/** What has to be true of a start before it goes out. It lives next to what makes it: written apart, one changed without the other and a whole day of data was thrown away for nothing (Dec 28). */
+export const soundStart = (o: Opening, games: number, price: Price): boolean => {
+  const often = (n: number) => n >= MIN.build && n / o.n >= USUAL;
+  return o.same > 0 && o.same <= o.n && o.n <= games && (o.top ? (o.over ? o.over[0] : o.same) >= MIN.build : !often(o.same)) && o.gold > 0 && o.gold <= START_GOLD && o.l.length > 0
+    && o.l.every((x) => x[1] > 0 && x[2] >= o.same && x[2] <= o.n) && o.l.reduce((a, x) => a + (price(x[0]) ?? 0) * x[1], 0) <= o.gold;
+};
+
 /** Another purchase nearly as common can go first when the most repeated one wins clearly less than the rest: at least this much of its games. */
 const NEAR = 0.75;
 /**

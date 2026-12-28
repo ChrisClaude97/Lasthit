@@ -7,6 +7,7 @@ import { useBigSum } from '../bigSum';
 import { Button } from '../creators/parts';
 import { goods, moreVs } from '../build';
 import { RoleOf, SideOf, useHero } from '../hero/shared';
+import { Lap } from '../map/Lap';
 import { mainRole, opens, power, rolesIn, variantsOf } from '../pick';
 import { heroById, items, purposes, useStore } from '../store';
 import { mmss, useMatch, useNow } from '../timer';
@@ -91,6 +92,7 @@ function Farm({ hero }: { hero: Hero }) {
           </Card>); })}
         <Tx size={13} color={c.dim}>{`${sample(f.n)} ${p.itemsAll}`}</Tx>
       </Section>
+      {role <= 3 ? <Lap /> : null}
       <Key rows={big && big.n >= MIN.proGames ? big.l.slice(0, 2).filter((x) => items[x[0]]) : []} of={big?.n ?? 0} all={b.n} who={who} iname={iname} route={legs.flatMap((x) => x.items)} />
       <Section title={p.source} note={p.camps(num(f.neutrals, lang), dec(f.stacks, lang))}>
         <Card style={{ gap: 12 }}>{src.map(([k, v]) => <View key={k} testID="gold-row" style={{ gap: 5 }}><View style={s.between}><Tx>{k === 'rest' ? t.cs.farm.rest : (t.goldSrc as Record<string, string>)[k] ?? k}</Tx><Tx bold>{pct(v, lang, 0)}</Tx></View><Bar v={v} /></View>)}<Tx size={13} color={c.dim}>{sample(f.n)}</Tx></Card>

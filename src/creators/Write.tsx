@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { noNeu, blankSwap, canTake, emptyBuild, hasBuild, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
+import { noNeu, blankSwap, canTake, emptyBuild, hasBuild, LEAST, nextPoint, MAX_ITEMS, PHASES, swapProblem, type Build, type Phase } from '../creators';
 import { ChooseHero } from '../ChooseHero';
 import { DidYouMean, Nothing, SearchBox } from '../heroList';
 import { nearest } from '../near';
@@ -131,13 +131,16 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
   if (!ready) return <Page wide="read" title={id ? t.cr.writeEdit : t.cr.writeNew}><Status error={error} retry={load} /></Page>;
   const when = (at: number) => `${day(at / 1000, lang)}, ${new Date(at).toLocaleTimeString(lang === 'es' ? 'es' : 'en', { hour: '2-digit', minute: '2-digit' })}`;
   const drop = async () => { await remove(key); setD(base.current); setBack(null); setKept(false); setFail(null); say(t.say.draftGone); };
+  /** How many letters there are and how many it takes, while there aren't enough. */
+  const few = (k: keyof typeof LEAST, x: string, always = true) => { const n = x.trim().length; return n < LEAST[k] && (always || n) ? t.cr.left(n, LEAST[k]) : undefined; };
+  const shortOf = (k: keyof typeof LEAST, x: string) => { const n = x.trim().length; return fail?.code !== 'short' || fail.field !== k ? errorOf(k) : n < LEAST[k] ? t.cr.leftErr(n, LEAST[k]) : null; };
   const send = async () => {
     if (!hero) return setFail({ code: 'hero', text: t.cr.err.hero, field: 'hero', more: {} });
     if (!pos) return setFail({ code: 'pos', text: t.cr.err.pos, field: 'pos', more: {} });
     const swaps = (build.swaps ?? []).filter((x) => !blankSwap(x)), odd = swapProblem(hero, swaps, items, [...heroById.values()]); if (odd) return setFail({ code: `swap_${odd}`, text: t.cr.err[`swap_${odd}`], field: 'swaps', more: {} });
+    // What the server would refuse is said here, with how much is missing, and before anybody makes an account for it.
+    for (const [field, x, least] of [['title', title, LEAST.title], ['body', body, LEAST.body]] as const) if (x.trim().length < least) return setFail({ code: 'short', text: t.cr.leftErr(x.trim().length, least), field, more: {} });
     if (!me) {
-      // What the server would refuse is said here, before anybody makes an account for it.
-      for (const [field, x, least] of [['title', title, 6], ['body', body, 40]] as const) if (x.trim().length < least) return setFail({ code: 'short', text: t.cr.err.short, field, more: {} });
       wants.current = true; return go({ k: 'account', join: true, act: true, hero: heroId });
     }
     const links = videos.map((v) => v.trim()).filter(Boolean), mine = (old?.videos ?? []).map((v) => v.url), wait = young && links.some((v) => !mine.includes(v));
@@ -182,8 +185,8 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
         <Fail text={errorOf('hero')} />
       </Section>
       <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { put({ pos: p }); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
-      <Field label={t.cr.guideTitle} value={title} onChangeText={(x) => put({ title: x })} maxLength={80} placeholder={t.cr.titleHint} error={errorOf('title')} />
-      <Field label={t.cr.body} value={body} onChangeText={(x) => put({ body: x })} maxLength={6000} multiline note={t.cr.bodyHint} style={{ minHeight: 220 }} error={errorOf('body')} />
+      <Field label={t.cr.guideTitle} value={title} onChangeText={(x) => put({ title: x })} maxLength={80} placeholder={t.cr.titleHint} note={few('title', title, false)} error={shortOf('title', title)} />
+      <Field label={t.cr.body} value={body} onChangeText={(x) => put({ body: x })} maxLength={6000} multiline note={[t.cr.bodyHint, few('body', body)].filter(Boolean).join(' ')} style={{ minHeight: 220 }} error={shortOf('body', body)} />
       <Section title={t.cr.videoLinks} note={young ? t.say.prepare(day(me!.linksFrom!, lang)) : undefined}>
         {videos.map((v, i) => <Field key={i} label={`${t.cr.videoHint} (${i + 1})`} value={v} onChangeText={(x) => put({ videos: videos.map((y, j) => (j === i ? x : y)) })} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} error={fail?.field === 'videos' && (fail.at ?? i) === i ? fail.text : null} />)}
         {videos.length >= 4 ? null : <Button tone="plain" label={t.cr.addVideo} onPress={() => put({ videos: [...videos, ''] })} />}

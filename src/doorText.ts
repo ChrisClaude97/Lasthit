@@ -12,7 +12,7 @@ const es = {
   over: { need: 'Para usarlo hace falta tu cuenta de LastHit. Es gratis.', enter: 'Entrar o crear cuenta', pc: 'Se prepara en una computadora con Windows: abre esta misma página allí.' },
   test: {
     off: 'La voz está apagada: así no se oye nada. Durante la partida el aviso solo se ve arriba, junto al reloj.', turn: 'Encender la voz y probar', wait: 'Probando...',
-    own: (x: string) => `Sonó la voz de LastHit: «${x}».`, device: (x: string) => `Sonó la voz de este dispositivo: «${x}».`, tone: 'Sonó un tono corto: la voz de LastHit no cargó y este dispositivo no tiene voz en español.', none: 'No sonó: el navegador no dejó o no hay voz disponible. Toca otra vez y, si sigue igual, revisa que esta pestaña no esté silenciada.',
+    own: (x: string) => `Sonó la voz de LastHit: «${x}».`, device: (x: string) => `Sonó la voz de este dispositivo: «${x}».`, tone: 'Sonó un tono corto: la voz de LastHit no cargó y este dispositivo no tiene voz en español.', none: 'No sonó: el navegador no dejó o no hay voz disponible. Toca otra vez y, si sigue igual, revisa que esta pestaña no esté silenciada.', shut: 'No sonó: este navegador no deja salir sonido ahora. Revisa que la pestaña no esté silenciada y que el equipo tenga altavoces o audífonos conectados, y toca otra vez.',
     loud: '¿No la oíste? Sube el volumen del dispositivo.', shown: 'Durante la partida, además, el aviso se ve arriba, junto al reloj, así:',
   },
 };
@@ -29,7 +29,7 @@ const en: typeof es = {
   over: { need: 'It needs your LastHit account. It is free.', enter: 'Sign in or create account', pc: 'It is set up on a computer with Windows: open this same page there.' },
   test: {
     off: 'The voice is off, so nothing is heard. During the match the alert only shows on top, next to the clock.', turn: 'Turn the voice on and try it', wait: 'Trying...',
-    own: (x) => `LastHit's voice sounded: "${x}".`, device: (x) => `This device's voice sounded: "${x}".`, tone: "A short tone sounded: LastHit's voice didn't load and this device has no English voice.", none: "It didn't sound: the browser didn't let it or there is no voice available. Tap again and, if it stays the same, check that this tab isn't muted.",
+    own: (x) => `LastHit's voice sounded: "${x}".`, device: (x) => `This device's voice sounded: "${x}".`, tone: "A short tone sounded: LastHit's voice didn't load and this device has no English voice.", none: "It didn't sound: the browser didn't let it or there is no voice available. Tap again and, if it stays the same, check that this tab isn't muted.", shut: "It didn't sound: this browser isn't letting any sound out right now. Check that the tab isn't muted and that the device has speakers or headphones connected, and tap again.",
     loud: "Didn't hear it? Turn the volume of the device up.", shown: 'During the match the alert also shows on top, next to the clock, like this:',
   },
 };

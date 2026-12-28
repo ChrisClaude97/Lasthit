@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTitle, useView, viewAt } from '../address';
-import { APP_NAME, OVER_OPEN } from '../config';
+import { APP_NAME } from '../config';
 import { Toggle } from '../AlertsUI';
 import { Button } from '../creators/parts';
 import LangSwitch from '../LangSwitch';
@@ -14,11 +14,10 @@ import { KEYS, kindsOn, turned } from '../panel/live';
 import { Buys } from '../coach/Buys';
 import { First, Now } from '../coach/Now';
 import { Auto } from '../scan/Auto';
-import { useServer } from '../creators/api';
 import { OverPage } from '../overlay/OverPage';
 import { useOver } from '../overlay/Over';
 import { Newer, Ready } from '../overlay/Ready';
-import { canShare, host, KEYBOARD } from '../scan/eye';
+import { canShare, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
 import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
@@ -26,16 +25,16 @@ import { say } from '../toast';
 import { doorText } from '../doorText';
 import { plain } from '../lines';
 import { PANEL, panelTab, type PanelTab } from '../routes';
-import type { Heard } from '../voice';
+import { ANSWER, bring, type Heard } from '../voice';
 import { fresh, LEADS, mmss, nameOf, useAsks, useMatch, useNow } from '../timer';
-import { coming, ODD, THINGS } from '../timings';
+import { coming, leadOf, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
 
 type Tab = 'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'keys' | 'over' | 'alerts';
-/** Keys only where there are keys. */
-const SIDE: Tab[] = ['draft', 'lane', 'buy', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
+/** The same ones on every tab, signed in or not. Keys only where there are keys: the page about the row over the game says by itself what it needs. */
+const SIDE: Tab[] = ['draft', 'lane', 'buy', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'over', 'alerts'];
 /** The way out of the match, or of looking for one: on every tab, in the same corner. */
 const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
@@ -97,7 +96,9 @@ const Line = ({ label, note, on, set }: { label: string; note?: string; on: bool
 /** Tries the alert and says on the screen what happened: what sounded, or that nothing did. With the voice off there is nothing to hear, so it says that and offers to turn it on. */
 function Test() {
   const { t, lang } = useStore(), g = t.gr, w = doorText[lang].test, { setup, change, warn } = useMatch(), [heard, setHeard] = useState<Heard | 'wait' | null>(null), turn = useRef(0);
-  const run = (on?: boolean) => { const mine = ++turn.current; setHeard('wait'); warn(g.testSay, [plain('test')], on).then((x) => { if (mine === turn.current) setHeard(x); }); };
+  const run = (on?: boolean) => { const mine = ++turn.current; setHeard('wait'); const end = setTimeout(() => { if (mine === turn.current) setHeard('none'); }, ANSWER); warn(g.testSay, [plain('test')], on).then((x) => { clearTimeout(end); if (mine === turn.current) setHeard(x); }); };
+  // Its recording comes before the tap.
+  useEffect(() => bring(lang, ['base']), [lang]);
   useEffect(() => { if (!setup.voice) { turn.current++; setHeard(null); } }, [setup.voice]);
   if (!setup.voice) return <View testID="test-off" style={{ gap: 10 }}><Button tone="plain" disabled label={g.test} onPress={() => {}} /><Tx size={14} bold color={c.all}>{w.off}</Tx><Button tone="plain" label={w.turn} onPress={() => { change({ voice: true }); run(true); }} /></View>;
   const fine = heard === 'own' || heard === 'device';
@@ -105,8 +106,8 @@ function Test() {
     <View style={{ gap: 10 }}>
       <Button tone="plain" label={g.test} busy={heard === 'wait'} onPress={() => run()} />
       {heard ? <View testID="test-said" role="status" accessibilityLiveRegion="polite" style={{ gap: 8, borderRadius: 12, borderWidth: 1, borderColor: fine ? c.good : heard === 'wait' ? c.line : c.all, padding: 12 }}>
-        <Tx bold color={fine ? c.good : heard === 'wait' ? c.dim : c.all}>{heard === 'wait' ? w.wait : heard === 'tone' ? w.tone : fine ? w[heard as 'own' | 'device'](g.testSay) : w.none}</Tx>
-        {heard === 'wait' ? null : <>{heard === 'none' ? null : <Tx size={14}>{w.loud}</Tx>}<Tx size={14} color={c.dim}>{w.shown}</Tx><View testID="test-shown" style={{ backgroundColor: c.fresh, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }}><Tx bold color={c.onFresh}>{g.testSay}</Tx></View></>}
+        <Tx bold color={fine ? c.good : heard === 'wait' ? c.dim : c.all}>{heard === 'wait' ? w.wait : heard === 'tone' ? w.tone : fine ? w[heard as 'own' | 'device'](g.testSay) : w[heard === 'shut' ? 'shut' : 'none']}</Tx>
+        {heard === 'wait' || heard === 'none' || heard === 'shut' ? null : <Tx size={14}>{w.loud}</Tx>}<Tx size={14} color={c.dim}>{w.shown}</Tx><View testID="test-shown" style={{ backgroundColor: c.fresh, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 8 }}><Tx bold color={c.onFresh}>{g.testSay}</Tx></View>
       </View> : null}
     </View>
   );
@@ -125,7 +126,7 @@ function Alerts() {
       </Section>
       <Section title={g.what}>
         <Card testID="alerts-foes" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{t.pn.foesHead}</Head><Tx size={14} color={c.dim}>{t.pn.foesOnNote}</Tx></View>{KEYS.map((k) => <Line key={k} label={t.pn.foesOn[k]} on={kindsOn(setup).includes(k)} set={(v) => change(turned(setup, k, v))} />)}</Card>
-        <Card testID="alerts-map" style={{ gap: 14 }}><Head h={3} size={20}>{t.pn.mapHead}</Head>{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card>
+        <Card testID="alerts-map" style={{ gap: 14 }}><Head h={3} size={20}>{t.pn.mapHead}</Head>{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote(leadOf('stack', setup.lead)) : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card>
       </Section>
       <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.latest) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.latest)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
     </View>
@@ -134,18 +135,15 @@ function Alerts() {
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  // The row over the game is for every account, in the program and on the website. In the program its tab is there even before signing in, because that is where somebody looks for it.
-  const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me || !!host), { what } = useOver();
+  const { what } = useOver();
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(() => ask ?? panelTab(viewAt('/panel').slice(1)) ?? null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
   const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Now toDraft={toDraft} toBuys={() => setTab('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
   const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : side === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   useTitle(useStore().t.pn.title); useView('/panel', own && own !== 'game' ? `/${PANEL[own]}` : '');
-  // The page about the row over the game opens for anybody who comes to it by its link, and says what it needs.
-  const extra = (x: Tab): Tab[] => (x === 'alerts' && (over || own === 'over') ? ['over', x] : [x]);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      <Tabs list={['game', ...SIDE.flatMap(extra)]} tab={tab} set={setTab} />
+      <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
       {/* Without an account the row can't show: said on every tab of the program, not only on the one about it. */}
       {what === 'account' ? <View style={{ paddingHorizontal: 12, paddingTop: 12 }}><Ready /></View> : null}
       {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}

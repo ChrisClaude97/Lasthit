@@ -49,6 +49,8 @@ export const withNames = (h: Hero, b: Build, items: Record<string, Item>, tiers:
   items: Object.fromEntries([...PHASES.flatMap((p) => b.items[p]), ...(b.swaps ?? []).filter((s) => s.k === 'item').map((s) => s.x)].map((k) => [k, { en: items[k].en, es: items[k].es }])),
 } });
 export const emptyBuild = (): Build => ({ order: '', tal: [null, null, null, null], items: { start: [], early: [], core: [], late: [] } });
+/** The shortest title and explanation that can be published. The server asks for the same. */
+export const LEAST = { title: 6, body: 40 } as const;
 export const MAX_ITEMS = 9;
 /** A list with its repeated items counted: two branches are one line that says x2. */
 export const counted = (l: string[]): [string, number][] => [...l.reduce((m, k) => m.set(k, (m.get(k) ?? 0) + 1), new Map<string, number>())];
