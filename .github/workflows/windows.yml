@@ -6,6 +6,7 @@ on:
       publish: { description: Offer it to download if the proof passes, type: boolean, default: false }
       share: { description: 'Instead of the proof, measure what Chrome sharing the screen adds', type: boolean, default: false }
       cost: { description: 'Instead of the proof, measure what each part costs the game', type: boolean, default: false }
+      eyes: { description: 'Instead of the proof, measure what looking at more of the screen costs the game', type: boolean, default: false }
 permissions:
   contents: write
 jobs:
@@ -19,12 +20,19 @@ jobs:
       - name: Build the program
         run: dotnet build windows/LastHit.csproj -c Release -o out
       - name: Build the site it opens
+        if: ${{ !inputs.eyes }}
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx expo export -p web
           node --import tsx scripts/pack.mjs
         env: { EXPO_PUBLIC_API_URL: '/', EXPO_PUBLIC_OVER: '1', CI: '1' }
+      - name: Measure looking at more
+        if: ${{ inputs.eyes }}
+        run: |
+          mkdir proof; cd proof; copy ../windows/test/* .
+          node eyes.cjs (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../windows/Eye.cs).Path
       - name: Prove it
+        if: ${{ !inputs.eyes }}
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
           node ${{ inputs.share && 'share.cjs' || inputs.cost && 'fps.cjs' || 'check.cjs' }} ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
@@ -33,7 +41,7 @@ jobs:
         shell: bash
         run: for f in page panel screen lost moved failed; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
       - name: Offer it
-        if: ${{ inputs.publish && !inputs.cost && !inputs.share }}
+        if: ${{ inputs.publish && !inputs.cost && !inputs.share && !inputs.eyes }}
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
