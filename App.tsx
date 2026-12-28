@@ -9,6 +9,7 @@ import { BackHandler, Linking, Platform, Pressable, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { first, goBack, READS, useAddress, type Spot } from './src/address';
 import Account, { Following, MyGuides, Reset, Verify } from './src/creators/Account';
+import { OVER_OPEN } from './src/config';
 import { ApiProvider, CONNECTED, useServer } from './src/creators/api';
 import { Manage } from './src/creators/Profile';
 import GuidePage from './src/creators/GuidePage';
@@ -22,7 +23,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { here, Safe, watchErrors } from './src/crash';
-import { atTheDoor, PANEL_AT, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { atTheDoor, OPEN, PANEL_AT, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -112,7 +113,7 @@ const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, bac
 const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);
 function Shell() {
-  const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state, guides } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [fresh, setFresh] = useState(0), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, lang, late, status, snap, fav, loaded, door } = useStore(), { me, state, guides } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [fresh, setFresh] = useState(0), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav: Nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
     settle: (p: Page) => { if (same(held.current[held.current.length - 2], p)) nav.back(); else nav.replace(p); },
@@ -143,33 +144,31 @@ function Shell() {
   const wide = useWide(), panel = stack[stack.length - 1]?.k === 'panel';
   const deep = stack.length > 0, lit = litOf(stack, tab), small = useWidth((w) => (w < 345 ? 11 : w < 375 ? 12 : 13));
   const pages = [<Home key="h" open={open} seeAll={() => { setFresh(fresh + 1); setTab(1); }} />, /* The button of the front page opens the whole list, without the filters of the last time. */ <Heroes key={`l${fresh}`} open={open} />, <CreatorsTab key="c" />, /* It chooses with the light part of the data and the pairs. Its plan waits for the rest on its own. */ <Draft key="r" open={open} />, <Whole key="m"><MapScreen /></Whole>, <Data key="d" />];
-  // Nobody signed in: the first thing is the way in. A shared link goes first, and then this.
-  const way = useMemo(() => ({ skip: () => setDoor('guest'), install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [setDoor]);
-  // A link to a section opens that section first, like a shared guide does. The way in comes when they move on.
-  const linked = start.tab > 0 && !start.stack.length && tab === start.tab;
-  const gate = CONNECTED && loaded && !linked && atTheDoor({ inside: !!me, door, server: state }), front = gate && !deep;
+  // Nobody signed in: the first thing is the way in, also with a link to a page. Once in, that page opens.
+  const way = useMemo(() => ({ linked: deep || tab > 0, install: <View style={{ flexDirection: 'row' }}><InstallButton label /></View> }), [deep, tab]);
+  const gate = CONNECTED && !OVER_OPEN && loaded && atTheDoor({ inside: !!me, door, server: state }), front = gate && !(deep && OPEN.includes(stack[stack.length - 1].k));
   // Each tab is drawn the first time somebody opens it, and stays as they left it.
   const [seen, setSeen] = useState<number[]>([]); useEffect(() => { if (!deep && !gate && loaded) setSeen((s) => (s.includes(tab) ? s : [...s, tab])); }, [deep, gate, loaded, tab]);
   return (
     <NavContext.Provider value={nav}>
       <Above>
         <View style={{ flex: 1, flexDirection: 'row' }}>
-        {wide && !front ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
-        <View style={{ flex: 1, minWidth: 0, ...(wide ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
+        {wide && !gate ? <Menu lit={lit} top={stack[stack.length - 1]} tab={(i) => { setStack([]); setTab(i); }} open={(p) => setStack([p])} /> : null}
+        <View style={{ flex: 1, minWidth: 0, ...(wide || front ? {} : { maxWidth: 640, marginHorizontal: 'auto' as const }) }}>
           {online ? null : <View testID="offline-bar" style={{ backgroundColor: c.raised, paddingHorizontal: 16, paddingVertical: 6 }}><Tx size={14} bold>{t.me.offline(day(snap.sources.ranked.to, lang))}</Tx></View>}
           {panel ? null : <TimerBar />}
-          {late && !front && stack[stack.length - 1]?.k !== 'patch' ? (
+          {late && !gate && stack[stack.length - 1]?.k !== 'patch' ? (
             <Pressable testID="late-bar" accessibilityRole="button" onPress={() => nav.go({ k: 'patch' })} style={{ backgroundColor: c.old, minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6 }}>
               <Tx size={14} bold color={c.onOld}>{`${t.lateBar(status.live.latest, snap.patch.latest)} ${t.seeChanges}.`}</Tx>
             </Pressable>
           ) : null}
           {/* It stays as it was while they read the terms, so nothing they wrote is lost. */}
-          {gate ? <View style={{ flex: 1, display: deep ? 'none' : 'flex' }}><Safe page="front"><FrontContext.Provider value={way}><Account /></FrontContext.Provider></Safe></View> : null}
+          {gate ? <View style={{ flex: 1, display: front ? 'flex' : 'none' }}><Safe page="front"><FrontContext.Provider value={way}><Account /></FrontContext.Provider></Safe></View> : null}
           {!gate && loaded && pages.map((p, i) => (seen.includes(i) || (!deep && tab === i) ? <ShownContext.Provider key={i} value={!deep && tab === i}><View style={{ flex: 1, display: deep || tab !== i ? 'none' : 'flex' }}><Safe page={`tab ${i}`}><AnswerFirst.Provider value={i !== 2}>{p}</AnswerFirst.Provider></Safe></View></ShownContext.Provider> : null))}
           {/* Pages underneath stay as they were, so going back finds the same place. */}
-          {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}><AnswerFirst.Provider value={NUMBERS.includes(p.k)}>{DEEP.includes(p.k) && p.k !== 'hero' ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</AnswerFirst.Provider></Safe></View></ShownContext.Provider>)}
+          {stack.map((p, i) => gate && !OPEN.includes(p.k) ? null : <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}><AnswerFirst.Provider value={NUMBERS.includes(p.k)}>{DEEP.includes(p.k) && p.k !== 'hero' ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</AnswerFirst.Provider></Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
-          {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          {gate || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
             {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.map, 4], ['Panel', PANEL_AT]] as const).filter(([, i]) => i !== 2 || guides).map(([label, i]) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === PANEL_AT) { if (stack[stack.length - 1]?.k !== 'panel') setStack([{ k: 'panel' }]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />

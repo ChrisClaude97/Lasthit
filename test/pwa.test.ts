@@ -13,7 +13,7 @@ test('the website can be installed: manifest, icons of the right size, and nothi
   // The only line of program inside the page puts the chosen colors before anything is drawn: the security rules let that one run, by its hash, and no other.
   const inside = [...page.matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((x) => x[1]), rules = /script-src ([^;]*);/.exec(readFileSync('server/web.ts', 'utf8'))![1];
   assert.equal(inside.length, 1); assert.equal(rules, `'self' 'sha256-${createHash('sha256').update(inside[0]).digest('base64')}'`);
-  const look = (kept: string | null) => { const set: string[] = []; new Function('localStorage', 'document', inside[0])({ getItem: () => kept }, { documentElement: { setAttribute: (a: string, b: string) => set.push(`${a}=${b}`) } }); return set; }; assert.deepEqual([look(null), look('dark'), look('light')], [[], [], ['data-look=light']]);
+  const look = (kept: string | null) => { const set: string[] = []; new Function('localStorage', 'document', inside[0])({ getItem: () => kept }, { documentElement: { setAttribute: (a: string, b: string) => set.push(`${a}=${b}`) } }); return set; }; assert.deepEqual([look(null), look('dark'), look('light'), look('{"door":"in"}')], [['data-out='], ['data-out='], ['data-look=light', 'data-out='], []]); assert.match(page, /html\[data-out\] #wait nav\{display:none\}/);
 });
 test('a program that does not arrive is asked for again, five times at most, and then the page says what to do', () => {
   const kept: Record<string, string> = {}, waits: number[] = []; let reloads = 0;
@@ -50,10 +50,10 @@ test('an address with nothing behind it opens the page that says so, and never t
 });
 test('the page that is there while the program arrives has the menu, and its links are real addresses', () => {
   const page = readFileSync('public/index.html', 'utf8'), nav = page.slice(page.indexOf('id="wait-nav"'), page.indexOf('</nav>')), links = [...nav.matchAll(/<a [^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(links, ['/', '/heroes', '/creators', '/draft', '/compare', '/map', '/data']); for (const l of links) assert.equal(lostOf(l, facts.heroes), null, l); assert.match(page, /id="wait-say"/); assert.match(page, /Tarda más de lo normal/);
+  assert.deepEqual(links, ['/', '/heroes', '/draft', '/map', '/panel']); for (const l of links) assert.equal(lostOf(l, facts.heroes), null, l); assert.match(page, /id="wait-say"/); assert.match(page, /Tarda más de lo normal/);
 });
 test('with nobody signed in LastHit opens on the sign-in, and a slow server never looks like a closed session', () => {
   const at = (inside: boolean, door: 'in' | 'guest' | undefined, server: 'wait' | 'ok' | 'fail') => atTheDoor({ inside, door, server });
-  for (const server of ['wait', 'ok', 'fail'] as const) { assert.equal(at(false, undefined, server), true, `new here, ${server}`); assert.equal(at(false, 'guest', server), false, `chose no account, ${server}`); for (const d of ['in', 'guest', undefined] as const) assert.equal(at(true, d, server), false, 'signed in'); }
+  for (const server of ['wait', 'ok', 'fail'] as const) { assert.equal(at(false, undefined, server), true, `new here, ${server}`); assert.equal(at(false, 'guest', server), true, `nothing opens without an account (owner, Dec 28 2026), ${server}`); for (const d of ['in', 'guest', undefined] as const) assert.equal(at(true, d, server), false, 'signed in'); }
   assert.equal(at(false, 'in', 'wait'), false); assert.equal(at(false, 'in', 'fail'), false); assert.equal(at(false, 'in', 'ok'), true, 'their session is over');
 });

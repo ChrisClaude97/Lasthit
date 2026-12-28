@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { frontText } from '../src/frontText';
 import { doorText } from '../src/doorText';
 import { addressOf, linkOf, lostOf, PANEL, pageOf, type PanelTab } from '../src/routes';
 import { findParts, PARTS } from '../src/sections';
@@ -30,4 +31,9 @@ test('the test of the alert: with the voice off it is off too, and with it on it
   assert.match(box, /if \(!setup\.voice\) return <View testID="test-off".*<Button tone="plain" disabled label=\{g\.test\}/); assert.match(box, /change\(\{ voice: true \}\); run\(true\)/); assert.match(box, /testID="test-said" role="status"/); assert.match(box, /testID="test-shown"/);
   const v = read('src/voice.ts'); assert.match(v, /export function speak\([^)]*\): Promise<Heard>/); assert.match(v, /u\.onstart = \(\) => k\('device'\)/);
   for (const l of LANGS) { const w = doorText[l].test; assert.match(w.off, l === 'es' ? /apagada/ : /off/); assert.match(w.none, l === 'es' ? /^No sonó/ : /didn't sound/); assert.ok(w.own('X').includes('X') && w.device('X').includes('X')); }
+});
+test('nothing opens without an account but the terms, the privacy and the rules, and the way in says what LastHit is and what it keeps (owner, Dec 28 2026)', () => {
+  const app = read('App.tsx'), f = read('src/creators/Front.tsx'); assert.match(read('src/nav.tsx'), /OPEN: readonly Page\['k'\]\[\] = \['legal'\]/); assert.match(app, /gate && !OPEN\.includes\(p\.k\) \? null/); assert.match(app, /\{wide && !gate \? <Menu/); assert.match(app, /\{gate \|\| wide \? null : <NoKeyboard>/);
+  for (const k of ['front-numbers', 'front-legal', 'LangSwitch', "'terms'", "'privacy'", "'rules'"]) assert.ok(f.includes(k), k); assert.doesNotMatch(read('src/creators/text.ts'), /gateSkip|Seguir sin cuenta/);
+  for (const l of LANGS) { const w = frontText[l]; assert.match(w.legal, /Valve/); assert.match(w.legal, /Steam/); assert.equal(w.list.length, 4); assert.doesNotMatch(JSON.stringify(w), /[—–!]|\$|7\.99/); }
 });

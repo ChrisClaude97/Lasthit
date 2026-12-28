@@ -4,6 +4,7 @@ import { Image, Linking, Platform, Pressable, ScrollView, Share, TextInput, View
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTitle } from '../address';
 import { useNav } from '../nav';
+import Front from './Front';
 import { APP_NAME } from '../config';
 import LangSwitch from '../LangSwitch';
 import { withLang } from '../language';
@@ -116,21 +117,11 @@ export const Check = ({ label, on, onPress, error }: { label: string; on: boolea
   </Pressable>
 );
 /** On the first screen there is nowhere to go back to: the name of the app takes the place of the arrow, and the way in without an account goes at the end. */
-export const FrontContext = createContext<{ skip: () => void; /** The icon to put it on the home screen. */ install: ReactNode } | null>(null);
+export const FrontContext = createContext<{ /** They came for a page: once in, that one opens. */ linked: boolean; /** The icon to put it on the home screen. */ install: ReactNode } | null>(null);
 /** Top bar and scroll of every page in this section. */
 export function Page({ title, tabTitle, right, wide = 'cols', onBack, children }: { title: string; /** The name on the browser's tab, when the page's own title is not enough. */ tabTitle?: string; right?: ReactNode; /** Where the arrow goes when it isn't the page before. */ onBack?: () => void; /** On a computer's screen: in columns, one column to read or fill in, or as the page itself says. */ wide?: 'cols' | 'read' | 'own'; children: ReactNode }) {
   const { t } = useStore(), { back } = useNav(), front = useContext(FrontContext), big = useWide(); useTitle(front ? '' : tabTitle ?? title);
-  if (front && big) return <Front title={title} {...front}>{children}</Front>;
-  if (front) return (
-    <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 22, paddingBottom: 40 }}>
-      <View style={s.between}><Head size={42}>{APP_NAME}</Head><LangSwitch /></View>
-      {front.install}
-      <Head h={1} size={32}>{title}</Head>
-      {children}
-      <View style={{ borderTopWidth: 1, borderTopColor: c.line, paddingTop: 18, gap: 10 }}><Tx color={c.dim}>{t.cr.gateFree}</Tx><Button tone="plain" label={t.cr.gateSkip} onPress={front.skip} /></View>
-      <Tx size={14} color={c.dim}>{t.legal}</Tx>
-    </ScrollView>
-  );
+  if (front) return <Front title={title} install={front.install}>{children}</Front>;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingTop: 10, paddingHorizontal: 8, minHeight: 62, borderBottomWidth: 1, borderBottomColor: c.line, ...(big ? { paddingHorizontal: 14 } : {}) }}>
@@ -139,25 +130,6 @@ export function Page({ title, tabTitle, right, wide = 'cols', onBack, children }
       </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={big ? { padding: 28, paddingBottom: 56 } : { padding: 16, paddingBottom: 48 }}>{wide === 'cols' ? <Cols>{children}</Cols> : <View style={[{ gap: 24 }, wide === 'read' && { width: '100%', maxWidth: 760 }]}>{children}</View>}</ScrollView>
     </View>
-  );
-}
-/** The first screen on a computer: what LastHit is on the left, the way in on the right. */
-function Front({ title, skip, install, children }: { title: string; skip: () => void; install: ReactNode; children: ReactNode }) {
-  const { t, snap } = useStore(), some = useMemo(() => meta(snap).picked.slice(0, 12).map((x) => heroById.get(x.id)!), [snap]);
-  return (
-    <ScrollView testID="front" keyboardShouldPersistTaps="handled" contentContainerStyle={{ minHeight: '100%', padding: 48, gap: 40, justifyContent: 'center', alignItems: 'center' }}>
-      <View style={{ width: '100%', maxWidth: 1240, flexDirection: 'row', gap: 72, alignItems: 'flex-start' }}>
-        <View style={{ flex: 1.15, gap: 26 }}>
-          <View style={s.between}><Head size={76}>{APP_NAME}</Head><LangSwitch /></View>
-          <Tx size={24} style={{ maxWidth: 560 }}>{t.cr.frontWhat(snap.patch.latest)}</Tx>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, maxWidth: 650 }}>{some.map((h) => <Portrait key={h.id} hero={h} w={98} />)}</View>
-          <View style={{ gap: 9 }}>{t.cr.frontList.map((x) => <View key={x} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c.hot }} /><Tx size={18}>{x}</Tx></View>)}</View>
-          <View style={{ gap: 10, alignItems: 'flex-start' }}><Tx color={c.dim}>{t.cr.gateFree}</Tx><Button tone="plain" label={t.cr.gateSkip} onPress={skip} />{install}</View>
-        </View>
-        <View style={{ flex: 1, maxWidth: 520, backgroundColor: c.card, borderRadius: 22, padding: 30, gap: 20 }}><Head h={1} size={36}>{title}</Head>{children}</View>
-      </View>
-      <Tx size={14} color={c.dim}>{t.legal}</Tx>
-    </ScrollView>
   );
 }
 /** What to show while there is nothing to show: loading, no server or an error. */

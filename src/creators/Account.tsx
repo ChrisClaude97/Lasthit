@@ -24,7 +24,7 @@ export default function Account({ join, act, hero }: { join?: boolean; act?: boo
   return me ? <Profile me={me} /> : wait ? <Code act={act} hero={hero} wait={wait} password={form.password} other={() => setWait(null)} /> : how === 'lost' ? <Lost form={form} put={put} close={() => setHow('in')} /> : <Join act={act} hero={hero} how={how} turn={setHow} form={form} put={put} onWait={setWait} />;
 }
 /** In. From the first screen, to their profile. From something that needed the account, back to it. From anywhere else this same page becomes their profile. */
-function useEnter(act?: boolean) { const { enter, refresh } = useServer(), { back, go } = useNav(), front = !!useContext(FrontContext); return (x: In) => { enter(x); refresh(); if (front) go({ k: 'account' }); else if (act) back(); }; }
+function useEnter(act?: boolean) { const { enter, refresh } = useServer(), { back, go } = useNav(), front = useContext(FrontContext); return (x: In) => { enter(x); refresh(); if (front) { if (!front.linked) go({ k: 'account' }); } else if (act) back(); }; }
 const EMAIL = { autoCapitalize: 'none', autoCorrect: false, autoComplete: 'email', keyboardType: 'email-address', maxLength: 254 } as const, SECRET = { secureTextEntry: true, autoCapitalize: 'none', maxLength: 200 } as const;
 /** Only on the first screen, that doesn't wait for the server: why what they send can take a while. */
 function Slow() {

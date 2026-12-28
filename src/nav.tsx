@@ -10,4 +10,6 @@ export const useNav = () => useContext(NavContext);
 export const ShownContext = createContext(true);
 export const useShown = () => useContext(ShownContext);
 /** Whether the first thing on screen is the way in. Nobody signed in: always, unless they chose to go on without an account on this device. Who was in the last time waits for the server's answer inside the guide, so a slow server never looks like a closed session. */
-export const atTheDoor = (x: { inside: boolean; door?: 'in' | 'guest'; server: 'wait' | 'ok' | 'fail' }) => !x.inside && x.door !== 'guest' && (x.server === 'ok' || x.door !== 'in');
+export const atTheDoor = (x: { inside: boolean; door?: 'in' | 'guest'; server: 'wait' | 'ok' | 'fail' }) => !x.inside && (x.server === 'ok' || x.door !== 'in');
+/** What opens without an account: the terms, the privacy and the rules, so they can be read before signing up. */
+export const OPEN: readonly Page['k'][] = ['legal'];
