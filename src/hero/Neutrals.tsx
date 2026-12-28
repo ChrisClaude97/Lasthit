@@ -30,7 +30,7 @@ export function NeutralLine({ k, says, children }: { k: string; /** Only its nam
   );
 }
 /** What the games of this position chose in one tier, or how many are missing to say it. `most`: how many of them. */
-function Chosen({ x, most = 5, pro }: { x: Crafted; most?: number; /** What the other side says of this tier, with its name. */ pro?: string }) {
+export function Chosen({ x, most = 5, pro }: { x: Crafted; most?: number; /** What the other side says of this tier, with its name. */ pro?: string }) {
   const { lang, notes } = useStore(), w = neutralText[lang], n = (v: number) => num(v, lang), tier = tiersOf(notes)[x.tier - 1]; if (!x.l) return <Tx testID={`neutral-none-${x.tier}`} color={c.dim}>{`${w.few(n(x.n), MIN.neutral)}${pro ? ` ${pro}` : ''}`}</Tx>;
   return (
     <>

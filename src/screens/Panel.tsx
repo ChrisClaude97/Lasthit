@@ -10,6 +10,9 @@ import { useNav } from '../nav';
 import { Bosses, Enemies, Fresh, How, NOBODY, OldTimes, Soon, Start, Undo } from '../panel/Game';
 import { PanelHero } from '../panel/Lane';
 import { PanelDraft } from '../panel/Pick';
+import { KEYS, kindsOn, turned } from '../panel/live';
+import { Buys } from '../coach/Buys';
+import { First, Now } from '../coach/Now';
 import { Auto } from '../scan/Auto';
 import { useServer } from '../creators/api';
 import { OverPage } from '../overlay/OverPage';
@@ -30,9 +33,9 @@ import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '.
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
 
-type Tab = 'game' | 'draft' | 'lane' | 'farm' | 'keys' | 'over' | 'alerts';
+type Tab = 'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'keys' | 'over' | 'alerts';
 /** Keys only where there are keys. */
-const SIDE: Tab[] = ['draft', 'lane', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
+const SIDE: Tab[] = ['draft', 'lane', 'buy', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'alerts'];
 /** The way out of the match, or of looking for one: on every tab, in the same corner. */
 const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
@@ -86,8 +89,9 @@ function Way() {
   );
 }
 function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void }) {
-  const { t } = useStore();
-  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold fixed size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : x === 'over' ? t.ov.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+  // With the ones of a keyboard they are eight: in a narrow window they go in two rows, not glued to each other.
+  const { t } = useStore(), two = !useWide() && list.length > 6;
+  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: two ? 'wrap' : 'nowrap', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, ...(two ? { flexBasis: '23%' as const } : {}), minHeight: two ? 44 : 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold fixed size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : x === 'over' ? t.ov.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 /** Tries the alert and says on the screen what happened: what sounded, or that nothing did. With the voice off there is nothing to hear, so it says that and offers to turn it on. */
@@ -119,7 +123,10 @@ function Alerts() {
           <Test />
         </Card>
       </Section>
-      <Section title={g.what}><Card style={{ gap: 14 }}><Line label={t.pn.foesOn} note={t.pn.foesOnNote} on={setup.foes} set={(v) => change({ foes: v })} />{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card></Section>
+      <Section title={g.what}>
+        <Card testID="alerts-foes" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{t.pn.foesHead}</Head><Tx size={14} color={c.dim}>{t.pn.foesOnNote}</Tx></View>{KEYS.map((k) => <Line key={k} label={t.pn.foesOn[k]} on={kindsOn(setup).includes(k)} set={(v) => change(turned(setup, k, v))} />)}</Card>
+        <Card testID="alerts-map" style={{ gap: 14 }}><Head h={3} size={20}>{t.pn.mapHead}</Head>{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card>
+      </Section>
       <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.latest) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.latest)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
     </View>
   );
@@ -130,8 +137,8 @@ export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   // The row over the game is for every account, in the program and on the website. In the program its tab is there even before signing in, because that is where somebody looks for it.
   const { me } = useServer(), over = KEYBOARD && (OVER_OPEN || !!me || !!host), { what } = useOver();
   const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(() => ask ?? panelTab(viewAt('/panel').slice(1)) ?? null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
-  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
+  const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Now toDraft={toDraft} toBuys={() => setTab('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
+  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : side === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
   useTitle(useStore().t.pn.title); useView('/panel', own && own !== 'game' ? `/${PANEL[own]}` : '');
   // The page about the row over the game opens for anybody who comes to it by its link, and says what it needs.
   const extra = (x: Tab): Tab[] => (x === 'alerts' && (over || own === 'over') ? ['over', x] : [x]);
@@ -147,7 +154,7 @@ export default function Panel({ tab: ask }: { tab?: PanelTab }) {
           <ScrollView key={tab === 'game' ? 'foes' : 'game'} style={{ flex: tab === 'game' ? 1.6 : 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{tab === 'game' ? Foes : Game}</ScrollView>
           <ScrollView key={tab} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Map : Rest}</ScrollView>
         </View>
-      ) : <><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Game : Rest}</ScrollView></>}
+      ) : <><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? <><First />{Game}</> : Rest}</ScrollView></>}
     </View>
   );
 }

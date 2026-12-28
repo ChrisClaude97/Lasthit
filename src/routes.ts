@@ -2,7 +2,7 @@
 import { DOCS, type Doc } from './legal';
 
 /** The tabs of the live panel, as they are written in its address: /panel/overlay. */
-export const PANEL = { draft: 'draft', lane: 'lane', farm: 'farm', keys: 'keys', over: 'overlay', alerts: 'alerts' } as const;
+export const PANEL = { draft: 'draft', lane: 'lane', buy: 'buy', farm: 'farm', keys: 'keys', over: 'overlay', alerts: 'alerts' } as const;
 export type PanelTab = keyof typeof PANEL;
 export const panelTab = (x: string): PanelTab | undefined => (Object.keys(PANEL) as PanelTab[]).find((k) => PANEL[k] === x);
 export type Page =

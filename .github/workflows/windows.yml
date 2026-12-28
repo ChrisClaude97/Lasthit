@@ -44,7 +44,7 @@ jobs:
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
           node ${{ inputs.share && 'share.cjs' || inputs.cost && 'fps.cjs' || 'check.cjs' }} ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
       - name: Prove the tips
-        if: ${{ inputs.tips || inputs.trial }}
+        if: ${{ inputs.tips || inputs.trial || inputs.publish }}
         run: |
           if (!(Test-Path proof)) { mkdir proof }; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* . -Force
           node tips.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../src/data/tipheads.json).Path
@@ -58,7 +58,7 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd out && sha256sum LastHit.exe | tee LastHit.exe.sha256
-          gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego y los temporizadores que marcas tú encima de Dota 2. No toca la carpeta del juego ni su memoria."
+          gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego. Encima de Dota 2: los temporizadores que marcas tú, los tips y tus próximas compras junto a la tienda. Es otra ventana puesta encima: no toca la carpeta del juego ni su memoria. Valve no lo ha revisado ni aprobado."
           gh release upload windows LastHit.exe LastHit.exe.sha256 --clobber
       - name: Offer it apart, to try
         if: ${{ inputs.trial && !inputs.publish && !inputs.cost && !inputs.share && !inputs.eyes }}

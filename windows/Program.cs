@@ -80,7 +80,7 @@ namespace LastHit
         readonly string start, place;
         readonly bool spanish;
         readonly string? log; readonly double? pretend;
-        readonly Over over, tips;
+        readonly Over over, tips, shop;
         bool looking, peeking;
 
         public Panel(string start, bool spanish, string? log, double? scale)
@@ -89,7 +89,7 @@ namespace LastHit
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); over = new Over("LastHit overlay", "paint", Tell, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark); Put();
+            Controls.Add(view); over = new Over("LastHit overlay", "paint", Tell, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark); shop = new Over("LastHit shop", "shop", _ => { }, Note, Mark); Put();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -118,6 +118,7 @@ namespace LastHit
         {
             Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
             if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose();
+            if (shop.Painted > 0) Note($"shop: {shop.Painted} pictures, the slowest {shop.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); shop.Dispose();
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
             base.OnFormClosing(e);
@@ -161,8 +162,8 @@ namespace LastHit
                 case "look": _ = Look(x); break;
                 case "peek": _ = Peek(x); break;
                 // The row of timers over the game: the panel draws it, this program only puts it on the screen.
-                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); tips.Watch(w is true); break;
-                case "over": (x.TryGetValue("id", out var which) && which as string == "tips" ? tips : over).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
+                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); tips.Watch(w is true); shop.Watch(w is true); break;
+                case "over": (!x.TryGetValue("id", out var which) ? over : which as string == "tips" ? tips : which as string == "shop" ? shop : over).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
                 case "move": over.Move(x.TryGetValue("on", out var v) && v is true); break;
                 case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
                 case "end": if (log != null) Close(); break;

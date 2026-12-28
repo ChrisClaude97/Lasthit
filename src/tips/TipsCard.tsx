@@ -1,6 +1,6 @@
 import { Linking, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
-import { WINDOWS_TRY } from '../config';
+import { WINDOWS, WINDOWS_V } from '../config';
 import { Button } from '../creators/parts';
 import { useOver } from '../overlay/Over';
 import { older } from '../overlay/ready';
@@ -11,23 +11,24 @@ import { useScan } from '../scan/scan';
 import { heroById, items, useStore } from '../store';
 import { mmss } from '../timer';
 import { say } from '../toast';
-import { c, Card, Head, s, Section, Tx } from '../ui';
-import { HUE } from './draw';
+import { c, Card, Chip, Head, Row, s, Section, Tx } from '../ui';
+import { COACH, HUE } from './draw';
 import { foeOf } from './tips';
 import type { Live } from './Live';
-import { KINDS, type Kind } from './set';
+import { KINDS, SHELVES, type Kind } from './set';
+import { placeIn } from './gap';
 
 const clock = (v: number) => (v < 0 ? `-${mmss(-v)}` : mmss(v));
 /** The live tips on the page of the overlay. */
 export function TipsCard({ x }: { x: Live }) {
   const { lang, foes } = useStore(), { keys, setKeys } = useScan(), { game } = useOver(), { w, set, read } = x;
-  const put = (v: Partial<typeof set>) => setKeys({ ...keys, tips: { ...set, ...v } }), i = lang === 'es' ? 0 : 1, old = !!host && older(host.v, WINDOWS_TRY.v), names = foes.map((id) => heroById.get(id)).filter((h) => !!h && !!foeOf(h)).map((h) => h!.name);
+  const shelf = set.shop ?? 'right', put = (v: Partial<typeof set>) => setKeys({ ...keys, tips: { ...set, ...v } }), i = lang === 'es' ? 0 : 1, old = !!host && older(host.v, WINDOWS_V), names = foes.map((id) => heroById.get(id)).filter((h) => !!h && !!foeOf(h)).map((h) => h!.name);
   const turn = (label: string, on: boolean, change: (v: boolean) => void, note?: string) => <View key={label} style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={change} /></View>;
   return (
     <Section title={w.title} note={w.only}>
       <Card testID="tips" style={{ gap: 12 }}>
         <Tx size={15}>{w.what}</Tx><Tx size={14} color={c.dim}>{w.seen}</Tx>
-        {x.ready ? <>{turn(w.on, set.on, (on) => put({ on }))}<Button tone="plain" label={w.try} onPress={() => { if (game?.on) { x.test(); say(w.tried); } else say(w.noGame); }} /></> : <><Tx testID="tips-need" bold color={c.all}>{w.need(WINDOWS_TRY.v, old ? host!.v : '')}</Tx><Button label={w.get(WINDOWS_TRY.v)} onPress={() => Linking.openURL(WINDOWS_TRY.url)} /></>}
+        {x.ready ? <>{turn(w.on, set.on, (on) => put({ on }))}<Button tone="plain" label={w.try} onPress={() => { if (game?.on) { x.test(); say(w.tried); } else say(w.noGame); }} /></> : <><Tx testID="tips-need" bold color={c.all}>{w.need(WINDOWS_V, old ? host!.v : '')}</Tx>{WINDOWS ? <Button label={w.get(WINDOWS_V)} onPress={() => Linking.openURL(WINDOWS)} /> : null}</>}
       </Card>
       {x.on ? (
         <Card testID="tips-state" style={{ gap: 8 }}>
@@ -42,9 +43,14 @@ export function TipsCard({ x }: { x: Live }) {
       {x.on || x.list.length ? (
         <Card testID="tips-list" style={{ gap: 12 }}>
           <View style={{ gap: 2 }}><Head h={3} size={20}>{w.list}</Head><Tx size={14} color={c.dim}>{x.list.length ? `${w.count(x.list.length)}. ${w.listNote}` : w.empty}</Tx></View>
-          {[...x.list].reverse().map((y) => <View key={`${y.id}${y.at}`} style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: HUE[y.tone], paddingLeft: 10 }}><Tx bold>{`${clock(y.at)}  ${y.line[i]}`}</Tx><Tx size={14} color={c.dim}>{`${w.tones[y.tone]}. ${y.why[i]}`}</Tx></View>)}
+          {[...x.list].reverse().map((y) => <View key={`${y.id}${y.at}`} style={{ gap: 2, borderLeftWidth: 4, borderLeftColor: y.kind === 'coach' ? COACH : HUE[y.tone], paddingLeft: 10 }}><Tx bold>{`${clock(y.at)}  ${y.line[i]}`}</Tx><Tx size={14} color={c.dim}>{`${y.kind === 'coach' ? w.now : w.tones[y.tone]}. ${y.why[i]}`}</Tx></View>)}
         </Card>
       ) : null}
+      <Card testID="shelf" style={{ gap: 12 }}>
+        <View style={{ gap: 2 }}><Head h={3} size={20}>{w.shelf}</Head><Tx size={14} color={c.dim}>{w.shelfNote}</Tx></View>
+        <Row>{SHELVES.map((k) => <Chip key={k} label={w.shelves[k]} on={shelf === k} onPress={() => put({ shop: k })} />)}</Row>
+        {x.ready && !host?.shop ? <Tx size={14} bold color={c.all}>{w.shelfNeed(WINDOWS_V)}</Tx> : shelf !== 'off' && game?.w && !placeIn(game.w, game.h, shelf, 3) ? <Tx size={14} bold color={c.all}>{w.shelfNo}</Tx> : <Tx size={14} color={c.dim}>{w.shelfLeft}</Tx>}
+      </Card>
       <Card style={{ gap: 14 }}>{KINDS.map((k: Kind) => turn(w.kinds[k], !set.off.includes(k), (v) => put({ off: KINDS.filter((z) => (z === k ? !v : set.off.includes(z))) }), w.notes[k]))}</Card>
       <Card style={{ gap: 10 }}><Head h={3} size={20}>{w.keys}</Head><KeyCells list={TIP_HANDS} names={(a) => w.hands[a]} /><Button tone="plain" label={w.pad} onPress={() => setKeys(withOver(keys, PAD_TIPS))} /><Tx size={14} color={c.dim}>{w.padNote}</Tx></Card>
     </Section>

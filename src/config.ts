@@ -10,9 +10,7 @@ export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? '';
 /** The program for Windows (windows/), built by .github/workflows/windows.yml. Every account can download it (owner, Dec 26 2026). */
 export const WINDOWS = 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows/LastHit.exe';
 /** Which one is there to download (windows/LastHit.csproj). An older one says so in its own window. */
-export const WINDOWS_V = '1.1.1';
-/** The one being tried by the owner alone, with the live tips (owner, Dec 27 2026: "Solo mi cuenta ... No abrir a todos hasta que pase mi prueba"). It has a page of its own on GitHub and only their account is told about it. */
-export const WINDOWS_TRY = { v: '1.2.0', url: 'https://github.com/ChrisClaude97/Lasthit/releases/download/windows-prueba/LastHit.exe' };
+export const WINDOWS_V = '1.3.0';
 /** The row over Dota 2 is for every account (owner, Dec 26 2026). The proof on Windows has no accounts, so only its build opens it without one. */
 export const OVER_OPEN = process.env.EXPO_PUBLIC_OVER === '1';
 export const STALE_DAYS = 3;

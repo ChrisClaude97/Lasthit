@@ -7,14 +7,14 @@ export const es = {
   tab: 'Overlay', title: 'Overlay encima de Dota 2',
   notice: 'Temporizadores que marcas tú', noticeText: 'LastHit no detecta ultis, BKB ni recompras: el juego no da esa información y no la prometemos. Cuando veas a un rival usarla, pulsa tu tecla y empieza su cuenta. Lo único que sale solo son las runas y el primer Torturador, porque van con el reloj de la partida.',
   valve: 'Valve no ha revisado ni aprobado este programa.',
-  safe: 'Es una ventana transparente que solo dibuja. No abre el juego, no lee su memoria ni sus archivos, y tus clics pasan a Dota 2 como si no estuviera.',
+  safe: 'No está conectado a Dota 2: es una ventana transparente puesta encima, que solo dibuja. No abre el juego, no lee su memoria ni sus archivos, no le manda nada, y tus clics pasan a Dota 2 como si no estuviera.',
   on: 'Mostrar encima de Dota 2', onNote: 'Pon Dota 2 en «Ventana sin bordes» (Ajustes, Vídeo). En pantalla completa exclusiva Windows no deja verlo.',
   // The program's own window says whether the row is there, and what is missing
   ready: {
     t: { account: 'El overlay está apagado', off: 'El overlay está apagado', hidden: 'Overlay oculto', game: 'No veo Dota 2', black: 'No puedo ver el juego', match: 'Overlay listo' } as Record<Need, string>, on: 'Overlay encima del juego',
     why: { account: 'Entra con tu cuenta en esta ventana y se enciende solo. Aunque ya estés dentro en el navegador, aquí hace falta una vez.', off: 'Lo apagaste tú. Enciéndelo aquí.', hidden: 'Lo ocultaste con tu tecla.', game: 'Abre Dota 2 o vuelve a él si lo minimizaste.', black: 'La imagen llega en negro: en Dota 2, Ajustes, Vídeo, pon «Ventana sin bordes».', match: 'Vuelve a Dota 2. Sale solo cuando empiece la partida.' } as Record<Need, string>, onWhy: 'Deja esta ventana abierta. Puede quedar detrás del juego.',
     full: 'Windows dice que un programa ocupa toda la pantalla. Si no ves el overlay encima de Dota 2, ponlo en «Ventana sin bordes» (Ajustes, Vídeo).', turnOn: 'Encender', unhide: 'Enseñar', hello: 'LASTHIT LISTO', sign: 'OVERLAY APAGADO: ENTRA EN LASTHIT',
-    fresh: (v: string) => `Hay una versión nueva de LastHit para Windows (${v})`, freshNote: 'La ventana se ve a su tamaño en pantallas 4K. Descárgala, cierra esta y abre la nueva.',
+    fresh: (v: string) => `Hay una versión nueva de LastHit para Windows (${v})`, freshNote: 'Trae los tips y tus próximas compras encima del juego. Descárgala, cierra esta y abre la nueva.',
   },
   // In a browser
   web: 'El navegador no puede poner nada encima de Dota 2', steps: ['Descarga LastHit para Windows y ábrelo.', 'Entra ahí con esta misma cuenta: trae tus teclas, tu tamaño y tu posición.', 'En Dota 2, Ajustes, Vídeo, elige «Ventana sin bordes». El overlay sale solo cuando empieza la partida.'], twice: 'Con el programa abierto, no detectes también desde aquí: serían dos detectores a la vez, y el del navegador copia toda tu pantalla. Es trabajo de más para tu computadora.', stopHere: 'Dejar de detectar aquí',
@@ -39,13 +39,13 @@ export const en: typeof es = {
   tab: 'Overlay', title: 'Overlay on top of Dota 2',
   notice: 'Timers that you mark', noticeText: "LastHit doesn't detect ultimates, BKBs or buybacks: the game doesn't give that information and we don't promise it. When you see an enemy use one, press your key and its countdown starts. Only the runes and the first Tormentor show by themselves, because they go by the match clock.",
   valve: 'Valve has not reviewed or approved this program.',
-  safe: "It is a transparent window that only draws. It doesn't open the game or read its memory or its files, and your clicks go to Dota 2 as if it weren't there.",
+  safe: "It isn't connected to Dota 2: it is a transparent window on top, that only draws. It doesn't open the game, read its memory or its files, or send it anything, and your clicks go to Dota 2 as if it weren't there.",
   on: 'Show it on top of Dota 2', onNote: 'Set Dota 2 to “Borderless window” (Settings, Video). In exclusive full screen Windows doesn’t let it show.',
   ready: {
     t: { account: 'The overlay is off', off: 'The overlay is off', hidden: 'Overlay hidden', game: "I can't see Dota 2", black: "I can't see the game", match: 'Overlay ready' }, on: 'Overlay on top of the game',
     why: { account: "Sign in with your account in this window and it turns on by itself. Even if you are already in on the browser, it's needed once here.", off: 'You turned it off. Turn it on here.', hidden: 'You hid it with your key.', game: 'Open Dota 2, or go back to it if you minimised it.', black: 'The picture comes out black: in Dota 2, Settings, Video, choose “Borderless window”.', match: 'Go back to Dota 2. It shows by itself when the match starts.' }, onWhy: 'Leave this window open. It can stay behind the game.',
     full: "Windows says a program has the whole screen. If you don't see the overlay on top of Dota 2, set the game to “Borderless window” (Settings, Video).", turnOn: 'Turn it on', unhide: 'Show it', hello: 'LASTHIT READY', sign: 'OVERLAY OFF: SIGN IN TO LASTHIT',
-    fresh: (v) => `There is a new version of LastHit for Windows (${v})`, freshNote: 'The window shows at its right size on 4K screens. Download it, close this one and open the new one.',
+    fresh: (v) => `There is a new version of LastHit for Windows (${v})`, freshNote: 'It brings the tips and your next purchases on top of the game. Download it, close this one and open the new one.',
   },
   web: "A browser can't put anything on top of Dota 2", steps: ['Download LastHit for Windows and open it.', 'Sign in there with this same account: it brings your keys, your size and your place.', 'In Dota 2, Settings, Video, choose “Borderless window”. The overlay shows by itself when the match starts.'], twice: "With the program open, don't detect from here too: that would be two detectors at once, and the browser's one copies your whole screen. It is extra work for your computer.", stopHere: 'Stop detecting here',
   sample: 'EXAMPLE', look: 'This is how it looks', lookNote: 'With your size and what you chose. The numbers are an example.',

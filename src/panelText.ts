@@ -1,7 +1,7 @@
 /** Texts of the live panel. */
 export const es = {
   title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. En la computadora detecta los héroes y el reloj de tu partida; tú solo marcas lo que pasa, con un toque o con tu tecla.', go: 'Abrir el panel',
-  tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'farm' | 'alerts', string>,
+  tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', buy: 'Compras', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
   foesNote: `Toca un botón justo cuando veas que ese rival lo usa: ahí empieza la cuenta. Si no lo ha usado, o todavía no tiene la BKB, no toques nada. Verde: usado, se está recargando. Amarillo: puede haber vuelto. Rojo: acaba de volver.`, noFoes: 'Toca los héroes rivales en Selección y aquí salen sus botones.', toDraft: 'Elegir rivales',
@@ -25,11 +25,11 @@ export const es = {
   source: 'De dónde sale el oro', camps: (n: string, st: string) => `${n} neutrales y ${st} campamentos apilados por partida.`, itemsAll: 'Los objetos son los que más compra este rol, cada uno en su minuto medio de compra. No todos se compran en la misma partida.',
   noPath: 'OpenDota guarda cuánto se farmea por minuto y de qué, pero no qué campamento toca cada quien. Las dos rutas de Mapa, en Farmeo, son un consejo nuestro.', farmNone: 'SIN DATO de farmeo en esta posición.',
   // Alerts
-  foesOn: 'Ultis, Vara del Rey Negro (BKB) y recompras rivales', foesOnNote: 'Suena cuando vuelven.', still: 'Lo que marcas se queda en este dispositivo.',
+  foesOn: { ult: 'Ultis rivales', bkb: 'BKB rivales (Vara del Rey Negro)', back: 'Recompras rivales' } as Record<'ult' | 'bkb' | 'back', string>, foesOnNote: 'Suena cuando vuelve, contando desde que tú lo marcas.', foesHead: 'De los rivales', mapHead: 'Del mapa', still: 'Lo que marcas se queda en este dispositivo.',
 };
 export const en: typeof es = {
   title: 'Live panel', card: 'For your second screen or your phone while you play. On a computer it detects the heroes and the clock of your match; you only mark what happens, with a tap or your own key.', go: 'Open the panel',
-  tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', farm: 'Farm', alerts: 'Alerts' },
+  tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', buy: 'Buy', farm: 'Farm', alerts: 'Alerts' },
   adjust: 'Adjust the clock', first: 'Start the match clock first.',
   foesNote: `Tap a button right when you see that enemy use it: the countdown starts there. If it was not used, or they don't have a BKB yet, tap nothing. Green: used, recharging. Yellow: it may be back. Red: it just came back.`, noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',
   bkb: 'BKB', back: 'Buyback', big: 'Ultimate', noBig: 'No long ultimate', level: (n) => (n ? `Ult ${n}` : 'Ult ?'), levelA11y: (h, n) => `Level of ${h}'s ultimate: ${n || 'not marked'}. Tap to change it.`,
@@ -48,5 +48,5 @@ export const en: typeof es = {
   route: 'Farm route', routeNote: (h, p) => `What is normal for ${h} as ${p}, every 5 minutes.`, leg: (a, b) => `${a} to ${b}`, here: 'You are here', goal: (n) => `${n} last hits`, plus: (n) => `+${n} in this stretch`, gold: (n) => `${n} gold`, mapGives: { power: 'Power', bounty: 'Bounty', wisdom: 'Wisdom', tormentor: 'Tormentor' },
   source: 'Where the gold comes from', camps: (n, st) => `${n} neutral creeps and ${st} stacked camps a game.`, itemsAll: 'The items are the ones this role buys most, each at its average minute. They are not all bought in the same game.',
   noPath: 'OpenDota keeps how much is farmed each minute and from what, but not which camp each player goes to. The two routes in Map, under Farm, are our own advice.', farmNone: 'NO DATA on farm in this position.',
-  foesOn: 'Enemy ultimates, Black King Bar (BKB) and buybacks', foesOnNote: 'It sounds when they are back.', still: 'What you mark stays on this device.',
+  foesOn: { ult: 'Enemy ultimates', bkb: 'Enemy BKBs (Black King Bar)', back: 'Enemy buybacks' }, foesOnNote: 'It sounds when it is back, counting from your own mark.', foesHead: 'From the enemies', mapHead: 'From the map', still: 'What you mark stays on this device.',
 };

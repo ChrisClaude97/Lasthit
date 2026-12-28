@@ -10,6 +10,8 @@ import type { Kind } from './set';
 
 /** Seconds: between two new tips, how long one stays, the least between two when the danger is now, and the same rival missing again. */
 export const APART = 30, STAY = 20, NOW = 8, AGAIN = 180;
+/** What to do now is only said when nothing has come out for this long: it never takes the place of a tip about an enemy. */
+export const CALM = 180;
 /** At the start of the match. */
 export const FIRST = 3;
 /** Games a purchase needs before it is said, how long before its usual minute it is said, what it has to cost, how clear the difference has to be (in units of chance) and how many in a match. */
@@ -25,7 +27,7 @@ export interface Scene {
   me: Hero | null; pos: number; foes: Hero[]; /** Those in the player's lane. */ rival?: number[];
   /** null: the items can't be read. */ items: string[] | null; taps: Tap[]; levels?: Record<number, number>;
   /** Rivals who are alive and haven't been on the minimap for so many seconds, only while the minimap is really being read. */ gone?: { id: number; secs: number }[];
-  /** What the guide's matches say about buying. */ data?: Variants | null; goods: Record<string, Item>; /** Kinds that are off. */ off?: Kind[];
+  /** What the guide's matches say about buying. */ data?: Variants | null; goods: Record<string, Item>; /** What to do now, the most useful first, already as lines. */ coach?: Tip[]; /** Kinds that are off. */ off?: Kind[];
 }
 interface Wait extends Tip { p: number; until: number }
 export interface Run { /** When each tip came out. */ said: Record<string, number>; wait: Wait[]; now: (Tip & { at: number }) | null; last: number; had: string[] | null; phase: Phase | null; begun: boolean; taps: number; lost: Record<number, number> }
@@ -120,6 +122,7 @@ export function step(r0: Run, s: Scene, t: number): Run {
     const count = s.taps.reduce((a, x) => Math.max(a, x.at), -1); if (count > r.taps) { for (const x of s.taps) if (x.at > r.taps && x.at > t - 20 && tapOf(s.taps, x.id, x.k) === x) add(used(x, s), 40, 45); r.taps = count; } else if (count < r.taps) r.taps = count;
     if (ph !== r.phase) { const later = r.phase !== null && t > 0; r.phase = ph; if (later) { worst(1, 25, 240); worst(1, 24, 300, (x) => x.kind === 'fight'); } }
     if (Object.keys(r.said).filter((x) => x.startsWith('buy:')).length + r.wait.filter((x) => x.kind === 'buy').length < BUYS) add(toBuy(s, t, known), 22, 240);
+    if (t - r.last >= CALM && !r.wait.some((x) => x.until > t && on(x.kind))) add(s.coach?.find((x) => r.said[x.id] === undefined) ?? null, 10, 5);
     for (const g of s.gone ?? []) if (g.secs >= MISSING && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 10 }); r.lost[g.id] = t; } }
     // Seen again: the next time they go missing counts anew.
     for (const id of Object.keys(r.lost).map(Number)) if (s.gone && !s.gone.some((g) => g.id === id)) delete r.lost[id];

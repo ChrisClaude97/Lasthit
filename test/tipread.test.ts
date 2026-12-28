@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { OVER_OPEN, WINDOWS, WINDOWS_TRY, WINDOWS_V } from '../src/config';
+import { OVER_OPEN, WINDOWS, WINDOWS_V } from '../src/config';
 import { readJson } from '../pipeline/files';
 import { png } from '../pipeline/png';
 import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedByDota, withOver } from '../src/scan/keys';
@@ -53,13 +53,13 @@ test("missing: only a rival who is alive, after three looks at a map that was re
   const grey = blank(46, 18), red = blank(46, 18); for (let i = 0; i < grey.data.length; i += 4) { grey.data.set([90, 92, 91], i); red.data.set([150, 60, 40], i); } assert.ok(colourOf(grey, 0, 0, 46, 18) < 0.1); assert.ok(colourOf(red, 0, 0, 46, 18) > 0.5);
 });
 
-test('only the owner has the tips for now; everybody else, and whoever has no account, sees nothing of them', () => {
-  assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), false); assert.equal(mayTip({ owner: false }), false); assert.equal(mayTip({ owner: true }), true);
+test('every account has the tips (owner, Dec 27 2026); whoever has no account sees nothing of them', () => {
+  assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), true); assert.equal(mayTip({ owner: false }), true); assert.equal(mayTip({ owner: true }), true);
   const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
   // The keys of the tips are only on their own card.
   assert.doesNotMatch(read('src/scan/KeysPage.tsx'), /KeyCells list=\{(ACTS|TIP_HANDS)\}/);
 });
-test("nobody else even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
+test("without an account nobody even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
   // Only the door and what is kept in the account are in the program everybody opens.
   for (const f of readdirSync(`${HERE}/../src`, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x) && !x.startsWith('tips'))) assert.doesNotMatch(read(`src/${f}`), /from '[./]*tips\/(?!door'|set')/, f);
   const all = [...read('App.tsx').matchAll(/from '\.\/src\/tips\/(\w+)'/g)].map((x) => x[1]); assert.deepEqual(all, ['door']); assert.match(read('src/tips/door.tsx'), /import\('\.\/all'\)/); for (const f of ['door.tsx', 'set.ts']) for (const l of read(`src/tips/${f}`).split('\n').filter((x) => /^import /.test(x))) assert.doesNotMatch(l, /^import (?!type).*'\.\/(all|Live|base|tips|TipsCard|text|draw|read)'/, l);
@@ -76,10 +76,12 @@ test('the two keys of the tips are free: neither Dota nor the rest of LastHit us
 });
 test('the texts are the same in both languages, name every kind and say what is not promised', () => {
   const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) { assert.ok(x.kinds[k]); assert.ok(x.notes[k]); } assert.match(es.notes.map, /Valve no lo ha aprobado/); assert.match(en.notes.map, /Valve has not approved it/); assert.match(es.seen, /No lee la memoria del juego/); assert.match(en.seen, /doesn't read the game's memory/);
+  // The owner's own words of Dec 28 2026: it isn't connected to the game. And what nobody can promise is said too.
+  assert.match(es.seen, /no está conectado a Dota 2/); assert.match(en.seen, /isn't connected to Dota 2/); assert.match(es.only, /Valve no lo ha revisado ni aprobado/); assert.match(en.only, /Valve has not reviewed or approved it/); assert.doesNotMatch(`${es.only}${en.only}`, /En prueba|Being tried/);
 });
-test("the version with tips is offered apart, only to whoever has them: everybody's download stays the same", () => {
-  assert.notEqual(WINDOWS_TRY.url, WINDOWS); assert.match(WINDOWS_TRY.url, /\/windows-prueba\//); assert.equal(WINDOWS_V, '1.1.1'); assert.match(read('windows/LastHit.csproj'), new RegExp(`<Version>${WINDOWS_TRY.v.replaceAll('.', '\\.')}</Version>`));
-  for (const f of ['src/overlay/OverPage.tsx', 'src/scan/Auto.tsx']) assert.doesNotMatch(read(f), /WINDOWS_TRY/, f);
+test("there is one program for everybody, and its number is the one that brings the purchases over the game", () => {
+  assert.match(WINDOWS, /\/download\/windows\/LastHit\.exe$/); assert.equal(WINDOWS_V, '1.3.0'); assert.match(read('windows/LastHit.csproj'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
+  for (const f of ['src/tips/TipsCard.tsx', 'src/overlay/OverPage.tsx', 'src/scan/Auto.tsx', 'src/config.ts']) assert.doesNotMatch(read(f), /WINDOWS_TRY|windows-prueba/, f);
 });
 test('the same match goes on when a portrait is corrected; another match starts from nothing', () => {
   const a = { t: 600, foes: [1, 2, 3, 4, 5], me: 9 }; assert.ok(sameGame(a, { ...a, t: 610 })); assert.ok(sameGame(a, { t: 610, foes: [1, 2, 3, 4, 6], me: 9 })); assert.ok(!sameGame(a, { t: 610, foes: [1, 2, 3, 7, 6], me: 9 })); assert.ok(!sameGame(a, { ...a, t: 20 })); assert.ok(!sameGame(a, { ...a, me: 8 }));

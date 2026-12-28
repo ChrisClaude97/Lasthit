@@ -22,7 +22,7 @@ namespace LastHit
         /// <summary>For the build's proof: how many pictures, and how long the slowest took.</summary>
         public int Painted { get; private set; } public double Slowest { get; private set; }
 
-        /// <summary>There are two: the row of timers, and the line of the live tips. Each is drawn only when it changes.</summary>
+        /// <summary>There are three: the row of timers, the line of the live tips, and the next purchases beside the shop. Each is drawn only when it changes.</summary>
         public Over(string name, string what, Action<object> tell, Action<string> note, Action<string, double> mark)
         {
             this.tell = tell; this.note = note; this.mark = mark; this.what = what;

@@ -5,7 +5,7 @@ import { mayTip } from './set';
 
 type Parts = typeof import('./all');
 const Context = createContext<{ parts: Parts | null; x: Live | null }>({ parts: null, x: null });
-/** Who can't have the live tips yet doesn't even download them: they are a file of their own, brought when the account that has them comes in. */
+/** Without an account there are no live tips, and nobody downloads them for nothing: they are a file of their own, brought when somebody signs in. */
 export function TipsProvider({ children }: { children: ReactNode }) {
   const { me } = useServer(), open = mayTip(me), [parts, setParts] = useState<Parts | null>(null), [x, setX] = useState<Live | null>(null);
   useEffect(() => {
@@ -15,5 +15,5 @@ export function TipsProvider({ children }: { children: ReactNode }) {
   }, [open, parts]);
   return <Context.Provider value={{ parts, x }}>{open && parts ? <parts.Engine give={setX} /> : null}{children}</Context.Provider>;
 }
-/** Their part of the page of the overlay, only for who has them. */
+/** Their part of the page of the overlay, for whoever is signed in. */
 export function TipsDoor() { const { me } = useServer(), { parts, x } = useContext(Context); return mayTip(me) && parts && x ? <parts.TipsCard x={x} /> : null; }

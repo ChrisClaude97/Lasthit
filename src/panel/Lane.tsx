@@ -23,9 +23,9 @@ export function PanelHero({ show, toDraft }: { show: 'lane' | 'farm'; toDraft: (
   const side = opens(snap, hero.id), role = rolesIn(snap, hero.id, side).some((r) => r.pos === pos) ? pos : mainRole(snap, hero.id, side);
   return <SideOf.Provider value={side}><RoleOf.Provider value={role}><View key={role} style={{ gap: 22 }}>{show === 'lane' ? <Lane hero={hero} /> : <Farm hero={hero} />}</View></RoleOf.Provider></SideOf.Provider>;
 }
-const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style={[s.line, { minHeight: 48 }]}><Portrait hero={hero} w={78} /><View style={{ flex: 1 }}><Head h={2} size={24}>{hero.name}</Head><Tx size={13} color={c.dim}>{note}</Tx></View></View>;
+export const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style={[s.line, { minHeight: 48 }]}><Portrait hero={hero} w={78} /><View style={{ flex: 1 }}><Head h={2} size={24}>{hero.name}</Head><Tx size={13} color={c.dim}>{note}</Tx></View></View>;
 /** Which position the numbers are from and why that one, so nobody reads somebody else's lane by mistake. */
-function Places({ hero, role }: { hero: Hero; role: number }) {
+export function Places({ hero, role }: { hero: Hero; role: number }) {
   const { t, pos, snap, setDraft } = useStore(), w = t.tc.panel, list = rolesIn(snap, hero.id, opens(snap, hero.id)); if (!role) return null;
   return <View testID="seat" style={{ gap: 6 }}><Tx size={14} bold={pos !== role}>{pos === role ? w.seatMine(t.posName[pos]) : pos ? w.seatNot(t.posName[role], t.posName[pos], hero.name) : w.seat(t.posName[role], hero.name)}</Tx>{list.length > 1 ? <><Tx size={13} color={c.dim}>{w.tapSeat}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((r) => <PosChip key={r.pos} p={r.pos} on={r.pos === role} onPress={() => setDraft({ pos: r.pos })} />)}</View></> : null}</View>;
 }

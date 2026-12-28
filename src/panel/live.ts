@@ -10,6 +10,10 @@ import type { Ability, Farm, Hero, HeroView, Item, Purpose, Variants, When } fro
 
 export type Key = 'ult' | 'bkb' | 'back';
 export const KEYS: Key[] = ['ult', 'bkb', 'back'];
+/** Which of them sound when they are back. `foes` is the one switch there was for the three: whoever had it off keeps the three off. */
+export const kindsOn = (x: { foes: boolean; kinds?: Key[] }): Key[] => (x.foes ? KEYS.filter((k) => !x.kinds || x.kinds.includes(k)) : []);
+/** One of the three on or off, without touching the others. */
+export const turned = (x: { foes: boolean; kinds?: Key[] }, k: Key, on: boolean) => { const kinds = KEYS.filter((y) => (y === k ? on : kindsOn(x).includes(y))); return { foes: kinds.length > 0, kinds }; };
 /** One tap: whose, what, and the game clock when it was used. */
 export interface Tap { id: number; k: Key; at: number }
 /** Seconds until the same hero can buy back again. */
