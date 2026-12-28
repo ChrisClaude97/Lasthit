@@ -5,7 +5,8 @@ import { useNav } from '../nav';
 import { useStore } from '../store';
 import type { Hero } from '../types';
 import { Portrait, PosChip } from '../art';
-import { c, Chip, NoData, num, pct, Row, s, Section, Tx } from '../ui';
+import { scopeText } from '../scopeText';
+import { c, Chip, day, NoData, num, pct, Row, s, Section, Tx } from '../ui';
 import { CONNECTED, useLoad, useServer, type GuideCard } from './api';
 import { Deal, Example } from './Welcome';
 import { Button, GuideRow, Status } from './parts';
@@ -26,7 +27,7 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; /** Already o
           <Portrait hero={hero} w={96} />
           <View style={{ flex: 1 }}>
             <Tx bold size={18}>{hero.name}</Tx>
-            {tally[0] ? <Tx size={14} color={c.dim}>{t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang), snap.patch.latest)}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
+            {tally[0] ? <Tx size={14} color={c.dim}>{`${t.cr.oursData(pct(tally[1] / tally[0], lang), num(tally[0], lang), snap.patch.latest)} ${scopeText[lang].trend.dates(scopeText[lang].period(day(snap.sources.ranked.from, lang), day(snap.sources.ranked.to, lang)))}`}</Tx> : <Tx size={14} color={c.dim}>{t.noData}</Tx>}
             <Tx size={14} color={c.dim}>{t.cr.oursPro(num(pro, lang), snap.patch.latest)}</Tx><Tx size={14} bold color={c.hot}>{inside ? t.au.here : t.au.openIt}</Tx>
           </View>
         </Pressable>

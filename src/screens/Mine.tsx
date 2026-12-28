@@ -4,6 +4,7 @@ import { useLoad, useServer, type GuideCard } from '../creators/api';
 import { Button, GuideRow } from '../creators/parts';
 import { Bones, Portrait } from '../art';
 import { useNav } from '../nav';
+import { scopeText } from '../scopeText';
 import { heroById, useStore } from '../store';
 import type { Hero, Note } from '../types';
 import { c, Card, NoData, s, Section, Tx } from '../ui';
@@ -48,8 +49,8 @@ export function NewGuides({ list }: { list: GuideCard[] }) {
 }
 /** Without any, one line further down: the best place of the page is not for saying that there is nothing. The button is always whole: on the narrowest phones it is the text that takes a second line. */
 export function NoNewGuides() {
-  const { t } = useStore(), { section } = useNav();
-  return <View testID="no-new-guides" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx size={14} color={c.dim} style={{ flex: 1 }}>{t.me.newNone}</Tx><Button tone="plain" label={t.me.seeCreators} onPress={() => section(2)} /></View>;
+  const { t, lang } = useStore(), { me } = useServer(), { section } = useNav();
+  return <View testID="no-new-guides" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx size={14} color={c.dim} style={{ flex: 1 }}>{me ? t.me.newNone : scopeText[lang].follow}</Tx><Button tone="plain" label={t.me.seeCreators} onPress={() => section(2)} /></View>;
 }
 /** The part of the data the list reads is still on its way. */
 const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore(); return <Section title={title}><Tx color={c.dim}>{stuck ? t.say.loadFail : t.say.loadingAll}</Tx>{stuck ? null : <View style={{ gap: 12 }}><Bones n={2} /></View>}</Section>; };

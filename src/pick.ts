@@ -78,8 +78,10 @@ export function cues(v: Variants, items: Record<string, Item>, max = 4): Cue[] {
   const first = top(v.first.l.slice(1).flatMap((x) => { const w = best(x); return w ? [{ kind: 'first', id: x.id, w } as Cue] : []; }), 1), order = top(v.order.l.slice(1).flatMap((x) => { const w = best(x); return w ? [{ kind: 'order', at: x.at, w } as Cue] : []; }), 1);
   const goods = top(split(v, items).yes.flatMap((x) => { const w = best(x); return w ? [{ kind: 'item', id: x.id, w } as Cue] : []; }), max - first.length - order.length); return [...first, ...order, ...goods];
 }
+/** Cheap pieces that only give a few points of something, or a branch: nobody buys them against a rival, they are on their way to something else. The ones with a use of their own (Quelling Blade, Magic Stick, Infused Raindrop, Gem) stay. */
+export const PARTS = new Set(['branches', 'circlet', 'gauntlets', 'mantle', 'slippers', 'ring_of_protection', 'ring_of_regen', 'sobi_mask', 'fluffy_hat', 'crown', 'boots', 'gloves', 'belt_of_strength', 'boots_of_elves', 'robe', 'blades_of_attack', 'chainmail', 'ring_of_health', 'void_stone', 'cloak']);
 /** Items that change with the enemy, the clearest first, and the situational ones that don't. A piece of another item on the list isn't told twice. */
 export function split(v: Variants, items: Record<string, Item>) {
-  const told = v.items.l.filter((x) => x.vs?.length), piece = (x: (typeof told)[number]) => told.some((y) => y !== x && items[y.id]?.of.includes(x.id) && y.k * 2 > x.k), loud = (x: Variant) => Math.max(...x.vs!.map((w) => Math.abs(power(w))));
+  const told = v.items.l.filter((x) => x.vs?.length && !PARTS.has(x.id)), piece = (x: (typeof told)[number]) => told.some((y) => y !== x && items[y.id]?.of.includes(x.id) && y.k * 2 > x.k), loud = (x: Variant) => Math.max(...x.vs!.map((w) => Math.abs(power(w))));
   const yes = told.filter((x) => !piece(x)).sort((a, b) => loud(b) - loud(a)), no = v.items.l.filter((x) => !x.vs?.length && x.k / v.items.n < 0.6 && (items[x.id]?.k !== 'c' || items[x.id].c >= 500)); return { yes, no };
 }

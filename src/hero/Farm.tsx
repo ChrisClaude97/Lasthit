@@ -83,7 +83,7 @@ export default function Farm({ hero }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.proGames)} />}
       </Section>
       <Section title={t.au.lenTitle} note={side === 'pro' ? t.au.lenPro(num(all, lang), hero.name) : t.au.lenNote(num(all, lang), hero.name, num(b.n, lang), t.posName[pos], num(MIN.length, lang))} stamp={<Stamp n={all} of={t.stampOf(hero.name)} />}>
-        {d?.len?.length ? <HalfBars rows={d.len.map(([from, n, w], i, a) => ({ label: a[i + 1] ? `${from}\u2013${a[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, wr: n >= MIN.length ? w / n : null, n }))} /> : <NoData title={t.noData} />}
+        {d?.len?.length ? <HalfBars min={MIN.length} rows={d.len.map(([from, n, w], i, a) => ({ label: a[i + 1] ? `${from}\u2013${a[i + 1][0]} ${t.minutes}` : `${from}+ ${t.minutes}`, wr: n >= MIN.length ? w / n : null, n }))} /> : <NoData title={t.noData} />}
       </Section>
     </>
   );

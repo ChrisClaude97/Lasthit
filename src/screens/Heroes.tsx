@@ -16,12 +16,14 @@ import { c, Chip, Head, num, Row, s, Tx } from '../ui';
 import { RoleStamp, Stamp } from '../Stamp';
 import { useCount } from '../wide';
 import { pickText } from '../pickText';
+import { scopeText } from '../scopeText';
+import { useServer } from '../creators/api';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
 export default function Heroes({ open }: { open: (id: number, pos?: number) => void }) {
-  const { snap, t, lang, status, fav, roles } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, /** The position they tapped or the one of the address. Until then, the one of their profile. */ [picked, setPos] = useState<number | null>(() => one('pos', 5) || null), usual = roles[0] ?? 0, pos = picked ?? usual, [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
+  const { snap, t, lang, status, fav, roles } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, /** The position they tapped or the one of the address. Until then, the one of their profile. */ [picked, setPos] = useState<number | null>(() => one('pos', 5) || null), usual = roles[0] ?? 0, pos = picked ?? usual, [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
   const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), [how, setHow] = useState(false), cols = useCount();
   useView('/heroes', asQuery({ pos: pos || '', attr, cx: cx || '', sort: sort !== 'wr' && sort })); useTitle(t.heroes);
   /** Every filter that takes heroes off the list, the position too. The order isn't one: it takes nobody off. */
@@ -58,6 +60,8 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           </View>
           <SearchBox id="list-search" value={q} onChange={setQ} placeholder={t.search} />
           <PosPick value={pos} any={t.all} onPick={setPos} />
+          {/* Nobody tapped a position here: the list came filtered, so it says why and how to see them all. */}
+          {picked === null && usual ? <View testID="saved-pos" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 }}><Tx size={14}>{(me ? scopeText[lang].savedMe : scopeText[lang].saved)(t.posName[usual])}</Tx><Pressable testID="saved-all" accessibilityRole="button" onPress={() => setPos(0)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{scopeText[lang].all}</Tx></Pressable></View> : null}
           <Pressable testID="to-tiers" accessibilityRole="button" onPress={() => go({ k: 'tiers', ...(pos ? { pos } : {}) })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Tx bold color={c.hot}>{pickText[lang].tier.link}</Tx></Pressable>
           {more ? (
             <View style={s.card}>

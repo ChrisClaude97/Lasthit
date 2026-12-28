@@ -49,6 +49,8 @@ export function pageOf(url: string | null | undefined, heroes: Named[] = []): Pa
   if (h >= 0 && parts.length > h + 1 && parts.length <= h + 3) { const id = hero(parts[h + 1]); return id ? { k: 'hero', id } : null; }
   if (kind === 'write') { const id = hero(last); return id ? { k: 'write', hero: id } : { k: 'write' }; }
   if (kind === 'edit') return /^\d{1,9}$/.test(last) ? { k: 'write', id: Number(last) } : null;
+  // The live panel hangs from Creators in the menu, and people type it that way.
+  const c = parts.lastIndexOf('creators'); if (c >= 0 && parts[c + 1] === 'panel') { const tab = parts[c + 2] ? panelTab(parts[c + 2]) : undefined; return parts.length === c + 2 ? { k: 'panel' } : tab && parts.length === c + 3 ? { k: 'panel', tab } : null; }
   if (kind === 'creators') { const id = hero(last); return id ? { k: 'guides', hero: id } : null; }
   if (kind === 'items') return isGroup(last) ? { k: 'items' } : /^[a-z0-9_@]{2,60}$/.test(last) ? { k: 'items', of: last } : null;
   if (kind === 'learn' && last === 'words') return { k: 'learn' };

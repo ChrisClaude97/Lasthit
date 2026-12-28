@@ -37,6 +37,11 @@ export function Bag({ hero, l, w = 46, share }: { hero: Hero; l: { k: string; q:
       </View>))}</View>);
 }
 /** When and why to leave with this: the Tango, what comes next, who is in front and how it does. Everything counted from the games that left with it. `brief`: in short lines, and the lane only when it matters. */
+/** In the summary: whether that start carries its own Tango and, if not, what they do about it. The same count as in Items. */
+export function TangoLine({ opens, has }: { opens: { is?: Left; same: number }; has: boolean }) {
+  const { lang } = useStore(), w = startText[lang], q = w.short, v = (x: number) => num(x, lang), is = opens.is; if (!is) return null; const drink = is.then.find((x) => x[0] === 'tango');
+  return <Tx testID="glance-tango" size={14}>{`${w.tango}: ${has ? q.own : [drink ? q.later(v(drink[1]), v(opens.same), second(drink[2])) : q.bare, ...(is.mate ? [q.mate(v(is.mate), v(opens.same))] : [])].join(' ')}`}</Tx>;
+}
 export function Why({ hero, l, same, n, won, is, brief }: { hero: Hero; l: { k: string }[]; same: number; /** All the games that say their whole purchase, and their wins. */ n: number; won: number; is: Left; brief?: boolean }) {
   const { lang, iname } = useHero(hero), w = startText[lang], v = (x: number) => num(x, lang), p = (x: number) => pct(x, lang, 0), has = l.some((e) => e.k === 'tango'), drink = is.then.find((x) => x[0] === 'tango'), next = is.then.filter((x) => x[0] !== 'tango'), kind = laneOf(is.lane), told = is.lane.flatMap(([a, b], i) => (a >= MIN.against ? [w.foe(w.kinds[i], p(b / a), v(b), v(a))] : [])), x = vsRest(same, is.w, n, won);
   const next3 = names([...next].sort((a, b) => a[2] - b[2]).map(([k, m, at]) => w.one(iname(k), second(at), v(m), v(same))), lang, 9), verdict = same < MIN.item ? w.few(v(same), MIN.item) : `${w.won(p(x.wr), v(same), p(x.rest))} ${!x.solid ? w.same : (x.lift > 0 ? w.better : w.worse)(v(same))}`, q = w.short;

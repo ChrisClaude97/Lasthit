@@ -2,6 +2,7 @@ import { mainRole } from '../pick';
 import { View } from 'react-native';
 import { MIN } from '../config';
 import { startText } from '../startText';
+import { scopeText } from '../scopeText';
 import { rate, total, trend } from '../stats';
 import { Attribute, Banner, ItemArt, ItemName, letterOf, Point, Role } from '../art';
 import { items } from '../store';
@@ -18,7 +19,7 @@ import { SituationalCard } from './Situational';
 import { Turn } from './Lift';
 import { useHero, type TabProps } from './shared';
 import { Stand } from './Stand';
-import { Gold, Share, useFrom } from './Start';
+import { Gold, Share, TangoLine, useFrom } from './Start';
 import { Routes, Week } from './Steps';
 import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
@@ -28,7 +29,7 @@ import { WrKey } from '../WrKey';
 const ITEMS = 2;
 export default function Overview({ hero, to }: TabProps) {
   const { d, b, side, role, who, whoAll, t, lang, both, snap, few, iname, sample, late } = useHero(hero), { go } = useNav(), bigSum = useBigSum(), from = useFrom();
-  const build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
+  const sq = scopeText[lang], build = b.builds?.[0], plan = b.plan, pos = b.pos, all = total(d?.br), wr = rate(all, MIN.bracket), tr = trend(snap, hero.id);
   const ult = build?.order.find((o) => o[1] === hero.ab[3].id), pro = snap.sources.pro.matches, steps = b.steps;
   // Some games come without the detail that tells the position.
   const known = (b.now?.pos ?? []).reduce((a, r) => a + r[1], 0), lost = b.all - known, here = pos?.find((p) => p.pos === role), row = b.now?.pos?.find((r) => r[0] === role);
@@ -61,6 +62,7 @@ export default function Overview({ hero, to }: TabProps) {
               <Gold gold={plan.opens.gold} />
               <View testID="glance-start" style={{ gap: 7, paddingTop: 4 }}>{plan.start.map((e) => <ItemName key={e.k} k={e.k} name={iname(e.k)} extra={`${e.q > 1 ? ` x${e.q}` : ''}${plan.opens.how === 'like' ? `, ${pct(e.share, lang, 0)}` : ''}`} w={38} size={16} />)}</View>
               {plan.opens.how !== 'fit' ? <View style={{ paddingTop: 4 }}><Share same={plan.opens.same} n={plan.opens.n} each={plan.opens.how === 'like'} /></View> : null}
+              <TangoLine opens={plan.opens} has={plan.start.some((e) => e.k === 'tango')} />
               <Tx size={13} color={c.dim}>{`${from(plan.opens)}${plan.opens.n && plan.opens.n < plan.n ? ` ${startText[lang].brief(num(plan.opens.n, lang), num(plan.n, lang))}` : ''}`}</Tx>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
@@ -160,6 +162,7 @@ export default function Overview({ hero, to }: TabProps) {
       <Section title={side === 'pro' ? `${t.trend} (7k+)` : t.trend} note={side === 'pro' ? t.ls.hero.trendPro : undefined}>
         {tr ? (
           <View style={{ gap: 2 }}>
+            <Tx testID="trend-is" bold size={18}>{`${!tr.solid ? sq.trend.flat : tr.delta > 0 ? sq.trend.up : sq.trend.down}: ${sq.trend.line(pct(tr.a[1] / tr.a[0], lang), pct(tr.b[1] / tr.b[0], lang), num(tr.b[0], lang))}`}</Tx><Tx size={14}>{!tr.solid ? sq.trend.flatWhy : tr.delta > 0 ? sq.trend.upWhy : sq.trend.downWhy}</Tx>
             <Head size={30} color={!tr.solid ? c.ink : tr.delta > 0 ? c.good : c.bad}>{`${pts(tr.delta, lang)} ±${pts(tr.off, lang).slice(1)} ${t.points} ${t.since} ${on(tr.cut)}`}</Head>
             <Tx testID="trend" size={14}>{`${tr.solid ? '' : `${t.noise}. `}${t.au.was(pct(tr.a[1] / tr.a[0], lang), t.ro.games(num(tr.a[0], lang)))} ${t.au.now(pct(tr.b[1] / tr.b[0], lang), t.ro.games(num(tr.b[0], lang)))}`}</Tx>
             <Tx size={14} color={c.dim}>{t.au.lately(snap.patch.latest, on(tr.cut), on(tr.to), on(tr.from), on(tr.end))}</Tx>

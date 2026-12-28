@@ -10,6 +10,7 @@ import { useView, viewAt } from '../address';
 import { addressOf, asQuery, fromQuery, useNav, type Page as Route } from '../nav';
 import { blocks, foesAt, gamesOf, opens, rolesIn, type Side } from '../pick';
 import { bestLength, goldOff, laneIs, margin, met, pair, rate, shared, total, type Edge } from '../stats';
+import { scopeText } from '../scopeText';
 import { heroById, heroes, items, useStore } from '../store';
 import type { Hero, Lane, Tally } from '../types';
 import { Attribute, ItemArt, Portrait, Role } from '../art';
@@ -85,6 +86,7 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
       <Section title={m.duel} note={m.duelNote} stamp={x.duel ? <Stamp n={x.duel.n} of={t.stampDuel(A.name, B.name)} /> : null}>
         {x.duel ? (
           <Card style={{ backgroundColor: c.raised }}>
+            <Tx testID="compare-key" size={13} color={c.dim}>{scopeText[lang].compare}</Tx>
             <Both head label={m.duelIn(num(x.duel.n, lang))} a={{ text: pct(x.duel.wr, lang) }} b={{ text: pct(1 - x.duel.wr, lang) }} best={x.duel.solid ? (x.duel.lift > 0 ? 'a' : 'b') : null} />
             <Tx>{x.duel.solid ? m.duelEdge(x.duel.lift > 0 ? A.name : B.name, pts(Math.abs(x.duel.lift), lang).slice(1)) : Math.abs(x.duel.wr - 0.5) > 1.96 * Math.sqrt(0.25 / x.duel.n) ? m.duelNormal(x.duel.wr > 0.5 ? A.name : B.name) : m.duelEven}</Tx>
           </Card>
@@ -92,6 +94,7 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
       </Section>
       <Section title={m.general} note={w.generalNote} stamp={each}>
         <Card style={{ gap: 8 }}>
+          <Tx testID="compare-key" size={13} color={c.dim}>{scopeText[lang].compare}</Tx>
           <Both head label={m.overall} {...two(total(a?.br), total(b?.br))} />
           <Both label={t.pr} a={{ text: pct(total(a?.br)[0] / snap.sources.ranked.matches, lang) }} b={{ text: pct(total(b?.br)[0] / snap.sources.ranked.matches, lang) }} />
           <Tx testID="pick-is" size={14} color={c.dim}>{t.pl.picked(num(snap.sources.ranked.matches, lang))}</Tx>

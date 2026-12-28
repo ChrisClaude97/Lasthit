@@ -5,6 +5,7 @@ import { blocks, gamesAt, gamesOf, mainRole, rolesIn, type Side } from '../pick'
 import { margin, total, type Edge } from '../stats';
 import { heroById, items, useStore } from '../store';
 import { nameOf } from '../goods';
+import { scopeText } from '../scopeText';
 import type { Hero } from '../types';
 import { Portrait, Role } from '../art';
 import { c, Card, Chip, Head, NoData, num, pct, pts, s, Section, Tx } from '../ui';
@@ -25,11 +26,12 @@ export function useHero(hero: Hero) {
   return { ...st, d, b, side, role, who, whoAll, few, sample, iname: (k: string) => nameOf(k, items, st.notes)?.[st.lang] ?? k, aname: (id: number) => hero.ab.find((a) => a.id === id)?.[st.lang] };
 }
 /** The switch at the top of a hero: ranked games of 7,000 MMR or more, or pro ones, each with its number. One at a time, never added. */
-export function Sides({ hero, side, set, role = 0, children }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number; /** What the tap did, right under the two buttons. */ children?: ReactNode }) {
-  const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name, whole = (s: Side) => gamesOf(snap, hero.id, s), part = (s: Side, x: number) => (role && whole(s) > x ? t.ex.of(num(x, lang), num(whole(s), lang)) : num(x, lang)), told = !!role && !rolesIn(snap, hero.id, side).some((r) => r.pos === role);
+export function Sides({ hero, side, set, role = 0, told: said = false, children }: { hero: Hero; side: Side; set: (s: Side) => void; /** The position whose games are counted. */ role?: number; /** The card below says that there are too few. */ told?: boolean; /** What the tap did, right under the two buttons. */ children?: ReactNode }) {
+  const { t, lang, snap } = useStore(), of = (s: Side) => (role ? gamesAt(snap, hero.id, s, role) : gamesOf(snap, hero.id, s)), n = of('ranked'), pro = of('pro'), low = side === 'ranked' ? n < MIN.proGames : pro < MIN.proGames, name = role ? `${hero.name} ${t.posName[role]}` : hero.name, whole = (s: Side) => gamesOf(snap, hero.id, s), part = (s: Side, x: number) => (role && whole(s) > x ? t.ex.of(num(x, lang), num(whole(s), lang)) : num(x, lang)), told = said || (!!role && !rolesIn(snap, hero.id, side).some((r) => r.pos === role)), q = scopeText[lang];
   return (
     <View style={{ gap: 9 }}>
       <SideChips side={side} set={set} n={part('ranked', n)} pro={part('pro', pro)} brief />
+      {side === 'ranked' ? <Tx testID="pro-swap" size={13} color={pro < MIN.proGames ? c.ink : c.dim}>{`${q.pro(num(n, lang), num(pro, lang))}${pro < MIN.proGames ? ` ${q.proNone(MIN.proGames)}` : ''}`}</Tx> : null}
       {children}
       {/* With nothing to show in that position, the card below already says it, with the way out. */}
       {low && !told ? <View testID="too-few" style={{ borderLeftWidth: 4, borderLeftColor: c.all, paddingLeft: 12, gap: 3 }}><Tx bold>{side === 'ranked' ? t.va.lowRanked(num(n, lang), name, snap.patch.latest) : t.va.lowPro(num(pro, lang), name, snap.patch.latest)}</Tx><Tx size={14} color={c.dim}>{`${t.va.lowWhy(MIN.proGames)}${(side === 'ranked' ? n : pro) >= MIN.lane ? ` ${t.au.pro.low(MIN.lane)}` : ''}`}</Tx></View> : null}
@@ -92,9 +94,19 @@ export function Roles({ hero, side, role, set }: { hero: Hero; side: Side; role:
     </View>
   );
 }
+/** Pro, with too few games in this position to be a guide: the count, the reason and the way back. */
+export function ThinPro({ hero, role, n, back }: { hero: Hero; role: number; n: number; back: () => void }) {
+  const { t, lang, snap } = useStore(), q = scopeText[lang], k = gamesAt(snap, hero.id, 'ranked', role);
+  return (
+    <Card testID="thin-pro" style={{ gap: 12 }}>
+      <Head h={2} size={25}>{q.proTitle(q.games(num(n, lang)), `${hero.name}, ${t.posName[role]}`)}</Head><Tx>{q.proWhy(MIN.proGames)}</Tx>
+      {k ? <View style={{ flexDirection: 'row' }}><Chip label={q.back(num(k, lang))} icon={<Role of={role} size={17} />} onPress={back} /></View> : null}
+    </Card>
+  );
+}
 /** Instead of the numbers when nobody plays the hero there: how many games there are, and where it does have a guide. The build of another position is never shown under this name. */
 export function NoRole({ hero, side, role, set, setSide }: { hero: Hero; side: Side; role: number; set: (p: number) => void; setSide?: (s: Side) => void }) {
-  const { t, lang, snap } = useStore(), n = gamesAt(snap, hero.id, side, role), real = rolesIn(snap, hero.id, side), other: Side = side === 'ranked' ? 'pro' : 'ranked', there = rolesIn(snap, hero.id, other).some((r) => r.pos === role), all = gamesOf(snap, hero.id, side), ban = snap.heroes[hero.id]?.ban, games = snap.sources.pro.matches;
+  const { t, lang, snap } = useStore(), n = gamesAt(snap, hero.id, side, role), real = rolesIn(snap, hero.id, side), /** Positions that do have a guide here: Pro asks for its 30 games. */ own = side === 'pro' ? real.filter((r) => r.n >= MIN.proGames) : real, other: Side = side === 'ranked' ? 'pro' : 'ranked', there = rolesIn(snap, hero.id, other).some((r) => r.pos === role), all = gamesOf(snap, hero.id, side), ban = snap.heroes[hero.id]?.ban, games = snap.sources.pro.matches;
   // On this side no position has enough: another position is no way out, so it says so and leads to the side that does have a guide.
   if (side === 'pro' && !real.length) {
     const w = t.pv.noSide, rows = [1, 2, 3, 4, 5].map((p) => [t.posName[p], gamesAt(snap, hero.id, side, p)] as const).filter((r) => r[1]).sort((a, b) => b[1] - a[1]), lost = all - rows.reduce((a, r) => a + r[1], 0);
@@ -110,7 +122,7 @@ export function NoRole({ hero, side, role, set, setSide }: { hero: Hero; side: S
     <Card testID="no-role-data" style={{ gap: 12 }}>
       <Head h={2} size={25}>{t.ro.none(hero.name, t.posName[role])}</Head><Tx>{t.ro.noneWhy(num(n, lang), num(gamesOf(snap, hero.id, side), lang), t.who[side])}</Tx>
       {there && setSide ? <View style={{ flexDirection: 'row' }}><Chip label={t.ro.side(hero.name, t.posName[role], t.who[other])} onPress={() => setSide(other)} /></View> : null}
-      {real.length ? <><Tx bold>{t.ro.noneGo}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{real.map((r) => <Chip key={r.pos} label={t.ro.chip(t.posName[r.pos], num(r.n, lang))} icon={<Role of={r.pos} size={17} />} onPress={() => set(r.pos)} />)}</View></> : null}
+      {own.length ? <><Tx bold>{t.ro.noneGo}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{own.map((r) => <Chip key={r.pos} label={t.ro.chip(t.posName[r.pos], num(r.n, lang))} icon={<Role of={r.pos} size={17} />} onPress={() => set(r.pos)} />)}</View></> : null}
     </Card>
   );
 }
@@ -140,7 +152,7 @@ export function EdgeList({ title, rows, maybe = [], onOpen, stamp, known }: { ti
   );
 }
 /** Bars that grow left or right from 50%, each with its games. */
-export function HalfBars({ rows }: { rows: { label: string; wr: number | null; n: number }[] }) {
+export function HalfBars({ rows, min }: { /** Games a row needs to have a number. */ min: number; rows: { label: string; wr: number | null; n: number }[] }) {
   const { t, lang } = useStore();
   return (
     <View style={{ gap: 8 }}>
@@ -153,7 +165,7 @@ export function HalfBars({ rows }: { rows: { label: string; wr: number | null; n
               {wr !== null ? <View style={{ position: 'absolute', top: 0, bottom: 0, left: `${wr >= 0.5 ? 50 : 50 - w}%`, width: `${w}%`, backgroundColor: wr >= 0.5 ? c.good : c.bad }} /> : null}
               <View style={{ position: 'absolute', left: '50%', top: 0, bottom: 0, width: 1, backgroundColor: c.dim }} />
             </View>
-            <Tx size={14} bold color={wr === null ? c.dim : c.ink} style={{ width: wr === null ? 96 : 56, textAlign: 'right' }}>{wr === null ? t.noData : pct(wr, lang)}</Tx>
+            <Tx size={14} bold color={wr === null ? c.dim : c.ink} style={{ width: wr === null ? 118 : 56, textAlign: 'right' }}>{wr === null ? scopeText[lang].fewOf(num(n, lang), num(min, lang)) : pct(wr, lang)}</Tx>
           </View>
         );
       })}

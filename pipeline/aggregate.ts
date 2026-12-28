@@ -301,14 +301,17 @@ export function objectives(matches: ProMatch[]): GameData['first'] {
 function falls(list: Row[]): Pick<RoleBlocks, 'fall'> {
   const l = list.filter((p) => p.dead || p.dt != null), won = l.filter((p) => p.won), sum = (g: Row[]) => g.reduce((a, p) => a + (p.dead?.length ?? p.dt!), 0); return l.length ? { fall: [l.length, sum(l), won.length, sum(won)] } : {};
 }
+/** Upgrades of one match that OpenDota keeps. Invoker spends one in his orbs at every level, so in six of every ten of his games the list ends before his last talents. */
+export const FULL = 25;
 /** Everything a page says of a hero in one position, from its games in that position. */
 function role(list: Row[], hero: StaticData['heroes'][number], facts: Facts, code: Map<string, number>, same: Map<number, number>, bear: Set<number>, match: Map<number, Row[]>, tiers?: Tiers, start?: Map<number, number>, end?: number): RoleBlocks {
   const tal: Record<string, Tally> = {}, games = learned(list, hero, same, bear), builds = skills(games, hero);
   // The first of the two is the choice. In a long game the other one comes too, from level 27 on, and says nothing about it.
   for (const p of list) for (const pair of hero.tal) { const a = p.ab?.find((x) => pair.some((t) => t.id === x)); if (a) add(tal, a, p.won); }
+  const full = list.filter((p) => (p.ab?.length ?? 0) >= FULL), blind = (i: number) => full.filter((p) => !p.ab!.some((x) => hero.tal[i].some((t) => t.id === x))).length, cut: [number, number] = [blind(2), blind(3)];
   const o = orders(games, hero, builds, match), neu = tiers?.length ? neutralsIn(list, tiers, MIN.neutral) : undefined;
   return {
-    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts, match, start, end), skills: builds, ...(o ? { orders: o } : {}), tal, ...falls(list),
+    n: list.length, w: list.filter((p) => p.won).length, items: bought(list, facts, match, start, end), skills: builds, ...(o ? { orders: o } : {}), tal, ...(cut[1] ? { cut } : {}), ...falls(list),
     obj: { n: list.length, tower: Math.round(mean(has(list.map((p) => p.td)))), towers: round(mean(has(list.map((p) => p.tk)))), rosh: round(mean(has(list.map((p) => p.rk)))), fights: round(mean(has(list.map((p) => p.tp)))) },
     sight: sight(list), dmg: damage(list, hero, facts.items, code), ...(neu ? { neu } : {}),
   };

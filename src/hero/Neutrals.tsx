@@ -7,6 +7,7 @@ import { mmss } from '../goodFacts';
 import { useNav } from '../nav';
 import { craftedBy, flat, neutralOf, tiersOf, type Crafted, type Tier } from '../neutral';
 import { neutralText } from '../neutralText';
+import { scopeText } from '../scopeText';
 import { deepText } from '../deepText';
 import { items, useStore } from '../store';
 import type { Hero } from '../types';
@@ -31,7 +32,7 @@ export function NeutralLine({ k, says, children }: { k: string; /** Only its nam
 }
 /** What the games of this position chose in one tier, or how many are missing to say it. `most`: how many of them. */
 export function Chosen({ x, most = 5, pro }: { x: Crafted; most?: number; /** What the other side says of this tier, with its name. */ pro?: string }) {
-  const { lang, notes } = useStore(), w = neutralText[lang], n = (v: number) => num(v, lang), tier = tiersOf(notes)[x.tier - 1]; if (!x.l) return <Tx testID={`neutral-none-${x.tier}`} color={c.dim}>{`${w.few(n(x.n), MIN.neutral)}${pro ? ` ${pro}` : ''}`}</Tx>;
+  const { lang, notes } = useStore(), w = neutralText[lang], n = (v: number) => num(v, lang), tier = tiersOf(notes)[x.tier - 1]; if (!x.l) return <Tx testID={`neutral-none-${x.tier}`} color={c.dim}>{`${scopeText[lang].noTier(x.tier, n(x.n), MIN.neutral)}${pro ? ` ${pro}` : ''}`}</Tx>;
   return (
     <>
       {x.l.slice(0, most).map((g) => <NeutralLine key={g.k} k={g.k}><Bar v={g.n / x.n} /><Tx size={14} bold>{w.share(pct(g.n / x.n, lang, 0), n(g.n), n(x.n))}</Tx>{g.n >= MIN.item ? <Tx size={13} color={c.dim}>{w.won(pct(g.w / g.n, lang, 0), n(g.w), n(g.n))}</Tx> : null}</NeutralLine>)}
@@ -84,7 +85,7 @@ export function NeutralBrief({ hero }: { hero: Hero }) {
           {!x ? null : tiers.map((y, i) => { const z = x.t[i], top = z?.l?.[0], g = top && neutralOf(tiers, top.k); return (
             <View key={i} testID={`brief-${i + 1}`} style={{ flexDirection: 'row', gap: 12, alignItems: top ? 'flex-start' : 'center' }}>
               {top ? <ItemArt k={top.k} w={56} name={g!.n[lang]} /> : <View style={{ width: 56 }} />}
-              <View style={{ flex: 1, gap: 2 }}><Tx size={13} bold color={c.dim}>{`${w.tier(i + 1)}, ${w.since(mmss(y.at))}`}</Tx>{top ? <><Tx bold size={17}>{g!.n[lang]}</Tx>{g!.d ? <Tx testID="brief-does" size={15}>{flat(g!.d[lang])}</Tx> : null}<Tx size={13} color={c.dim}>{w.share(pct(top.n / z!.n, lang, 0), n(top.n), n(z!.n))}</Tx></> : <Tx size={14} color={c.dim}>{w.few(n(z.n), MIN.neutral)}</Tx>}</View>
+              <View style={{ flex: 1, gap: 2 }}><Tx size={13} bold color={c.dim}>{`${w.tier(i + 1)}, ${w.since(mmss(y.at))}`}</Tx>{top ? <><Tx bold size={17}>{g!.n[lang]}</Tx>{g!.d ? <Tx testID="brief-does" size={15}>{flat(g!.d[lang])}</Tx> : null}<Tx size={13} color={c.dim}>{w.share(pct(top.n / z!.n, lang, 0), n(top.n), n(z!.n))}</Tx></> : <Tx size={14} color={c.dim}>{scopeText[lang].noTier(i + 1, n(z.n), MIN.neutral)}</Tx>}</View>
             </View>); })}
         </Card>
       </Section>

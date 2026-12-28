@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { View } from 'react-native';
 import { MIN } from '../config';
+import { scopeText } from '../scopeText';
 import { BIG, coreShare, LATE, situational } from '../stats';
 import { names } from '../notify';
 import { items, purposes } from '../store';
@@ -48,7 +49,7 @@ export default function Items({ hero, to }: TabProps) {
             {g.rows.map((r) => (
               <Opens key={r.k} k={r.k}>
                 <View style={s.between}>
-                  <ItemArt k={r.k} /><Tx style={{ flex: 1 }}>{iname(r.k)}</Tx>
+                  <ItemArt k={r.k} /><View style={{ flex: 1 }}><Tx>{iname(r.k)}</Tx>{r.also.length ? <Tx testID="also" size={13} color={c.dim}>{scopeText[lang].also(r.also.map((p) => t.purpose[p].charAt(0).toLowerCase() + t.purpose[p].slice(1)).join(', '))}</Tx> : null}</View>
                   <View style={{ alignItems: 'flex-end' }}><Tx size={14}>{when(r.at, t)}</Tx><Tx size={13} color={c.dim}>{t.of(num(r.n, lang), all)}</Tx></View>
                 </View>
               </Opens>

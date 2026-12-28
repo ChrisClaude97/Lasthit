@@ -73,6 +73,7 @@ export interface RoleBlocks {
   /** The first nine points as people really take them, most used first: [letters, games, wins]. `vs`: the games against one enemy, and how many of them ended in each of the builds of `skills`. */
   orders?: { n: number; l: [string, number, number][]; vs: Record<string, number[]> };
   tal?: Record<string, Tally>;
+  /** Games whose list of upgrades is full (OpenDota keeps 25) and ends before the talents of level 20 and of level 25. */ cut?: [number, number];
   /** Deaths: games, deaths in all of them, games won, deaths in the ones won. */ fall?: [number, number, number, number];
   obj?: { n: number; tower: number; towers: number; rosh: number; fights: number };
   sight?: { n: number; obs: number; sen: number; first: number | null; spots: Spot[]; /** Wards per phase when only the busiest spots are kept. */ all?: number[] };

@@ -173,10 +173,11 @@ export type Plan = NonNullable<ReturnType<typeof itemPlan>>;
 export function situational(h: HeroView | undefined, items: Record<string, Item>, purposes: Record<Purpose, string[]>) {
   const plan = itemPlan(h, items);
   if (!plan) return null;
-  return (Object.keys(purposes) as Purpose[]).map((purpose) => ({
+  /** One item, one place: under the first thing it does, which also says the others. */ const all = Object.keys(purposes) as Purpose[], first = (k: string) => all.find((p) => purposes[p].includes(k));
+  return all.map((purpose) => ({
     purpose,
-    rows: purposes[purpose].map((k) => plan.by.get(k)).filter((e) => e && e[1] >= MIN.item)
-      .map((e) => ({ k: e![0], n: e![1], share: e![1] / plan.n, at: e![3] })).sort((a, b) => b.n - a.n),
+    rows: purposes[purpose].filter((k) => first(k) === purpose).map((k) => plan.by.get(k)).filter((e) => e && e[1] >= MIN.item)
+      .map((e) => ({ k: e![0], n: e![1], share: e![1] / plan.n, at: e![3], also: all.filter((p) => p !== purpose && purposes[p].includes(e![0])) })).sort((a, b) => b.n - a.n),
   })).filter((g) => g.rows.length);
 }
 
@@ -326,6 +327,14 @@ export function shared(s: Snapshot, a: number, b: number) {
     both: [...x.keys()].filter((k) => y.has(k)).map((k) => ({ id: k, a: x.get(k)!, b: y.get(k)! })).sort((p, q) => p.a.lift + p.b.lift - q.a.lift - q.b.lift),
     onlyA: [...x.values()].filter((e) => !y.has(e.id) && e.id !== b), onlyB: [...y.values()].filter((e) => !x.has(e.id) && e.id !== a),
   };
+}
+/** What the most used route has and the plan by the minute doesn't, and the other way round, from minute 9 on: before it there is nothing a route could have. Null when both say the same. */
+export function routeAndPlan(h: HeroView | undefined, items: Record<string, Item>) {
+  const top = h?.items?.sets?.l[0], plan = itemPlan(h, items), rows = timeline(h, items); if (!top || !plan || !rows) return null;
+  const route = top.k.map((x) => x[0]), pieces = new Set(top.k.flatMap((x) => (x[2] ? [x[2]] : []))), told = new Set(rows.flatMap((r) => (r.k ? [r.k] : []))), own = new Map([...plan.early, ...plan.core].map((e) => [e.k, e])), share = (k: string) => own.get(k)?.share ?? (plan.by.get(k)?.[1] ?? 0) / plan.n;
+  /** What most of its buyers turn it into. */ const into = (k: string) => own.get(k)?.into ?? [...plan.by.values()].filter((e) => items[e[0]]?.of.includes(k) && e[1] >= 0.5 * share(k) * plan.n).sort((a, b) => b[1] - a[1])[0]?.[0];
+  const extra = rows.flatMap((r) => (r.kind === 'item' && r.at >= 540 && !route.includes(r.k!) && !pieces.has(r.k!) ? [{ k: r.k!, at: r.at, share: share(r.k!), cheap: items[r.k!].c < BIG, into: into(r.k!) }] : [])), lost = route.filter((k) => !told.has(k) && plan.by.has(k)).map((k) => ({ k, share: share(k) }));
+  return extra.length || lost.length ? { plan: extra, route: lost, same: top.n, of: h!.items!.sets!.of, min: coreShare(h!.role) } : null;
 }
 
 /** One line per thing that happens, ordered by the median minute pros did it. */

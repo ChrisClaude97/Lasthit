@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { ItemArt } from '../art';
+import { scopeText } from '../scopeText';
 import type { Hero } from '../types';
 import { Bar, c, Card, dec, num, pct, s, Section, Tx } from '../ui';
 import { useHero } from './shared';
@@ -8,7 +9,7 @@ import { useHero } from './shared';
 export function Kit({ hero }: { hero: Hero }) {
   const { b, role, t, lang, iname, sample } = useHero(hero), plan = b.plan, v = b.sight, kit = plan?.kit ?? []; if (!plan || !kit.length) return null;
   return (
-    <Section title={t.ro.kit} note={v && role >= 4 ? t.ro.kitNote(dec(v.obs, lang), dec(v.sen, lang)) : undefined}>
+    <Section title={t.ro.kit} note={!v ? undefined : role >= 4 ? t.ro.kitNote(dec(v.obs, lang), dec(v.sen, lang)) : scopeText[lang].ownKit(hero.name, dec(v.obs, lang), dec(v.sen, lang))}>
       <Card testID="kit" style={{ gap: 12 }}>
         {kit.map((e) => (
           <View key={e.k} style={{ gap: 5 }}>

@@ -1,0 +1,48 @@
+/** What each number counts, said next to it: which games, which roles, how old they are and what to make of them. */
+import type { Lang } from './types';
+
+const es = {
+  upTo: (p: string, d: string) => `Parche ${p}, datos hasta ${d}`,
+  failed: (d: string, h: string) => `Datos hasta ${d}, hace ${h} horas. La última actualización falló y seguimos con los últimos datos buenos.`,
+  old: (d: string, h: string, x: number) => `Datos hasta ${d}, hace ${h} horas. Se renuevan una vez al día: con más de ${x} horas, van tarde.`,
+  every: 'en todos sus roles', inRole: (role: string) => `solo en ${role}`, period: (a: string, b: string) => `del ${a} al ${b}`, winsAs: (n: string) => `gana en este rol, ${n} partidas`,
+  cut: (n: string, of: string, l: number) => `OpenDota guarda solo las primeras 25 mejoras de cada partida. En ${n} de ${of} la lista se acaba antes del talento de nivel ${l}: ahí no se sabe cuál eligieron, y no quiere decir que no lo cogieran.`,
+  ownKit: (h: string, o: string, s: string) => `Los compra y los pone ${h}, no su equipo: de media, ${o} observadores y ${s} centinelas por partida.`,
+  orders: { n: 'Más comprados', wr: 'Más victorias', lift: 'Diferencia con y sin él' }, list: 'Objetos por partidas y victorias', listNote: 'Primero, lo que más se compra. Cuánto gana con cada uno va al lado.',
+  wins: (p: string) => `gana ${p}`, bought: 'lo compra', beware: 'Esta lista no es un plan de compra. Arriba salen objetos caros que casi siempre se terminan cuando ya vas ganando.', notWhy: 'no es la causa',
+  why: 'Por qué no es igual que el plan por minuto', whyText: (n: string, of: string) => `La ruta mira solo 3 objetos grandes que acabaron juntos, en ${n} de ${of} partidas. El plan dice a qué minuto se compra cada cosa por separado, y vale para más partidas. Si tienes que seguir una sola lista, sigue el plan.`,
+  notHere: 'En el plan y no en la ruta', notThere: 'En la ruta y no en el plan', cheap: 'cuesta menos de 2.000', becomes: (x: string) => `acaba dentro de ${x}`, share: (p: string) => `lo lleva el ${p}`, under: (p: string, min: string) => `lo lleva el ${p} y el plan pide el ${min}`,
+  minor: (p: string) => `Minoritaria: ${p} de cada 100`,
+  trend: { down: 'Está bajando', up: 'Está subiendo', flat: 'Sin cambio claro', downWhy: 'Gana menos que antes y la diferencia es mayor que el azar.', upWhy: 'Gana más que antes y la diferencia es mayor que el azar.', flatWhy: 'La diferencia cabe en el azar.', dates: (p: string) => `Partidas ${p}.`, line: (a: string, b: string, n: string) => `de ${a} a ${b} en los últimos 7 días (${n} partidas, todos sus roles)` },
+  fewOf: (n: string, min: string) => `SIN DATO: ${n} de ${min}`,
+  noTier: (l: number, n: string, min: number) => `SIN DATO: todavía no hay guía de neutrales de nivel ${l} para este héroe. ${n === '1' ? 'Solo en 1 partida' : `Solo en ${n} partidas`} fabricó uno y hacen falta ${min}.`,
+  also: (l: string) => `También: ${l}`,
+  pro: (n: string, pro: string) => `Pro cambia todos los números de la guía: de ${n} partidas a ${pro}.`, proNone: (min: number) => `Con menos de ${min} no hay guía Pro de este rol, solo SIN DATO.`,
+  proTitle: (n: string, who: string) => `SIN DATO: ${n} de Pro en ${who}`, proWhy: (min: number) => `Pedimos ${min} partidas profesionales de este rol para enseñar una guía. Con menos, un par de partidas cambia todo.`, back: (n: string) => `Ver las ${n} de 7k+`, games: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
+  follow: 'No sigues a ningún creador todavía',
+  saved: (p: string) => `Filtrado a ${p}: es la posición que guardaste en este dispositivo.`, savedMe: (p: string) => `Filtrado a ${p}: es la posición de tu perfil.`, all: 'Ver todas',
+  compare: 'Color: verde, la ventaja es mayor que el azar. Sin color, puede ser suerte o los dos van igual.',
+};
+const en: typeof es = {
+  upTo: (p, d) => `Patch ${p}, data up to ${d}`,
+  failed: (d, h) => `Data up to ${d}, ${h} hours ago. The last update failed and we keep the last good data.`,
+  old: (d, h, x) => `Data up to ${d}, ${h} hours ago. It is renewed once a day: past ${x} hours it is running late.`,
+  every: 'in all its roles', inRole: (role) => `only as ${role}`, period: (a, b) => `from ${a} to ${b}`, winsAs: (n) => `wins in this role, ${n} games`,
+  cut: (n, of, l) => `OpenDota only keeps the first 25 upgrades of each match. In ${n} of ${of} the list ends before the level ${l} talent: nobody knows which one they chose there, and it doesn't mean they skipped it.`,
+  ownKit: (h, o, s) => `${h} buys and places them, not the team: on average, ${o} observers and ${s} sentries a game.`,
+  orders: { n: 'Most bought', wr: 'Most wins', lift: 'With it against without' }, list: 'Items by games and wins', listNote: 'What is bought the most goes first. How much it wins with each one is next to it.',
+  wins: (p) => `wins ${p}`, bought: 'buy it', beware: 'This list is not a shopping plan. The top is expensive items that are nearly always finished when you are already winning.', notWhy: 'not the cause',
+  why: 'Why it is not the same as the plan by the minute', whyText: (n, of) => `The route only looks at 3 big items that ended together, in ${n} of ${of} games. The plan says at which minute each thing is bought on its own, and it holds for more games. If you have to follow one list, follow the plan.`,
+  notHere: 'In the plan and not in the route', notThere: 'In the route and not in the plan', cheap: 'costs less than 2,000', becomes: (x) => `it ends inside ${x}`, share: (p) => `${p} buy it`, under: (p, min) => `${p} buy it and the plan asks for ${min}`,
+  minor: (p) => `Minority: ${p} of every 100`,
+  trend: { down: 'Going down', up: 'Going up', flat: 'No clear change', downWhy: 'It wins less than before, and the difference is bigger than luck.', upWhy: 'It wins more than before, and the difference is bigger than luck.', flatWhy: 'The difference fits inside luck.', dates: (p: string) => `Games ${p}.`, line: (a, b, n) => `from ${a} to ${b} in the last 7 days (${n} games, all its roles)` },
+  fewOf: (n, min) => `NO DATA: ${n} of ${min}`,
+  noTier: (l, n, min) => `NO DATA: there is no guide for tier ${l} neutral items on this hero yet. ${n === '1' ? 'Only in 1 game' : `Only in ${n} games`} one was crafted, and it takes ${min}.`,
+  also: (l) => `Also: ${l}`,
+  pro: (n, pro) => `Pro changes every number of the guide: from ${n} games to ${pro}.`, proNone: (min) => `With fewer than ${min} there is no Pro guide for this role, only NO DATA.`,
+  proTitle: (n, who) => `NO DATA: ${n} in Pro as ${who}`, proWhy: (min) => `We ask for ${min} pro games in this role to show a guide. With fewer, a couple of games change everything.`, back: (n) => `See the ${n} from 7k+`, games: (n) => (n === '1' ? '1 game' : `${n} games`),
+  follow: 'You don\'t follow any creator yet',
+  saved: (p) => `Filtered to ${p}: it is the position you saved on this device.`, savedMe: (p) => `Filtered to ${p}: it is the position in your profile.`, all: 'See them all',
+  compare: 'Color: green, the advantage is bigger than luck. No color, it can be luck or they are even.',
+};
+export const scopeText = { es, en } satisfies Record<Lang, typeof es>;
