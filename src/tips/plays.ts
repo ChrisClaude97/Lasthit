@@ -108,7 +108,7 @@ export function plays(m: Moment): Cand[] {
   // Even, or not known: what a match that is still open asks for.
   if (stage && !bad && !good) {
     const w: Say = ['Es lo que dan las torres y Roshan en las notas de Valve: oro para todo el equipo. Una pelea sin objetivo cerca no da eso.', "It is what towers and Roshan give in Valve's notes: gold for the whole team. A fight with no objective near doesn't give that."];
-    add('near:goal', 'goal', 34, ['Pelea solo cerca de algo que ganar: una torre, Roshan o el Torturador', 'Only fight near something to win: a tower, Roshan or the Tormentor'], w, { again: 1100 });
+    add('near:goal', 'goal', 34, ['Pelea solo cerca de algo que ganar: una torre, Roshan o el Tormentor', 'Only fight near something to win: a tower, Roshan or the Tormentor'], w, { again: 1100 });
     if (stage === 2) add('five:up', 'move', 34, ['Partida abierta: antes de entrar cuenta a los tuyos en el minimapa, y no entres con uno menos', "The match is open: count your team on the minimap before you go in, and don't go in one short"], ['Una pelea perdida a esta altura deja tu base sin defensa. LastHit no cuenta a los tuyos por ti: míralo tú.', 'A fight lost this late leaves your base without defence. LastHit does not count your team for you: check it yourself.'], { again: 1100 });
     if (stage === 2 && core) add('side', 'farm', 35, ['Limpia la oleada que ya pasó el río y vuelve con los tuyos: más allá te atrapan solo', 'Clear the wave that is past the river and go back to your team: further on they catch you alone'], wCamps, { again: 1100 });
   }
@@ -151,6 +151,6 @@ const MAPS: Record<string, (at: string, was: Say) => Say> = {
   power: (at) => [`Runa de poder al ${at}: ve ya al río, antes que ellos`, `Power rune at ${at}: go to the river now, before they do`],
   bounty: (at) => [`Runa de recompensa al ${at}: tómala, da oro a todo tu equipo`, `Bounty rune at ${at}: take it, it gives gold to your whole team`],
   wisdom: (at) => [`Santuario de sabiduría al ${at}: 3 segundos dentro y te da experiencia`, `Shrine of Wisdom at ${at}: 3 seconds inside and it gives you experience`],
-  tormentor: (at) => [`Torturador al ${at}: ve con tu equipo, da oro a todos y suelta un objeto`, `Tormentor at ${at}: go with your team, it gives everybody gold and drops an item`],
+  tormentor: (at) => [`Tormentor al ${at}: ve con tu equipo, da oro a todos y suelta un objeto`, `Tormentor at ${at}: go with your team, it gives everybody gold and drops an item`],
   roshan: (_, was) => was,
 };

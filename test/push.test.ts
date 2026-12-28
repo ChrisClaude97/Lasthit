@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createPush, newer, PATIENCE, type News } from '../server/push';
+import { FEATURES } from '../src/features';
 import { creatorsText, isQuiet, local, mineText, names, patchText } from '../src/notify';
 import type { Notes } from '../src/types';
 import { DAYS, facts, guide, HOUR, ids, ORIGIN, start } from './server';
@@ -55,6 +56,14 @@ test('a patch without its list of changes waits a while and then says so; at nig
   w.later(9.5 * HOUR); /* 22:30 */ w.state.news = { latest: '7.43a', notes: notes('7.43', { [ids.invoker]: '7.43a' }) }; await w.on(2, null, { fav: [ids.invoker], quiet: null }); await w.on(3, null, { fav: [ids.invoker], tz: 'Asia/Tokyo' });
   assert.deepEqual((await w.take()).map((m) => m.to), [phone(2), phone(3)], 'awake: no quiet hours, or daytime there'); w.later(8 * HOUR); assert.deepEqual(await w.take(), []); w.later(2 * HOUR); assert.deepEqual((await w.take()).map((m) => m.to), [phone(1)], 'after 8:00');
 });
+test('a big change of the app is told once per device, only to who wants it; what was already out the first time is not told', async () => {
+  const w = await world(), big = FEATURES.find((f) => f.big)!.big!; await w.on(1, null, { app: true }); await w.on(2, null, { lang: 'en', app: true }); await w.on(3, null, { app: false });
+  assert.deepEqual(await w.take(), [], 'already out when the server started');
+  await w.app.db.q("update settings set value = '\"before\"' where key = 'push_app'");
+  const got = await w.take(); assert.deepEqual(got.map((m) => [m.to, m.body, m.data.url]).sort(), [[phone(1), `${big.es}.`, '/news'], [phone(2), `${big.en}.`, '/news']]);
+  assert.deepEqual(await w.take(), [], 'never twice');
+  assert.ok(FEATURES.every((f) => !f.big || (f.big.es.length <= 140 && f.big.en.length <= 140)), 'short enough for a phone');
+});
 test('creators they follow: one a day at most, grouped, and nothing they already saw', async () => {
   const w = await world(), fan = await w.join('Fan'), ana = await w.join('Ana'), beto = await w.join('Beto'); w.later(4 * DAYS); await w.on(1, fan.token); await w.on(2, fan.token, { creators: false }); await w.on(3, ana.token);
   for (const n of ['Ana', 'Beto']) await w.call('POST', `/api/users/${n}/follow`, fan.token, {});
@@ -92,17 +101,17 @@ test('two servers at the same time send one message', async () => {
   const w = await world(); await w.on(1, null, { fav: [ids.invoker] }); const other: Sent[] = [], twin = createPush({ app: w.app, origin: ORIGIN, heroes: () => facts.heroes, news: () => w.state.news, get: (async (_u: string, i: RequestInit) => { const b = JSON.parse(String(i.body)); other.push(...b); return new Response(JSON.stringify({ data: b.map(() => ({ status: 'ok', id: 'z' })) })); }) as unknown as typeof fetch });
   w.state.news = { latest: '7.43', notes: notes('7.43', { [ids.invoker]: '7.43' }) }; await Promise.all([w.push.pass(), twin.pass()]); assert.equal(w.sent.length + other.length, 1);
 });
-test('there is no fourth kind of notification', async () => {
+test('there is no kind of notification to sell or to call people back', async () => {
   const w = await world(); await w.on(1, null); await assert.rejects(w.db.q("insert into pushes (device_id, kind, key, title, body, url, at) values (1, 'promo', 'promo:1', 'x', 'x', '/', now())"));
 });
 test('which notifications they want belongs to the account: chosen on any device, it changes at once on the ones that get them', async () => {
-  const w = await world(), a = await w.join('Creador1'), b = await w.join('Creador2'), state = async () => (await w.call('GET', '/api/state', a.token)).body.me, kinds = async () => (await w.db.q('select token, patch, creators, mine, quiet_from, quiet_to from devices order by id')).map((d: any) => [d.token, d.patch, d.creators, d.mine, d.quiet_from, d.quiet_to]);
+  const w = await world(), a = await w.join('Creador1'), b = await w.join('Creador2'), state = async () => (await w.call('GET', '/api/state', a.token)).body.me, kinds = async () => (await w.db.q('select token, patch, creators, mine, app, quiet_from, quiet_to from devices order by id')).map((d: any) => [d.token, d.patch, d.creators, d.mine, d.app, d.quiet_from, d.quiet_to]);
   assert.equal((await state()).alerts, null, 'nothing chosen yet'); await w.on(1, a.token); await w.on(2, b.token); await w.on(3, null);
-  const want = { patch: true, creators: false, mine: false, quiet: null }, r = await w.call('PATCH', '/api/me', a.token, { alerts: want }); assert.deepEqual([r.status, r.body.alerts, r.body.prefs], [200, want, null], 'the heroes were never chosen');
-  assert.deepEqual(await kinds(), [[phone(1), true, false, false, null, null], [phone(2), true, true, true, 22, 8], [phone(3), true, true, true, 22, 8]], "only that account's devices");
+  const want = { patch: true, creators: false, mine: false, app: false, quiet: null }, r = await w.call('PATCH', '/api/me', a.token, { alerts: want }); assert.deepEqual([r.status, r.body.alerts, r.body.prefs], [200, want, null], 'the heroes were never chosen');
+  assert.deepEqual(await kinds(), [[phone(1), true, false, false, false, null, null], [phone(2), true, true, true, false, 22, 8], [phone(3), true, true, true, false, 22, 8]], "only that account's devices");
   // The heroes and this choice are kept apart: saving one never erases the other.
   await w.call('PATCH', '/api/me', a.token, { prefs: { fav: [ids.invoker], roles: [2] } }); assert.deepEqual([(await state()).prefs, (await state()).alerts], [{ fav: [ids.invoker], roles: [2] }, want]);
-  await w.call('PATCH', '/api/me', a.token, { alerts: { patch: 'yes', mine: true, quiet: [23, 7] } }); assert.deepEqual((await state()).alerts, { patch: false, creators: false, mine: true, quiet: [23, 7] }); assert.deepEqual((await state()).prefs, { fav: [ids.invoker], roles: [2] });
+  await w.call('PATCH', '/api/me', a.token, { alerts: { patch: 'yes', mine: true, quiet: [23, 7] } }); assert.deepEqual((await state()).alerts, { patch: false, creators: false, mine: true, app: false, quiet: [23, 7] }); assert.deepEqual((await state()).prefs, { fav: [ids.invoker], roles: [2] });
   assert.equal((await w.call('PATCH', '/api/me', a.token, { alerts: { quiet: [25, 3] } })).status, 422); assert.deepEqual((await state()).alerts.quiet, [23, 7]);
   assert.equal(JSON.stringify((await w.call('GET', '/api/users/Creador1')).body).includes('alerts'), false);
 });

@@ -34,7 +34,7 @@ test('the games a tab leaves out are said with their number, and they add up', (
   const nine = strings.es.va.noNine('7'); assert.match(nine, /7 no llegó a 9 puntos/); const { left, leftLane } = strings.es.cl; assert.equal(left('29', leftLane(false)), 'Las otras 29 no tienen un rival claro en su línea al minuto 10.'); assert.equal(left('1', leftLane(true)), 'La otra no tiene un rival claro en su línea al minuto 10.'); assert.equal(strings.es.cl.srcTitle('1.100', 'partidas de 7k+', '7.42a', '1.107'), 'Muestra: 1.100 de 1.107 partidas de 7k+, Parche 7.42a'); assert.equal(strings.es.cl.srcTitle('1.107', 'partidas de 7k+', '7.42a'), 'Muestra: 1.107 partidas de 7k+, Parche 7.42a');
   assert.doesNotMatch(read('src/hero/Situational.tsx'), /t\.va\.intro/);
 });
-test('the example of a guide has its three buttons, and none of them asks the server for anything', () => {
-  const f = read('src/creators/Welcome.tsx'), box = f.slice(f.indexOf('function Try()'), f.indexOf('/** What a published guide')); for (const k of ['t.cr.like', 't.cr.follow', 't.cr.share']) assert.ok(box.includes(k), k); assert.doesNotMatch(box, /call\(|fetch\(/);
-  assert.match(strings.es.cl.ex.liked, /no se guarda/); assert.match(strings.es.cl.ex.followed, /no se guarda/); assert.match(strings.es.cl.kept.title, /Solo en este dispositivo/);
+test('until somebody publishes, the creators page says so in one card: no example, no long rules, no list of tools', () => {
+  const tab = read('src/creators/Tab.tsx'), first = tab.slice(tab.indexOf('function First()'), tab.indexOf('export default')); assert.match(tab, /\{empty \? <First \/> : null\}/); assert.doesNotMatch(tab, /<Example|<Tools|<DataGuides|<Deal \/>/); assert.doesNotMatch(first, /t\.cr\.follow\b/);
+  for (const l of ['es', 'en'] as const) assert.ok(`${strings[l].cr.emptyTitle} ${strings[l].cr.emptyWhy}`.split(' ').length <= 20); assert.match(read('src/creators/Write.tsx'), /t\.cr\.rulesList/); assert.match(strings.es.cl.kept.title, /Solo en este dispositivo/);
 });

@@ -8,7 +8,6 @@ import { scopeText } from '../scopeText';
 import { heroById, useStore } from '../store';
 import type { Hero, Note } from '../types';
 import { c, Card, NoData, s, Section, Tx } from '../ui';
-import { Full } from '../wide';
 
 const DAYS = 14;
 const Link = ({ label, onPress }: { label: string; onPress: () => void }) => <Pressable accessibilityRole="button" onPress={onPress} style={{ minHeight: 44, justifyContent: 'center', flexShrink: 0 }}><Tx bold color={c.hot}>{label}</Tx></Pressable>;
@@ -18,10 +17,10 @@ function MyChanges() {
   const what = (n: Note, h: Hero) => n.name?.[lang] ?? h.ab.find((a) => a.key === n.on)?.[lang] ?? (n.on === 'talent' ? t.talents : null);
   const { t, lang, fav, notes, status } = useStore(), { go } = useNav(), id = status.live.id, known = notes.patch === id, rows = fav.filter((x) => heroById.has(x) && notes.heroes[x]?.length);
   return (
-    <Section title={t.me.changes} note={known && rows.length ? t.me.changesNote(status.live.latest) : undefined}>
+    <Section title={t.me.changes}>
       {!known ? <NoData title={t.me.noNotes(status.live.latest)} /> : !rows.length ? <NoData title={t.me.noChanges(status.live.latest)} /> : (
         <Card style={{ gap: 2, paddingVertical: 8 }}>
-          {rows.slice(0, 5).map((x) => {
+          {rows.slice(0, 3).map((x) => {
             const list = notes.heroes[x], h = heroById.get(x)!, say = (n: Note) => `${what(n, h) ? `${what(n, h)}: ` : ''}${n[lang]}`, one = list.find((n) => say(n).length <= 90) ?? list[0];
             return (
               <Pressable key={x} testID="my-change" accessibilityRole="button" accessibilityLabel={t.pl.name.changes(h.name, list.length)} onPress={() => go({ k: 'patch', hero: x })} style={({ pressed }) => [s.line, { paddingVertical: 8 }, pressed && { opacity: 0.6 }]}>
@@ -58,5 +57,5 @@ const Wait = ({ title }: { title: string }) => { const { t, stuck } = useStore()
 export default function Mine() {
   const { t, fav, loaded, full, needAll } = useStore();
   useEffect(() => { if (loaded && fav.length && !full) needAll(); }, [loaded, fav.length, full, needAll]);
-  return !loaded || !fav.length ? null : <Full testID="my-changes">{full ? <MyChanges /> : <Wait title={t.me.changes} />}</Full>;
+  return !loaded || !fav.length ? null : <View testID="my-changes">{full ? <MyChanges /> : <Wait title={t.me.changes} />}</View>;
 }

@@ -72,8 +72,8 @@ test('every hero with numbers can fill a guide that can be published, and it is 
 test('texts say the same things in both languages, without a word left in English', () => {
   const walk = (a: any, b: any, at: string) => { assert.equal(typeof a, typeof b, at); if (a && typeof a === 'object') { assert.deepEqual(Object.keys(a), Object.keys(b), at); for (const k of Object.keys(a)) walk(a[k], b[k], `${at}.${k}`); } };
   walk(counts.es, counts.en, 'counts');
-  // In Spanish the game calls it Torturador.
-  for (const [p, s] of src) if (!/glossary/.test(p)) for (const l of s.split('\n')) for (const m of l.matchAll(/'[^']*(?:\bel|\bEl|\bdel|\bal) Tormentor[^']*'/g)) assert.fail(`${p}: ${m[0]}`);
+  // The owner's word for it in both languages: Tormentor, as players say it.
+  for (const [p, x] of src) assert.doesNotMatch(x, /Torturador/, p);
 });
 test('a page has one main title: components never make another one, and a hero card is not a title', () => {
   for (const f of ['src/art.tsx', 'src/hero/Overview.tsx', 'src/creators/BuildView.tsx']) assert.doesNotMatch(readFileSync(f, 'utf8'), /h=\{1\}/, f);

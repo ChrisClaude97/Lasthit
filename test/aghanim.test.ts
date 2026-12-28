@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { AGHS, emptyBuild, readAghs } from '../src/creators';
 import { guideText } from '../src/creators/copy';
-import { EXAMPLE, exampleGuide } from '../src/creators/example';
+import { EXAMPLE, exampleGuide } from './example';
 import { MIN } from '../src/config';
 import notesJson from '../src/data/notes.json';
 import snapJson from '../src/data/snapshot.json';
@@ -95,7 +95,7 @@ test('a creator can say when to buy each upgrade and why: it is checked, kept an
   assert.equal(readAghs({ shard: { buy: 'maybe', why: 'x' } }), undefined); assert.equal(readAghs('no'), undefined); assert.deepEqual(readAghs({ scepter: { buy: 'some' } }), { scepter: { buy: 'some', why: '' } }); assert.deepEqual([...AGHS], ['shard', 'scepter']);
   assert.match(readFileSync('src/creators/Write.tsx', 'utf8'), /<Aghs/); assert.match(readFileSync('src/creators/GuidePage.tsx', 'utf8') + readFileSync('src/creators/Preview.tsx', 'utf8'), /AghsView/); assert.ok(ids.invoker);
 });
-test('the example is a whole guide, says it is one, and any guide can be taken away as text', () => {
+test('any guide can be taken away whole as text', () => {
   for (const lang of ['es', 'en'] as const) {
     const h = heroes.find((x) => x.id === EXAMPLE.hero)!, x = exampleGuide(snap, notes, h, items, lang)!; assert.ok(x.words > 150 && x.body.length <= 6000 && x.build.aghs?.shard && x.build.swaps?.length === 2 && x.build.order, lang); assert.doesNotMatch(x.body + x.title, /undefined|NaN/);
     const t = strings[lang], out = guideText({ title: x.title, body: x.body, pos: EXAMPLE.pos, patch: '7.42', videos: [], build: x.build }, h, t as never, lang, items, heroes, 'https://playlasthit.com/g/1', 'x'); assert.doesNotMatch(out, /undefined|NaN|\[object/);

@@ -26,7 +26,7 @@ import { pov } from './povText';
 const es = {
     home: 'Inicio',
     heroes: 'Héroes',
-    data: 'Datos',
+    data: 'Cómo calculamos',
     search: 'Busca un héroe', searchAll: 'Héroe, objeto o sección',
     clear: 'Borrar',
     none: 'Ningún héroe coincide.', didYouMean: (l: string[]) => (l.length > 3 ? '¿Quisiste decir uno de estos?' : `¿Quisiste decir ${l.length > 1 ? `${l.slice(0, -1).join(', ')} o ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `Ningún héroe se llama «${q}». Borra la búsqueda y vuelve la lista.`,
@@ -133,7 +133,7 @@ const es = {
     partNames: ['Habilidades', 'Objetos', 'Línea', 'Farmeo', 'Objetivos', 'Visión', 'Situacional'], ofHeroes: (n: number, all: number) => `${n} de ${all}`,
     yourChanges: 'Cambios en tus héroes', otherChanges: 'Cambios en los demás', allChanges: 'Cambios por héroe', valveText: 'Texto de Valve, sin resumir.', changesN: (n: number) => (n === 1 ? '1 cambio' : `${n} cambios`), noNotes: 'SIN DATO: las notas de Valve todavía no están disponibles.', baseStats: 'Valores base', otherChange: 'Otros cambios', seeChanges: 'Ver los cambios', whatChanged: (p: string) => `Qué cambió en el Parche ${p}`, heroChanges: (p: string) => `Cambios hasta el Parche ${p}`, showAll: 'Ver todos', noChanges: 'Valve no lo cambió en este parche.', freshHero: 'Héroe nuevo', freshText: 'Es tan nuevo que Valve todavía no le ha cambiado nada: así salió. Estas son sus habilidades.', changesOf: (n: number, all: number) => `${n} de ${all} héroes con cambios.`, hide: 'Ocultar',
     stale: (o: string | number) => `Los datos tienen ${o} días.`,
-    thresholds: 'Cuándo callamos',
+    thresholds: 'Cuándo sale SIN DATO',
     thresholdsText: 'Si la muestra es pequeña, la app dice SIN DATO en lugar de un número. No la rellena con rangos menores ni con parches viejos.',
     lang: 'Idioma',
     pics: {title: 'Imágenes',note: 'Retratos de héroes, iconos de habilidades y de objetos: son de Valve.',saved: (n: string,of: string) => `${n} de ${of} guardadas en este teléfono`,saving: (n: string,of: string) => `Guardando: ${n} de ${of}`,done: (of: string) => `Las ${of} imágenes están guardadas`,web: (of: string) => `La guía usa ${of} imágenes`,save: (web: boolean) => `Guardar todas ahora (unos ${web ? 6 : 50} MB)`,wifi: 'Con Wi-Fi, la app del teléfono las guarda sola. Si una imagen no carga, ves las iniciales.'},
@@ -176,7 +176,7 @@ const es = {
     objTitle: 'Objetivos', objNote: (w: string) => `Promedio por partida, en ${w}.`, towerDmg: 'Daño a torres', towers: 'Torres derribadas', roshans: 'Roshan (último golpe)', fightsIn: 'Participa en peleas',
     sightTitle: 'Visión', obsAvg: 'Observadores por partida', senAvg: 'Centinelas por partida', firstObs: 'Primer observador', wardMap: 'Dónde pone observadores', wardMapAll: 'Dónde ponen visión los profesionales',
     wardNote: 'Cuanto más fuerte el color, más observadores se pusieron ahí. Los números son los puntos más usados.', phases: ['0 a 10 min', '10 a 25 min', '25 min o más'], radiant: 'Radiant', dire: 'Dire', wards: 'observadores',
-    clockTitle: 'Reloj de objetivos', clockNote: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales.`, first: { tower: 'Primera torre', roshan: 'Primer Roshan', roshan2: 'Segundo Roshan', tormentor: 'Primer Torturador', barracks: 'Primer cuartel' },
+    clockTitle: 'Reloj de objetivos', clockNote: (n: string, p: string) => `Parche ${p}. Muestra: ${n} partidas profesionales.`, first: { tower: 'Primera torre', roshan: 'Primer Roshan', roshan2: 'Segundo Roshan', tormentor: 'Primer Tormentor', barracks: 'Primer cuartel' },
     clockRow: (a: string, b: string) => `La mitad de las veces, entre el ${a} y el ${b}`, winsAfter: (p: string) => `Quien lo consigue gana el ${p}`, minute: (m: string) => `Minuto ${m}`, cause: 'Ganar más después de un objetivo no prueba que sea por el objetivo: quien va ganando lo consigue más fácil.',
 
     situ: 'Según el rival', situNote: (w: string) => `Solo objetos comprados con este héroe en ${w}. El efecto sale del texto de Valve.`,
@@ -193,7 +193,7 @@ export type Strings = typeof es;
 const en: Strings = {
     home: 'Home',
     heroes: 'Heroes',
-    data: 'Data',
+    data: 'How we count',
     search: 'Find a hero', searchAll: 'Hero, item or section',
     clear: 'Clear',
     none: 'No hero matches.', didYouMean: (l: string[]) => (l.length > 3 ? 'Did you mean one of these?' : `Did you mean ${l.length > 1 ? `${l.slice(0, -1).join(', ')} or ${l[l.length - 1]}` : l[0]}?`), noneTap: (q: string) => `No hero is called “${q}”. Clear the search and the list comes back.`,

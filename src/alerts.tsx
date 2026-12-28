@@ -31,7 +31,7 @@ function useAlertsState() {
   /** `only`: they turned on one switch. Without it they said yes to all three. */
   const allow = useCallback(async (only?: Kind) => {
     setAsk(null); if (!phone) return false; const ok = await phone.allow().catch(() => false); look();
-    change((s) => ({ ...s, on: ok, asked: { fav: true, follow: true }, choice: !ok ? s.choice : only ? { ...s.choice, [only]: true } : chose(s.choice) ? s.choice : { ...s.choice, patch: true, creators: true, mine: true } })); return ok;
+    change((s) => ({ ...s, on: ok, asked: { fav: true, follow: true }, choice: !ok ? s.choice : only ? { ...s.choice, [only]: true } : chose(s.choice) ? s.choice : { ...s.choice, patch: true, creators: true, mine: true, app: true } })); return ok;
   }, [change, look]);
   const set = useCallback((c: Partial<Choice>) => change((s) => ({ ...s, choice: { ...s.choice, ...c } })), [change]);
 

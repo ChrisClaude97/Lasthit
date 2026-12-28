@@ -10,7 +10,7 @@ export interface Phone {
   allow(): Promise<boolean>;
   /** The address of this phone: Expo's in the installed app, and the browser's own on the web. */
   token(): Promise<string | null>;
-  /** The three kinds in the phone's own settings, in the person's language. */
+  /** The four kinds in the phone's own settings, in the person's language. */
   names(lang: Lang): Promise<void>;
   onTap(open: (url: string) => void): () => void;
   /** Opens the phone's settings, where that is possible. */

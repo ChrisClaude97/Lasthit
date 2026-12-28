@@ -72,7 +72,7 @@ test('7. Compare starts with the list it was opened from, keeps its position in 
   for (const k of ['ofList', 'ofMine', 'ofRecent'] as const) { assert.ok(c.includes(`t.au.${k}`)); assert.equal(new Set(LANGS.map((x) => strings[x].au[k])).size, 2); } assert.match(c, /blocks\(h, snap, items, side, plays\(h\) \? pos : undefined\)/);
 });
 test('8. without new guides the best place of the front page is not for saying so', () => {
-  const home = read('src/screens/Home.tsx'), at = (k: string) => { const i = home.indexOf(k); assert.ok(i > 0, k); return i; }; assert.ok(at('{guides.length ? <NewGuides list={guides} /> : null}') < at('<HeroOfTheWeek')); assert.ok(at('!guides.length ? <NoNewGuides />') > at('testID="panel-card"'));
+  const home = read('src/screens/Home.tsx'), at = (k: string) => { const i = home.indexOf(k); assert.ok(i > 0, k); return i; }; assert.ok(at('<PickButton />') < at('{guides.length ? <NewGuides list={guides} /> : null}')); assert.ok(at('!guides.length ? <NoNewGuides />') > at('<PickButton />'));
   for (const l of LANGS) assert.ok(strings[l].me.newNone.length < 70);
 });
 test('9. missing data has one name everywhere: SIN DATO, NO DATA', () => {

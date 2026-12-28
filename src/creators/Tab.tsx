@@ -9,7 +9,7 @@ import { c, Card, Chip, day, Head, NoData, Row, s, Section, Tx } from '../ui';
 import { Cols, Full, useWide } from '../wide';
 import { CONNECTED, useLoad, useServer, type GuideCard, type Person } from './api';
 import { useMyDraft } from './mine';
-import { DataGuides, Deal, Example, Tools } from './Welcome';
+import { Deal } from './Welcome';
 import { Avatar, Button, GuideRow, Icon, PATHS, PersonRow, Status } from './parts';
 
 type Ranking = { top: Person[]; week: GuideCard[]; fresh: Person[] };
@@ -41,17 +41,15 @@ function Found({ q, early, clear }: { q: string; early: boolean; clear: () => vo
     </Section>
   );
 }
-/** Nobody has published yet. It says so, tells how it works and lets anybody try it, without an account and without made-up guides. */
+/** Nobody has published yet: one line, the way to write one and the draft somebody left here. */
 function First() {
-  const { t, lang } = useStore(), { me } = useServer(), { go } = useNav(), wide = useWide(), mine = useMyDraft();
+  const { t, lang } = useStore(), { me } = useServer(), { go } = useNav(), mine = useMyDraft();
   return (
-    <Full><Section title={t.cr.emptyTitle} note={t.cr.emptyWhy}>
-      {mine ? <Card testID="my-draft" style={{ gap: 10, borderLeftWidth: 4, borderLeftColor: c.fresh }}><Tx bold>{t.cl.kept.guide(heroById.get(mine.hero)?.name ?? '', day(mine.at / 1000, lang))}.</Tx><View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={t.cl.kept.go} onPress={() => go({ k: 'write' })} /></View></Card> : null}
-      <Card testID="first-guide" style={{ gap: wide ? 22 : 16, padding: wide ? 24 : 16 }}>
-        <View style={{ flexDirection: wide ? 'row' : 'column', gap: wide ? 28 : 16 }}>{t.cr.steps.map(([a, d], i) => <View key={a} style={{ flexDirection: 'row', gap: 12, ...(wide ? { flex: 1 } : null) }}><Head size={26} color={c.hot} style={{ width: 20 }}>{i + 1}</Head><View style={{ flex: 1, gap: 2 }}><Tx bold>{a}</Tx><Tx size={15} color={c.dim}>{d}</Tx></View></View>)}</View>
-        <View style={wide ? { width: 320 } : null}><Button label={me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}
-      </Card>
-    </Section></Full>
+    <Full><Card testID="first-guide" style={{ gap: 12, maxWidth: 640 }}>
+      <View style={{ gap: 3 }}><Head size={24}>{t.cr.emptyTitle}</Head><Tx color={c.dim}>{t.cr.emptyWhy}</Tx></View>
+      {mine ? <Tx testID="my-draft" bold color={c.fresh}>{t.cl.kept.guide(heroById.get(mine.hero)?.name ?? '', day(mine.at / 1000, lang))}.</Tx> : null}
+      <View style={{ alignItems: 'flex-start' }}><Button label={mine ? t.cl.kept.go : me ? t.cr.publish : t.cr.tryIt} onPress={() => go({ k: 'write' })} /></View>
+    </Card></Full>
   );
 }
 export default function CreatorsTab() {
@@ -70,7 +68,7 @@ export default function CreatorsTab() {
       {find ? <Full><Found q={find} early={empty} clear={() => setQ('')} /></Full> : null}
       {!rank ? <Status error={error} retry={() => { load(); home.load(); }} /> : (
         <>
-          {empty ? <><First /><Tools /><DataGuides /><Full><Example /></Full><Deal /></> : null}
+          {empty ? <First /> : null}
           {home.data?.featured ? <Section title={t.cr.featured}><GuideRow g={home.data.featured} /></Section> : null}
           {empty && !me ? null : <View style={{ gap: 10 }}>{empty ? null : <><Button label={t.cr.publish} onPress={() => go({ k: 'write' })} />{me ? null : <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx>}</>}{me ? <Button tone="plain" label={t.cr.following} onPress={() => go({ k: 'following' })} /> : null}{me?.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}</View>}
           {empty ? null : <Section title={t.cr.ranking} note={{ top: t.cr.topNote, week: t.cr.weekNote, fresh: t.cr.freshNote }[by]}>
@@ -78,7 +76,7 @@ export default function CreatorsTab() {
             {!list.length ? <NoData title={t.cr.rankEmpty} /> : by === 'week' ? <View style={{ gap: 12 }}>{rank.week.map((g) => <GuideRow key={g.id} g={g} />)}</View>
               : <Card style={{ gap: 0, paddingVertical: 6 }}>{(list as Person[]).map((p) => <PersonRow key={p.name} p={p} />)}</Card>}
           </Section>}
-          {empty ? null : <><Tools /><Deal short /></>}
+          {empty ? null : <Deal short />}
         </>
       )}
       {empty ? null : <Button tone="plain" label={t.gr.readRules} onPress={() => go({ k: 'legal', doc: 'rules' })} />}<Tx size={14} color={c.dim}>{t.legal}</Tx>

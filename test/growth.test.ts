@@ -6,6 +6,7 @@ import * as growth from '../src/growth';
 import { strings } from '../src/i18n';
 import { cardOfDay, CARDS, DECK, TOPICS } from '../src/learn';
 import { lines } from '../src/news';
+import { PRO } from '../src/proNews';
 import { alive, broken, checked, coming, PATCH, readClock, roshanBack, THINGS, warnings, type Thing } from '../src/timings';
 import type { Entry, Notes, Snapshot, StaticData } from '../src/types';
 import { heroOfTheWeek, latestWeek, weekOf } from '../src/weekly';
@@ -62,13 +63,13 @@ test('learning cards: both languages, only this patch, and every example has its
   }
   assert.ok(CARDS.every((c) => c.es[1] !== c.en[1]));
 });
-test('the changelog: dated, newest first, one data line a day, and nothing about the server without it', () => {
-  const log: Entry[] = [{ at: 1000 + 86400 * 2, k: 'data', id: '9.1', pro: 5, ranked: 1000, checks: 1 }, { at: 900 + 86400 * 2, k: 'data', id: '9.1', pro: 4, ranked: 900, checks: 1 }, { at: 500 + 86400, k: 'patch', id: '9.1', first: 0 }, { at: 400 + 86400, k: 'fail', what: 'secret reason' }, { at: 300, k: 'week', id: '9.1', from: '2026-12-01', cut: '2026-12-08', hero: 2, a: [1, 1], b: [1, 1] }, { at: 200, k: 'week', id: '9.1', from: '9.0', hero: 3, a: [1, 1], b: [1, 1] }];
+test('what is new: only patches, the big changes of the app and professional Dota with its source, newest first', () => {
+  const log: Entry[] = [{ at: 1000 + 86400 * 2, k: 'data', id: '9.1', pro: 5, ranked: 1000, checks: 1 }, { at: 500 + 86400, k: 'patch', id: '9.1', first: 0 }, { at: 400 + 86400, k: 'fail', what: 'secret reason' }, { at: 200, k: 'week', id: '9.1', from: '9.0', hero: 3, a: [1, 1], b: [1, 1] }], big = FEATURES.filter((f) => f.big);
   for (const lang of ['es', 'en'] as const) {
-    const full = lines(log, strings[lang], lang, true, () => 'Axe'), some = lines(log, strings[lang], lang, false, () => ''); assert.equal(full.length, FEATURES.length + 4); assert.equal(some.length, FEATURES.filter((f) => !f.server).length + 3);
-    assert.ok(full.every((x, i) => !i || full[i - 1].at >= x.at)); assert.ok(full.some((x) => /9\.1.*1[.,]000/.test(x.text)) && !full.some((x) => /900|secret/.test(x.text)) && full.some((x) => x.text.includes('Axe')));
+    const full = lines(log, strings[lang], lang, true), some = lines(log, strings[lang], lang, false); assert.equal(full.length, 1 + big.length + PRO.length); assert.equal(some.length, 1 + big.filter((f) => !f.server).length + PRO.length);
+    assert.ok(full.every((x, i) => !i || full[i - 1].at >= x.at)); assert.ok(!full.some((x) => /1[.,]000|secret/.test(x.text))); assert.ok(full.filter((x) => x.kind === 'pro').every((x) => /^https:\/\//.test(x.link!.url) && x.link!.from));
   }
-  assert.ok(FEATURES.every((f) => /^\d{4}-\d\d-\d\d$/.test(f.day) && f.es !== f.en));
+  assert.ok(big.length >= 4 && big.length < 12); assert.ok(FEATURES.every((f) => /^\d{4}-\d\d-\d\d$/.test(f.day) && f.es !== f.en)); assert.ok(PRO.every((p) => p.es !== p.en && Date.parse(p.day) < Date.now()));
 });
 test('the new texts exist in both languages', () => {
   const flat = (x: unknown, p = ''): string[] => (typeof x === 'object' && x ? Object.entries(x).flatMap(([k, v]) => flat(v, `${p}.${k}`)) : [p]); assert.deepEqual(flat(growth.es), flat(growth.en));

@@ -29,8 +29,8 @@ const es = {
   },
   /** What the install button really does, said before it does it. */
   put: {
-    title: 'Instalar LastHit', short: 'Instalar', hint: 'Un icono para abrir LastHit. Gratis y sin tienda.', whatTitle: 'Qué se instala',
-    what: ['Un icono de LastHit que abre esta misma web en su propia ventana.', 'Es gratis. No pasa por ninguna tienda y no descarga ningún programa.', 'La guía se abre también sin conexión, con los últimos datos que viste.'], go: 'Instalar ahora',
+    title: 'Añadir a pantalla de inicio', short: 'Añadir', hint: 'Un icono para abrir LastHit. Gratis y sin tienda.', whatTitle: 'Qué se añade',
+    what: ['Un icono de LastHit que abre esta misma web en su propia ventana.', 'Es gratis. No pasa por ninguna tienda y no descarga ningún programa.', 'La guía se abre también sin conexión, con los últimos datos que viste.'], go: 'Añadir ahora',
     offPhone: 'Para quitarlo, mantén pulsado el icono y elige quitarlo o desinstalarlo.', offComputer: 'Para quitarlo, ábrelo y elige Desinstalar en su menú de tres puntos.',
   },
 };
@@ -60,8 +60,8 @@ const en: Strings = {
     more: 'More against each enemy', moreNote: 'This counts the whole match. For the lane and for the items there are two other tabs.', lane: 'Its lane against each enemy', change: 'What changes with the enemy',
   },
   put: {
-    title: 'Install LastHit', short: 'Install', hint: 'An icon to open LastHit. Free, no store.', whatTitle: 'What gets installed',
-    what: ['A LastHit icon that opens this same website in its own window.', 'It is free. It goes through no store and downloads no program.', 'The guide also opens offline, with the last data you saw.'], go: 'Install now',
+    title: 'Add to home screen', short: 'Add', hint: 'An icon to open LastHit. Free, no store.', whatTitle: 'What gets added',
+    what: ['A LastHit icon that opens this same website in its own window.', 'It is free. It goes through no store and downloads no program.', 'The guide also opens offline, with the last data you saw.'], go: 'Add now',
     offPhone: 'To remove it, hold the icon and choose remove or uninstall.', offComputer: 'To remove it, open it and choose Uninstall in its three-dot menu.',
   },
 };

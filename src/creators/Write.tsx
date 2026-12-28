@@ -187,7 +187,7 @@ export default function Write({ id, hero: start }: { id?: number; hero?: number 
       <Section title={t.cr.pickRole}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((p) => <PosChip key={p} p={p} on={pos === p} onPress={() => { put({ pos: p }); if (fail?.field === 'pos') setFail(null); }} />)}</View><Fail text={errorOf('pos')} /></Section>
       <Field label={t.cr.guideTitle} value={title} onChangeText={(x) => put({ title: x })} maxLength={80} placeholder={t.cr.titleHint} note={few('title', title, false)} error={shortOf('title', title)} />
       <Field label={t.cr.body} value={body} onChangeText={(x) => put({ body: x })} maxLength={6000} multiline note={[t.cr.bodyHint, few('body', body)].filter(Boolean).join(' ')} style={{ minHeight: 220 }} error={shortOf('body', body)} />
-      <Section title={t.cr.videoLinks} note={young ? t.say.prepare(day(me!.linksFrom!, lang)) : undefined}>
+      <Section title={t.cr.videoLinks} note={young ? t.say.prepare(day(me!.linksFrom!, lang)) : me ? undefined : t.cr.videosWhen}>
         {videos.map((v, i) => <Field key={i} label={`${t.cr.videoHint} (${i + 1})`} value={v} onChangeText={(x) => put({ videos: videos.map((y, j) => (j === i ? x : y)) })} autoCapitalize="none" autoCorrect={false} keyboardType="url" maxLength={300} error={fail?.field === 'videos' && (fail.at ?? i) === i ? fail.text : null} />)}
         {videos.length >= 4 ? null : <Button tone="plain" label={t.cr.addVideo} onPress={() => put({ videos: [...videos, ''] })} />}
       </Section>

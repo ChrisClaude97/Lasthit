@@ -20,12 +20,13 @@ export default function Legal({ doc }: { doc: Doc }) {
   );
 }
 /** At the foot of the main pages: whose guide this is, where the numbers come from, and the four texts. */
-export function Footer() {
-  const { t, lang } = useStore(), { go } = useNav();
+/** `here`: on the page of how we count itself, without the way to it. */
+export function Footer({ here }: { here?: boolean }) {
+  const { t, lang } = useStore(), { go, section } = useNav();
   return (
     <View testID="footer" style={{ gap: 8 }}>
       <Tx size={14} color={c.dim}>{t.legal}</Tx><Tx size={14} color={c.dim}>{t.credit}</Tx>
-      <Row>{DOCS.map((k) => <Chip key={k} label={LEGAL[lang][k].title} onPress={() => go({ k: 'legal', doc: k })} />)}</Row>
+      <Row>{here ? null : <Chip label={t.data} onPress={() => section(5)} />}{DOCS.map((k) => <Chip key={k} label={LEGAL[lang][k].title} onPress={() => go({ k: 'legal', doc: k })} />)}</Row>
     </View>
   );
 }

@@ -12,12 +12,12 @@ import { c, Chip, Row, s, Tx } from '../ui';
 
 /** Dark or light. Dark is how everybody starts. */
 function Colors() {
-  const { lang } = useStore(), [on, set] = useState<Theme>(themeNow), w = lang === 'es' ? { t: 'Colores', dark: 'Oscuro', light: 'Claro' } : { t: 'Colors', dark: 'Dark', light: 'Light' };
+  const { lang } = useStore(), [on, set] = useState<Theme>(themeNow), w = lang === 'es' ? { t: 'Tema', dark: 'Oscuro', light: 'Claro' } : { t: 'Theme', dark: 'Dark', light: 'Light' };
   return <View testID="colors" style={s.between}><Tx bold size={18}>{w.t}</Tx><Row>{(['dark', 'light'] as const).map((k) => <Chip key={k} label={w[k]} on={on === k} onPress={() => { paint(k, true); set(k); }} />)}</Row></View>;
 }
 
 export default function Settings() {
-  const { t, lang, both, setBoth } = useStore(), { go } = useNav(), how = useInstall(), { me, state } = useServer();
+  const { t, lang, both, setBoth } = useStore(), { go, section } = useNav(), how = useInstall(), { me, state } = useServer();
   return (
     <Page title={t.me.settings}>
       <View style={s.between}><Tx bold size={18}>{t.lang}</Tx><LangSwitch /></View>
@@ -30,7 +30,7 @@ export default function Settings() {
       <AlertsSettings />
       <View style={{ gap: 10 }}>
         {how ? <Button tone="plain" label={t.gr.put.title} onPress={() => go({ k: 'install' })} /> : null}{me?.steam ? <Button tone="plain" label={me.dota ? t.ten.title : t.ten.acc.connect} onPress={() => go({ k: 'summary' })} /> : null}
-        <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} />
+        <Button tone="plain" label={t.gr.news} onPress={() => go({ k: 'news' })} /><Button tone="plain" label={t.data} onPress={() => section(5)} />
         {CONNECTED ? <><Button tone="plain" label={t.gr.invite} onPress={() => go({ k: 'invite' })} /><Button tone="plain" label={t.gr.idea} onPress={() => go({ k: 'feedback', kind: 'idea' })} /></> : null}
         <Button tone="plain" label={t.gr.legal} onPress={() => go({ k: 'legal', doc: 'about' })} />
       </View>

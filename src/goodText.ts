@@ -1,9 +1,9 @@
 /** The words around Valve's own texts in the section of items. */
 const es = {
   title: 'Objetos', note: (p: string) => `Precio, componentes y qué hace cada uno. Textos y números de los archivos de Valve, parche ${p}.`, search: 'Buscar objeto',
-  kinds: { all: 'Tienda', use: 'Se gastan', one: 'Se compran enteros', up: 'Se arman', part: 'Solo componentes', neutral: 'Neutrales', drop: 'Roshan, Torturador y lotos' }, count: (n: number) => (n === 1 ? '1 objeto' : `${n} objetos`),
+  kinds: { all: 'Tienda', use: 'Consumibles', one: 'Básicos', up: 'Mejoras', part: 'Componentes', neutral: 'Neutrales', drop: 'Roshan y Tormentor' }, count: (n: number) => (n === 1 ? '1 objeto' : `${n} objetos`),
   gold: (g: string) => `${g} de oro`, free: 'Gratis', nogold: 'No se compra con oro', does: 'Qué hace', gives: 'Qué da', noText: 'Es un componente: Valve no le pone más texto.',
-  mana: 'Maná', cd: 'Tiempo de recarga', secs: (n: string) => `${n} s`, made: 'Se arma con', recipe: 'Receta', whole: 'Se compra entero, sin componentes.', total: 'Total', into: 'Sirve para armar', see: 'Ver todo sobre este objeto', none: (q: string) => `Ningún objeto coincide con «${q}».`,
+  mana: 'Maná', cd: 'Tiempo de recarga', secs: (n: string) => `${n} s`, made: 'Se arma con', recipe: 'Receta', whole: 'No tiene componentes.', total: 'Total', into: 'Se usa para', see: 'Ver todo sobre este objeto', none: (q: string) => `Ningún objeto coincide con «${q}».`,
   back: 'Todos los objetos', lost: 'Ese objeto no está en el parche actual. Búscalo aquí por su nombre.', open: 'Qué hace', shut: 'Cerrar', homeItems: 'Objetos', homeHeroes: 'Héroes',
   stock: (n: number, max: number, m: string) => `La tienda empieza con ${n}, guarda ${max} como mucho y repone uno cada ${m}.`,
   sold: (m: string) => `La tienda lo vende desde el minuto ${m}.`,
@@ -18,12 +18,12 @@ const es = {
     items: 'Objetos', extras: 'Mejoras que se le añaden', who: { any: 'Cualquier héroe', str: 'Fuerza', agi: 'Agilidad', int: 'Inteligencia', all: 'Universal' } as Record<string, string>, only: (l: string) => `Para: ${l}`,
     picks: 'Cuáles elige más cada héroe en cada posición está en su guía, en la pestaña Objetos, con sus partidas.', see: 'Ver los objetos neutrales', of: (n: number, m: string) => `Neutral de nivel ${n}, desde el minuto ${m}`, extraOf: (n: number, m: string) => `Mejora de un neutral de nivel ${n}, desde el minuto ${m}`,
   },
-  drop: { aegis: 'Lo suelta Roshan, siempre', roshans_banner: 'Lo suelta Roshan desde su segunda muerte', cheese: 'Lo suelta Roshan desde su tercera muerte', refresher_shard: 'Lo suelta Roshan desde su tercera muerte', horn_of_battle_greater: 'Lo suelta el Torturador, siempre', famango: 'Sale en los estanques de lotos', great_famango: 'Se junta con 3 Lotos Curativos, o sale ya hecho en los estanques más tarde', greater_famango: 'Se junta con 2 Grandes Lotos Curativos, o sale ya hecho en los estanques al final' } as Record<string, string>,
+  drop: { aegis: 'Lo suelta Roshan, siempre', roshans_banner: 'Lo suelta Roshan desde su segunda muerte', cheese: 'Lo suelta Roshan desde su tercera muerte', refresher_shard: 'Lo suelta Roshan desde su tercera muerte', horn_of_battle_greater: 'Lo suelta el Tormentor, siempre', famango: 'Sale en los estanques de lotos', great_famango: 'Se junta con 3 Lotos Curativos, o sale ya hecho en los estanques más tarde', greater_famango: 'Se junta con 2 Grandes Lotos Curativos, o sale ya hecho en los estanques al final' } as Record<string, string>,
 };
 type Strings = typeof es;
 const en: Strings = {
   title: 'Items', note: (p) => `Price, components and what each one does. Texts and numbers from Valve's files, patch ${p}.`, search: 'Search an item',
-  kinds: { all: 'Shop', use: 'Used up', one: 'Bought whole', up: 'Built', part: 'Only components', neutral: 'Neutral', drop: 'Roshan, Tormentor and lotuses' }, count: (n) => (n === 1 ? '1 item' : `${n} items`),
+  kinds: { all: 'Shop', use: 'Consumables', one: 'Basics', up: 'Upgrades', part: 'Components', neutral: 'Neutral', drop: 'Roshan and Tormentor' }, count: (n) => (n === 1 ? '1 item' : `${n} items`),
   gold: (g) => `${g} gold`, free: 'Free', nogold: 'Gold does not buy it', does: 'What it does', gives: 'What it gives', noText: 'It is a component: Valve writes nothing else about it.',
   mana: 'Mana', cd: 'Cooldown', secs: (n) => `${n} s`, made: 'Built from', recipe: 'Recipe', whole: 'Bought whole, without components.', total: 'Total', into: 'Used to build', see: 'See everything about this item', none: (q) => `No item matches “${q}”.`,
   back: 'All items', lost: 'That item is not in the current patch. Look for it here by its name.', open: 'What it does', shut: 'Close', homeItems: 'Items', homeHeroes: 'Heroes',

@@ -69,17 +69,4 @@ function Words() {
     </View>
   );
 }
-/** A tip on the front page. It changes each day, each time they come back to the page, and with the button. */
-export function LearnCard() {
-  const { t, lang } = useStore(), { go } = useNav(), shown = useShown(), [turn, setTurn] = useState(0), away = useRef(false), x = cardOfDay(Date.now(), turn), said = useSaid(t.pl.name.learn(x[lang][0]));
-  useEffect(() => { if (!shown) away.current = true; else if (away.current) { away.current = false; setTurn((n) => n + 1); } }, [shown]);
-  return (
-    <View testID="learn-card"><Card style={{ gap: 6, backgroundColor: c.raised, borderTopWidth: 5, borderTopColor: TONE[x.topic] }}>
-      <Pressable testID="tip" accessibilityRole="button" {...said.button} onPress={() => go({ k: 'learn', card: x.id })} style={({ pressed }) => ({ gap: 6, opacity: pressed ? 0.75 : 1 })}>
-        <Tx size={14} bold color={TONE[x.topic]}>{`${t.gr.learn}. ${t.gr.topics[x.topic]}`}</Tx><Head h={2} size={28}>{x[lang][0]}</Head><Tx {...said.lines}>{x[lang][1]}</Tx>
-      </Pressable>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingTop: 6 }}><Button label={t.gr.another} onPress={() => setTurn(turn + 1)} /><Button tone="plain" label={t.gr.allCards(CARDS.length)} onPress={() => go({ k: 'learn' })} /></View>
-    </Card></View>
-  );
-}
 export const MapPage = (at: MapView) => { const { t } = useStore(); return <Page wide="own" title={t.map}><View style={{ margin: -16 }}><MapScreen inside {...at} /></View></Page>; };

@@ -86,3 +86,7 @@ create table if not exists steam_tries (user_id int primary key references users
 create table if not exists gifts (match bigint primary key, day date not null);
 -- Only if they want an answer.
 alter table feedback add column if not exists email text;
+-- The fourth kind of notification: a big change in LastHit.
+alter table devices add column if not exists app boolean not null default false;
+alter table pushes drop constraint if exists pushes_kind_check;
+alter table pushes add constraint pushes_kind_check check (kind in ('patch', 'creators', 'mine', 'app'));

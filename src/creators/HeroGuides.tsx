@@ -8,12 +8,11 @@ import { Portrait, PosChip } from '../art';
 import { scopeText } from '../scopeText';
 import { c, Chip, day, NoData, num, pct, Row, s, Section, Tx } from '../ui';
 import { CONNECTED, useLoad, useServer, type GuideCard } from './api';
-import { Deal, Example } from './Welcome';
 import { Button, GuideRow, Status } from './parts';
 
 /** The app's own guide on top, then the creators', with their filters. `inside`: already on the hero's page. */
 export default function HeroGuides({ hero, inside }: { hero: Hero; /** Already on the hero's page: opens its first tab. */ inside?: () => void }) {
-  const { t, lang, snap } = useStore(), { go } = useNav(), { call, me } = useServer(), [pos, setPos] = useState(0), [now, setNow] = useState(false), [show, setShow] = useState(false), [sort, setSort] = useState<'likes' | 'new'>('likes');
+  const { t, lang, snap } = useStore(), { go } = useNav(), { call, me } = useServer(), [pos, setPos] = useState(0), [now, setNow] = useState(false), [sort, setSort] = useState<'likes' | 'new'>('likes');
   const path = `/api/guides?hero=${hero.id}${pos ? `&pos=${pos}` : ''}${now ? '&now=1' : ''}&sort=${sort}`, { data, error, load } = useLoad<{ list: GuideCard[]; more: boolean }>(path);
   const [rest, setRest] = useState<{ list: GuideCard[]; more: boolean; page: number } | null>(null);
   useEffect(() => setRest(null), [path]);
@@ -41,11 +40,9 @@ export default function HeroGuides({ hero, inside }: { hero: Hero; /** Already o
           </View>
         ) : null}
         {!data ? <Status error={error} retry={load} /> : list.length ? <View style={{ gap: 12 }}>{list.map((g) => <GuideRow key={g.id} g={g} />)}</View> : <NoData title={pos || now ? t.cr.none : t.cr.noneOf(hero.name)} why={t.cr.first} />}
-        {CONNECTED && data && !list.length ? <Pressable accessibilityRole="button" onPress={() => setShow(!show)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{show ? t.me.less : t.cl.ex.title}</Tx></Pressable> : null}
         {more ? <Button tone="plain" label={t.cr.more} onPress={next} /> : null}
         {CONNECTED ? <Button label={t.cr.publishFor(hero.name)} onPress={() => go({ k: 'write', hero: hero.id })} /> : null}{CONNECTED && !me ? <Tx testID="needs-account" size={14} color={c.dim}>{t.au.maker.needs}</Tx> : null}
       </Section>
-      {show ? <Example /> : null}{CONNECTED ? <Deal short /> : null}
     </>
   );
 }

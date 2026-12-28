@@ -43,7 +43,7 @@ test('4. the best stretch of a hero takes the same games as a head to head', () 
 test('5. every date that says how fresh the numbers are has its time zone, and the page says what is live and what is not', () => {
   const at = snap.sources.ranked.to; assert.match(zone(at), /^GMT(?:[+\u2212]\d{1,2}(?::\d\d)?)?$/); for (const l of LANGS) assert.equal(when(at, l), `${moment(at, l)} ${zone(at)}`);
   for (const f of ['src/Stamp.tsx', 'src/hero/Source.tsx', 'src/screens/Patch.tsx']) assert.doesNotMatch(read(f), /[^.\w]moment\(/, f);
-  const home = read('src/screens/Home.tsx'); assert.match(home, /t\.ck\.data\(snap\.patch\.latest\)/); assert.match(home, /testID="not-live"[^>]*>\{t\.ck\.panel\(last\)\}/);
+  assert.match(read('src/screens/Home.tsx'), /<Fresh \/>/);
   assert.match(strings.es.ck.data('7.42a'), /7\.42a, no en vivo/); assert.match(strings.en.ck.data('7.42a'), /7\.42a data, not live/); for (const l of LANGS) assert.match(strings[l].ck.panel('Última partida: hoy'), /Última partida: hoy\.$/);
 });
 test('6. a comparison lights Compare in the menu, wherever it was opened from, and its list of heroes says who leaves, why a hero is gray and how to close it', () => {

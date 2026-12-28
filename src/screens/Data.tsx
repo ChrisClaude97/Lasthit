@@ -7,9 +7,10 @@ import { useTitle } from '../address';
 import { heroes, items, useStore } from '../store';
 import { Footer } from './Legal';
 import type { Source } from '../types';
-import { c, Card, Chip, day, Head, lasts, moment, num, Section, Tx, when, zone } from '../ui';
+import { c, Card, day, Head, lasts, moment, num, Section, Tx, when, zone } from '../ui';
 import { useLast } from '../Stamp';
 import { Cols, Full, useWide } from '../wide';
+import { WrKey } from '../WrKey';
 
 /** Official pictures kept on the phone, so the guide looks the same without a connection. */
 function Pictures() {
@@ -26,7 +27,7 @@ function Pictures() {
   );
 }
 export default function Data() {
-  const wide = useWide(), { snap, t, lang, setLang, origin, offline, oldApp, status } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, ranked = snap.sources.ranked, old = Math.floor((Date.now() / 1000 - (ranked.to || snap.generatedAt)) / 86400), [d, h, m] = lasts(ranked.from, ranked.to); useTitle(t.data);
+  const wide = useWide(), { snap, t, lang, origin, offline, oldApp, status } = useStore(), [more, setMore] = useState(false), read = snap.sources.parsed, ranked = snap.sources.ranked, old = Math.floor((Date.now() / 1000 - (ranked.to || snap.generatedAt)) / 86400), [d, h, m] = lasts(ranked.from, ranked.to); useTitle(t.data);
   const last = useLast(), cuts = status.log.flatMap((e) => (e.k === 'data' && e.high ? [e] : []));
   const Src = ({ title, what, s }: { title: string; what: string; s: Source }) => (
     <View style={{ gap: 2 }}>
@@ -37,9 +38,6 @@ export default function Data() {
   return (
     <ScrollView contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full><Head h={1} size={36}>{t.data}</Head></Full>
-      <Section title={t.lang}>
-        <View style={{ flexDirection: 'row', gap: 8 }}><Chip label="Español" on={lang === 'es'} onPress={() => setLang('es')} /><Chip label="English" on={lang === 'en'} onPress={() => setLang('en')} /></View>
-      </Section>
       <Section title={t.src}>
         <Card style={{ gap: 18 }}>
           <View>
@@ -70,8 +68,8 @@ export default function Data() {
         </Card>
       </Section>
       <Pictures />
-      <Section title={t.thresholds}><Tx color={c.dim}>{t.thresholdsText}</Tx></Section>
-      <View style={{ gap: 6 }}><Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Footer /></View>
+      <Section title={t.thresholds}><Tx color={c.dim}>{t.thresholdsText}</Tx><WrKey /></Section>
+      <View style={{ gap: 6 }}><Tx size={14} color={c.dim}>{`${t.free}.`}</Tx><Footer here /></View>
     </Cols></ScrollView>
   );
 }

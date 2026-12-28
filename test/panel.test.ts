@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { strings } from '../src/i18n';
-import { pageOf, sectionOf } from '../src/nav';
+import { pageOf, PANEL_AT, sectionOf } from '../src/nav';
 import { bigOf, BOUGHT, bought, BUYBACK, lastMark, levels, returned, route, sooner, span, stateOf, tapOf, tapped, useful, type Tap } from '../src/panel/live';
 import type { Match } from '../src/timings';
 import { viewOf } from '../src/pick';
@@ -57,6 +57,6 @@ test('items against what enemies do: each one names the skill, and this hero rea
   for (const g of l) { assert.ok(g.why.length && g.why.every((w) => foes.includes(w.h))); assert.ok(g.rows.length <= 2 && g.rows.every((x) => facts.purposes[g.purpose].includes(x.k) && x.n >= 20 && x.at > 0)); } assert.deepEqual(useful(foes, undefined, items, facts.purposes), []);
 });
 test('the panel has its address, the old one of the clock still works, and both languages say the same things', () => {
-  assert.deepEqual(pageOf('/panel'), { k: 'panel' }); assert.deepEqual(pageOf('/timers'), { k: 'panel' }); assert.equal(sectionOf({ k: 'panel' }), -1);
+  assert.deepEqual(pageOf('/panel'), { k: 'panel' }); assert.deepEqual(pageOf('/timers'), { k: 'panel' }); assert.equal(sectionOf({ k: 'panel' }), PANEL_AT);
   const shape = (x: unknown): unknown => (x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])) : typeof x); assert.deepEqual(shape(strings.es.pn), shape(strings.en.pn));
 });

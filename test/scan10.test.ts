@@ -164,7 +164,7 @@ test('41. the glossary has a search, and its links say where they go', () => {
   assert.ok(WORDS.es.find((x) => x.said === 'Mid')!.ours!.startsWith(strings.es.posName[2]), 'one name for each position');
 });
 test('42. the Town Portal Scroll is there, with its price, and the search finds it by what people call it', () => {
-  const x = all.find((g) => g.k === 'tpscroll')!; assert.ok(x.c! > 0); assert.equal(x.c, notes.sold!.tpscroll.c); assert.ok(x.d!.es.includes('Teletransporte')); for (const q of ['tp', 'teleport', 'teletransporte', 'Town Portal']) assert.equal(findGoods(q, all).list[0]?.k, 'tpscroll', q); assert.match(read('src/screens/Goods.tsx'), /testID="scope"/); for (const l of LANGS) assert.ok(strings[l].cs.items.scope('X').includes('X'));
+  const x = all.find((g) => g.k === 'tpscroll')!; assert.ok(x.c! > 0); assert.equal(x.c, notes.sold!.tpscroll.c); assert.ok(x.d!.es.includes('Teletransporte')); for (const q of ['tp', 'teleport', 'teletransporte', 'Town Portal']) assert.equal(findGoods(q, all).list[0]?.k, 'tpscroll', q); assert.match(read('src/screens/Goods.tsx'), /testID=\{`shelf-\$\{k\}`\}/);
 });
 test('43. the two wards together are not something the shop sells', () => { const x = all.find((g) => g.k === 'ward_dispenser')!; assert.ok(x.joined); assert.notEqual(x.kind, 'up'); assert.equal(all.find((g) => g.k === 'ward_observer')!.c ?? 0, 0); assert.equal(all.find((g) => g.k === 'ward_sentry')!.c, facts.items.ward_sentry.c); });
 test('44. the Black King Bar says how long it lasts each time, and neutral items open their own page', () => {
@@ -173,11 +173,6 @@ test('44. the Black King Bar says how long it lasts each time, and neutral items
 });
 test('45. the search on the home page finds neutral items and sections, and says what it looks at', () => {
   assert.ok(findParts('neutrales', 'es').list.length >= 1); assert.ok(findParts('glosario', 'es').list.length >= 1); assert.ok(findParts('compare', 'en').list.length >= 1); const n = tiersOf(notes)[0].items[0]; assert.ok(findGoods(n.n.es, all).list.some((g) => g.k === n.k)); assert.match(read('src/screens/Home.tsx'), /t\.ls\.find\.scope/);
-});
-test('46. News explains the day the count changed, on its own line, and only once', () => {
-  const e = (at: number, ranked: number, high?: boolean, k = 'data') => ({ k, id: '7.42', at, ranked, pro: 700, ...(high ? { high } : {}) }), D = 86_400, log = [e(5 * D, 64_038, true), e(4 * D, 65_000, true), { k: 'week', at: 4 * D, hero: 1, cut: true }, e(3 * D, 600_000), e(2 * D, 590_000)];
-  for (const l of LANGS) { const x = lines(log as never, strings[l] as never, l, false, () => 'Axe', 9 * D), said = x.filter((y) => y.note); assert.equal(said.length, 1); assert.equal(said[0].at, 4 * D); assert.equal(said[0].kind, 'data'); assert.match(said[0].text, /65[.,]000/); assert.match(said[0].note!, /600[.,]000.*65[.,]000/s); assert.ok(x.some((y) => /todos los rangos|every rank/.test(y.text))); }
-  assert.match(read('src/creators/Welcome.tsx'), /testID="example-comments"/);
 });
 test('47. installing: the device is guessed and can be changed; English pages have English letters and no flash of Spanish; a lost page changes language', () => {
   const f = read('src/screens/Install.tsx'); assert.match(f, /testID="which"/); for (const l of LANGS) assert.equal(Object.keys(strings[l].cs.put.kinds).length, 3); for (const p of ['src/goodFacts.tsx', 'src/hero/Neutrals.tsx', 'src/creators/Neutral.tsx']) assert.doesNotMatch(read(p), /name=\{\w+!?\.n\.es\}/, p);

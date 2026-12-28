@@ -14,9 +14,9 @@ const read = (f: string) => readFileSync(f, 'utf8'), snap: Snapshot = readJson('
 const home = read('src/screens/Home.tsx'), page = home.slice(home.indexOf('export default function Home'));
 const inOrder = (text: string, list: string[]) => { let at = -1; for (const k of list) { const next = text.indexOf(k, at + 1); assert.ok(next > at, `${k} is not after the one before`); at = next; } };
 
-test('the front page: my heroes with the change of the week, the three that win the most in my position, the way to Selection, and then the rest', () => {
-  const first = read('src/screens/First.tsx'); inOrder(page, ['testID="first"', '<Week open=', '<Top open=', '<PickButton />', '<SearchBox', 't.madeOf', '<Mine />', '<NewGuides list=', '<HeroOfTheWeek', '<LearnCard />', 'testID="panel-card"', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
-  for (const x of ['<Chip ', '<Tx ', '<Section ', '<Card ']) { const at = page.slice(0, page.indexOf('testID="first"')); assert.ok(!at.includes(x), `${x} goes before their heroes`); }
+test('the front page: the search, my heroes with what changed on them, who wins the most in my position with the hero of the week, the way to Selection, and then the rest', () => {
+  const first = read('src/screens/First.tsx'); inOrder(page, ['<SearchBox', 'testID="first"', '<Week open=', '<Mine />', '<Top open=', '<HeroOfTheWeek', '<PickButton />', '<Fresh />', 'testID="how"', '<NewGuides list=', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
+  for (const x of ['<LearnCard', 'panel-card', 't.madeOf', '<WrKey']) assert.ok(!page.includes(x), `${x} is said in its own section`);
   const mine = read('src/screens/Mine.tsx'); assert.match(mine.slice(mine.indexOf('export default function Mine')), /<MyChanges \/>/); inOrder(first, ['testID="my-hero"', 'testID="my-week"', 'testID="top-hero"', 'testID="go-draft"']);
   assert.match(first, /strong\(snap, pos, \[\], 3\)/); assert.match(first, /winners\(snap, 0\)\.slice\(0, 3\)/); assert.match(first, /pos = roles\[0\]/); assert.doesNotMatch(home + first, /t\.picked/, 'the most picked are in Heroes');
   assert.doesNotMatch(home + mine, /rising\(|t\.me\.rose/, 'the enemies are inside each hero');
@@ -41,12 +41,12 @@ test('the enemies that win more this week are in the Counters tab of each hero, 
   // One hero at a time gives the same enemies as all of them together, and each one is proven against that hero.
   for (const h of facts.heroes) for (const r of rising(snap, [h.id]) ?? []) { assert.equal(r.on.length, 1); assert.equal(r.on[0].id, h.id); assert.ok(edges(snap, h.id, 'vs').some((e) => e.id === r.id && e.solid && e.lift < 0)); assert.ok(r.tr.delta > 0); }
 });
-test('Learn: first steps for new players and how to pick, and the front page takes them by turns', () => {
+test('Learn: first steps for new players and how to pick, only in its own section', () => {
   const of = (k: string) => CARDS.filter((x) => x.topic === k), pick = of('pick').map((x) => x.id); assert.ok(of('start').length >= 8); for (const k of ['when', 'check', 'mix', 'yourlane']) assert.ok(pick.includes(k), k);
   assert.equal(CARDS.find((x) => x.id === 'check')!.open, 'draft'); assert.equal(CARDS[0].topic, 'start');
   assert.deepEqual([...DECK].map((x) => x.id).sort(), CARDS.map((x) => x.id).sort(), 'every tip has its turn'); for (let i = 1; i < DECK.length; i++) assert.notEqual(DECK[i].topic, DECK[i - 1].topic, `${DECK[i - 1].id}, ${DECK[i].id}`);
   assert.notEqual(cardOfDay(0, 0), cardOfDay(0, 1)); assert.equal(cardOfDay(0, DECK.length), cardOfDay(0)); assert.equal(cardOfDay(86_400_000), cardOfDay(0, 1));
-  const f = read('src/screens/Learn.tsx'), card = f.slice(f.indexOf('export function LearnCard')); assert.match(card, /setTurn/); assert.match(card, /t\.gr\.another/);
+  const f = read('src/screens/Learn.tsx'), all = f + home; assert.doesNotMatch(all, /LearnCard/);
   // With favorite heroes the numbers are of theirs.
   const own = CARDS.find((x) => x.id === 'when')!.example!({ snap, heroes: facts.heroes, items: facts.items, fav: [14], lang: 'es', pos: strings.es.posName, tiers: notes.neutral!.tiers }); if (edges(snap, 14, 'vs').some((e) => e.solid && e.lift < 0)) assert.equal(own!.hero, 14);
 });

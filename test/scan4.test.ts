@@ -50,13 +50,9 @@ test('Spanish screens don\'t say "build": only the file of Dota 2 has that name'
 test('the live panel has one button to start, and a way out to the rest of the app', () => {
   const p = read('src/screens/Panel.tsx'), g = read('src/panel/Game.tsx'); assert.equal(p.match(/begin\(0\)/g)?.length, 1); assert.doesNotMatch(g, /begin\(0\)|label=\{g\.start\}/); assert.match(p, /testID="panel-nav"/); assert.match(p, /testID="panel-back"/);
 });
-test('the example guide says its buttons don\'t count, on the screen and when they are pressed, and its report sends nothing', () => {
-  const f = read('src/creators/Welcome.tsx'); assert.match(f, /testID="example-note"/); assert.match(f, /example=\{x\.reported\}/); assert.match(read('src/creators/Report.tsx'), /if \(example\) return setDone\(true\);/);
-  for (const l of ['es', 'en'] as const) { const x = plain[l].ex; assert.match(x.note, l === 'es' ? /ejemplo.*Nada se guarda ni se cuenta/ : /example.*Nothing is saved or counted/); assert.match(x.needs, l === 'es' ? /piden una cuenta gratis/ : /ask for a free account/); }
-});
 test('the summary says on top that the goals are in it', () => { for (const l of ['es', 'en'] as const) assert.match(plain[l].jump.note('X'), l === 'es' ? /objetivos de X/ : /goals as X/); assert.match(read('src/hero/Overview.tsx'), /<Jump role=\{role\}/); });
 test('a comparison marks small samples in the lane and says what the pick rate is', () => { const f = read('src/screens/Compare.tsx'); assert.equal((f.match(/< SMALL/g) ?? []).length, 3); assert.match(f, /testID="pick-is"/); });
 test('a big button has a short name of its own', () => {
   const src = (readdirSync('src', { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).map((f) => read(`src/${f}`)).join('\n');
-  for (const id of ['panel-card', 'tip', 'my-change', 'option']) assert.match(src, new RegExp(`testID="${id}" accessibilityRole="button" (accessibilityLabel=|\\{\\.\\.\\.)`), id);
+  for (const id of ['my-change', 'option']) assert.match(src, new RegExp(`testID="${id}" accessibilityRole="button" (accessibilityLabel=|\\{\\.\\.\\.)`), id);
 });

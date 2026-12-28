@@ -22,11 +22,7 @@ test('the search opens what it promises: Steam goes to its own page, that says i
   assert.match(read('src/screens/Summary.tsx'), /!me \? <Guest open=\{steam\}/); assert.match(read('src/screens/Summary.tsx'), /testID="steam-guest"/); assert.match(read('src/creators/Account.tsx'), /testID="steam-door"/);
   for (const l of LANGS) { assert.match(doorText[l].steam.inside, l === 'es' ? /contraseña de Steam no se pide nunca/ : /password is never asked for/); assert.match(doorText[l].steam.guest, l === 'es' ? /^Sin cuenta no/ : /without an account/); }
 });
-test('the creators page names the live panel, the overlay, the voice and Steam, each one with its link', () => {
-  const tab = read('src/creators/Tab.tsx'), f = read('src/creators/Welcome.tsx'); assert.equal(tab.split('<Tools />').length, 3, 'with guides published and without them');
-  for (const x of ["{ k: 'panel' }]", "{ k: 'panel', tab: 'over' }", "{ k: 'panel', tab: 'alerts' }", "{ k: 'summary' }"]) assert.ok(f.includes(x), x);
-  for (const l of LANGS) { const w = doorText[l].tools; for (const k of ['panel', 'over', 'voice', 'steam'] as const) assert.match(w[k][1], l === 'es' ? /cuenta/ : /account/, `${k}: it says whether it needs an account`); }
-  // Whoever comes to the overlay by its link without an account sees what it is, and that it needs one.
+test('whoever comes to the overlay by its link without an account sees what it is, and that it needs one', () => {
   assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /const SIDE: Tab\[\] = \[.*'over'/);
 });
 test('the test of the alert: with the voice off it is off too, and with it on it says what sounded', () => {

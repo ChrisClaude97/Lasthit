@@ -22,7 +22,7 @@ import { Notices, UserPage } from './src/creators/People';
 import CreatorsTab from './src/creators/Tab';
 import Write from './src/creators/Write';
 import { here, Safe, watchErrors } from './src/crash';
-import { atTheDoor, COMPARE, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
+import { atTheDoor, COMPARE, PANEL_AT, litOf, NavContext, pageOf, tabOf, ShownContext, useNav, useShown, type Nav, type Page } from './src/nav';
 import Data from './src/screens/Data';
 import Draft from './src/screens/Draft';
 import HeroScreen from './src/screens/Hero';
@@ -170,8 +170,8 @@ function Shell() {
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}><AnswerFirst.Provider value={NUMBERS.includes(p.k)}>{DEEP.includes(p.k) && p.k !== 'hero' ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</AnswerFirst.Provider></Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
           {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-            {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).filter(([, i]) => i !== 2 || guides).map(([label, i]) => (
-              <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === COMPARE) { if (stack[stack.length - 1]?.k !== 'compare') setStack([compare]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+            {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], ['Panel', PANEL_AT]] as const).filter(([, i]) => i !== 2 || guides).map(([label, i]) => (
+              <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === COMPARE || i === PANEL_AT) { const to: Page = i === COMPARE ? compare : { k: 'panel' }; if (stack[stack.length - 1]?.k !== to.k) setStack([to]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
                 <Tx bold fixed size={small} numberOfLines={1} color={lit === i ? c.ink : c.dim}>{label}</Tx>
               </Pressable>

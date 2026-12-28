@@ -1,11 +1,13 @@
 /**
- * Notifications. Browsers get them straight from here (webpush.ts); phones with the installed app, through Expo's free service. Three kinds, each one can be turned off by itself:
+ * Notifications. Browsers get them straight from here (webpush.ts); phones with the installed app, through Expo's free service. Four kinds, each one can be turned off by itself:
  *  patch     a new patch. The only one without a daily limit. It still waits for the end of the person's quiet hours.
  *  creators  new guides by people they follow, at most one a day with all of them together.
  *  mine      what their own guides received, at most one a day, in the evening.
+ *  app       a big change in LastHit, marked by hand in src/features.ts. Each one is told once.
  * There is no way to send anything else: no advertising, no "come back", no reminders.
  */
-import { creatorsText, isQuiet, local, mineText, patchText, type Choice, type Kind, type Text } from '../src/notify';
+import { FEATURES } from '../src/features';
+import { appText, creatorsText, isQuiet, local, mineText, patchText, type Choice, type Kind, type Text } from '../src/notify';
 import type { Lang, Notes } from '../src/types';
 import type { App, Request, User } from './app';
 import { Refused, str } from './app';
@@ -21,7 +23,7 @@ export const EVENING = 19;
 /** How long a new patch waits for Valve's list of changes before it is told without it. */
 export const PATIENCE = 3 * HOUR;
 export interface News { latest: string; notes: Notes | null }
-interface Device { id: number; token: string; keys: Keys | null; user_id: number | null; lang: Lang; tz: string; fav: number[]; patch: boolean; creators: boolean; mine: boolean; quiet_from: number | null; quiet_to: number | null; created_at: Date }
+interface Device { id: number; token: string; keys: Keys | null; user_id: number | null; lang: Lang; tz: string; fav: number[]; patch: boolean; creators: boolean; mine: boolean; app: boolean; quiet_from: number | null; quiet_to: number | null; created_at: Date }
 const quietOf = (d: Pick<Device, 'quiet_from' | 'quiet_to'>): Choice['quiet'] => (d.quiet_from === null || d.quiet_to === null ? null : [d.quiet_from, d.quiet_to]);
 /** 7.42 < 7.42a < 7.42b < 7.43 */
 export const newer = (a: string, b: string) => { const p = (x: string) => { const m = /^(\d+)\.(\d+)([a-z]?)$/.exec(x); return m ? [Number(m[1]), Number(m[2]), m[3] ? m[3].charCodeAt(0) : 0] : [0, 0, 0]; }, x = p(a), y = p(b), i = x.findIndex((v, k) => v !== y[k]); return i >= 0 && x[i] > y[i]; };
@@ -57,9 +59,9 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
     const real = new Set(o.heroes().map((h) => h.id)), fav = [...new Set((Array.isArray(b.fav) ? b.fav : []).map(Number))].filter((x) => real.has(x as number)).slice(0, 200);
     return db.tx(async (q) => {
       const old = await theirs(q, r, u, d), fresh = old?.secret ? null : key();
-      await q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at, keys, secret) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12,$13)
-        on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at, keys = excluded.keys, secret = coalesce(devices.secret, excluded.secret)`,
-        [d.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q0[0], q0[1], at(), d.keys ? JSON.stringify(d.keys) : null, fresh && hash(fresh)]);
+      await q(`insert into devices (token, user_id, lang, tz, fav, patch, creators, mine, quiet_from, quiet_to, created_at, seen_at, keys, secret, app) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12,$13,$14)
+        on conflict (token) do update set user_id = excluded.user_id, lang = excluded.lang, tz = excluded.tz, fav = excluded.fav, patch = excluded.patch, creators = excluded.creators, mine = excluded.mine, app = excluded.app, quiet_from = excluded.quiet_from, quiet_to = excluded.quiet_to, seen_at = excluded.seen_at, keys = excluded.keys, secret = coalesce(devices.secret, excluded.secret)`,
+        [d.token, u?.id ?? null, b.lang === 'en' ? 'en' : 'es', tz, JSON.stringify(fav), b.patch === true, b.creators === true, b.mine === true, q0[0], q0[1], at(), d.keys ? JSON.stringify(d.keys) : null, fresh && hash(fresh), b.app === true]);
       return fresh ? { secret: fresh } : {};
     });
   });
@@ -101,6 +103,17 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
       }
     });
   }
+  /** The newest big change of the app, once per device. The first server that sees it tells it, and one that is already days old is not news. */
+  async function apps() {
+    const x = FEATURES.find((y) => y.big), f = x?.big; if (!f || now() - Date.parse(`${x.day}T00:00:00Z`) > 4 * DAY) return;
+    const id = hash(f.es).slice(0, 16), was = (await db.q("select value from settings where key = 'push_app'"))[0]?.value; if (was === id) return;
+    await db.tx(async (q) => {
+      const won = await q("insert into settings (key, value) values ('push_app', $1) on conflict (key) do update set value = excluded.value where settings.value <> excluded.value returning key", [JSON.stringify(id)]);
+      // The first time there is nothing to compare with: what is already out is not told.
+      if (!won.length || typeof was !== 'string') return;
+      for (const d of await q<Device>('select * from devices where app')) await put(q, d.id, 'app', id, appText(d.lang, f), '/news');
+    });
+  }
   async function creators() {
     const t = now(), rows = await db.q(`select d.id did, d.lang, d.tz, d.quiet_from, d.quiet_to, n.id nid, n.at, g.id gid, g.hero, g.pos, c.name by_name from devices d
       join notices n on n.user_id = d.user_id and n.kind = 'guide' and n.read_at is null join guides g on g.id = (n.data->>'guide')::int and g.state = 'live' join users c on c.id = g.user_id and c.banned_at is null
@@ -131,7 +144,7 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
 
   async function send() {
     const t = now(); await db.q("update pushes set state = 'failed', error = 'interrupted' where state = 'sending' and sent_at < $1", [new Date(t - 10 * MIN)]);
-    const rows = await db.q('select p.*, d.token, d.keys, d.tz, d.quiet_from, d.quiet_to, d.patch, d.creators, d.mine from pushes p join devices d on d.id = p.device_id where p.state = $1 order by p.id limit 1000', ['wait']);
+    const rows = await db.q('select p.*, d.token, d.keys, d.tz, d.quiet_from, d.quiet_to, d.patch, d.creators, d.mine, d.app from pushes p join devices d on d.id = p.device_id where p.state = $1 order by p.id limit 1000', ['wait']);
     const old = rows.filter((r) => !r[r.kind] || t - new Date(r.at).getTime() > 2 * DAY).map((r) => r.id); if (old.length) await db.q("update pushes set state = 'dropped' where id = any($1::int[])", [old]);
     const ready = rows.filter((r) => !old.includes(r.id) && !isQuiet(local(t, r.tz).hour, quietOf(r)));
     /** A device that was off doesn't ring in the middle of the night: the message expires when the quiet hours start. */
@@ -170,7 +183,7 @@ export function createPush(o: { app: App; heroes: () => { id: number; name: stri
   /** One round. Each part on its own, so one that fails doesn't stop the others. */
   async function pass() {
     if (busy) return; busy = true;
-    try { for (const [what, part] of [['patches', patches], ['creators', creators], ['mine', mine], ['send', send], ['receipts', receipts]] as const) await part().catch((e) => console.error(`notifications, ${what}:`, (e as Error).message)); }
+    try { for (const [what, part] of [['patches', patches], ['apps', apps], ['creators', creators], ['mine', mine], ['send', send], ['receipts', receipts]] as const) await part().catch((e) => console.error(`notifications, ${what}:`, (e as Error).message)); }
     finally { busy = false; }
   }
   /** Who hasn't opened the app in half a year stops getting them. */

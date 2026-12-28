@@ -30,7 +30,7 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Buyback', ours: 'Recompra', what: 'Pagar oro para volver a la vida al momento. Cuesta 200 más la decimotercera parte de tu patrimonio.', open: 'goals' },
     { said: 'Roshan', ours: 'Roshan', what: 'El monstruo más fuerte del mapa. Vive en un foso del río y el equipo entero va a por él: da oro a todos y suelta la Égida. Vuelve a salir después de caer.', open: 'goals' },
     { said: 'Aegis', ours: 'Égida del Inmortal', what: 'La suelta Roshan. Quien la lleva revive en el mismo sitio 5 segundos después de morir. Si no la usa en 5 minutos, desaparece.', open: 'aegis' },
-    { said: 'Tormentor', ours: 'Torturador', what: 'Bestia en una esquina del mapa que devuelve parte del daño que recibe. Dota 2 en español lo llama Torturador.', open: 'goals' },
+    { said: 'Tormentor', ours: 'Tormentor', what: 'Bestia en una esquina del mapa que devuelve parte del daño que recibe. Dota 2 en español lo llama Tormentor.', open: 'goals' },
     { said: 'Runas', ours: 'Runas', what: 'Salen en el río y en la jungla a minutos fijos. Dan oro, agua para curarte, o un poder durante unos segundos.', open: 'goals' },
     { said: 'Glyph', ours: 'Glifo de fortificación', what: 'Botón de tu equipo que hace que tus edificios no reciban daño durante 6 segundos.', open: 'goals' },
     { said: 'Innate', ours: 'Habilidad innata', what: 'La habilidad que cada héroe tiene desde el principio, sin gastar puntos. Es la misma en todas las partidas.' },

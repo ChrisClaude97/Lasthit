@@ -20,7 +20,7 @@ const es = {
   bought: (p: string, k: string, n: string, who: string) => `Lo compra el ${p}: ${k} de ${n} ${who}.`, when: (m: string) => `Minuto típico: ${m}.`,
   wins: (p: string, w: string, k: string) => `Con él gana el ${p}: ${w} de ${k} partidas.`, winsNone: (k: string, min: number) => `Victorias con él: SIN DATO. ${k === '1' ? 'Es 1 compra' : `Son ${k} compras`} y hacen falta ${min}.`,
   rare: (p: string, n: string, who: string) => `Casi nadie lo compra: menos del ${p} de ${n} ${who}. Por eso no hay minuto ni victorias.`,
-  rareShort: (p: string, n: string) => `Casi nadie lo compra: menos del ${p} de ${n} partidas.`, noData: 'Compras: SIN DATO.', gold: 'Cuenta solo los que se compran con oro, no los que regalan Roshan o el Torturador.',
+  rareShort: (p: string, n: string) => `Casi nadie lo compra: menos del ${p} de ${n} partidas.`, noData: 'Compras: SIN DATO.', gold: 'Cuenta solo los que se compran con oro, no los que regalan Roshan o el Tormentor.',
   against: 'Según el rival', same: (n: string, min: number) => `Sin diferencia clara: contra ninguno de los ${n} rivales con ${min} partidas o más se compra claramente más ni menos.`, sameRare: 'SIN DATO: se compra en muy pocas partidas para compararlo por rival.', sameSoon: 'SIN DATO todavía: se compara en la próxima actualización de los números.',
   sameFew: (n: string, min: number, who: string) => `SIN DATO: hay ${n} ${who} y hacen falta ${min} para comparar rivales.`,
   wide: 'Contando todas sus posiciones', usual: '«Normal» es cuánto lo compra este héroe en partidas igual de largas, sea quien sea el rival.',

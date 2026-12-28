@@ -1,16 +1,13 @@
-/** The first screen of Home: the person's heroes with how they changed this week, the three that win the most in their position and the way to Selection. Nothing goes above but the name, the language and the account. */
+/** The first screen of Home: the person's heroes with how they changed this week, the three that win the most in their position and the way to Selection. */
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { strong, winners } from '../draft/options';
 import { fastText } from '../fastText';
 import { useNav } from '../nav';
-import { useHours } from '../Fresh';
-import { scopeText } from '../scopeText';
 import { thinRate, trend } from '../stats';
 import { heroById, useStore } from '../store';
-import { WrKey } from '../WrKey';
-import { c, Card, day, Head, NoData, num, pct, pts, s, shortDay, Tx, wrColor } from '../ui';
+import { c, Card, Head, NoData, num, pct, pts, s, shortDay, Tx, wrColor } from '../ui';
 import { useWide } from '../wide';
 
 const Link = ({ id, label, onPress }: { id?: string; label: string; onPress: () => void }) => <Pressable testID={id} accessibilityRole="button" onPress={onPress} hitSlop={{ top: 10, bottom: 10 }} style={{ minHeight: 30, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{label}</Tx></Pressable>;
@@ -38,16 +35,14 @@ export function Week({ open }: { open: (id: number) => void }) {
 }
 /** The three that win the most in the position of their profile, the same ones that go first in Heroes. Without a position, in all of them, and it says so. */
 export function Top({ open, seeAll }: { open: (id: number, pos?: number) => void; seeAll: () => void }) {
-  const { t, lang, snap, roles } = useStore(), { go } = useNav(), w = fastText[lang], pos = roles[0] ?? 0, from = (pos && snap.sources.parsed) || snap.sources.ranked, rows = pos ? strong(snap, pos, [], 3) : winners(snap, 0).slice(0, 3), hours = useHours();
+  const { t, lang, snap, roles } = useStore(), { go } = useNav(), w = fastText[lang], pos = roles[0] ?? 0, rows = pos ? strong(snap, pos, [], 3) : winners(snap, 0).slice(0, 3);
   return (
     <View testID="top" style={{ gap: 6 }}>
-      <Title text={pos ? w.top(t.posName[pos]) : w.topAll}><Link id="see-meta" label={t.seeAll} onPress={seeAll} /></Title>
+      <Title text={pos ? w.top : w.topAll}><Link id="see-meta" label={t.seeAll} onPress={seeAll} /></Title>
       {rows.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{rows.map((r) => { const h = heroById.get(r.id)!; return (
         <Pressable key={r.id} testID="top-hero" accessibilityRole="button" accessibilityLabel={t.pl.name.hero(h.name, pos ? t.posName[pos] : '', pct(r.wr, lang), num(r.n, lang), '')} onPress={() => open(r.id, pos || undefined)} style={({ pressed }) => [s.line, { minHeight: 50 }, pressed && { opacity: 0.6 }]}>
           <Portrait hero={h} w={66} /><View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx></View><Head size={26} color={thinRate(r.n) ? c.ink : wrColor(r.wr)}>{pct(r.wr, lang)}</Head>
         </Pressable>); })}</Card> : <NoData title={t.noData} />}
-      {rows.length ? <WrKey /> : null}
-      <Tx testID="top-from" size={13} color={c.dim}>{w.from(snap.patch.latest, day(from.from, lang), day(from.to, lang))} <Tx testID="top-age" size={13} bold>{scopeText[lang].ago(hours)}</Tx></Tx>
       {pos ? null : <Link label={w.myPos} onPress={() => go({ k: 'picks' })} />}
     </View>
   );

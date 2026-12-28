@@ -1,19 +1,19 @@
 /**
- * Everything a phone notification can say. There are exactly three kinds and no way to write another one:
- * a new patch, new guides by creators they follow, and what their own guides received.
+ * Everything a phone notification can say. There are exactly four kinds and no way to write another one:
+ * a new patch, new guides by creators they follow, what their own guides received, and a big change in LastHit.
  */
 import { strings } from './i18n';
 import type { Lang } from './types';
 
-export const KINDS = ['patch', 'creators', 'mine'] as const;
+export const KINDS = ['patch', 'creators', 'mine', 'app'] as const;
 export type Kind = (typeof KINDS)[number];
 /** What the person chose. `quiet`: hours of the night without notifications, in their own time. */
 export type Choice = Record<Kind, boolean> & { quiet: [number, number] | null };
 /** Everything starts off: nothing is on until they turn it on. */
-export const START: Choice = { patch: false, creators: false, mine: false, quiet: [22, 8] };
+export const START: Choice = { patch: false, creators: false, mine: false, app: false, quiet: [22, 8] };
 /** What the switches showed before they started off, though nobody had chosen it. */
 export const UNASKED: Choice = { ...START, patch: true, creators: true, mine: true };
-export const flat = (c: Choice) => JSON.stringify([c.patch, c.creators, c.mine, c.quiet]);
+export const flat = (c: Choice) => JSON.stringify([c.patch, c.creators, c.mine, !!c.app, c.quiet]);
 /** Where notifications were never turned on, the switches that showed as on by themselves go back to off, and an account's own choice comes down again. */
 export const started = <M,>(old: { on?: boolean; choice?: Partial<Choice>; mine?: M }): { choice: Choice; mine?: M } => (!old.on && (!old.choice || flat({ ...START, ...old.choice }) === flat(UNASKED)) ? { choice: START, mine: undefined } : { choice: { ...START, ...old.choice }, mine: old.mine });
 export interface Text { title: string; body: string }
@@ -54,3 +54,5 @@ export function mineText(lang: Lang, list: { hero: string; likes: number; commen
   if (list.length === 1) return { title: es ? `Tu guía de ${list[0].hero}` : `Your ${list[0].hero} guide`, body: es ? `Tu guía de ${list[0].hero} recibió ${got} ${when}.` : `Your ${list[0].hero} guide got ${got} ${when}.` };
   return { title: es ? `Tus ${list.length} guías` : `Your ${list.length} guides`, body: es ? `Tus guías de ${names(list.map((g) => g.hero), lang)} recibieron ${got} ${when}.` : `Your ${names(list.map((g) => g.hero), lang)} guides got ${got} ${when}.` };
 }
+/** A big change in LastHit, in the words of its news. */
+export const appText = (lang: Lang, f: { es: string; en: string }): Text => ({ title: lang === 'es' ? 'Nuevo en LastHit' : 'New in LastHit', body: `${f[lang]}.` });

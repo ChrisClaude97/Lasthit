@@ -5,7 +5,7 @@ import type { Need } from './ready';
 
 export const es = {
   tab: 'Overlay', title: 'Overlay encima de Dota 2',
-  notice: 'Temporizadores que marcas tú', noticeText: 'LastHit no detecta ultis, BKB ni recompras: el juego no da esa información y no la prometemos. Cuando veas a un rival usarla, pulsa tu tecla y empieza su cuenta. Lo único que sale solo son las runas y el primer Torturador, porque van con el reloj de la partida.',
+  notice: 'Temporizadores que marcas tú', noticeText: 'LastHit no detecta ultis, BKB ni recompras: el juego no da esa información y no la prometemos. Cuando veas a un rival usarla, pulsa tu tecla y empieza su cuenta. Lo único que sale solo son las runas y el primer Tormentor, porque van con el reloj de la partida.',
   valve: 'Valve no ha revisado ni aprobado este programa.',
   safe: 'No está conectado a Dota 2: es una ventana transparente puesta encima, que solo dibuja. No abre el juego, no lee su memoria ni sus archivos, no le manda nada, y tus clics pasan a Dota 2 como si no estuviera.',
   on: 'Mostrar encima de Dota 2', onNote: 'Pon Dota 2 en «Ventana sin bordes» (Ajustes, Vídeo). En pantalla completa exclusiva Windows no deja verlo.',
@@ -21,8 +21,8 @@ export const es = {
   sample: 'EJEMPLO', look: 'Así se ve', lookNote: 'Con tu tamaño y lo que elegiste. Los números son un ejemplo.',
   size: 'Tamaño', sizes: { 80: 'Pequeño', 100: 'Normal', 125: 'Grande', 150: 'Muy grande' } as Record<number, string>,
   place: 'Posición', move: 'Moverlo', moving: 'Listo, déjalo ahí', moveNote: 'Arrástralo con el ratón donde quieras. No tapa la barra de arriba, porque de ahí se lee el reloj, ni el centro de la pantalla.', reset: 'Volver a su sitio', drag: 'ARRÁSTRAME',
-  show: 'Qué se muestra', shows: { power: 'Runa de poder', bounty: 'Runas de recompensa', water: 'Runas de agua', wisdom: 'Santuarios de sabiduría', roshan: 'Roshan, desde que marcas su muerte', tormentor: 'Torturador', ult: 'Ultis rivales', bkb: 'BKB rivales', back: 'Recompras rivales' } as Record<Show, string>,
-  when: 'Cuándo sale cada cosa', late: '2 minutos antes', all: 'Siempre a la vista', whenNote: 'Con «2 minutos antes», las runas, Roshan, el Torturador y las recompras salen solo cuando les faltan 2 minutos. Las ultis y los BKB se ven siempre, desde que los marcas. El borde se pone dorado a 30 segundos y naranja a 10.',
+  show: 'Qué se muestra', shows: { power: 'Runa de poder', bounty: 'Runas de recompensa', water: 'Runas de agua', wisdom: 'Santuarios de sabiduría', roshan: 'Roshan, desde que marcas su muerte', tormentor: 'Tormentor', ult: 'Ultis rivales', bkb: 'BKB rivales', back: 'Recompras rivales' } as Record<Show, string>,
+  when: 'Cuándo sale cada cosa', late: '2 minutos antes', all: 'Siempre a la vista', whenNote: 'Con «2 minutos antes», las runas, Roshan, el Tormentor y las recompras salen solo cuando les faltan 2 minutos. Las ultis y los BKB se ven siempre, desde que los marcas. El borde se pone dorado a 30 segundos y naranja a 10.',
   keys: 'Teclas del overlay', keysNote: 'Todas funcionan con el juego delante. Sin elegir ninguno, actúan sobre lo último que marcaste.', pad: 'Usar el teclado numérico', padNote: '9 elegir, punto quitar, − y + corregir 5 segundos, / nivel de la ulti, * ocultar todo. No cambia las teclas que ya tienes.',
   hands: { pick: 'Elegir otro', drop: 'Quitar', less: '5 s menos', more: '5 s más', level: 'Nivel de la ulti', hide: 'Ocultar todo' } as Record<Hand, string>,
   fps: 'Si notas que el juego baja de FPS, ocúltalo con tu tecla y cuéntanoslo en «Escríbenos».', only: 'Esto se ve en LastHit para Windows. Aquí solo puedes prepararlo.', old: (v: string) => `Tienes LastHit para Windows ${v}. El overlay necesita la versión 1.1: descárgala, cierra esta y abre la nueva.`,

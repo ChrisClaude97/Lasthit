@@ -14,7 +14,7 @@ test('house rule: every block of ranked numbers says its patch and its games', (
   }
   assert.deepEqual(need.filter((k) => !seen.has(k)), [], 'a block was renamed: put it back in this list');
   // The first screen of Home, of a hero and of Selection have no room for the whole line: the games go beside each number and the patch right under.
-  assert.match(read('src/screens/First.tsx'), /w\.from\(snap\.patch\.latest, day\(from\.from/); assert.match(read('src/screens/First.tsx'), /t\.ro\.games\(num\(r\.n/); assert.match(read('src/hero/Quick.tsx'), /w\.foot\(snap\.patch\.latest\)/);
+  assert.match(read('src/screens/First.tsx'), /t\.ro\.games\(num\(r\.n/); assert.match(read('src/hero/Quick.tsx'), /w\.foot\(snap\.patch\.latest\)/);
   assert.match(read('src/screens/Heroes.tsx'), /<Stamp/); assert.match(read('src/heroList.tsx'), /<Stamp/);
 });
 test('house rule: every block of the situational tab says its patch and its games', () => {

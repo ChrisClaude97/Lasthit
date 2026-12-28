@@ -63,7 +63,7 @@ export const CARDS: Card[] = [
   },
   {
     id: 'ancient', topic: 'start',
-    es: ['Gana quien tira el Ancestro', 'El Ancestro es el edificio principal de cada base. Si cae, se acaba la partida, da igual quién mató más. Después de ganar una pelea, ve a por una torre.'],
+    es: ['Destruye el Ancestro y ganas', 'El Ancestro es el edificio principal de cada base. Si cae, se acaba la partida, da igual quién mató más. Después de ganar una pelea, ve a por una torre.'],
     en: ['Destroy the Ancient to win', 'The Ancient is the main building of each base. When it falls the game is over, no matter who got more kills. After you win a fight, go for a tower.'],
     example: (x) => { const f = x.snap.game?.first.tower; return !f || f[0] < 100 ? null : { text: say(x, `La primera torre cae hacia el minuto ${clock(f[2])}, y el equipo que la tira gana el ${pct(f[4] / f[0], 'es', 0)}. ${from(x, f[0], 'pro')}`, `The first tower falls around minute ${clock(f[2])}, and the team that takes it wins ${pct(f[4] / f[0], 'en', 0)}. ${from(x, f[0], 'pro')}`) }; },
   },
@@ -237,9 +237,9 @@ export const CARDS: Card[] = [
   },
   {
     id: 'tormentor', topic: 'map', open: 'goals', timed: true,
-    es: ['Torturador', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
+    es: ['Tormentor', 'Aparece en el minuto 15 y vuelve 10 minutos después de caer. Devuelve parte del daño que recibe. Desde la segunda vez suelta un Fragmento de Aghanim.'],
     en: ['Tormentor', "It appears at minute 15 and comes back 10 minutes after it falls. It reflects part of the damage it takes. From the second time on it drops an Aghanim's Shard."],
-    example: objective('tormentor', 'El primer Torturador', 'The first Tormentor'),
+    example: objective('tormentor', 'El primer Tormentor', 'The first Tormentor'),
   },
   {
     id: 'wards', topic: 'map', open: 'map',

@@ -55,7 +55,7 @@ test('10: Pro says how many games it changes for how many, and with fewer than 3
 });
 test('11 and 12: a guest isn\u2019t told about people they don\u2019t follow, a saved filter says so, and colors have their key', () => {
   assert.match(read('src/screens/Mine.tsx'), /me \? t\.me\.newNone : scopeText\[lang\]\.follow/); assert.match(read('src/screens/Heroes.tsx'), /testID="saved-pos"/); assert.ok(scopeText.es.follow.length <= 36);
-  assert.equal((read('src/screens/Compare.tsx').match(/testID="compare-key"/g) ?? []).length, 2); assert.match(read('src/screens/Heroes.tsx'), /<WrKey \/>/); assert.match(read('src/screens/First.tsx'), /<WrKey/);
+  assert.equal((read('src/screens/Compare.tsx').match(/testID="compare-key"/g) ?? []).length, 2); assert.match(read('src/screens/Heroes.tsx'), /<WrKey \/>/); assert.match(read('src/screens/Data.tsx'), /<WrKey \/>/);
 });
 test('the live panel also opens from /creators/panel, and the summary names the Tango', () => {
   assert.deepEqual(pageOf('https://playlasthit.com/creators/panel', facts.heroes), { k: 'panel' });

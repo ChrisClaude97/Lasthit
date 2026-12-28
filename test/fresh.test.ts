@@ -25,7 +25,7 @@ test('2. the heroes go in two blocks: no small sample above a large one, in any 
   for (const l of LANGS) { const g = strings[l].ls.heroes.order.groups; assert.notEqual(g.big, g.few); assert.ok(g.bigWhy('1.000', 'Mid').includes('1.000') && g.fewWhy('1.000', '').includes('1.000')); assert.match(fastText[l].key, /muestra pequeña|small sample/); }
 });
 test('3. the age of the data is on Home and on Heroes without opening anything, and the warning comes at the same hour everywhere', () => {
-  for (const f of ['src/screens/Home.tsx', 'src/screens/Heroes.tsx']) { assert.match(read(f), /<Fresh \/>/, f); assert.match(read(f), /<OldData \/>/, f); } assert.match(read('src/screens/First.tsx'), /testID="top-age"/); assert.match(read('src/screens/Hero.tsx'), /<OldData side=\{side\} edge \/>/);
+  for (const f of ['src/screens/Home.tsx', 'src/screens/Heroes.tsx']) { assert.match(read(f), /<Fresh \/>/, f); assert.match(read(f), /<OldData \/>/, f); } assert.doesNotMatch(read('src/screens/First.tsx'), /testID="top-age"/, 'once on the page'); assert.match(read('src/screens/Hero.tsx'), /<OldData side=\{side\} edge \/>/);
   const p = read('src/screens/Heroes.tsx'); assert.ok(p.indexOf('<Fresh />') > p.indexOf('{how ? '), 'not inside what opens with a tap');
   assert.equal(STALE, 30); assert.equal(ageOf(0, 0, undefined, 29.9 * 3600), null); assert.deepEqual(ageOf(0, 0, undefined, 30 * 3600), { hours: 30, failed: false }); for (const l of LANGS) assert.ok(scopeText[l].ago(strings[l].ct.hours(11)).includes('11'));
 });

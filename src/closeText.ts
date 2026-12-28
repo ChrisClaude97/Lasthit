@@ -22,7 +22,7 @@ const es = {
     faceMin: (min: number) => `Pedimos ${min} partidas con los dos frente a frente en la misma línea y con el mismo rol.`,
   },
   items: {
-    /** The search doesn't stay inside the chosen group. */ scope: (k: string) => `El buscador mira todos los objetos, no solo «${k}»: tienda, componentes, neutrales y lo que sueltan Roshan y el Torturador.`, scopeAll: 'El buscador mira todos: tienda, componentes, neutrales y lo que sueltan Roshan y el Torturador.',
+    /** The search doesn't stay inside the chosen group. */ scope: (k: string) => `El buscador mira todos los objetos, no solo «${k}»: tienda, componentes, neutrales y lo que sueltan Roshan y el Tormentor.`, scopeAll: 'El buscador mira todos: tienda, componentes, neutrales y lo que sueltan Roshan y el Tormentor.',
     joined: 'No se vende así', joinedWhat: 'La tienda vende los dos por separado. Si llevas ambos, el juego los junta solo en una misma casilla.', two: 'Son estos dos',
     lasts: (l: string[]) => `Cada uso dura menos: ${l.map((x, i) => `${x} s ${i === 0 ? 'el primero' : i === l.length - 1 ? `desde el ${['', 'segundo', 'tercero', 'cuarto', 'quinto'][i]}` : `el ${['', 'segundo', 'tercero', 'cuarto', 'quinto'][i]}`}`).join(', ')}. Comprar otra no lo reinicia.`,
     more: 'Más detalles de Valve', open: 'Toca un objeto para ver su ficha.', who: 'Quién lo elige más', whoNote: (min: number) => `Entre los héroes que lo tienen en sus cinco primeros de ese nivel, con ${min} partidas de 7k+ o más en esa posición.`, whoRow: (p: string, k: string, n: string) => `${p} (${k} de ${n})`, whoNone: (min: number) => `Ningún héroe lo tiene entre sus cinco primeros con ${min} partidas o más.`,

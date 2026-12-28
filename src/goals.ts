@@ -22,7 +22,7 @@ const es = {
     where: 'Empieza en el foso de arriba. Desde el minuto 15:00 cambia de foso con el día y la noche. El icono junto al minimapa dice en cuál está y cuánto falta.', care: 'La Égida dura 5 minutos. Si no la usas en ese tiempo, desaparece y te cura.',
   },
   tormentor: {
-    t: 'Torturador', gives: '125 de oro para cada uno del equipo la primera vez, y 50 más por cada vez que ya había caído. Siempre suelta el Gran Cuerno de Batalla. Desde su segunda caída, también un Fragmento de Aghanim para alguien del equipo que no lo tenga; si todos lo tienen, da oro.',
+    t: 'Tormentor', gives: '125 de oro para cada uno del equipo la primera vez, y 50 más por cada vez que ya había caído. Siempre suelta el Gran Cuerno de Batalla. Desde su segunda caída, también un Fragmento de Aghanim para alguien del equipo que no lo tenga; si todos lo tienen, da oro.',
     when: `Sale en el minuto ${m(TORMENTOR.first)} y vuelve ${mins(TORMENTOR.again)} minutos después de cada caída.`, where: 'En una esquina del mapa, siempre en el lado contrario a Roshan. Solo hay uno a la vez.',
     care: 'Devuelve parte del daño que recibe: empieza en un 15 %, sube 5 puntos por cada caída hasta un 30 %, y crece con los minutos. Al caer deja 15 segundos una zona que cura.',
   },
@@ -34,7 +34,7 @@ const es = {
   lotus: { t: 'Estanques de lotos', when: 'Cada estanque da 1 loto cada 3 minutos y guarda 6 como mucho.', how: 'Quédate cerca del centro y los recoges solo. Si entra un rival, la cuenta va hacia atrás. Más tarde en la partida salen ya más grandes.' },
   buyback: { t: 'Recompra', cost: '200 de oro más la decimotercera parte de tu patrimonio: tu oro y el valor de tus objetos.', table: ['Patrimonio', 'Recomprar cuesta'], after: 'Tienes que esperar 8 minutos para recomprar otra vez, y tu siguiente muerte dura 25 segundos más.' },
   glyph: { t: 'Glifo de fortificación', gives: 'Tus torres, cuarteles y demás edificios no reciben daño durante 6 segundos. Las unidades de tus oleadas, durante 3.', when: 'Se guardan 2 usos. Cada uno tarda 6 minutos en volver, y entre uno y otro pasan 7 segundos.', care: 'Perder una torre ya no lo recarga: Valve lo quitó en el 7.42.' },
-  buildings: { t: 'Torres y cuarteles', head: ['Edificio', 'Quien lo remata', 'Cada uno'], k: { t1: 'Torre de nivel 1', t2: 'Torre de nivel 2', t3: 'Torre de nivel 3', t4: 'Torre de nivel 4', melee: 'Cuartel cuerpo a cuerpo', ranged: 'Cuartel a distancia' }, none: 'SIN DATO', noneWhy: 'SIN DATO: las notas de Valve no dan la cifra actual de esa torre.' },
+  buildings: { t: 'Torres y cuarteles', head: ['Edificio', 'Último golpe', 'Cada uno'], k: { t1: 'Torre de nivel 1', t2: 'Torre de nivel 2', t3: 'Torre de nivel 3', t4: 'Torre de nivel 4', melee: 'Cuartel cuerpo a cuerpo', ranged: 'Cuartel a distancia' }, none: 'SIN DATO', noneWhy: 'SIN DATO: las notas de Valve no dan la cifra actual de esa torre.' },
   sees: 'Ver', learn: 'Qué da cada objetivo',
 };
 type Strings = typeof es;

@@ -37,7 +37,7 @@ test('the recordings are of the words the app has now', () => {
   assert.equal(joined(['Runa de poder', 'runas de recompensa', 'campamentos'], es.sayAnd), 'Runa de poder, runas de recompensa y campamentos'); assert.equal(joined(['A'], ' y '), 'A');
 });
 test('no Spanglish: in Spanish only the names of the game are in English', () => {
-  for (const x of Object.values(lines('es')).flatMap((p) => Object.values(p))) assert.doesNotMatch(x.replace(/\{[^}]*\}/g, ''), /\b(overlay|bounty|ready|back|buyback|power|runes?|level|lead|camps?|stack|wisdom|water|tormentor|roshan|ultimate|is|of|the|and)\b/i, x);
+  for (const x of Object.values(lines('es')).flatMap((p) => Object.values(p))) assert.doesNotMatch(x.replace(/\{[^}]*\}/g, ''), /\b(overlay|bounty|ready|back|buyback|power|runes?|level|lead|camps?|stack|wisdom|water|roshan|ultimate|is|of|the|and)\b/i, x);
   for (const x of Object.values(lines('en')).flatMap((p) => Object.values(p))) assert.doesNotMatch(x.replace(/\{[^}]*\}/g, ''), /[áéíóúñ¡¿]|\b(de|runas?|en|nivel|lista|y)\b/i, x);
   assert.equal(OF_HERO.length, 7);
 });

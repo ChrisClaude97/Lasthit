@@ -13,13 +13,12 @@ import { goodText } from '../goodText';
 import { meta } from '../stats';
 import { useTitle } from '../address';
 import { useNav } from '../nav';
-import { InstallButton, InstallCard } from './Install';
+import { InstallCard } from './Install';
 import { Cols, Full, useWide } from '../wide';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
 import { Footer } from './Legal';
-import { LearnCard } from './Learn';
 import Kept from './Kept';
 import { PickButton, Top, Week } from './First';
 import { Fresh, OldData } from '../Fresh';
@@ -27,8 +26,6 @@ import Mine, { NewGuides, NoNewGuides, useNewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Card, Chip, Head, Row, s, Section, Tx, Unseen } from '../ui';
-import { useLast } from '../Stamp';
-import { useSaid } from '../say';
 
 /** The guide the owner picked. Nothing at all when there is none or no connection. */
 function Featured() {
@@ -67,33 +64,32 @@ function Found({ q, onOpen, clear }: { q: string; onOpen: (id: number) => void; 
 }
 export default function Home({ open, seeAll }: { open: (id: number, pos?: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go, section } = useNav(), { guides: some } = useServer(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go, section } = useNav(), { guides: some } = useServer(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), guides = useNewGuides();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
         <Unseen>{t.ct.homeTitle}</Unseen>
         {wide ? null : <View style={[s.between, { gap: 8 }]}><Head size={32} style={{ flex: 1 }}>{APP_NAME}</Head><LangSwitch /><Who small /></View>}
-        {/* The owner's first screen: their heroes with the change of the week, the three that win the most in their position and the way to Selection. Nothing above it. */}
-        {q ? null : <View testID="first" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 12 }}><View style={wide ? { flex: 1 } : null}><Week open={open} /></View><View style={wide ? { flex: 1, gap: 14 } : { gap: 12 }}><Top open={open} seeAll={seeAll} /><PickButton /></View></View>}
-        {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.searchAll} />
+        {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
+        {/* The owner's order: their heroes with what changed on them, then who wins the most in their position with the hero of the week, and the way to Selection. */}
+        {q ? null : <><View testID="first" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 22 }}>
+          <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Week open={open} /><Mine /></View>
+          <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Top open={open} seeAll={seeAll} /><HeroOfTheWeek open={open} /></View>
+        </View><PickButton /></>}
       </Full>
       {q ? <Found q={q} onOpen={open} clear={() => setQ('')} /> : (
         <>
           <Full style={{ gap: 4 }}>
             <OldData /><Fresh />
-            <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${t.madeOf}`}</Tx>
-            <View style={[s.between, { gap: 14 }]}>
-              <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
-              {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><InstallButton /></>}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 20 }}>
+              <Pressable testID="how" accessibilityRole="button" onPress={() => section(5)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.data}</Tx></Pressable>
+              <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
+              {wide ? null : <Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable>}
             </View>
           </Full>
-          {/* What the patch changed on their heroes, new guides of who they follow and the hero of the week. Without new guides, one line below the main blocks says there are none. */}
-          <Mine />
+          {/* New guides of who they follow. Without any, one line says so. */}
           {guides.length ? <NewGuides list={guides} /> : null}
-          <HeroOfTheWeek open={open} />
-          <LearnCard />
-          <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx><Tx testID="not-live" size={13} color={c.dim} {...panel.lines}>{t.ck.panel(last)}</Tx></Pressable>
           {CONNECTED && some && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />

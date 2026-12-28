@@ -1,6 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useView, viewAt } from '../address';
 import { Page } from '../creators/parts';
 import { Portrait } from '../art';
 import { MIN } from '../config';
@@ -42,31 +41,40 @@ function Who({ k }: { k: string }) {
     </Section>
   );
 }
+/** One item on the shelf: its picture, its name and its price, as in the shop. */
+function Cell({ x, w }: { x: Good; w: number }) {
+  const { lang } = useStore(), { go } = useNav(), price = x.kind === 'neutral' || x.kind === 'drop' ? '' : priceOf(x, lang);
+  return (
+    <Pressable testID="shelf-item" accessibilityRole="button" accessibilityLabel={price ? `${x.n[lang]}, ${price}` : x.n[lang]} onPress={() => go({ k: 'items', of: x.k })} style={({ pressed }) => ({ width: w, alignItems: 'center', gap: 3, paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}>
+      <GoodArt x={x} w={Math.min(64, w - 12)} /><Tx size={13} numberOfLines={3} style={{ textAlign: 'center', lineHeight: 16 }}>{x.n[lang]}</Tx>{x.c ? <Tx size={13} bold color={c.warn}>{num(x.c, lang)}</Tx> : null}
+    </Pressable>
+  );
+}
+/** One group of the shop with its name on top. */
+function Shelf({ k, list }: { k: Exclude<Group, 'all'>; list: Good[] }) {
+  const { lang } = useStore(), [box, setBox] = useState(0), across = Math.max(4, Math.floor(box / 104));
+  return (
+    <View testID={`shelf-${k}`} style={{ gap: 8 }}><Head size={22}>{goodText[lang].kinds[k]}</Head>
+      <Card style={{ paddingHorizontal: 8, paddingVertical: 6 }}><View onLayout={(e) => setBox(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', flexWrap: 'wrap', minHeight: 100 }}>{box ? list.map((x) => <Cell key={x.k} x={x} w={Math.floor((box / across) * 100) / 100} />) : null}</View></Card>
+    </View>
+  );
+}
 function List({ start, lost }: { start?: Group; lost: boolean }) {
-  const { lang, t, notes, snap } = useStore(), w = goodText[lang], { all } = useGoods(), [q, setQ] = useQuery(), [group, setGroup] = useState<Group>(() => { const was = viewAt('/items').slice(1); return start ?? (isGroup(was) ? was : 'all'); });
-  /** The dearest ones the game itself leaves in English, as an example. */
-  const same = useMemo(() => all.filter((x) => x.kind === 'up' && x.n.es === x.n.en).sort((a, b) => (b.c ?? 0) - (a.c ?? 0)).slice(0, 3).map((x) => x.n.es).join(', '), [all]);
-  useView('/items', group === 'all' ? '' : `/${group}`);
-  const found = useMemo(() => findGoods(q, all), [q, all]), rows = useMemo(() => {
-    const kinds: Kind[] = group === 'all' ? ['use', 'one', 'up', 'part'] : [group as Kind], l = all.filter((x) => kinds.includes(x.kind)); return group === 'drop' ? l : [...l].sort(byPrice(lang));
-  }, [all, group, lang]);
+  const { lang, t, notes } = useStore(), { go } = useNav(), w = goodText[lang], { all } = useGoods(), [q, setQ] = useQuery(), group = start ?? 'all';
+  const found = useMemo(() => findGoods(q, all), [q, all]), shelves = useMemo(() => GROUPS.flatMap((k) => (k === 'all' || (group !== 'all' && k !== group) ? [] : [{ k, list: all.filter((x) => x.kind === (k as Kind)).sort(k === 'drop' ? () => 0 : byPrice(lang)) }])).filter((x) => x.list.length), [all, group, lang]);
   // Without Valve's file of this patch there is nothing to say, and it says so.
   const there = !!notes.teach && (Object.keys(items).length > 0);
   return (
-    <Page wide="read" title={w.title}>
+    <Page wide="own" title={group === 'all' ? w.title : w.kinds[group]}>
       {lost ? <NoData title={w.lost} /> : null}
-      <Tx color={c.dim}>{`${w.note(notes.teach?.v ?? snap.patch.latest)}${lang === 'es' && same.length ? ` ${t.ex.goods.sameNote(same)}` : ''}`}</Tx>
-      <View style={{ gap: 6 }}><SearchBox id="items-search" value={q} onChange={setQ} placeholder={w.search} /><Tx testID="scope" size={14} color={c.dim}>{group === 'all' ? t.cs.items.scopeAll : t.cs.items.scope(w.kinds[group])}</Tx></View>
+      <SearchBox id="items-search" value={q} onChange={setQ} placeholder={w.search} />
       {there ? q.trim() ? (
         <View style={{ gap: 10 }}>
           {found.close && found.list.length ? <DidYouMean list={found.list.slice(0, 5).map((x) => x.n[lang])} /> : null}
-          {found.list.length ? <><Tx testID="count" size={14} color={c.dim}>{w.count(found.list.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{found.list.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></> : <Nothing text={w.none(q.trim())} clear={() => setQ('')} />}
+          {found.list.length ? <Card style={{ gap: 0, paddingVertical: 4 }}>{found.list.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card> : <Nothing text={w.none(q.trim())} clear={() => setQ('')} />}
         </View>
       ) : (
-        <>
-          <Row>{GROUPS.map((k) => <Chip key={k} label={w.kinds[k]} on={group === k} onPress={() => setGroup(k)} />)}</Row>
-          {group === 'neutral' ? <Neutral /> : <View style={{ gap: 10 }}><Tx testID="count" size={14} color={c.dim}>{w.count(rows.length)}</Tx><Card style={{ gap: 0, paddingVertical: 4 }}>{rows.map((x, i) => <GoodLine key={x.k} x={x} first={!i} />)}</Card></View>}
-        </>
+        <>{group === 'neutral' ? <Neutral /> : shelves.map((x) => <Shelf key={x.k} k={x.k} list={x.list} />)}{group === 'all' ? null : <Row><Chip label={w.back} onPress={() => go({ k: 'items' })} /></Row>}</>
       ) : <NoData title={t.noData} />}
     </Page>
   );

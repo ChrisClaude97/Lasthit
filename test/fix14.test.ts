@@ -45,6 +45,6 @@ test('12. a page that says farm route lists its camps', () => {
   for (const f of ['src/hero/Farm.tsx', 'src/panel/Lane.tsx']) assert.match(read(f), /<Lap \/>/); assert.ok(!/route: '(Ruta de farmeo|Farm route)'/.test(read('src/panelText.ts')));
 });
 test('13 and 14. what publishing and connecting Steam take is said before, not after', () => {
-  const w = read('src/creators/text.ts'); assert.equal((w.match(/desde el tercer día de la cuenta|from the third day of the account/g) ?? []).length, 2); assert.match(read('server/app.ts'), /body: \[LEAST\.body, 6000\]/);
+  const w = read('src/creators/text.ts'); assert.equal((w.match(/desde el tercer día de tu cuenta|from the third day of your account/g) ?? []).length, 2); assert.match(read('src/creators/Write.tsx'), /t\.cr\.videosWhen/); assert.match(read('server/app.ts'), /body: \[LEAST\.body, 6000\]/);
   const s = read('src/screens/Summary.tsx'); assert.match(s, /<Before free \/>/); assert.match(s, /<Before \/>/); assert.equal((read('src/tenText.ts').match(/need: \(p.*Expose Public Match Data/g) ?? []).length, 2);
 });

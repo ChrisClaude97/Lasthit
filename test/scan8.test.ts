@@ -18,9 +18,9 @@ const read = (f: string) => readFileSync(f, 'utf8'), snap: Snapshot = readJson('
 /** The whole numbers of a sentence, whatever separates their thousands. */
 const nums = (s: string) => [...s.matchAll(/\d{1,3}(?:[.,]\d{3})+|\d+/g)].map((m) => Number(m[0].replace(/[.,]/g, '')));
 
-test('1. without new guides there is one short line, right below the live panel and above every button', () => {
+test('1. without new guides there is one short line, right below the way to Selection', () => {
   const home = read('src/screens/Home.tsx'), at = (k: string) => { const i = home.indexOf(k); assert.ok(i > 0, k); return i; };
-  assert.ok(at('testID="panel-card"') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /\{me \? t\.me\.newNone : scopeText\[lang\]\.follow\}<\/Tx><Button tone=\"plain\" label=\{t\.me\.seeCreators\}/);
+  assert.ok(at('<PickButton />') < at('<NoNewGuides />') && at('<NoNewGuides />') < at('goodText[lang].title')); assert.match(read('src/screens/Mine.tsx'), /\{me \? t\.me\.newNone : scopeText\[lang\]\.follow\}<\/Tx><Button tone=\"plain\" label=\{t\.me\.seeCreators\}/);
   for (const l of LANGS) assert.ok(strings[l].me.newNone.length <= 36, strings[l].me.newNone);
 });
 test('2. the first big item says where every game of the role went: the parts add up to the total', () => {

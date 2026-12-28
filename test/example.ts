@@ -1,9 +1,9 @@
-/** The example every creator sees before writing: a whole guide, as long and as concrete as a good one. The build is the one of the data, the explanation is LastHit's own, and every page that shows it says EXAMPLE. No React here, so tests can read it. */
-import type { Build } from '../creators';
-import { tiersOf } from '../neutral';
-import { teachOf } from '../teach';
-import type { Hero, Item, Lang, Notes, Snapshot } from '../types';
-import { dataBuild } from './fromData';
+/** A whole guide, as long and as concrete as a good one, for the tests of what is written, counted and taken away as text. */
+import type { Build } from '../src/creators';
+import { tiersOf } from '../src/neutral';
+import { teachOf } from '../src/teach';
+import type { Hero, Item, Lang, Notes, Snapshot } from '../src/types';
+import { dataBuild } from '../src/creators/fromData';
 
 export const EXAMPLE = { hero: 2, pos: 3 };
 export interface Sample { title: string; body: string; build: Build; words: number; /** As the editor and the server count them: spaces included. */ letters: number }

@@ -145,10 +145,10 @@ export function createApp(o: Options) {
     if (b.keys && typeof b.keys === 'object') await db.q("update users set prefs = coalesce(prefs, '{}') || $2 where id = $1", [u.id, JSON.stringify({ keys: clean(b.keys) })]);
     // Which notifications they want. It's the account's, so it can be chosen anywhere and changes at once on every device of theirs that has them on.
     if (b.alerts && typeof b.alerts === 'object') {
-      const a = b.alerts, hour = (h: unknown) => (Number.isInteger(h) && (h as number) >= 0 && (h as number) < 24 ? (h as number) : no(422, 'quiet')), quiet = Array.isArray(a.quiet) ? [hour(a.quiet[0]), hour(a.quiet[1])] : null, k = [a.patch === true, a.creators === true, a.mine === true];
+      const a = b.alerts, hour = (h: unknown) => (Number.isInteger(h) && (h as number) >= 0 && (h as number) < 24 ? (h as number) : no(422, 'quiet')), quiet = Array.isArray(a.quiet) ? [hour(a.quiet[0]), hour(a.quiet[1])] : null, k = [a.patch === true, a.creators === true, a.mine === true, a.app === true];
       await db.tx(async (q) => {
-        await q("update users set prefs = coalesce(prefs, '{}') || $2 where id = $1", [u.id, JSON.stringify({ alerts: { patch: k[0], creators: k[1], mine: k[2], quiet } })]);
-        await q('update devices set patch = $2, creators = $3, mine = $4, quiet_from = $5, quiet_to = $6 where user_id = $1', [u.id, ...k, quiet?.[0] ?? null, quiet?.[1] ?? null]);
+        await q("update users set prefs = coalesce(prefs, '{}') || $2 where id = $1", [u.id, JSON.stringify({ alerts: { patch: k[0], creators: k[1], mine: k[2], app: k[3], quiet } })]);
+        await q('update devices set patch = $2, creators = $3, mine = $4, app = $5, quiet_from = $6, quiet_to = $7 where user_id = $1', [u.id, ...k, quiet?.[0] ?? null, quiet?.[1] ?? null]);
       });
     }
     if (typeof b.bio === 'string') {

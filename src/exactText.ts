@@ -21,7 +21,7 @@ const es = {
     maybeAim: (h: string) => `Línea sin confirmar contra ${h}`, maybeWhy: 'Con ese margen todavía no se sabe si es favorable, difícil o pareja.', fewWhy: (min: number) => `Son menos de ${min} partidas: tómalo solo como pista.`,
   },
   plan: {
-    /** The goal when only one of the two stretches is good. */ mid: 'Cierra entre el minuto 25 y el 35', soon: 'Cierra antes del minuto 25', lateMid: 'Llega al tramo de 45 a 55', last: 'Pasa del minuto 55', slow: 'Frena su farmeo', long: 'Compra minutos, sin alargarla',
+    /** The goal when only one of the two stretches is good. */ mid: 'Cierra entre el minuto 25 y el 35', soon: 'Cierra antes del minuto 25', lateMid: 'Llega al tramo de 45 a 55', last: 'Pasa del minuto 55', slow: 'Frena su farmeo', long: 'Gana tiempo sin alargarla',
     not25: (v: string) => `Antes del 25 todavía no: ahí tu equipo va ${v}. Usa ese rato para torres y mapa, no para forzar el final.`, not35: (v: string) => `Del 25 al 35 ya no: ahí tu equipo va ${v}.`,
     not45: (v: string) => `Del 45 al 55 todavía no: ahí tu equipo va ${v}.`, not55: (v: string) => `Más allá del 55 ya no: ahí tu equipo va ${v}.`,
     noEarly: (a: string, b: string) => `Es por su farmeo, no por la duración: antes del 25 tu equipo va ${a}, y del 25 al 35 va ${b}. Quítale campamentos y torres en vez de forzar el final.`, noLate: (a: string, b: string) => `Solo hasta ahí: del 45 al 55 tu equipo va ${a}, y más allá va ${b}.`,

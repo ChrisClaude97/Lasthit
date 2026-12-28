@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { firstPictures } from '../server/share';
-import { exampleGuide, EXAMPLE } from '../src/creators/example';
+import { exampleGuide, EXAMPLE } from './example';
 import { strings } from '../src/i18n';
 import { CARDS } from '../src/learn';
 import { pct, shown } from '../src/ui-text';
@@ -47,7 +47,7 @@ test('4. a picture that is on its way is never an empty box, and the page asks f
   for (const p of ['/items', '/panel', '/h/puck/skills']) { const l = firstPictures(p, facts, notes, 'es'); assert.ok(l.length > 1, p); assert.equal(new Set(l).size, l.length); for (const x of l) assert.ok(existsSync(join('public', x)), x); }
   for (const p of ['/', '/heroes', '/h/nobody', '/data']) assert.deepEqual(firstPictures(p, facts, notes, 'es'), []);
 });
-test('5. the example guide counts its letters, what the rule of a guide counts too', () => {
+test('5. a guide counts its letters, what the rule of a guide counts too', () => {
   const h = facts.heroes.find((x) => x.id === EXAMPLE.hero)!;
   for (const l of LANGS) { const x = exampleGuide(snap, notes, h, facts.items, l)!; assert.equal(x.letters, x.body.length); assert.ok(x.letters >= 40 && x.letters <= 6000); const s = strings[l].au.maker.long(shownNum(x.letters, l), String(x.words)), n = whole(s); assert.ok(n.includes(x.letters) && n.includes(40) && n.includes(6000), s); assert.match(s, l === 'es' ? /letras/ : /letters/); }
 });
