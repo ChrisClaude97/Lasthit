@@ -95,8 +95,12 @@ test('a rival missing from the map is said only when the map is being read, once
   const foes = ['pudge', 'lina', 'viper', 'tidehunter', 'lich'], id = hero('pudge').id, s = scene('juggernaut', 1, foes), run = (gone: (t: number) => Scene['gone'], off: Scene['off'] = []) => { let r = fresh(); const out: number[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, gone: gone(t), off }, t); if (r.last !== was && r.now?.kind === 'map') out.push(r.now.at); } return out; };
   assert.deepEqual(run(() => undefined), [], 'the map can\'t be read'); assert.deepEqual(run(() => []), [], 'everybody is on the map');
   const away = (from: number, to: number) => (t: number) => (t >= from && t < to ? [{ id, secs: t - from }] : []); assert.deepEqual(run(away(300, 420)), [300 + MISSING]); assert.deepEqual(run(away(300, 305)), []); assert.deepEqual(run(away(300, 420), ['map']), [], 'off');
-  assert.deepEqual(run((t) => away(300, 340)(t).concat(away(350, 380)(t), away(600, 640)(t))), [312, 612]);
+  assert.deepEqual(run((t) => away(300, 340)(t).concat(away(350, 380)(t), away(600, 640)(t))), [312, 600 + QUICK], 'the line of the new stage came out at 10:00: 30 seconds after it');
   assert.deepEqual(run((t) => (t > 300 ? [{ id: hero('lina').id, secs: t - 300 }] : [])), [], 'nobody we have written about');
+});
+test('a rival who is missing waits for the 30 seconds after another line, and is still said if they have not come back', () => {
+  const id = hero('magnataur').id, s = scene('juggernaut', 1, HARD), run = (back: number) => { let r = fresh(); const out: (Tip & { at: number })[] = []; for (let t = 0; t < 400; t++) { const was = r.last; r = step(r, { ...s, items: t >= 300 ? ['manta'] : [], gone: t >= 292 && t < back ? [{ id, secs: t - 292 }] : [] }, t); if (r.last !== was && r.now) out.push(r.now); } return out; };
+  const l = run(400), i = l.findIndex((x) => x.kind === 'item'), m = l.findIndex((x) => x.kind === 'map'); assert.ok(i >= 0 && m > i, l.map((x) => `${x.at} ${x.id}`).join()); for (let k = 1; k < l.length; k++) assert.ok(l[k].at - l[k - 1].at >= QUICK, `${l[k].at}`); assert.equal(l[m].at, l[i].at + QUICK); assert.equal(run(320).filter((x) => x.kind === 'map').length, 0, 'back before it could be said');
 });
 test('who is back on the map is never said to be missing: neither waiting its turn nor already on the screen', () => {
   const id = hero('pudge').id, s = scene('juggernaut', 1, ['pudge', 'lina', 'viper', 'tidehunter', 'lich']), looked = (t: number) => t % 4 < 2;

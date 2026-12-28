@@ -8,8 +8,8 @@ import type { Ability, Hero, Item, Variants } from '../types';
 import { FOES, ITEMS, LINES, MINE, OWN, type Foe, type Own, type Phase, type Say, type Threat, type Tone, type Way } from './base';
 import type { Kind } from './set';
 
-/** Seconds: between two new tips, the least when it answers something the player has just done (an item bought, a mark), how long one stays, the least between two when the danger is now, and the same rival missing again. */
-export const APART = 180, QUICK = 30, STAY = 20, NOW = 8, AGAIN = 180;
+/** Seconds: between two new tips, the least between two of any kind (what the player has just done, a rival who is missing), how long one stays, and the same rival missing again. */
+export const APART = 180, QUICK = 30, STAY = 20, AGAIN = 180;
 /** Only what matters: a skill of less weight than this is never said by itself, nor an item that answers one (owner, Dec 28 2026). */
 export const HEAVY = 8;
 /** What to do now is only said when nothing has come out for this long: it never takes the place of a tip about an enemy. */
@@ -124,14 +124,15 @@ export function step(r0: Run, s: Scene, t: number): Run {
     if (ph !== r.phase) { const later = r.phase !== null && t > 0; r.phase = ph; if (later) { worst(1, 25, 240, heavy); worst(1, 24, 300, (x) => x.kind === 'fight'); } }
     if (Object.keys(r.said).filter((x) => x.startsWith('buy:')).length + r.wait.filter((x) => x.kind === 'buy').length < BUYS) add(toBuy(s, t, known), 22, 240);
     if (t - r.last >= CALM && !r.wait.some((x) => x.until > t && on(x.kind))) add(s.coach?.find((x) => r.said[x.id] === undefined) ?? null, 10, 5);
-    for (const g of s.gone ?? []) if (g.secs >= MISSING && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 10 }); r.lost[g.id] = t; } }
+    // It only gets ready when it can come out, so that it isn't lost behind another one.
+    for (const g of s.gone ?? []) if (g.secs >= MISSING && t - r.last >= QUICK && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 10 }); r.lost[g.id] = t; } }
     // Seen again: the next time they go missing counts anew.
     for (const id of Object.keys(r.lost).map(Number)) if (s.gone && !s.gone.some((g) => g.id === id)) delete r.lost[id];
   }
   // Who is missing is only said while a look at the map says so: whoever is back on it is neither waiting nor on the screen.
   const back = (x: Tip) => x.kind === 'map' && !!s.gone && !s.gone.some((g) => g.id === x.foe); if (r.now && back(r.now)) r.now = null;
   r.wait = r.wait.filter((x) => x.until > t && on(x.kind) && !back(x)).sort((x, y) => y.p - x.p);
-  const next = r.wait.find((x) => x.kind !== 'map' || s.gone); if (next && t - r.last >= (next.kind === 'map' ? NOW : next.kind === 'item' || next.kind === 'time' ? QUICK : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.filter((x) => x !== next); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
+  const next = r.wait.find((x) => x.kind !== 'map' || s.gone); if (next && t - r.last >= (['item', 'time', 'map'].includes(next.kind) ? QUICK : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.filter((x) => x !== next); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
   return r;
 }
 /** Whether what is on the screen is still the match of before: a clock that starts again or other rivals are another one. One portrait that was read late or corrected isn't. */
