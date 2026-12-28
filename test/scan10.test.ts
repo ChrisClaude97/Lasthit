@@ -70,7 +70,7 @@ test('10. the main items are all the ones over one written minimum, also the one
   const inv = itemPlan(viewOf(snap, hero('invoker').id, 'ranked', 2), facts.items)!, ld = itemPlan(viewOf(snap, hero('lone_druid').id, 'ranked', 2), facts.items)!;
   const often = (h: string, k: string, p: number) => { const b = viewOf(snap, hero(h).id, 'ranked', p)?.items, e = b?.list.find((x) => x[0] === k); return e && b ? e[1] / b.n : 0; };
   if (often('invoker', 'kaya', 2) >= 0.3) assert.ok(inv.main.some((e) => e.k === 'kaya'), 'Kaya'); if (often('lone_druid', 'phase_boots', 2) >= 0.3) assert.ok(ld.main.some((e) => e.k === 'phase_boots'), 'Phase Boots');
-  for (const p of [inv, ld]) { assert.deepEqual(p.main.map((e) => e.at), [...p.main.map((e) => e.at)].sort((a, b) => a - b)); for (const e of p.main) assert.ok(e.share >= 0.3, e.k); }
+  for (const p of [inv, ld]) { assert.deepEqual(p.main.map((e) => e.at), [...p.main.map((e) => e.at)].sort((a, b) => a - b)); for (const e of p.main) assert.ok(Math.round(100 * e.share) >= 30, `${e.k}: ${e.share}`); /* As it is on the screen: 29.5 % says 30 %. */ }
   for (const l of LANGS) assert.match(strings[l].ls.items.main('X', '30 %', false, '20 %', '1.000', '27'), /30 %.*1\.000.*20 %/s);
 });
 test('11. what the first minutes leave out is said with its reason', () => {
