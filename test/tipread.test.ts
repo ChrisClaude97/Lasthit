@@ -8,6 +8,7 @@ import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedBy
 import { bytes, type Pic } from '../src/scan/see';
 import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, ICON, itemsIn, KNOWN, LOOKS, LOW, MAP, nearly, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
 import { KINDS, mayTip, TIPS, tidyTips } from '../src/tips/set';
+import * as over from '../src/overlay/text';
 import { tipText } from '../src/tips/text';
 import { sameGame } from '../src/tips/tips';
 
@@ -66,8 +67,6 @@ test("missing: only a rival who is alive, after three looks at a map that was re
 test('every account has the tips (owner, Dec 27 2026); whoever has no account sees nothing of them', () => {
   assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), true); assert.equal(mayTip({ owner: false }), true); assert.equal(mayTip({ owner: true }), true);
   const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
-  // The keys of the tips are only on their own card.
-  assert.doesNotMatch(read('src/scan/KeysPage.tsx'), /KeyCells list=\{(ACTS|TIP_HANDS)\}/);
 });
 test("without an account nobody even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
   // Only the door and what is kept in the account are in the program everybody opens.
@@ -86,9 +85,10 @@ test('the two keys of the tips are free: neither Dota nor the rest of LastHit us
   const mine = withOver({ ...EMPTY, b: { '1ult': { code: 'Insert' } } }, PAD_TIPS); assert.equal(mine.b.shut, undefined); assert.deepEqual(mine.b.quiet, { code: 'Delete' });
 });
 test('the texts are the same in both languages, name every kind and say what is not promised', () => {
-  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) { assert.ok(x.kinds[k]); assert.ok(x.notes[k]); } assert.match(es.notes.map, /Valve no lo ha aprobado/); assert.match(en.notes.map, /Valve has not approved it/); assert.match(es.seen, /No lee la memoria del juego/); assert.match(en.seen, /doesn't read the game's memory/);
+  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) { assert.ok(x.kinds[k]); assert.ok(x.notes[k]); } assert.match(es.notes.map, /Valve no lo ha aprobado/); assert.match(en.notes.map, /Valve has not approved it/); assert.match(over.es.safe, /no lee su memoria/); assert.match(over.en.safe, /doesn't read its memory/);
   // The owner's own words of Dec 28 2026: it isn't connected to the game. And what nobody can promise is said too.
-  assert.match(es.seen, /no está conectado a Dota 2/); assert.match(en.seen, /isn't connected to Dota 2/); assert.match(es.only, /Valve no lo ha revisado ni aprobado/); assert.match(en.only, /Valve has not reviewed or approved it/); assert.doesNotMatch(`${es.only}${en.only}`, /En prueba|Being tried/);
+  // Said once, on the page they are on (owner, Dec 28 2026): what is on top is a window that isn't connected to the game, and Valve hasn't approved it.
+  assert.match(over.es.safe, /No está conectada al juego/); assert.match(over.en.safe, /isn't connected to the game/); assert.match(over.es.valve, /no ha revisado ni aprobado/); assert.match(over.en.valve, /has not reviewed or approved/);
 });
 test("there is one program for everybody, and its number is the one that brings the purchases over the game", () => {
   assert.match(WINDOWS, /\/download\/windows\/LastHit\.zip$/); assert.equal(WINDOWS_V, '1.3.1'); assert.match(read('windows/LastHit.csproj'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));

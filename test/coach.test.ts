@@ -87,9 +87,9 @@ test('ultimates, BKBs and buybacks turn off one by one, and whoever had the thre
   const t = readFileSync('src/timer.tsx', 'utf8'); assert.match(t, /mine\.includes\(x\.tap\.k\)/); const p = readFileSync('src/screens/Panel.tsx', 'utf8'); assert.match(p, /KEYS\.map\(\(k\) => <Line key=\{k\} label=\{t\.pn\.foesOn\[k\]\}/);
 });
 test('while the numbers of the role are on their way it says that it is loading, never that there is nothing to do; on a phone the first line is over the enemies', () => {
-  const u = readFileSync('src/coach/use.ts', 'utf8'), n = readFileSync('src/coach/Now.tsx', 'utf8'), p = readFileSync('src/screens/Panel.tsx', 'utf8'); assert.match(u, /if \(!hero \|\| !full\) return null/); assert.match(u, /needAll\(\)/); assert.ok(n.indexOf('if (me && !full)') > 0 && n.indexOf('if (me && !full)') < n.indexOf('w.quiet')); assert.match(p, /<><First \/>\{Game\}<\/>/);
+  const u = readFileSync('src/coach/use.ts', 'utf8'), n = readFileSync('src/coach/Now.tsx', 'utf8'), p = readFileSync('src/screens/Panel.tsx', 'utf8'); assert.match(u, /if \(!hero \|\| !full\) return null/); assert.match(u, /needAll\(\)/); assert.ok(n.indexOf('if (me && !full)') > 0 && n.indexOf('if (me && !full)') < n.indexOf('w.quiet')); assert.match(p, /<First \/>\{Match\}\{Parts\}/);
   // Eight tabs in a narrow window: two rows, not glued to each other.
-  assert.match(p, /two = !useWide\(\) && list\.length > 6/);
+  assert.match(p, /const TABS: Tab\[\] = \['game', 'over', 'alerts'\]/);
 });
 test('the texts of the panel are the same in both languages and say that gold and level are not known', () => {
   assert.deepEqual(Object.keys(coachText.es), Object.keys(coachText.en)); assert.match(coachText.es.who('1', 'a', 'b', 'c'), /No sabemos tu oro ni tu nivel/); assert.match(coachText.en.who('1', 'a', 'b', 'c'), /We don't know your gold or your level/); assert.match(coachText.es.few('a', 'b', '1', 30), /^SIN DATO/);

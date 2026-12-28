@@ -36,7 +36,7 @@ test('3. the live panel has the same ways as the rest: the menu on a computer; t
   const app = read('App.tsx'), p = read('src/screens/Panel.tsx'), m = read('src/Menu.tsx');
   assert.doesNotMatch(app, /!panel \? <Menu/); assert.doesNotMatch(app, /panel \|\| wide \? null : <NoKeyboard>/);
   assert.match(p, /<Who small \/><LangSwitch \/>/); assert.match(p, /useMore\(\)/); assert.match(m, /const more = useMore\(\)|more = useMore\(\)/);
-  for (const k of ['panel', 'compare', 'items', 'learn', 'news', 'settings']) assert.match(m, new RegExp(`\\['${k}', `), k);
+  for (const k of ['panel', 'items', 'learn', 'news', 'settings']) assert.match(m, new RegExp(`\\['${k}', `), k);
   // The language and the account don't move with the list: on a low screen they were below the edge.
   const scroll = m.slice(m.indexOf('<ScrollView'), m.indexOf('</ScrollView>')); assert.doesNotMatch(scroll, /LangSwitch|menu-account/); assert.match(m, /<LangSwitch \/>/);
 });

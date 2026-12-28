@@ -18,7 +18,7 @@ import { lines } from '../src/news';
 import { lastMark, marksOf, tapped, tooSoon, without } from '../src/panel/live';
 import { itemPlan, goldRows, margins, talents, weight } from '../src/stats';
 import { gamesAt, pickPos, rolesIn, shareAt, tagged, viewOf } from '../src/pick';
-import { COMPARE, heroAt, pageOf, slugOf } from '../src/routes';
+import { heroAt, pageOf, slugOf } from '../src/routes';
 import { findParts } from '../src/sections';
 import tiles from '../src/data/tiles.json';
 import type { Notes, Snapshot, StaticData, Status } from '../src/types';
@@ -182,7 +182,7 @@ test('48. in the guide form the text of Valve waits for its data instead of sayi
   const v = snap.patch.latest; for (const h of facts.heroes) { assert.ok(notes.teach!.h[h.id], `${h.key} ${v}`); }
   const f = read('src/hero/Teach.tsx'); assert.match(f, /testID="aghs-wait"/); assert.ok(f.indexOf('testID="aghs-wait"') < f.indexOf('t.fx.none(')); assert.match(read('src/creators/Aghs.tsx'), /t\.cs\.aghs\.valve\(v\)/);
 });
-test('49. what was left open: Compare in the bar, a real button to the creators, starting over can be undone, and totals that add up', () => {
-  assert.equal(COMPARE, 6); const app = read('App.tsx'); assert.match(app, /\[t\.me\.compare, COMPARE\]/); assert.match(read('src/screens/Mine.tsx'), /<Button tone="plain" label=\{t\.me\.seeCreators\}/); assert.match(read('src/screens/Kept.tsx'), /testID="kept-undo"/); assert.match(read('src/store.tsx'), /restore: \(x: Partial<Prefs>\)/);
+test('49. what was left open: Compare inside Selection (owner, Dec 28 2026), a real button to the creators, starting over can be undone, and totals that add up', () => {
+  assert.match(read('src/screens/Draft.tsx'), /<OneOnOne /); assert.match(read('src/draft/OneOnOne.tsx'), /<Duel /); assert.match(read('src/screens/Compare.tsx'), /<Duel /); for (const f of ['App.tsx', 'src/Menu.tsx', 'src/screens/Home.tsx']) assert.doesNotMatch(read(f), /me\.compare\b/, f); assert.match(read('src/screens/Mine.tsx'), /<Button tone="plain" label=\{t\.me\.seeCreators\}/); assert.match(read('src/screens/Kept.tsx'), /testID="kept-undo"/); assert.match(read('src/store.tsx'), /restore: \(x: Partial<Prefs>\)/);
   assert.doesNotMatch(strings.es.ck.kept.ask('a'), /No se puede deshacer/); assert.doesNotMatch(strings.en.ck.kept.ask('a'), /can't be undone/); for (const l of LANGS) for (const x of ['9.341', '2.480', '6.861']) assert.ok(strings[l].cs.adds('Invoker', '9.341', '2.480', '6.861').includes(x));
 });

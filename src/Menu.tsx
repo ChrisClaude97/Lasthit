@@ -13,14 +13,12 @@ const ICONS = {
   home: 'M4 11.5 12 4l8 7.5V20h-5.5v-5.5h-5V20H4Z', heroes: 'M12 3.5 19.5 6v6c0 4.5-3.2 7.3-7.5 8.5C7.7 19.3 4.5 16.5 4.5 12V6Z', guides: 'M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3ZM8.5 9H15M8.5 12.5H15',
   draft: 'M4 6.5h7v11H4ZM13 6.5h7v11h-7Z', map: 'M12 21s6.5-6.2 6.5-11a6.5 6.5 0 0 0-13 0C5.5 14.8 12 21 12 21ZM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6Z', panel: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM12 7.5V12l3.2 2',
   items: 'M5 8.5h14V20H5ZM9 8.5V6a3 3 0 0 1 6 0v2.5M5 13h14',
-  compare: 'M8 4v16M16 4v16M4.5 8 8 4.5 11.5 8M12.5 16l3.5 3.5 3.5-3.5', learn: 'M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.5 10.9V16h7v-1.6A6 6 0 0 0 12 3.5Z', news: 'M5 5h14v14H5ZM8.5 9h7M8.5 12h7M8.5 15h4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z',
+  learn: 'M9 18h6M10 21h4M12 3.5a6 6 0 0 0-3.5 10.9V16h7v-1.6A6 6 0 0 0 12 3.5Z', news: 'M5 5h14v14H5ZM8.5 9h7M8.5 12h7M8.5 15h4', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4ZM9 19.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z',
 };
-/** Compare opened from the menu: with their first two heroes, or with the first one of the list. */
-export function useCompare(): Page { const { fav, snap } = useStore(), known = fav.filter((x) => snap.heroes[x]); return { k: 'compare', a: known[0] ?? heroes[0].id, b: known[1], from: known.length ? 'mine' : 'first' }; }
 /** What is not a section: the same list in the menu of a computer and in the one of the live panel, so nothing is missing in one of them. */
 export function useMore(): [keyof typeof ICONS, string, Page][] {
-  const { t, lang } = useStore(), compare = useCompare();
-  return [['panel', t.pn.title, { k: 'panel' }], ['compare', t.me.compare, compare], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
+  const { t, lang } = useStore();
+  return [['panel', t.pn.title, { k: 'panel' }], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
 }
 /** Their profile, or the way in. While the server wakes up it goes by how they were the last time on this device. */
 export function Who({ small }: { small?: boolean }) {

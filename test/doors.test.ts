@@ -23,7 +23,7 @@ test('the search opens what it promises: Steam goes to its own page, that says i
   for (const l of LANGS) { assert.match(doorText[l].steam.inside, l === 'es' ? /contraseña de Steam no se pide nunca/ : /password is never asked for/); assert.match(doorText[l].steam.guest, l === 'es' ? /^Sin cuenta no/ : /without an account/); }
 });
 test('whoever comes to the overlay by its link without an account sees what it is, and that it needs one', () => {
-  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /const SIDE: Tab\[\] = \[.*'over'/);
+  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /const TABS: Tab\[\] = \[.*'over'/);
 });
 test('the test of the alert: with the voice off it is off too, and with it on it says what sounded', () => {
   const f = read('src/screens/Panel.tsx'), at = f.indexOf('function Test()'), box = f.slice(at, f.indexOf('function Alerts()')); assert.ok(at > 0);

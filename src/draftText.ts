@@ -1,7 +1,7 @@
 import type { Goal } from './plan';
 
 const es = {
-  title: 'Selección de héroes', note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
+  title: 'Selección de héroes', oneOnOne: { title: 'Comparar 1 contra 1', open: (a: string, b: string) => `${a} contra ${b}`, pick: 'Elegir los dos héroes', close: 'Cerrar la comparación' }, note: 'Toca los héroes de cada lado. Con uno ya salen consejos. Con los diez, el plan completo.', search: 'Buscar héroe',
   missing: (n: number) => (n === 1 ? 'Falta 1 héroe. El plan se ajusta al ponerlo.' : `Faltan ${n} héroes. El plan se ajusta con cada uno.`), full: 'Selección completa', plan: 'Plan de la partida', planNeed: (foes: boolean, picks: boolean) => `${picks ? 'Las sugerencias ya salen aquí arriba. ' : ''}El plan de la partida sale cuando pongas también ${foes ? 'un aliado o tu héroe' : 'un rival'}.`, more: { foes: 'Añadir otro rival', mates: 'Añadir otro aliado', me: 'Poner mi héroe' } as Record<'foes' | 'mates' | 'me', string>, close: 'Cerrar la lista', small: 'Todas tienen muestra pequeña: son pistas. Debajo van los que más ganan contra cualquier rival.',
   seePlan: 'Ver el plan',
   goal: { early: 'Aprieta temprano', late: 'Alarga la partida', time: 'Compra minutos', even: 'Partida pareja' } as Record<Goal, string>,
@@ -34,7 +34,7 @@ const es = {
 };
 export type Strings = typeof es;
 const en: Strings = {
-  title: 'Draft', note: 'Tap the heroes of each side. One is enough for advice. With all ten you get the whole plan.', search: 'Search hero',
+  title: 'Draft', oneOnOne: { title: 'Compare 1 v 1', open: (a: string, b: string) => `${a} v ${b}`, pick: 'Choose the two heroes', close: 'Close the comparison' }, note: 'Tap the heroes of each side. One is enough for advice. With all ten you get the whole plan.', search: 'Search hero',
   missing: (n) => (n === 1 ? '1 hero is missing. The plan adjusts when you add it.' : `${n} heroes are missing. The plan adjusts with each one.`), full: 'Draft complete', plan: 'Game plan', planNeed: (foes, picks) => `${picks ? 'The suggestions are already above. ' : ''}The game plan shows up when you also add ${foes ? 'an ally or your hero' : 'an enemy'}.`, more: { foes: 'Add another enemy', mates: 'Add another ally', me: 'Add my hero' }, close: 'Close the list', small: 'All of them have a small sample: take them as hints. Below are the ones that win most against any enemy.',
   seePlan: 'See the plan',
   goal: { early: 'Press early', late: 'Go for the long game', time: 'Buy time', even: 'Even game' },

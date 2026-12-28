@@ -7,7 +7,7 @@ import { MIN } from '../src/config';
 import { strings } from '../src/i18n';
 import { MARKS, pinAt } from '../src/map/places';
 import { gamesAt, gamesOf, rolesIn } from '../src/pick';
-import { COMPARE, litOf, type Page } from '../src/routes';
+import { litOf, type Page } from '../src/routes';
 import { bestLength, EVEN, goldOff, higher, laneIs } from '../src/stats';
 import type { Snapshot, StaticData, Tally } from '../src/types';
 import { moment, when, zone } from '../src/ui-text';
@@ -46,8 +46,8 @@ test('5. every date that says how fresh the numbers are has its time zone, and t
   assert.match(read('src/screens/Home.tsx'), /<Fresh \/>/);
   assert.match(strings.es.ck.data('7.42a'), /7\.42a, no en vivo/); assert.match(strings.en.ck.data('7.42a'), /7\.42a data, not live/); for (const l of LANGS) assert.match(strings[l].ck.panel('Última partida: hoy'), /Última partida: hoy\.$/);
 });
-test('6. a comparison lights Compare in the menu, wherever it was opened from, and its list of heroes says who leaves, why a hero is gray and how to close it', () => {
-  const cmp = { k: 'compare', a: 1 } as Page, hero = { k: 'hero', id: 1 } as Page; for (const tab of [0, 1, 5]) assert.equal(litOf([cmp], tab), COMPARE); assert.equal(litOf([hero, cmp], 0), COMPARE); assert.equal(litOf([cmp, hero], 0), 1); assert.equal(litOf([], 3), 3); assert.equal(litOf([cmp, { k: 'patch' }] as Page[], 1), -1, 'the patch is in no section'); assert.match(read('App.tsx'), /lit = litOf\(stack, tab\)/);
+test('6. a comparison lights Selection in the menu, wherever it was opened from, and its list of heroes says who leaves, why a hero is gray and how to close it', () => {
+  const cmp = { k: 'compare', a: 1 } as Page, hero = { k: 'hero', id: 1 } as Page; for (const tab of [0, 1, 5]) assert.equal(litOf([cmp], tab), 3); assert.equal(litOf([hero, cmp], 0), 3); assert.equal(litOf([cmp, hero], 0), 1); assert.equal(litOf([], 3), 3); assert.equal(litOf([cmp, { k: 'patch' }] as Page[], 1), -1, 'the patch is in no section'); assert.match(read('App.tsx'), /lit = litOf\(stack, tab\)/);
   const f = read('src/screens/Compare.tsx'); assert.match(f, /useEscape\(true, close\)/); assert.match(f, /w\.replace\(out\.name\)/); assert.match(f, /testID="why-gray"/); assert.match(f, /label=\{w\.close\} onPress=\{close\}/); assert.match(read('src/ChooseHero.tsx'), /t\.ck\.takenSay\(h\.name\)/);
   for (const l of LANGS) { const w = strings[l].ck.compare; assert.notEqual(w.replace('Axe'), w.add('Axe')); for (const x of [w.replace('Axe'), w.add('Axe'), w.gray('Axe', true), w.gray('Axe', false)]) assert.match(x, /Axe/); }
 });

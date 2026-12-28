@@ -7,6 +7,7 @@ import { MOST, options, shown, strong } from '../draft/options';
 import { Crosses, Higher, Rest, Sum, Why } from '../draft/Sum';
 import { TopPick } from '../draft/Top';
 import { Danger, FivePicks, TeamHas } from '../draft/Before';
+import { OneOnOne } from '../draft/OneOnOne';
 import { fastText } from '../fastText';
 import { Builds, Goal, useSeats } from '../draft/Plan';
 import { drafts } from '../draftText';
@@ -196,6 +197,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
       </Full>
       {taken.length && paired ? <Full><FivePicks tap={open} /></Full> : null}
       {taken.length ? <TeamHas /> : null}{taken.length ? <Danger /> : null}
+      {paired ? <Full><OneOnOne mine={me ? [me] : (rows.length ? rows : usual).slice(0, 3).map((r) => r.id)} foes={foes} pos={me ? 0 : pos} /></Full> : null}
       {!picks || !paired ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
         {rows.length ? null : <NoData title={pool ? t.me.mineNone : t.draftNone} />}

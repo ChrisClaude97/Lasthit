@@ -159,25 +159,36 @@ function Body({ A, B, pos }: { A: Hero; B: Hero; /** The position to compare bot
   );
 }
 /** Two heroes side by side. Every number carries its games. The two are in the address, so it can be shared and survives a reload. */
-export default function Compare({ a, b, from, pos: asked, list }: Extract<Route, { k: 'compare' }>) {
-  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes)))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), two: [number, number | undefined] = [a, b], [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), [art, setArt] = useState(171), A = heroById.get(two[0]), B = two[1] ? heroById.get(two[1]) : undefined;
-  const base = addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes), view = asQuery({ pos: pos || '' }), put = (x: Partial<Extract<Route, { k: 'compare' }>>) => replace({ k: 'compare', a, ...(b ? { b } : {}), ...(pos ? { pos } : {}), ...(list ? { list } : {}), ...x }); useView(base, view);
-  if (!A) return null;
-  /** Two pictures side by side, never wider than half of the page: on the narrowest phones the second one was cut by the edge. */
-  const Top = ({ h, i }: { h?: Hero; i: 0 | 1 }) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
+/** Two heroes side by side: the two pictures, that change with a tap, and every fact below. The same one for a shared address and inside Selection. */
+export function Duel({ a, b, pos, list, put, children }: { a: number; b?: number; pos: number; list?: number[]; put: (x: { a?: number; b?: number }) => void; children?: ReactNode }) {
+  const { t } = useStore(), [pick, setPick] = useState<0 | 1 | null>(b ? null : 1), [art, setArt] = useState(150), A = heroById.get(a), B = b ? heroById.get(b) : undefined; if (!A) return null;
+  /** Never wider than half of the page: on the narrowest phones the second one was cut by the edge. */
+  const top = (h: Hero | undefined, i: 0 | 1) => (
+    <Pressable testID={`duel-${i}`} accessibilityRole="button" accessibilityLabel={h ? t.me.change(h.name) : t.me.pickOther} onPress={() => setPick(pick === i ? null : i)} style={({ pressed }) => ({ flex: 1, gap: 6, opacity: pressed ? 0.7 : 1 })}>
       {h ? <><Portrait hero={h} w={art} r={12} style={{ borderWidth: pick === i ? 3 : 0, borderColor: c.hot }} /><Head size={23} numberOfLines={2}>{h.name}</Head><View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}><Attribute attr={h.attr} size={16} /><Tx size={14} color={c.dim}>{t.attr[h.attr]}</Tx></View></>
         : <View style={{ height: 96, borderRadius: 12, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.hot, alignItems: 'center', justifyContent: 'center' }}><Head size={34} color={c.hot}>+</Head></View>}
     </Pressable>
   );
   return (
-    <Page title={t.me.compareTitle} tabTitle={[A?.name, B?.name].filter(Boolean).join(' / ')}>
-      <View testID="two" onLayout={(e) => setArt(Math.min(171, Math.floor((e.nativeEvent.layout.width - 14) / 2)))} style={{ flexDirection: 'row', gap: 14 }}><Top h={A} i={0} /><Top h={B} i={1} /></View>
-      {from ? <Tx testID="whose" size={14} color={c.dim}>{from === 'list' ? t.au.listOne(A.name) : from === 'first' ? t.au.firstOne(A.name) : t.au.mine(B ? `${A.name} / ${B.name}` : A.name, !me)}</Tx> : null}
-      {pos ? <View testID="compare-as" style={{ gap: 8, alignItems: 'flex-start' }}><Tx size={14}>{t.au.as(t.posName[pos])}</Tx><Chip label={t.au.asOwn} onPress={() => put({ pos: 0 })} /></View> : null}
+    <>
+      <View testID="two" onLayout={(e) => setArt(Math.min(171, Math.floor((e.nativeEvent.layout.width - 14) / 2)))} style={{ flexDirection: 'row', gap: 14, maxWidth: 480 }}>{top(A, 0)}{top(B, 1)}</View>
+      {children}
       {pick !== null ? <Choose out={pick ? B : A} stays={pick ? A : B} list={list} close={() => setPick(null)} onPick={(id) => { setPick(null); put(pick ? { b: id } : { a: id }); }} /> : null}
-      {A && B && CONNECTED ? (() => { const url = `${site()}${base}${view}`; return <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), url)} />{link.done ? <Copied url={url} /> : null}</View>; })() : null}
       {B ? <Body A={A} B={B} pos={pos} /> : null}
+    </>
+  );
+}
+export default function Compare({ a, b, from, pos: asked, list }: Extract<Route, { k: 'compare' }>) {
+  const { t } = useStore(), [start] = useState(() => Number(fromQuery(viewAt(addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes)))('pos'))), pos = asked ?? ([1, 2, 3, 4, 5].includes(start) ? start : 0), { me } = useServer(), { replace } = useNav(), link = useLink(), A = heroById.get(a), B = b ? heroById.get(b) : undefined;
+  const base = addressOf({ k: 'compare', a, ...(b ? { b } : {}) }, heroes), view = asQuery({ pos: pos || '' }), put = (x: Partial<Extract<Route, { k: 'compare' }>>) => replace({ k: 'compare', a, ...(b ? { b } : {}), ...(pos ? { pos } : {}), ...(list ? { list } : {}), ...x }); useView(base, view);
+  if (!A) return null;
+  return (
+    <Page title={t.me.compareTitle} tabTitle={[A?.name, B?.name].filter(Boolean).join(' / ')}>
+      <Duel a={a} b={b} pos={pos} list={list} put={put}>
+        {from ? <Tx testID="whose" size={14} color={c.dim}>{from === 'list' ? t.au.listOne(A.name) : from === 'first' ? t.au.firstOne(A.name) : t.au.mine(B ? `${A.name} / ${B.name}` : A.name, !me)}</Tx> : null}
+        {pos ? <View testID="compare-as" style={{ gap: 8, alignItems: 'flex-start' }}><Tx size={14}>{t.au.as(t.posName[pos])}</Tx><Chip label={t.au.asOwn} onPress={() => put({ pos: 0 })} /></View> : null}
+        {B && CONNECTED ? <View style={{ gap: 8 }}><Button tone="plain" icon={<Icon d={PATHS.share} size={18} />} label={t.me.shareCompare} onPress={() => link.give(t.me.shareCompareText(A.name, B.name), `${site()}${base}${view}`)} />{link.done ? <Copied url={`${site()}${base}${view}`} /> : null}</View> : null}
+      </Duel>
     </Page>
   );
 }

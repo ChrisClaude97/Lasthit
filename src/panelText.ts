@@ -1,7 +1,7 @@
 /** Texts of the live panel. */
 export const es = {
   title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. Tú marcas lo que pasa, con un toque o con tu tecla. En la computadora también puede leer los héroes y el reloj de tu pantalla; eso sigue en prueba.', go: 'Abrir el panel',
-  tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', buy: 'Compras', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'alerts', string>,
+  tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', buy: 'Compras', farm: 'Farmeo', over: 'Overlay y tips', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'over' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
   foesNote: `Toca un botón justo cuando veas que ese rival lo usa: ahí empieza la cuenta. Si no lo ha usado, o todavía no tiene la BKB, no toques nada. Verde: usado, se está recargando. Amarillo: puede haber vuelto. Rojo: acaba de volver.`, noFoes: 'Toca los héroes rivales en Selección y aquí salen sus botones.', toDraft: 'Elegir rivales',
@@ -29,7 +29,7 @@ export const es = {
 };
 export const en: typeof es = {
   title: 'Live panel', card: 'For your second screen or your phone while you play. You mark what happens, with a tap or your own key. On a computer it can also read the heroes and the clock from your screen; that part is still being tested.', go: 'Open the panel',
-  tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', buy: 'Buy', farm: 'Farm', alerts: 'Alerts' },
+  tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', buy: 'Buy', farm: 'Farm', over: 'Overlay and tips', alerts: 'Alerts' },
   adjust: 'Adjust the clock', first: 'Start the match clock first.',
   foesNote: `Tap a button right when you see that enemy use it: the countdown starts there. If it was not used, or they don't have a BKB yet, tap nothing. Green: used, recharging. Yellow: it may be back. Red: it just came back.`, noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',
   bkb: 'BKB', back: 'Buyback', big: 'Ultimate', noBig: 'No long ultimate', level: (n) => (n ? `Ult ${n}` : 'Ult ?'), levelA11y: (h, n) => `Level of ${h}'s ultimate: ${n || 'not marked'}. Tap to change it.`,

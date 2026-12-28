@@ -92,7 +92,7 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
           {guides.length ? <NewGuides list={guides} /> : null}
           {CONNECTED && some && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
-            <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
+            <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
           </Row>}
           <Kept /><AskCard /><SummaryCard /><InstallCard />

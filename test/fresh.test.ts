@@ -30,8 +30,8 @@ test('3. the age of the data is on Home and on Heroes without opening anything, 
   assert.equal(STALE, 30); assert.equal(ageOf(0, 0, undefined, 29.9 * 3600), null); assert.deepEqual(ageOf(0, 0, undefined, 30 * 3600), { hours: 30, failed: false }); for (const l of LANGS) assert.ok(scopeText[l].ago(strings[l].ct.hours(11)).includes('11'));
 });
 test('4. before sharing the screen: what is read, what stays, how to do it by hand and that it is still being tested', () => {
-  const p = read('src/scan/Auto.tsx'); assert.ok(p.indexOf('testID="auto-before"') < p.indexOf('label={k.start}'), 'before the button'); assert.match(p, /testID="auto-check"/);
-  for (const l of LANGS) { const k = strings[l].ky; assert.equal(k.before.length, 4); assert.match(k.title, /prueba|tested/); assert.match(k.before[3][1], /no en una partida real completa|not in a whole real match/); assert.match(k.check, /prueba|tested/); assert.match(strings[l].pn.card, /en prueba|being tested/); }
+  const p = read('src/scan/Auto.tsx'); assert.ok(p.indexOf('{k.note}') > 0 && p.indexOf('{k.note}') < p.indexOf('label={k.start}'), 'before the button'); assert.match(p, /testID="auto-check"/);
+  for (const l of LANGS) { const k = strings[l].ky; assert.match(k.note, /héroes y el reloj|heroes and the clock/); assert.match(k.note, /no se guarda ni sale|isn't saved and never leaves/); assert.match(k.note, /a mano|by hand/); assert.match(k.title, /prueba|tested/); assert.match(k.check, /prueba|tested/); assert.match(strings[l].pn.card, /en prueba|being tested/); }
 });
 test('5. the summary says it is saved only with what the server answered', () => {
   const p = read('src/me/General.tsx'); assert.match(p, /if \(!there\) return null/); assert.match(p, /there\.n >= mine/);

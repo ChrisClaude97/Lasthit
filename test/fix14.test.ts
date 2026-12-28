@@ -25,8 +25,8 @@ test('4. boots that changed places this week: the plan names the new ones and sa
   }
   assert.match(read('src/hero/Overview.tsx'), /<Turn hero=\{hero\} \/>/);
 });
-test('10. the panel has the same tabs on every page, and what is not on the map yet is not green', () => {
-  const p = read('src/screens/Panel.tsx'), side = /const SIDE: Tab\[\] = \[(.*)\];/.exec(p)![1]; assert.ok(side.includes("'over'") && side.includes("'alerts'")); assert.ok(p.includes("list={['game', ...SIDE]}"));
+test('10. the panel has three tabs on every page (owner, Dec 28 2026), and what is not on the map yet is not green', () => {
+  const p = read('src/screens/Panel.tsx'), side = /const TABS: Tab\[\] = \[(.*?)\]/.exec(p)![1]; assert.equal(side, "'game', 'over', 'alerts'"); assert.equal(p.match(/<Tabs /g)?.length, 1); for (const k of ['draft', 'lane', 'buy', 'farm']) assert.ok(p.includes(`'${k}'`), k);
   const g = read('src/panel/Game.tsx'); assert.match(g, /not: \{ bg: c\.card, ink: c\.dim/); assert.ok(!g.includes('`away||'));
   // A paused clock never says that it goes on.
   assert.match(read('src/scan/Auto.tsx'), /match\.held !== null \? k\.offHeld/); for (const w of [/el reloj está en pausa/, /the clock is paused/]) assert.match(read('src/scan/text.ts'), w);

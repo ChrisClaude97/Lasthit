@@ -18,22 +18,20 @@ export const isGroup = (k?: string): k is (typeof GROUPS)[number] => GROUPS.some
 export const TABS = ['/', '/heroes', '/creators', '/draft', '/map', '/data'];
 /** The section behind an address. The front page when it is none of them. */
 export const tabOf = (path: string) => Math.max(0, TABS.indexOf(path.replace(/\/+$/, '') || '/'));
-/** Compare is a button of the menu too, after the sections: it is a page, so it has no place among them. */
-export const COMPARE = 6;
-/** The live panel, the same way. */
-export const PANEL_AT = 7;
+/** The live panel is a button of the bar too, after the sections: it is a page, so it has no place among them. */
+export const PANEL_AT = 6;
 /** The section of the menu a page belongs to, or none (-1): the patch, the settings, the account, learning or the legal texts are not inside any section, so none is lit. */
 export function sectionOf(p: Page): number {
   switch (p.k) {
     case 'hero': case 'tiers': return 1;
     case 'guides': case 'guide': case 'user': case 'write': case 'mine': case 'following': case 'owner': return 2;
     case 'map': return 4;
-    case 'compare': return COMPARE;
+    case 'compare': return 3; // Comparing is a part of Selection.
     case 'panel': return PANEL_AT;
     default: return -1;
   }
 }
-/** The one lit in the menu: the page on screen, and nothing else. Wherever a comparison was opened from, Compare is the one lit. */
+/** The one lit in the menu: the page on screen, and nothing else. Wherever a comparison was opened from, Selection is the one lit. */
 export const litOf = (stack: Page[], tab: number): number => (stack.length ? sectionOf(stack[stack.length - 1]) : tab);
 export interface Named { id: number; key: string; name?: string }
 /** A hero in an address, by the name everybody reads: /h/necrophos and not /h/necrolyte, the name inside the game files. */

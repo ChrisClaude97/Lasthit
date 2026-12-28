@@ -1,12 +1,7 @@
 import { useState } from 'react';
-import { Image, Linking, Pressable, View } from 'react-native';
-import { Toggle } from '../AlertsUI';
+import { Image, Pressable, View } from 'react-native';
 import { ChooseHero } from '../ChooseHero';
-import { WINDOWS } from '../config';
-import { useServer } from '../creators/api';
 import { Button } from '../creators/parts';
-import { useNav } from '../nav';
-import { useOver } from '../overlay/Over';
 import { useStore } from '../store';
 import { say } from '../toast';
 import { mmss, useMatch, useNow } from '../timer';
@@ -21,7 +16,7 @@ const Dot = ({ on }: { on: boolean }) => <View aria-hidden style={{ width: 12, h
 export function Auto() {
   const { t, foes, mates, me } = useStore(), k = t.ky, { state, found, fail, no, why, view, lost, over, goOn, start, stop, pick, name } = useScan(), { match } = useMatch(), [who, setWho] = useState(-1), time = useNow(match, mmss);
   if (!host && !canShare) return KEYBOARD ? null : <Tx testID="auto-phone" size={14} color={c.dim}>{k.phone}</Tx>;
-  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{host ? <Tx testID="auto-trial" size={14} bold>{k.check}</Tx> : <View testID="auto-before" style={{ gap: 10 }}>{k.before.map(([a, b]) => <View key={a} style={{ gap: 1, borderLeftWidth: 3, borderLeftColor: c.line, paddingLeft: 10 }}><Tx bold size={15}>{a}</Tx><Tx size={14}>{b}</Tx></View>)}</View>}{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.fresh, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} />{host ? null : <Tx size={14} color={c.dim}>{k.choose}</Tx>}</Card>;
+  if (state === 'off') return <Card testID="auto" style={{ gap: 10 }}><Head h={2} size={24}>{k.title}</Head><Tx size={15}>{k.note}</Tx>{host ? <Tx testID="auto-trial" size={14} bold>{k.check}</Tx> : null}{no ? <View testID="auto-no" accessibilityRole="alert" style={{ borderLeftWidth: 4, borderLeftColor: c.fresh, paddingLeft: 12 }}><Tx bold size={15}>{k.no[no]}</Tx></View> : null}<Button label={k.start} onPress={start} />{host ? null : <Tx size={14} color={c.dim}>{k.choose}</Tx>}</Card>;
   const n = found?.ids.filter(Boolean).length ?? 0, empty = found && found.clock && n >= SOME ? found.ids.indexOf(0) : -1, team = (i: number) => (i < 5 ? k.radiant : k.dire), leave = () => { stop(); say(!match ? k.offDone : match.held !== null ? k.offHeld : k.offClock); };
   // Always in the first line of the card, whatever it is waiting for: nobody has to look for the way out.
   const out = (label: string) => <Pressable testID="auto-cancel" accessibilityRole="button" onPress={leave} style={({ pressed }) => ({ minHeight: 44, borderRadius: 22, borderWidth: 1.5, borderColor: c.hot, paddingHorizontal: 16, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={15} color={c.hot}>{label}</Tx></Pressable>;
@@ -52,11 +47,4 @@ export function Auto() {
       {who >= 0 ? <View style={{ gap: 10 }}><Tx bold>{k.who((who % 5) + 1, team(who))}</Tx><ChooseHero id="auto-who" taken={[...foes, ...mates, ...(me ? [me] : [])]} onPick={(id) => { name(who, id); setWho(-1); }} /><Button tone="plain" label={k.close} onPress={() => setWho(-1)} /></View> : null}
     </Card>
   );
-}
-/** The program that hears the keys inside the game. Every account can download it; without one, it says how. */
-export function ForWindows() {
-  const { t } = useStore(), k = t.ky, { me } = useServer(), { go } = useNav(), { pin, setPin } = useOver(), enter = <Button tone="plain" label={t.me.enter} onPress={() => go({ k: 'account' })} />;
-  if (host) return <Card style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{k.pin}</Tx><Tx size={14} color={c.dim}>{k.pinNote}</Tx></View><Toggle label={k.pin} on={pin} onChange={setPin} /></Card>;
-  if (!KEYBOARD || !WINDOWS) return KEYBOARD ? <Tx size={14} color={c.dim}>{k.onlyFront}</Tx> : null;
-  return <Card testID="for-windows" style={{ gap: 10 }}><Head h={2} size={24}>{k.win}</Head><Tx size={15}>{k.winNote}</Tx>{me ? <><Button label={k.winGet} onPress={() => Linking.openURL(WINDOWS)} /><Tx size={14} color={c.dim}>{k.winSafe}</Tx></> : <><Tx size={15}>{k.winNeed}</Tx>{enter}</>}</Card>;
 }

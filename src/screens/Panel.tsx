@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTitle, useView, viewAt } from '../address';
 import { APP_NAME } from '../config';
@@ -17,9 +17,7 @@ import { Auto } from '../scan/Auto';
 import { OverPage } from '../overlay/OverPage';
 import { useOver } from '../overlay/Over';
 import { Newer, Ready } from '../overlay/Ready';
-import { canShare, KEYBOARD } from '../scan/eye';
 import { useScan } from '../scan/scan';
-import { KeysPage } from '../scan/KeysPage';
 import { useStore } from '../store';
 import { say } from '../toast';
 import { doorText } from '../doorText';
@@ -30,11 +28,15 @@ import { fresh, LEADS, mmss, nameOf, useAsks, useMatch, useNow } from '../timer'
 import { coming, leadOf, ODD, THINGS } from '../timings';
 import { c, Card, Chip, chosen, Head, num, Row, s, Section, Tx, Unseen } from '../ui';
 import { Whole } from '../Whole';
-import { useWide } from '../wide';
+import { Cols, useWide } from '../wide';
 
-type Tab = 'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'keys' | 'over' | 'alerts';
-/** The same ones on every tab, signed in or not. Keys only where there are keys: the page about the row over the game says by itself what it needs. */
-const SIDE: Tab[] = ['draft', 'lane', 'buy', 'farm', ...(KEYBOARD ? ['keys' as const] : []), 'over', 'alerts'];
+type Tab = 'game' | 'over' | 'alerts';
+/** Three tabs, signed in or not. Hero selection, the lane, what to buy and the farm are parts of the match, not tabs of their own. */
+const TABS: Tab[] = ['game', 'over', 'alerts'], PARTS = ['draft', 'lane', 'buy', 'farm'] as const;
+type PartKey = (typeof PARTS)[number];
+const isPart = (x?: PanelTab): x is PartKey => PARTS.includes(x as PartKey), tabFor = (x?: PanelTab): Tab => (x === 'over' || x === 'keys' ? 'over' : x === 'alerts' ? 'alerts' : 'game');
+/** From this minute on, what to buy matters more than the lane. */
+const LANE_ENDS = 600;
 /** The way out of the match, or of looking for one: on every tab, in the same corner. */
 const Out = ({ label, open, size, tone, onPress }: { label: string; open?: boolean; size: number; tone: string; onPress: () => void }) => <Pressable testID="quit" accessibilityRole="button" accessibilityLabel={label} aria-expanded={open} onPress={onPress} style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, borderWidth: 1.5, borderColor: tone, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx bold size={20} color={tone} style={{ lineHeight: 24 }}>✕</Tx></Pressable>;
 /** Always in sight: the clock the person started, what comes next or what just sounded, and pause. A tap on the clock opens its small steps. */
@@ -87,10 +89,19 @@ function Way() {
     </View>
   );
 }
-function Tabs({ list, tab, set }: { list: Tab[]; tab: Tab; set: (x: Tab) => void }) {
-  // With the ones of a keyboard they are eight: in a narrow window they go in two rows, not glued to each other.
-  const { t } = useStore(), two = !useWide() && list.length > 6;
-  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', flexWrap: two ? 'wrap' : 'nowrap', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{list.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, ...(two ? { flexBasis: '23%' as const } : {}), minHeight: two ? 44 : 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent' }}><Tx bold fixed size={15} color={tab === x ? c.ink : c.dim}>{x === 'keys' ? t.ky.tab : x === 'over' ? t.ov.tab : t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+function Tabs({ tab, set }: { tab: Tab; set: (x: Tab) => void }) {
+  const { t } = useStore();
+  return <View accessibilityRole="tablist" style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 4 }}>{TABS.map((x) => <Pressable key={x} testID={`tab-${x}`} accessibilityRole="tab" aria-selected={tab === x} onPress={() => set(x)} style={{ flexGrow: 1, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: tab === x ? c.hot : 'transparent', paddingHorizontal: 4 }}><Tx bold={tab === x} size={16} color={tab === x ? c.ink : c.dim}>{t.pn.tabs[x]}</Tx></Pressable>)}</View>;
+}
+/** One part of the match: its title is always there, and a tap opens it. */
+function Part({ k, on, set, children }: { k: PartKey; on: boolean; set: () => void; children: ReactNode }) {
+  const { t } = useStore();
+  return (
+    <View testID={`part-${k}`} style={{ gap: 14 }}>
+      <Pressable testID={`open-${k}`} accessibilityRole="button" aria-expanded={on} onPress={set} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: on ? c.hot : c.line, backgroundColor: c.card, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}><Head h={2} size={22}>{t.pn.tabs[k]}</Head><Tx aria-hidden bold color={c.hot}>{on ? '\u25B4' : '\u25BE'}</Tx></Pressable>
+      {on ? <Whole>{children}</Whole> : null}
+    </View>
+  );
 }
 const Line = ({ label, note, on, set }: { label: string; note?: string; on: boolean; set: (v: boolean) => void }) => <View style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={set} /></View>;
 /** Tries the alert and says on the screen what happened: what sounded, or that nothing did. With the voice off there is nothing to hear, so it says that and offers to turn it on. */
@@ -115,7 +126,7 @@ function Test() {
 function Alerts() {
   const { t, lang, snap } = useStore(), g = t.gr, { setup, change } = useMatch(), r = snap.game?.rules;
   return (
-    <View style={{ gap: 22 }}>
+    <Cols whole>
       <Section title={g.alerts} note={g.keepOpen}>
         <Card style={{ gap: 16 }}>
           <View style={{ gap: 8 }}><Tx bold>{g.lead}</Tx><Row>{LEADS.map((n) => <Chip key={n} label={g.secs(n)} on={setup.lead === n} onPress={() => change({ lead: n })} />)}</Row></View>
@@ -124,35 +135,41 @@ function Alerts() {
           <Test />
         </Card>
       </Section>
-      <Section title={g.what}>
-        <Card testID="alerts-foes" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={3} size={20}>{t.pn.foesHead}</Head><Tx size={14} color={c.dim}>{t.pn.foesOnNote}</Tx></View>{KEYS.map((k) => <Line key={k} label={t.pn.foesOn[k]} on={kindsOn(setup).includes(k)} set={(v) => change(turned(setup, k, v))} />)}</Card>
-        <Card testID="alerts-map" style={{ gap: 14 }}><Head h={3} size={20}>{t.pn.mapHead}</Head>{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote(leadOf('stack', setup.lead)) : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card>
+      <Section title={t.pn.foesHead} note={t.pn.foesOnNote}>
+        <Card testID="alerts-foes" style={{ gap: 14 }}>{KEYS.map((k) => <Line key={k} label={t.pn.foesOn[k]} on={kindsOn(setup).includes(k)} set={(v) => change(turned(setup, k, v))} />)}</Card>
+      </Section>
+      <Section title={t.pn.mapHead}>
+        <Card testID="alerts-map" style={{ gap: 14 }}>{THINGS.map((k) => <Line key={k} label={g.things[k]} note={k === 'stack' ? g.stackNote(leadOf('stack', setup.lead)) : undefined} on={setup.on.includes(k)} set={(v) => change({ on: THINGS.filter((x) => (x === k ? v : setup.on.includes(x))) })} />)}</Card>
       </Section>
       <Tx size={14} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.latest) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.latest)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx>
-    </View>
+    </Cols>
   );
 }
 /** For a second screen or a phone next to the game. Everything on it was tapped by the person, or comes from the guide's own numbers. */
 export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   // The clock is read from the device a moment after opening, so nothing is decided before the person taps.
-  const { what } = useOver();
-  const { match } = useMatch(), { state } = useScan(), wide = useWide(), [own, setTab] = useState<Tab | null>(() => ask ?? panelTab(viewAt('/panel').slice(1)) ?? null), tab: Tab = own ?? (wide || match || state !== 'off' || canShare ? 'game' : 'draft'), side: Tab = tab === 'game' ? 'draft' : tab, tall = wide ? 96 : 74, toDraft = () => setTab('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Foes = <><OldTimes />{what === 'account' ? null : <Ready />}<Auto /><Newer />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View></>, Map = <><Now toDraft={toDraft} toBuys={() => setTab('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>, Game = <>{Foes}{Map}</>;
-  const Rest = side === 'alerts' ? <Alerts /> : side === 'keys' ? <KeysPage /> : side === 'over' ? <OverPage /> : <Whole>{side === 'draft' ? <PanelDraft toLane={() => setTab('lane')} /> : side === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={side as 'lane' | 'farm'} toDraft={toDraft} />}</Whole>;
-  useTitle(useStore().t.pn.title); useView('/panel', own && own !== 'game' ? `/${PANEL[own]}` : '');
+  const { what } = useOver(), { foes, me, t } = useStore(), { match } = useMatch(), { state } = useScan(), wide = useWide(), [came] = useState(() => ask ?? panelTab(viewAt('/panel').slice(1)));
+  const [tab, setTab] = useState<Tab>(tabFor(came)), [own, setOwn] = useState<PartKey | 'none' | null>(isPart(came) ? came : null), late = useNow(match, (now) => !!match && now >= LANE_ENDS);
+  // Until a part is chosen, the one of this moment is open: who to pick, then the lane, then what to buy.
+  const part = own ?? (!me || !foes.length ? 'draft' : late ? 'buy' : 'lane'), box = useRef<any>(null), [jump, setJump] = useState(came && isPart(came) && !wide ? 1 : 0), open = (k: PartKey) => { setTab('game'); setOwn(k); setJump((n) => n + 1); };
+  useEffect(() => { if (jump) box.current?.scrollIntoView?.({ block: 'start', behavior: jump > 1 ? 'smooth' : 'auto' }); }, [jump]);
+  const tall = wide ? 96 : 74, toDraft = () => open('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
+  const Match = <><OldTimes />{what === 'account' ? null : <Ready wrong />}<Newer /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Now toDraft={toDraft} toBuys={() => open('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const Parts = <>{PARTS.map((k) => <View key={k} ref={part === k ? box : undefined}><Part k={k} on={part === k} set={() => setOwn(part === k ? 'none' : k)}>{k === 'draft' ? <PanelDraft toLane={() => open('lane')} /> : k === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={k} toDraft={toDraft} />}</Part></View>)}</>;
+  useTitle(t.pn.title); useView('/panel', tab !== 'game' ? `/${PANEL[tab]}` : own && own !== 'none' ? `/${PANEL[own]}` : '');
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      <Tabs list={['game', ...SIDE]} tab={tab} set={setTab} />
+      <Tabs tab={tab} set={setTab} />
       {/* Without an account the row can't show: said on every tab of the program, not only on the one about it. */}
       {what === 'account' ? <View style={{ paddingHorizontal: 12, paddingTop: 12 }}><Ready /></View> : null}
-      {/* On a computer the timers have the whole width. Another tab opens beside them, and "Match" closes it. */}
-      {wide ? (
-        <View testID={tab === 'game' ? 'whole-game' : 'beside'} style={{ flex: 1, flexDirection: 'row' }}>
-          <ScrollView key={tab === 'game' ? 'foes' : 'game'} style={{ flex: tab === 'game' ? 1.6 : 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{tab === 'game' ? Foes : Game}</ScrollView>
-          <ScrollView key={tab} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? Map : Rest}</ScrollView>
-        </View>
-      ) : <><ScrollView key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'game' ? <><First />{Game}</> : Rest}</ScrollView></>}
+      {tab !== 'game' ? <ScrollView key={tab} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{tab === 'over' ? <OverPage /> : <Alerts />}</ScrollView>
+        : wide ? (
+          <View testID="whole-game" style={{ flex: 1, flexDirection: 'row' }}>
+            <ScrollView style={{ flex: 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{Match}</ScrollView>
+            <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{Parts}</ScrollView>
+          </View>
+        ) : <ScrollView key="game" keyboardShouldPersistTaps="handled" contentContainerStyle={pad}><First />{Match}{Parts}</ScrollView>}
     </View>
   );
 }
