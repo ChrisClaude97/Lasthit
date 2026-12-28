@@ -55,7 +55,7 @@ test('6. sentences that follow each other keep their space, also for whoever cop
   for (const l of LANGS) for (const f of strings[l].cl.tab) assert.doesNotMatch(f('1.000', '2.000', '3.000', 'X'), /[a-z)%]\.[A-ZÁÉÍÓÚ]|\d\([a-z]|:[A-Z]/);
 });
 test('7. the date on top of a hero is one on all its tabs, and Rivals says why its own gets closer to today', () => {
-  assert.match(read('src/screens/Hero.tsx'), /\.upTo\(snap\.patch\.latest, moment\(\(side === 'pro' \? snap\.sources\.pro : snap\.sources\.parsed/); assert.match(read('src/hero/Source.tsx'), /t\.cs\.ahead\(/);
+  assert.match(read('src/screens/Hero.tsx'), /\.upTo\(snap\.patch\.latest, moment\(newest\(snap, side\)/); assert.match(read('src/age.ts'), /\(side === 'pro' \? snap\.sources\.pro : snap\.sources\.parsed \?\? snap\.sources\.ranked\)\.to/); assert.match(read('src/hero/Source.tsx'), /t\.cs\.ahead\(/);
   for (const l of LANGS) assert.ok(strings[l].cs.ahead('24 dic').includes('24 dic'));
 });
 test('8. every item and skill has its small picture in one sheet, so letters are never what stays on screen', () => {

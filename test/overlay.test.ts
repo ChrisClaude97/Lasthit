@@ -18,7 +18,7 @@ const match = (x: Partial<Match> = {}): Match => ({ zero: 0, held: null, roshan:
 
 test("the owner's own picture: at 15:26 the power rune and the bounty are both 34 seconds away", () => {
   const l = at(match({ tormentor: [905] }), 926).list; assert.deepEqual(l.map((x) => [x.id, x.left, x.tone]), [['power', 34, 'calm'], ['bounty', 34, 'calm']]);
-  assert.deepEqual(words(es, l[0], '0:34'), { time: '0:34', label: 'RUNA DE PODER' }); assert.equal(words(es, l[1], '0:34').label, 'BOUNTY');
+  assert.deepEqual(words(es, l[0], '0:34'), { time: '0:34', label: 'RUNA DE PODER' }); assert.equal(words(es, l[1], '0:34').label, 'RECOMPENSA');
 });
 test('runes: power every 2 minutes from 6:00, bounty every 4, water at 2:00 and 4:00, wisdom at 7:00 and every 7', () => {
   assert.deepEqual([FIXED.power, FIXED.bounty, FIXED.water, FIXED.wisdom], [[360, 120, 0], [0, 240, 0], [120, 120, 2], [420, 420, 0]]);

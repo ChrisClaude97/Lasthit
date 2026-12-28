@@ -19,7 +19,7 @@ test('1: a guide says how old its numbers are after 30 hours, and at once when a
   assert.equal(STALE, 30); assert.equal(ageOf(last, made, undefined, at(29.9)), null); assert.deepEqual(ageOf(last, made, undefined, at(30)), { hours: 30, failed: false });
   assert.deepEqual(ageOf(last, made, { fail: { since: at(7), what: 'x' } }, at(9)), { hours: 9, failed: true });
   assert.equal(ageOf(last, made, { fail: { since: at(1), what: 'x' } }, at(5)), null, 'a failure from before these numbers is over');
-  const s = read('src/screens/Hero.tsx'); assert.match(s, /<Age \/>/); assert.match(s, /\.upTo\(snap\.patch\.latest, moment\(/);
+  const s = read('src/screens/Hero.tsx'); assert.match(s, /<Age side=\{side\} \/>/); /* The header and the warning say the same moment. */ assert.match(s, /\.upTo\(snap\.patch\.latest, moment\(newest\(snap, side\), lang\)\)/); assert.match(s, /last = newest\(snap, side\), at = moment\(last, lang\)/);
 });
 test('2: how many games end their list of upgrades before a talent is counted and told', () => {
   assert.match(read('pipeline/aggregate.ts'), /FULL = 25/); assert.match(read('src/hero/Talents.tsx'), /talent-cut-/);

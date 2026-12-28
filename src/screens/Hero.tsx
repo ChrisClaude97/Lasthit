@@ -23,7 +23,7 @@ import { Bones, Portrait } from '../art';
 import { GuideFeedback } from './Feedback';
 import { mainRole, opens, rolesIn, type Side } from '../pick';
 import { useTitle, useView, viewAt } from '../address';
-import { ageOf, STALE } from '../age';
+import { ageOf, newest, STALE } from '../age';
 import { scopeText } from '../scopeText';
 import { asQuery, fromQuery, slugOf, SLUGS, TAB_ORDER } from '../nav';
 import { heroById, useStore } from '../store';
@@ -40,8 +40,8 @@ const MATCHES = 10;
 /** Control, times and allies are the hero's in any position. */
 const COMBOS = 4;
 /** On every tab, above it: the numbers are older than they should be, or the last update failed. Nothing when they are fresh. */
-function Age() {
-  const { snap, status, lang } = useStore(), last = snap.sources.ranked.to, x = ageOf(last, snap.generatedAt, status, Date.now() / 1000), w = scopeText[lang]; if (!x) return null; const at = moment(last, lang), h = String(x.hours);
+function Age({ side }: { side: Side }) {
+  const { snap, status, lang } = useStore(), now = Date.now() / 1000, /** Days without a professional match do not make the data old: the 7k+ ones say when it is. */ x = ageOf(newest(snap, 'ranked'), snap.generatedAt, status, now), w = scopeText[lang]; if (!x) return null; const last = newest(snap, side), at = moment(last, lang), h = String(Math.max(0, Math.floor((now - last) / 3600)));
   return <View testID="data-age" style={{ marginHorizontal: 16, marginTop: 6, borderLeftWidth: 4, borderLeftColor: c.warn, paddingLeft: 10 }}><Tx size={14} bold>{x.failed ? w.failed(at, h) : w.old(at, h, STALE)}</Tx></View>;
 }
 export default function HeroScreen({ id, pos: asked, back, open }: { id: number; /** The position it was opened with. */ pos?: number; back: () => void; open: (id: number) => void }) {
@@ -82,7 +82,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           <Portrait hero={hero} w={wide ? 70 : 56} />
           <View style={{ flex: 1 }}>
             <Head h={1} size={Math.min(28, Math.max(16, Math.floor(room / (0.39 * hero.name.length))))} numberOfLines={1}>{hero.name}</Head>
-            <Tx fixed size={14} color={c.dim} numberOfLines={3}>{scopeText[lang].upTo(snap.patch.latest, moment((side === 'pro' ? snap.sources.pro : snap.sources.parsed ?? snap.sources.ranked).to, lang))}</Tx>
+            <Tx fixed size={14} color={c.dim} numberOfLines={3}>{scopeText[lang].upTo(snap.patch.latest, moment(newest(snap, side), lang))}</Tx>
           </View>
           <Pressable accessibilityRole="button" {...chosen(on)} accessibilityLabel={on ? t.delFav : t.addFav} onPress={() => { toggleFav(id); say(on ? t.cl.favOff(hero.name) : me ? t.cl.favIn(hero.name) : t.cl.favOn(hero.name)); }}
             style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'center' }}>
@@ -95,7 +95,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           ) : null}
         </View>
         {link.done ? <View style={{ paddingHorizontal: 16, paddingTop: 6 }}><Copied url={url} /></View> : null}
-        <Age />
+        <Age side={side} />
         <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
             {TAB_ORDER.map((i) => [t.tabs[i], i] as const).map(([label, i]) => (

@@ -21,13 +21,13 @@ export const es = {
   sample: 'EJEMPLO', look: 'Así se ve', lookNote: 'Con tu tamaño y lo que elegiste. Los números son un ejemplo.',
   size: 'Tamaño', sizes: { 80: 'Pequeño', 100: 'Normal', 125: 'Grande', 150: 'Muy grande' } as Record<number, string>,
   place: 'Posición', move: 'Moverlo', moving: 'Listo, déjalo ahí', moveNote: 'Arrástralo con el ratón donde quieras. No tapa la barra de arriba, porque de ahí se lee el reloj, ni el centro de la pantalla.', reset: 'Volver a su sitio', drag: 'ARRÁSTRAME',
-  show: 'Qué se muestra', shows: { power: 'Runa de poder', bounty: 'Runas de recompensa (bounty)', water: 'Runas de agua', wisdom: 'Santuarios de sabiduría', roshan: 'Roshan, desde que marcas su muerte', tormentor: 'Torturador', ult: 'Ultis rivales', bkb: 'BKB rivales', back: 'Recompras rivales' } as Record<Show, string>,
+  show: 'Qué se muestra', shows: { power: 'Runa de poder', bounty: 'Runas de recompensa', water: 'Runas de agua', wisdom: 'Santuarios de sabiduría', roshan: 'Roshan, desde que marcas su muerte', tormentor: 'Torturador', ult: 'Ultis rivales', bkb: 'BKB rivales', back: 'Recompras rivales' } as Record<Show, string>,
   when: 'Cuándo sale cada cosa', late: '2 minutos antes', all: 'Siempre a la vista', whenNote: 'Con «2 minutos antes», las runas, Roshan, el Torturador y las recompras salen solo cuando les faltan 2 minutos. Las ultis y los BKB se ven siempre, desde que los marcas. El borde se pone dorado a 30 segundos y naranja a 10.',
   keys: 'Teclas del overlay', keysNote: 'Todas funcionan con el juego delante. Sin elegir ninguno, actúan sobre lo último que marcaste.', pad: 'Usar el teclado numérico', padNote: '9 elegir, punto quitar, − y + corregir 5 segundos, / nivel de la ulti, * ocultar todo. No cambia las teclas que ya tienes.',
   hands: { pick: 'Elegir otro', drop: 'Quitar', less: '5 s menos', more: '5 s más', level: 'Nivel de la ulti', hide: 'Ocultar todo' } as Record<Hand, string>,
   fps: 'Si notas que el juego baja de FPS, ocúltalo con tu tecla y cuéntanoslo en «Escríbenos».', only: 'Esto se ve en LastHit para Windows. Aquí solo puedes prepararlo.', old: (v: string) => `Tienes LastHit para Windows ${v}. El overlay necesita la versión 1.1: descárgala, cierra esta y abre la nueva.`,
   // On the row itself, in capitals
-  names: { power: 'RUNA DE PODER', bounty: 'BOUNTY', water: 'RUNA DE AGUA', wisdom: 'SABIDURÍA', roshan: 'ROSHAN', tormentor: 'TORTURADOR', ult: 'ULTI', bkb: 'BKB', back: 'RECOMPRA' } as Record<Show, string>,
+  names: { power: 'RUNA DE PODER', bounty: 'RECOMPENSA', water: 'RUNA DE AGUA', wisdom: 'SABIDURÍA', roshan: 'ROSHAN', tormentor: 'TORTURADOR', ult: 'ULTI', bkb: 'BKB', back: 'RECOMPRA' } as Record<Show, string>,
   level: (n: number) => (n ? `NIVEL ${n}` : 'NIVEL ?'), may: 'QUIZÁ', here: { roshan: 'VIVO', tormentor: 'LISTO', bkb: 'LISTA', ult: 'LISTA', back: 'LISTA' } as Partial<Record<Show, string>>,
   held: 'PARTIDA EN PAUSA', lost: 'RELOJ PERDIDO: EN PAUSA', lostHere: 'no puedo leer el reloj ahora', more: (n: number) => `+${n}`,
   // What a key just did
