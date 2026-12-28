@@ -33,7 +33,7 @@ test('the test of the alert: with the voice off it is off too, and with it on it
   for (const l of LANGS) { const w = doorText[l].test; assert.match(w.off, l === 'es' ? /apagada/ : /off/); assert.match(w.none, l === 'es' ? /^No sonó/ : /didn't sound/); assert.ok(w.own('X').includes('X') && w.device('X').includes('X')); }
 });
 test('nothing opens without an account but the terms, the privacy and the rules, and the way in says what LastHit is and what it keeps (owner, Dec 28 2026)', () => {
-  const app = read('App.tsx'), f = read('src/creators/Front.tsx'); assert.match(read('src/nav.tsx'), /OPEN: readonly Page\['k'\]\[\] = \['legal'\]/); assert.match(app, /gate && !OPEN\.includes\(p\.k\) \? null/); assert.match(app, /\{wide && !gate \? <Menu/); assert.match(app, /\{gate \|\| wide \? null : <NoKeyboard>/);
+  const app = read('App.tsx'), f = read('src/creators/Front.tsx'); assert.match(read('src/nav.tsx'), /OPEN: readonly Page\['k'\]\[\] = \['legal', 'verify', 'reset', 'feedback'\]/); /* The links of the emails are for whoever is not in yet. */ assert.match(read('server/accounts.ts'), /\/reset#token=/); assert.match(read('server/accounts.ts'), /\/verify#token=/); assert.match(app, /gate && !OPEN\.includes\(p\.k\) \? null/); assert.match(app, /\{wide && !gate \? <Menu/); assert.match(app, /\{gate \|\| wide \? null : <NoKeyboard>/);
   for (const k of ['front-numbers', 'front-legal', 'LangSwitch', "'terms'", "'privacy'", "'rules'"]) assert.ok(f.includes(k), k); assert.doesNotMatch(read('src/creators/text.ts'), /gateSkip|Seguir sin cuenta/);
   for (const l of LANGS) { const w = frontText[l]; assert.match(w.legal, /Valve/); assert.match(w.legal, /Steam/); assert.equal(w.list.length, 4); assert.doesNotMatch(JSON.stringify(w), /[—–!]|\$|7\.99/); }
 });
