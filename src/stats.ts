@@ -25,7 +25,7 @@ export function position(team: { gpm: number | null; role: number | null }[], p:
 export const phaseOf = (second: number) => (second < 600 ? 0 : second < 1500 ? 1 : 2);
 
 /** A team fight as OpenDota cuts them: three deaths or more, close together. `players`: what each of the ten used in it. */
-export interface Fight { start: number; end: number; players: { item_uses?: Record<string, number> | null }[] }
+export interface Fight { start: number; end: number; players: { item_uses?: Record<string, number> | null; deaths?: number; damage?: number; healing?: number }[] }
 /** The most seconds Black King Bar takes to be ready again. */
 const RECHARGE = 95;
 /**

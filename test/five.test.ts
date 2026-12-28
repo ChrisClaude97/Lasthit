@@ -5,7 +5,6 @@ import { test } from 'node:test';
 import { MIN, THIN } from '../src/config';
 import { readJson } from '../pipeline/files';
 import { covers, dangerOf, five, ownOf, OWN, teamHas, TIERS, tiersOf, type Line } from '../src/draft/five';
-import { lastOf } from '../src/me/last';
 import { pickPos, wonAt } from '../src/pick';
 import { pickText } from '../src/pickText';
 import { against, margin, suggest, thinRate } from '../src/stats';
@@ -49,13 +48,6 @@ test('the tier list puts a hero in a group only when its games allow it', () => 
     const x = tiersOf(snap, pos), all = TIERS.flatMap((k) => x[k]); assert.equal(new Set(all.map((y) => y.id)).size, all.length);
     for (const y of x.up) assert.ok(y.n >= THIN.draft && y.wr - margin(y.n) > 0.5); for (const y of x.down) assert.ok(y.n >= THIN.draft && y.wr + margin(y.n) < 0.5); for (const y of x.few) assert.ok(thinRate(y.n));
   }
-});
-test('the last game next to their medal: each number on its side, how many games the middle comes from, and no score', () => {
-  const n = { n: 500, lh10: [40, 50, 60], gpm: [500, 600, 700], wards: [6, 9], dead: [500, 1, 2, 2] } as unknown as Norm, s = { ...snap, heroes: {}, norms: { ranked: { 1: { 3: n }, 5: { 3: n } }, pro: {} } } as unknown as Snapshot;
-  const g = (x: Partial<Mine> = {}): Mine => ({ m: 1, t: NOW, d: 2400, h: id('antimage'), pos: 1, won: true, gpm: 720, lh10: 35, dead: [300, 700, 800, 1600, 1700], buy: [], ab: [], obs: 0, sen: 0, foes: [], ...x }), at = (x: Partial<Mine> = {}, medal = 3) => Object.fromEntries(lastOf(g(x), s, facts, medal)!.gaps.map((y) => [y.k, y]));
-  assert.deepEqual([at().lh.place, at().gpm.place, at().dead.place, at().lh.n], ['low', 'top', 'same', 500]); assert.equal(at({ lh10: 50 }).lh.place, 'same'); assert.equal(at({ dead: [] }).dead.place, 'over'); assert.equal(at({ dead: Array(12).fill(300) }).dead.place, 'under');
-  assert.equal(at().wards, undefined, 'a carry is not asked for vision'); const sup = at({ pos: 5, obs: 9, sen: 14 }); assert.equal(sup.lh, undefined); assert.equal(sup.wards.place, 'over');
-  const l = lastOf(g(), s, facts, 3)!; assert.equal(l.best!.k, 'gpm'); assert.equal(l.worst!.k, 'lh'); assert.deepEqual(lastOf(g(), s, facts, 6)!.gaps, [], 'without numbers of their medal nothing is compared');
 });
 test('its words: the same in both languages, no score, and where everything comes from', () => {
   const keys = (o: any): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v).map((x) => `${k}.${x}`) : [k])); assert.deepEqual(keys(pickText.es), keys(pickText.en));

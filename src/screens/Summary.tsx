@@ -4,14 +4,13 @@ import { Toggle } from '../AlertsUI';
 import { CONNECTED, site, useServer, type Me } from '../creators/api';
 import { Button, Fail, Page, Status, Twice, useOpen, useSend } from '../creators/parts';
 import { forget, look, lookNow, useGames, useWhose } from '../me/use';
+import { General } from '../me/General';
 import { LastGame } from '../me/LastGame';
-import TenView from '../me/TenView';
 import { whyNot } from '../me/games';
 import WhyNot from '../me/WhyNot';
 import { useNav } from '../nav';
 import { doorText } from '../doorText';
 import { useStore } from '../store';
-import { TEN } from '../ten';
 import { say } from '../toast';
 import { c, Card, Head, NoData, s, Section, Tx } from '../ui';
 
@@ -78,24 +77,23 @@ export default function Summary() {
   useEffect(() => { landed = undefined; if (told === 'ok') { say(w.ok); setTold(undefined); } }, [told, w]);
   useEffect(() => { if (g.id) lookNow(g.id, snap.patch.since); }, [g.id, snap.patch.since]);
   if (!CONNECTED || state !== 'ok') return <Page wide="own" title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
-  const st = g.state, left = st ? Math.max(0, TEN - st.fresh) : 0, why = whyNot(st, g.busy), other = !g.sum && (why === 'few' || why === 'none');
+  const st = g.state, why = whyNot(st, g.busy), other = !g.last && (why === 'few' || why === 'none');
   return (
     <Page wide="own" title={t.ten.title}>
       {told ? <Card><Tx testID="steam-told" bold color={c.bad} accessibilityRole="alert">{w[told]}</Tx></Card> : null}
       {!me ? <Guest open={steam} onEnter={() => go({ k: 'account', act: true })} /> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
         <>
-          {st && (!g.sum || st.fresh > 0 || st.wait > 0 || g.busy || g.fail) ? (
+          {st && (!g.last || st.wait > 0 || g.busy || g.fail) ? (
             <Card style={{ gap: 10 }}>
-              {!g.sum ? <WhyNot g={g} /> : null}
+              {!g.last ? <WhyNot g={g} /> : null}
               {other ? <Whose id={g.id} /> : null}
-              {g.sum ? <Tx testID="next-sum" bold>{left ? w.next(left) : w.making}</Tx> : null}
-              {st.wait > 0 && g.sum && !left ? <Tx>{w.wait(st.wait)}</Tx> : null}{st.lost > 0 && !g.sum ? <Tx size={14} color={c.dim}>{w.lost(st.lost)}</Tx> : null}
-              {g.busy ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><ActivityIndicator color={c.hot} />{g.sum ? <Tx color={c.dim}>{w.reading}</Tx> : null}</View> : g.fail && g.sum ? <Tx bold color={c.bad}>{w[g.fail]}</Tx> : null}
+              {st.wait > 0 && g.last ? <Tx testID="sum-wait">{w.wait(st.wait)}</Tx> : null}{st.lost > 0 && !g.last ? <Tx size={14} color={c.dim}>{w.lost(st.lost)}</Tx> : null}
+              {g.busy ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><ActivityIndicator color={c.hot} />{g.last ? <Tx color={c.dim}>{w.reading}</Tx> : null}</View> : g.fail && g.last ? <Tx bold color={c.bad}>{w[g.fail]}</Tx> : null}
               {g.busy ? null : <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.again} onPress={() => look(g.id!, snap.patch.since, true)} /></View>}
             </Card>
           ) : null}
-          {g.kept?.games.length ? <LastGame kept={g.kept} trend={!!g.sum} /> : null}
-          {g.sum ? <TenView d={g.sum} medal={g.kept!.medal} /> : null}
+          {g.last ? <LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} /> : null}
+          {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} /> : null}
           <Yours me={me} id={g.id} brief={other} />
         </>
       )}

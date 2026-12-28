@@ -7,7 +7,7 @@ const es = {
   tools: {
     title: 'También en LastHit', note: 'Lo que tienes para jugar, además de las guías.',
     panel: ['Panel en vivo', 'El reloj de tu partida, las runas, Roshan y las definitivas del rival, en el teléfono o en otra pantalla. Sin cuenta.'], over: ['Overlay encima de Dota 2', 'Los mismos tiempos sobre el juego, con LastHit para Windows. Necesita tu cuenta de LastHit.'],
-    voice: ['Avisos con voz', 'Te avisa en voz alta de runas, Roshan y campamentos. Enciende la voz y pruébala. Sin cuenta.'], steam: ['Conectar Steam', 'Un resumen de tus últimas clasificatorias al lado de lo normal en tu medalla. Necesita tu cuenta de LastHit.'],
+    voice: ['Avisos con voz', 'Te avisa en voz alta de runas, Roshan y campamentos. Enciende la voz y pruébala. Sin cuenta.'], steam: ['Conectar Steam', 'Un resumen de cada clasificatoria nueva, al lado de lo normal en tu medalla. Necesita tu cuenta de LastHit.'],
   } as Record<'title' | 'note', string> & Record<'panel' | 'over' | 'voice' | 'steam', [string, string]>,
   over: { need: 'Para usarlo hace falta tu cuenta de LastHit. Es gratis.', enter: 'Entrar o crear cuenta', pc: 'Se prepara en una computadora con Windows: abre esta misma página allí.' },
   test: {

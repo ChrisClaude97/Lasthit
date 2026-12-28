@@ -22,13 +22,6 @@ const es = {
     why: { up: 'Pasan de 50 % incluso restando el margen de error.', even: 'Su margen de error toca el 50 %: pueden estar a un lado o al otro.', down: 'No llegan a 50 % ni sumando el margen de error.', few: (n: string) => `Menos de ${n} partidas en esta posición. No los ponemos en ningún grupo; van por número de partidas.` },
     none: 'Ninguno por ahora.', games: (n: string) => `${n} part.`, all: (n: number) => `Ver los ${n}`, less: 'Ver menos', out: (n: number, min: number) => `${n === 1 ? 'Falta 1 héroe' : `Faltan ${n} héroes`}: no ${n === 1 ? 'llega' : 'llegan'} a ${min} partidas en esta posición.`,
   },
-  last: {
-    title: 'Tu última partida', another: 'Una partida anterior', note: (m: string) => `Al lado de jugadores ${m} en tu misma posición. Tus números y los suyos, sin nota.`, noMedal: 'SIN DATO de tu medalla en esta posición: todavía no hay partidas suficientes para decir qué es lo normal.', won: 'Ganada', lost: 'Perdida', min: (m: string) => `${m} min`,
-    k: { lh: 'Últimos golpes al 10', gpm: 'Oro por minuto', dead: 'Muertes', key: 'Primer objeto caro', wards: 'Observadores y centinelas' }, you: 'Tú', usual: 'Lo normal', at: (m: string) => `min ${m}`,
-    place: { top: 'Mejor que 3 de cada 4', over: 'Mejor que la mitad', same: 'Como la mitad', under: 'Por debajo de la mitad', low: 'Por debajo de 3 de cada 4' }, mean: { top: 'Mejor que lo normal', over: 'Mejor que lo normal', same: 'Lo normal', under: 'Peor que lo normal', low: 'Peor que lo normal' },
-    any: 'Con cualquier objeto, solo de referencia', best: 'Lo mejor', worst: 'Lo primero a mejorar', n: (n: string) => `${n} partidas`, half: (a: string, b: string) => `La mitad: ${a} a ${b}`,
-    items: 'Contra esos rivales', one: 'Una partida sola no dice cómo juegas: mira también la tendencia de abajo.', only: 'Una partida sola no dice cómo juegas. Con 5 leídas sale tu tendencia.', others: 'Otras partidas', wait: 'Tu partida más nueva todavía se está leyendo en OpenDota. Suele tardar unos minutos.', home: (h: string, won: boolean) => `Última: ${h}, ${won ? 'ganada' : 'perdida'}.`, see: 'Verla contra mi medalla',
-  },
 };
 const en: typeof es = {
   five: {
@@ -52,13 +45,6 @@ const en: typeof es = {
     title: 'Tier list', link: 'Tier list by position', note: (p) => `7k+ games, patch ${p}. No grades and no opinions: only how often each hero wins in that position and in how many games.`, up: 'Win more', even: 'Even', down: 'Lose more', few: 'Small sample',
     why: { up: 'Over 50% even after taking away the margin of error.', even: 'Their margin of error touches 50%: they can be on either side.', down: 'Under 50% even after adding the margin of error.', few: (n) => `Fewer than ${n} games in this position. They are in no group; they go by number of games.` },
     none: 'None for now.', games: (n) => `${n} games`, all: (n) => `See all ${n}`, less: 'See fewer', out: (n, min) => `${n === 1 ? '1 hero is' : `${n} heroes are`} missing: fewer than ${min} games in this position.`,
-  },
-  last: {
-    title: 'Your last game', another: 'An earlier game', note: (m) => `Next to ${m} players in your same position. Your numbers and theirs, no grade.`, noMedal: 'NO DATA of your medal in this position: not enough games yet to say what is normal.', won: 'Won', lost: 'Lost', min: (m) => `${m} min`,
-    k: { lh: 'Last hits at 10', gpm: 'Gold per minute', dead: 'Deaths', key: 'First expensive item', wards: 'Observers and sentries' }, you: 'You', usual: 'Normal', at: (m) => `min ${m}`,
-    place: { top: 'Better than 3 of 4', over: 'Better than half', same: 'Like half of them', under: 'Below half of them', low: 'Below 3 of 4' }, mean: { top: 'Better than normal', over: 'Better than normal', same: 'Normal', under: 'Worse than normal', low: 'Worse than normal' },
-    any: 'With any item, only as a reference', best: 'The best part', worst: 'First thing to improve', n: (n) => `${n} games`, half: (a, b) => `Half of them: ${a} to ${b}`,
-    items: 'Against those enemies', one: 'One game alone does not say how you play: look at the trend below too.', only: 'One game alone does not say how you play. With 5 read, your trend shows.', others: 'Other games', wait: 'Your newest game is still being read by OpenDota. It usually takes a few minutes.', home: (h, won) => `Last one: ${h}, ${won ? 'won' : 'lost'}.`, see: 'See it against my medal',
   },
 };
 export const pickText = { es, en };

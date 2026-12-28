@@ -2,6 +2,9 @@ import { useMemo } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, Portrait, Talent } from '../art';
 import { learned, lift, talentsVs } from '../build';
+import { viewOf } from '../pick';
+import { meText } from '../me/text';
+import { useSlip } from '../me/use';
 import { MIN } from '../config';
 import { Button } from '../creators/parts';
 import { Block, Order, TalentVs } from '../draft/Build';
@@ -16,7 +19,10 @@ import { mmss, useMatch, useNow } from '../timer';
 import { c, Card, Head, NoData, num, pct, Row, Section, Tx } from '../ui';
 import { drafts } from '../draftText';
 import { reason, type Plan } from './coach';
-import { against, nextBuys, pieces, type Buy } from './shop';
+import { against, inside, nextBuys, pieces, type Buy } from './shop';
+import { big } from '../ten';
+import type { Goods } from '../build';
+import type { Hero } from '../types';
 import { coachText } from './text';
 import { usePlan } from './use';
 
@@ -42,6 +48,12 @@ function Got() {
   const { lang, notes } = useStore(), { match, got } = useMatch(), w = coachText[lang], l = (match?.got ?? []).filter((k) => items[k]); if (!l.length) return null;
   return <View testID="got" style={{ gap: 8 }}><Tx bold color={c.dim}>{w.got}</Tx><Row>{l.map((k) => { const name = nameOf(k, items, notes)?.[lang] ?? k; return <Pressable key={k} accessibilityRole="button" accessibilityLabel={w.drop(name)} onPress={() => got(k, false)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 8, borderRadius: 10, borderWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}><ItemArt k={k} w={34} name={name} /><Tx size={14} color={c.dim}>✕</Tx></Pressable>; })}</Row></View>;
 }
+/** LastHit's suggestion failed twice or more in their own games with this hero in this position: another item of the same guide goes next to it. */
+function Learned({ hero, role, g }: { hero: Hero; role: number; g: Goods }) {
+  const { side } = useHero(hero), { lang, notes, snap } = useStore(), l = viewOf(snap, hero.id, side, role)?.items, x = useSlip(hero.id, role), told = [...g.early, ...g.kit, ...g.core, ...g.vs].map((y) => y.k), all = l?.n ?? 0;
+  const other = x && x[0] >= 2 ? (l?.list ?? []).filter((y) => big(y[0], items) && y[1] >= MIN.item && y[1] / all >= 0.1 && !told.some((k) => k === y[0] || inside(k, y[0], items) || inside(y[0], k, items))).sort((p, q) => q[1] - p[1])[0] : undefined; if (!x || !other) return null;
+  return <Card testID="learned" style={{ gap: 8, borderLeftWidth: 4, borderLeftColor: c.fresh }}><Tx>{meText[lang].slip(...x)}</Tx><View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><ItemArt k={other[0]} w={48} name={nameOf(other[0], items, notes)?.[lang] ?? other[0]} /><View style={{ flex: 1 }}><Tx bold>{nameOf(other[0], items, notes)?.[lang] ?? other[0]}</Tx><Tx size={14} color={c.dim}>{`${pct(other[1] / all, lang, 0)}, ${num(other[1], lang)} / ${num(all, lang)}`}</Tx></View></View></Card>;
+}
 function List({ plan }: { plan: Plan }) {
   const { t, lang, foes, notes, snap } = useStore(), { b, role, few, sample } = useHero(plan.hero), { match } = useMatch(), w = coachText[lang], dw = drafts[lang], { hero, side, g } = plan, t10 = useNow(match, (v) => 10 * Math.floor(v / 10)), at = match ? t10 : -60, got = match?.got ?? [], knows = got.length > 0, n = (v: number) => num(v, lang);
   const l = g ? nextBuys(g, items, got, at, knows, 3, plan.late) : [], more = g ? against(g, items, got).filter((x) => !l.some((y) => y.x.k === x.k)).slice(0, 4) : [], team = useMemo(() => foes.filter((id) => heroById.has(id)), [foes]), names = team.map(who).join(', ');
@@ -55,6 +67,7 @@ function List({ plan }: { plan: Plan }) {
         {!g ? <NoData title={t.noData} why={w.none(n(b.n), MIN.item)} /> : l.length ? l.map((x, j) => <One key={x.x.k} b={x} first={!j} />) : <Card><Tx>{knows ? w.done : w.past}</Tx></Card>}
         {match && g ? <Tx size={14} color={c.dim}>{host?.tips ? w.read : w.tap}</Tx> : null}<Got />
       </Section>
+      {g ? <Learned hero={hero} role={role} g={g} /> : null}
       {team.length && g ? <Section title={w.vs} note={more.length ? w.vsNote : undefined}>{more.length ? more.map((x) => <One key={x.k} b={{ x, cost: items[x.k].c, vs: true }} />) : <Tx>{w.noVs}</Tx>}</Section> : null}
       <Section title={w.neutral}>
         <Card style={{ gap: 14 }}>{i < 0 ? null : crafted ? <Chosen x={crafted} most={3} /> : <Tx color={c.dim}>{w.neutralSoon}</Tx>}{after ? <Tx size={14}>{w.neutralNext(i + 2, mmss(after.at))}</Tx> : null}</Card>

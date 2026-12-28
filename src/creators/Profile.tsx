@@ -3,12 +3,12 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { forget, useGames } from '../me/use';
-import { titleOf } from '../me/TenView';
+import { often } from '../me/general';
+import { meText } from '../me/text';
 import WhyNot from '../me/WhyNot';
 import { useNav } from '../nav';
 import { Connect, Whose, Yours } from '../screens/Summary';
 import { heroById, useStore } from '../store';
-import { TEN } from '../ten';
 import { say } from '../toast';
 import { c, Card, day, Head, Section, Tx } from '../ui';
 import { useLoad, useServer, type Me } from './api';
@@ -18,7 +18,7 @@ const HEROES = 12;
 const Line = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>{children}</View>;
 /** Steam and the summary that comes out of it. */
 function Dota({ me }: { me: Me }) {
-  const { t, snap } = useStore(), w = t.ten.acc, { go } = useNav(), g = useGames(), st = g.state, left = st ? Math.max(0, TEN - st.fresh) : TEN;
+  const { t, lang, snap } = useStore(), w = t.ten.acc, m = meText[lang], { go } = useNav(), g = useGames(), st = g.state, bad = g.block && often(g.block, -1)[0], good = g.block && often(g.block, 1)[0];
   if (!me.steam) return <Section title={t.cr.dota}><Card testID="steam-soon" style={{ gap: 6 }}><Tx bold size={18}>{w.connect}</Tx><Tx>{w.soon}</Tx></Card></Section>;
   return (
     <>
@@ -32,12 +32,12 @@ function Dota({ me }: { me: Me }) {
       </Section>
       <Section title={t.ten.title} note={t.cr.sumNote}>
         <Card testID="my-summary" style={{ gap: 12 }}>
-          {!g.id ? <Tx color={c.dim}>{t.cr.sumWait}</Tx> : g.sum ? (
+          {!g.id ? <Tx color={c.dim}>{t.cr.sumWait}</Tx> : g.last ? (
             <>
-              <Head size={30}>{t.ten.record(g.sum.won, g.sum.games.length - g.sum.won)}</Head>
-              {g.sum.tips.length ? <View style={{ gap: 6 }}><Tx bold color={c.dim}>{t.ten.better}</Tx>{g.sum.tips.map((x, i) => <Tx key={i} testID="my-tip" size={17}>{`${i + 1}. ${titleOf(x, t)}`}</Tx>)}</View> : <Tx>{t.ten.noTips}</Tx>}
-              {g.sum.weak ? <Tx testID="my-weak">{t.ten.weakLine(heroById.get(g.sum.weak.h)!.name, g.sum.weak.won, g.sum.weak.n)}</Tx> : null}
-              <Tx size={14} color={c.dim}>{left > 0 ? w.next(left) : w.making}</Tx>
+              <Tx testID="my-last" bold size={18}>{m.one.home(heroById.get(g.last.g.h)!.name, g.last.g.won)}</Tx>
+              {bad ? <Tx testID="my-bad"><Tx bold color={c.bad}>{`${m.all.topBad}: `}</Tx>{`${m.bad[bad.k]}, ${m.all.count(bad.x, bad.of)}.`}</Tx> : null}
+              {good ? <Tx testID="my-good"><Tx bold color={c.good}>{`${m.all.topGood}: `}</Tx>{`${m.good[good.k]}, ${m.all.count(good.x, good.of)}.`}</Tx> : null}
+              <Tx size={14} color={c.dim}>{(g.block ? m.all.next : m.all.first)(st?.have ?? 0)}</Tx>
             </>
           ) : <WhyNot g={g} />}
           {g.id ? <Button label={w.open} onPress={() => go({ k: 'summary' })} /> : null}

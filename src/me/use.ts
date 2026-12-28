@@ -4,17 +4,19 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useServer } from '../creators/api';
 import { heroes, items, purposes, useStore } from '../store';
 import { ownOf, type Own } from '../draft/five';
-import { ten } from '../ten';
-import { Busy, empty, openDota, pause, stateOf, visit, whose, type Kept } from './games';
+import { markOf, settle } from './general';
+import { empty, Busy, held, kept as shelf, openDota, pause, stateOf, visit, whose, type Kept } from './games';
+import { judge, type Judged } from './match';
 
-const KEY = 'lh.games', HOUR = 3_600_000;
+
+const KEY = 'lh.games', HALF = 1_800_000;
 interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null }
 let now: Now = { kept: null, busy: false, fail: null }, last = 0, run = 0, tries = 0; const ears = new Set<() => void>();
 const set = (x: Partial<Now>) => { now = { ...now, ...x }; ears.forEach((f) => f()); }, hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
 const save = (k: Kept) => { set({ kept: k }); AsyncStorage.setItem(KEY, JSON.stringify(k)).catch(() => {}); };
 async function open(id: number) {
   if (now.kept?.id === id) return now.kept;
-  const old: Kept | null = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) ?? 'null'), k = old?.id === id ? { ...empty(id), ...old } : empty(id); set({ kept: k }); return k;
+  const old: Kept | null = JSON.parse((await AsyncStorage.getItem(KEY).catch(() => null)) ?? 'null'), k = shelf(old, id); set({ kept: k }); return k;
 }
 /** Looks for new games. `soon`: they asked, so it doesn't wait for its hour. */
 export async function look(id: number, since: number, soon = false) {
@@ -39,23 +41,29 @@ export function useWhose(id: number) {
 export function useGames() {
   const { me, call } = useServer(), { full, needAll, snap } = useStore(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null, gift = !!me?.gift, kept = id && x.kept?.id === id ? x.kept : null, since = snap.patch.since;
   useEffect(() => { if (id && !full) needAll(); }, [id, full, needAll]);
-  useEffect(() => { if (!id || !full) return; look(id, since); const t = setInterval(() => look(id, since), HOUR); return () => clearInterval(t); }, [id, full, since]);
+  useEffect(() => { if (!id || !full) return; look(id, since); const t = setInterval(() => look(id, since), HALF); return () => clearInterval(t); }, [id, full, since]);
   // While OpenDota reads their games, the page looks again by itself for half an hour: nobody has to come back or press anything.
   const wait = kept && !x.busy && x.fail !== 'busy' && stateOf(kept, Math.floor(Date.now() / 1000), since).wait > 0 ? kept.at : 0;
   useEffect(() => { if (!id || !full || !wait || tries >= 12) return; const t = setTimeout(() => { tries++; look(id, since); }, Math.max(5000, (wait + 152) * 1000 - Date.now())); return () => clearTimeout(t); }, [id, full, since, wait]);
   // With their permission, only the numbers of the matches go, once each.
-  const give = gift && kept ? kept.set.filter((m) => !(kept.given ?? []).includes(m)).join() : '';
-  useEffect(() => { if (!give) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-50) }); }).catch(() => {}); }, [give, call]);
+  const give = gift && kept ? kept.done.filter((m) => !(kept.given ?? []).includes(m)).slice(-10).join() : '';
+  useEffect(() => { if (!give) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-200) }); }).catch(() => {}); }, [give, call]);
+  // Each game that comes in is counted once, with the numbers of today, and only the last one stays whole.
+  useEffect(() => {
+    if (!kept || !full || x.busy) return; const facts = { heroes, items, purposes }, at = Math.floor(Date.now() / 1000), y = settle(kept, (g) => markOf(judge(g, snap, facts, kept.medal)), since, snap.patch.latest, held(kept, at, since)); if (y !== kept) save(y);
+  }, [kept, full, x.busy, snap, since]);
   return useMemo(() => {
-    const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null;
-    return { id, kept, state, busy: x.busy, fail: x.fail, sum: state?.set.length && full ? ten(state.set, snap, { heroes, items, purposes }, kept!.medal) : null };
+    const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null, last: Judged | null = state?.last && full ? judge(state.last, snap, { heroes, items, purposes }, kept!.medal) : null, blocks = kept?.blocks ?? [];
+    return { id, kept, state, busy: x.busy, fail: x.fail, last, block: blocks[blocks.length - 1] ?? null, before: blocks[blocks.length - 2] };
   }, [id, kept, x.busy, x.fail, full, snap, since]);
 }
+/** LastHit's own mistakes with this hero in this position on this device, and out of how many games with its suggestion. */
+export function useSlip(hero: number, pos: number): [number, number] | null { const x = useSyncExternalStore(hear, () => now, () => now), id = useServer().me?.dota; useMedal(); return (id && x.kept?.id === id && x.kept.slips?.[`${hero}:${pos}`]) || null; }
 let asked = false;
 /** The medal of the connected account, 1 to 8, out of what this device already has: it asks nobody. null: not known. */
 export function useMedal(): number | null {
   const { me } = useServer(), x = useSyncExternalStore(hear, () => now, () => now), id = me?.steam ? me.dota ?? null : null;
-  useEffect(() => { if (id && !asked && now.kept?.id !== id) { asked = true; AsyncStorage.getItem(KEY).then((v) => { const k: Kept | null = JSON.parse(v ?? 'null'); if (k?.id === id && !now.kept) set({ kept: { ...empty(id), ...k } }); }).catch(() => {}); } }, [id]);
+  useEffect(() => { if (id && !asked && now.kept?.id !== id) { asked = true; AsyncStorage.getItem(KEY).then((v) => { const k: Kept | null = JSON.parse(v ?? 'null'); if (k?.id === id && !now.kept) set({ kept: shelf(k, id) }); }).catch(() => {}); } }, [id]);
   return id && x.kept?.id === id && x.kept.medal ? x.kept.medal : null;
 }
 const NONE: Own[] = [];
