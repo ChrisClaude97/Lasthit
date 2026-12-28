@@ -83,7 +83,7 @@ test("LastHit's own suggestion is never held against them: played well and lost,
   const m = markOf(lost); assert.equal(m.s, -1); assert.equal(m.f.build, 0); assert.deepEqual(blockOf([m], 7, 'x').app, [1, 1]);
   const won = whole({ buy: told, won: true }); assert.equal(won.build!.v, 'good'); assert.ok(well(won).some((p) => p.k === 'build'));
   const late = whole({ buy: told, won: false }, 400); assert.deepEqual([late.build!.v, late.build!.cause], ['play', 'key'], 'the items were right, and they came late'); assert.ok(!badly(late).some((p) => p.k === 'build')); assert.ok(badly(late).some((p) => p.k === 'key')); assert.equal(markOf(late).s, 1);
-  assert.match(meText.es.one.v.app, /LastHit, no tuyo/); assert.match(meText.es.all.app(2, 10), /no cuentan contra ti/);
+  assert.match(meText.es.one.v.app, /LastHit, no tuyo/); assert.match(readFileSync('src/me/LastGame.tsx', 'utf8'), /badly\(j\)\.length \? w\.appAlso/, 'never says that nothing of theirs explains it next to something to fix'); assert.match(meText.es.all.app(2, 10), /no cuentan contra ti/);
 });
 test('only who left the suggestion and lost hears about the purchases, and a win is never a mistake', () => {
   const lost = whole({ buy: off, won: false }); assert.equal(lost.build!.v, 'you'); assert.ok(badly(lost).some((p) => p.k === 'build')); assert.equal(markOf(lost).s, undefined); assert.equal(whole({ buy: off, won: true }).build!.v, 'free'); assert.equal(whole({ buy: [], won: false }).build!.v, 'none');

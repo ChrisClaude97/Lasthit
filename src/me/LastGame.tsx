@@ -42,7 +42,7 @@ function List({ title, l, line, color, none, id }: { title: string; l: Point[]; 
 function Buys({ j, medal, slips }: { j: Judged; medal: string; slips: Slips }) {
   const { t, lang } = useStore(), all = meText[lang], w = all.one, b = j.build, g = j.g, hero = heroById.get(g.h)!, name = (k: string) => items[k][lang], slip = slips[`${g.h}:${g.pos}`] ?? [1, 1], off = b?.rows.filter((r) => r.is !== 'yes').length ?? 0, sure = j.points.some((p) => p.k === 'gpm' && p.v !== null);
   if (!b) return <Section title={w.buys}><Card><Tx testID="no-build">{w.noBuild}</Tx></Card></Section>;
-  const text: string[] = b.v === 'app' ? [`${w.app} ${sure ? w.appSure : w.appSome}`, w.slip(hero.name, t.posName[g.pos], ...slip)] : b.v === 'play' ? [w.play(all.bad[b.cause!])] : b.v === 'you' ? [w.you(off, b.rows.length)] : b.v === 'none' ? [w.none] : b.v === 'free' ? [g.won ? w.freeWon : w.freeLost] : [];
+  const text: string[] = b.v === 'app' ? [`${w.app} ${badly(j).length ? w.appAlso : sure ? w.appSure : w.appSome}`, w.slip(hero.name, t.posName[g.pos], ...slip)] : b.v === 'play' ? [w.play(all.bad[b.cause!])] : b.v === 'you' ? [w.you(off, b.rows.length)] : b.v === 'none' ? [w.none] : b.v === 'free' ? [g.won ? w.freeWon : w.freeLost] : [];
   if (b.v === 'app' && b.other) text.push(w.other(name(b.other.id), pct(b.other.share, lang, 0), b.side === 'pro' ? 'pro' : '7k+', num(b.other.n, lang)));
   if (b.v === 'you' && b.miss.length) text.push(w.miss(b.miss.map((x) => (x.foe && heroById.has(x.foe) ? w.vs(name(x.id), heroById.get(x.foe)!.name) : name(x.id))).join(', ')));
   return (
