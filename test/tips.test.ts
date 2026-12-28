@@ -90,6 +90,15 @@ test('a rival missing from the map is said only when the map is being read, once
   assert.deepEqual(run((t) => away(300, 340)(t).concat(away(350, 380)(t), away(600, 640)(t))), [312, 612]);
   assert.deepEqual(run((t) => (t > 300 ? [{ id: hero('lina').id, secs: t - 300 }] : [])), [], 'nobody we have written about');
 });
+test('who is back on the map is never said to be missing: neither waiting its turn nor already on the screen', () => {
+  const id = hero('pudge').id, s = scene('juggernaut', 1, ['pudge', 'lina', 'viper', 'tidehunter', 'lich']), looked = (t: number) => t % 4 < 2;
+  // The map is looked at every 4 seconds: between one look and the next nothing about it is known, and nothing new is said.
+  const run = (from: number, to: number) => { let r = fresh(); const out: { at: number; gone: number }[] = []; for (let t = 0; t < 900; t++) { const was = r.last, had = r.now?.kind === 'map', gone = looked(t) ? (t >= from && t < to ? [{ id, secs: t - from }] : []) : undefined; r = step(r, { ...s, gone }, t); if (r.last !== was && r.now?.kind === 'map') { assert.ok(gone?.some((g) => g.id === id), `said at ${t} without a look that shows it`); out.push({ at: t, gone: 0 }); } if (gone && !gone.length) assert.notEqual(r.now?.kind, 'map', `still on the screen at ${t}`); if (had && r.now?.kind !== 'map' && out.length) out[out.length - 1].gone ||= t; } return out; };
+  const [x, more] = run(300, 317); assert.ok(x.at >= 312 && x.at <= 316, String(x.at)); assert.ok(x.gone >= 317 && x.gone <= 322, `put away at ${x.gone}`); assert.equal(more, undefined);
+  // It was waiting its turn behind another line when they came back.
+  let r = fresh(); for (let t = 0; t < 500; t++) r = step(r, s, t); r = { ...r, last: 500, wait: [{ ...missingTip(), p: 90, until: 510 }] }; r = step(r, { ...s, gone: [] }, 501); assert.deepEqual(r.wait.filter((y) => y.kind === 'map'), []); for (let t = 502; t < 540; t++) { r = step(r, { ...s, gone: [] }, t); assert.notEqual(r.now?.kind, 'map'); }
+  function missingTip(): Tip { let q = fresh(); for (let t = 0; t < 400; t++) { q = step(q, { ...s, gone: t >= 300 ? [{ id, secs: t - 300 }] : [] }, t); if (q.now?.kind === 'map') { const { at: _, ...tip } = q.now; return tip; } } throw new Error('never said'); }
+});
 test('what the player marks is said once, with the second it can be back', () => {
   const h = hero('magnataur'); let r = fresh(); const s = scene('juggernaut', 1, HARD), out: Tip[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, taps: t >= 700 ? [{ id: h.id, k: 'ult', at: 700 }] : [] }, t); if (r.last !== was && r.now?.kind === 'time') out.push(r.now); } assert.equal(out.length, 1); assert.match(out[0].line[0], /^Magnus gastó Reverse Polarity: pelea antes de 1\d:\d\d$/);
 });

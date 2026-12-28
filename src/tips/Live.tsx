@@ -17,7 +17,7 @@ import { mayTip, TIPS, type TipSet } from './set';
 import { tipText } from './text';
 import { closed, foeOf, fresh, sameGame, step, type Run, type Scene, type Tip } from './tips';
 
-/** One look at the items every 2 seconds, and the lines are thought about once a second: more often costs and says nothing new. */
+/** One look at the items every 2 seconds, and the lines are thought about once a second: more often costs and says nothing new. The minimap is looked at in one of every two: it is what costs the game most. */
 const LOOK = 2000, THINK = 1000, SAMPLE = 10_000;
 /** The portraits of the bar: whoever is in grey is dead and isn't missing. */
 const FACES = { from: 'middle', x: -430, y: 6, w: 860, h: 24 } as const satisfies Part;
@@ -39,10 +39,11 @@ export function useTipsEngine() {
 
   // The person's items, and the minimap only if they turned it on. One look after another, never two at once, and none without a match running.
   useEffect(() => {
-    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, seen = watch();
+    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, looks = 0, seen = watch();
     const once = async () => {
+      const due = map && looks++ % 2 === 0;
       try {
-        const g = await (goods ??= file<TipMarks>('tipmarks').then(goodsOf)), kit = await kitNow(), h = map ? await (heads ??= file<HeadMarks>('tipheads').then(headsOf)) : null; if (!live) return;
+        const g = await (goods ??= file<TipMarks>('tipmarks').then(goodsOf)), kit = await kitNow(), h = due ? await (heads ??= file<HeadMarks>('tipheads').then(headsOf)) : null; if (!live) return;
         const got = await host!.peek!(h ? [LOW, MAP, FACES] : [LOW]); if (!live) return; const [low, ground, faces] = got ?? [], { found: f } = now.current, ten = f?.ids.filter(Boolean) ?? []; let items: string[] | null = own.current.own;
         if (low && ten.length) {
           // The bar at the bottom also shows an enemy or an ally when they are selected: only the person's own hero counts.
@@ -59,7 +60,7 @@ export function useTipsEngine() {
           const on2 = headsIn(ground, h, [...mine, ...them.filter((id) => { const x = heroById.get(id); return x && foeOf(x)?.gone; })]), z = seenOn(seen, clockOf(now.current.match, Date.now()), on2, mine, them.filter((id) => { const x = heroById.get(id); return !!x && !!foeOf(x)?.gone; })); seen = z.w;
           if (z.read) { gone.current = z.gone; allies = mine.filter((id) => on2.includes(id)).length; }
         }
-        setRead((r) => (JSON.stringify(r) === JSON.stringify({ items, map: allies }) ? r : { items, map: allies }));
+        setRead((r) => { const y = { items, map: map && !due ? r.map : allies }; return JSON.stringify(r) === JSON.stringify(y) ? r : y; });
       } catch (e) { console.warn('The items could not be read', e); goods = heads = null; await new Promise((r) => setTimeout(r, 15_000)); }
       finally { if (live) timer = setTimeout(once, LOOK); }
     };

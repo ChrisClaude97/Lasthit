@@ -120,12 +120,14 @@ export function step(r0: Run, s: Scene, t: number): Run {
     const count = s.taps.reduce((a, x) => Math.max(a, x.at), -1); if (count > r.taps) { for (const x of s.taps) if (x.at > r.taps && x.at > t - 20 && tapOf(s.taps, x.id, x.k) === x) add(used(x, s), 40, 45); r.taps = count; } else if (count < r.taps) r.taps = count;
     if (ph !== r.phase) { const later = r.phase !== null && t > 0; r.phase = ph; if (later) { worst(1, 25, 240); worst(1, 24, 300, (x) => x.kind === 'fight'); } }
     if (Object.keys(r.said).filter((x) => x.startsWith('buy:')).length + r.wait.filter((x) => x.kind === 'buy').length < BUYS) add(toBuy(s, t, known), 22, 240);
-    for (const g of s.gone ?? []) if (g.secs >= MISSING && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 6 }); r.lost[g.id] = t; } }
+    for (const g of s.gone ?? []) if (g.secs >= MISSING && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 90 + (100 - g.id) / 1e4, until: t + 10 }); r.lost[g.id] = t; } }
     // Seen again: the next time they go missing counts anew.
     for (const id of Object.keys(r.lost).map(Number)) if (s.gone && !s.gone.some((g) => g.id === id)) delete r.lost[id];
   }
-  r.wait = r.wait.filter((x) => x.until > t && on(x.kind)).sort((x, y) => y.p - x.p);
-  const next = r.wait[0]; if (next && t - r.last >= (next.kind === 'map' ? NOW : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.slice(1); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
+  // Who is missing is only said while a look at the map says so: whoever is back on it is neither waiting nor on the screen.
+  const back = (x: Tip) => x.kind === 'map' && !!s.gone && !s.gone.some((g) => g.id === x.foe); if (r.now && back(r.now)) r.now = null;
+  r.wait = r.wait.filter((x) => x.until > t && on(x.kind) && !back(x)).sort((x, y) => y.p - x.p);
+  const next = r.wait.find((x) => x.kind !== 'map' || s.gone); if (next && t - r.last >= (next.kind === 'map' ? NOW : APART)) { const { p: _, until: __, ...tip } = next; r.wait = r.wait.filter((x) => x !== next); r.now = { ...tip, at: t }; r.last = t; r.said[tip.id] = t; }
   return r;
 }
 /** Whether what is on the screen is still the match of before: a clock that starts again or other rivals are another one. One portrait that was read late or corrected isn't. */
