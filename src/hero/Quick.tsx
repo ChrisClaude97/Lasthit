@@ -9,6 +9,7 @@ import { laneIs, positions, rate, total } from '../stats';
 import { stepText } from '../stepText';
 import { heroById, items, useStore } from '../store';
 import type { Hero } from '../types';
+import { WrKey } from '../WrKey';
 import { c, clock, gap, Head, num, pct, pts, Tx, wrColor } from '../ui';
 
 function Ties({ id, title, list, most, open }: { id: string; title: string; list: Tie[]; most: number; open: (id: number) => void }) {
@@ -26,7 +27,7 @@ function Ties({ id, title, list, most, open }: { id: string; title: string; list
   );
 }
 /** In place of an empty list: the lanes that go worst or best in this position, with the gold at minute 10. The rivals of the whole game still say that there is no data. */
-function Lanes({ id, title, list, pos, most, open }: { id: string; title: string; list: LaneTie[]; pos: number; most: number; open: (id: number) => void }) {
+function Lanes({ id, title, list, pos, most, ally, open }: { ally?: boolean; id: string; title: string; list: LaneTie[]; pos: number; most: number; open: (id: number) => void }) {
   const { lang } = useStore(), w = fastText[lang];
   return (
     <View testID={id} style={{ flex: 1, gap: 4 }}>
@@ -36,7 +37,7 @@ function Lanes({ id, title, list, pos, most, open }: { id: string; title: string
           <Portrait hero={h} w={48} r={6} />
           <View style={{ flex: 1 }}><View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 6 }}><Head size={20} color={is === 'good' ? c.good : is === 'bad' ? c.bad : c.ink}>{gap(gold, lang)}</Head><Tx size={13} color={c.dim}>{w.games(num(n, lang))}</Tx></View><Tx size={13} numberOfLines={2}>{h.name}</Tx></View>
         </Pressable>); })}
-      <Tx size={13} color={c.dim}>{stepText[lang].pair(num(most, lang), MIN.matchup)}</Tx>
+      <Tx size={13} color={c.dim}>{stepText[lang].pair(num(most, lang), MIN.matchup, most >= MIN.matchup, !!ally)}</Tx>
     </View>
   );
 }
@@ -57,12 +58,13 @@ export default function Quick({ hero, side, role, open, wide }: { hero: Hero; si
         </View>
       </View>
       <View testID="quick-big" style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        {big ? <><ItemArt k={big.k} w={74} /><View style={{ flex: 1 }}><Tx size={13} color={c.dim}>{w.big}</Tx><Head size={24}>{`${items[big.k][lang]}, ${w.at(clock(big.at))}`}</Head><Tx size={13} color={c.dim}>{`${w.bigIn(n0(big.n), n0(big.of))}${big.also ? `. ${st.also(items[big.also[0]][lang], n0(big.also[1]))}` : ''}`}</Tx></View></>
+        {big ? <><ItemArt k={big.k} w={74} /><View style={{ flex: 1 }}><Tx size={13} color={c.dim}>{w.big}</Tx><Head size={24}>{`${items[big.k][lang]}, ${w.at(clock(big.at))}`}</Head><Tx size={13} color={c.dim}>{`${w.bigIn(n0(big.n), n0(Math.max(n, big.of)))}${big.also ? `. ${st.also(items[big.also[0]][lang], n0(big.also[1]))}` : ''}`}</Tx></View></>
           : <View style={{ flex: 1 }}><Tx size={13} color={c.dim}>{w.big}</Tx><Tx bold color={c.dim}>{w.none}</Tx><Tx size={13} color={c.dim}>{w.noBig(n0(n), MIN.proGames)}</Tx></View>}
       </View>
-      <View style={{ flexDirection: 'row', gap: 12 }}>{!q.vs.length && lane?.bad.length ? <Lanes id="quick-vs" title={st.hard} list={lane.bad} pos={role} most={q.most[0]} open={open} /> : <Ties id="quick-vs" title={w.worst} list={q.vs} most={q.most[0]} open={open} />}{!q.al.length && lane?.good.length ? <Lanes id="quick-al" title={st.easy} list={lane.good} pos={role} most={q.most[1]} open={open} /> : <Ties id="quick-al" title={w.best} list={q.al} most={q.most[1]} open={open} />}</View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>{!q.vs.length && lane?.bad.length ? <Lanes id="quick-vs" title={side === 'pro' ? w.of7k(st.hard) : st.hard} list={lane.bad} pos={role} most={q.most[0]} open={open} /> : <Ties id="quick-vs" title={side === 'pro' ? w.of7k(w.worst) : w.worst} list={q.vs} most={q.most[0]} open={open} />}{!q.al.length && lane?.good.length ? <Lanes id="quick-al" title={side === 'pro' ? w.of7k(st.easy) : st.easy} list={lane.good} ally pos={role} most={q.most[1]} open={open} /> : <Ties id="quick-al" title={side === 'pro' ? w.of7k(w.best) : w.best} list={q.al} most={q.most[1]} open={open} />}</View>
       {(!q.vs.length && lane?.bad.length) || (!q.al.length && lane?.good.length) ? <Tx size={13} color={c.dim}>{st.ahead}</Tx> : null}
       <Tx size={13} color={c.dim}>{`${every === null ? '' : `${w.every(pct(every, lang), n0(all[0]))}. `}${side === 'pro' ? w.footPro(snap.patch.latest) : w.foot(snap.patch.latest)}`}</Tx>
+      {wr === null ? null : <WrKey />}
     </View>
   );
 }

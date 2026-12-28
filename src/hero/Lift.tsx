@@ -1,9 +1,9 @@
 /** How much more a hero wins with each item than without it, what it carries at the end by how long the match lasts, its starting sets and its build with minutes. */
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt } from '../art';
 import { MIN } from '../config';
-import { BUYERS, lifts, startOf, type DeepRole, type LiftBy } from '../deep';
+import { lifts, startOf, type DeepRole, type LiftBy } from '../deep';
 import { deepText } from '../deepText';
 import { startText } from '../startText';
 import { Share, Why } from './Start';
@@ -15,14 +15,15 @@ import { c, Card, Chip, clock, Head, NoData, num, pct, pts, Row, s, Section, Tx 
 import { WithDeep } from './deepData';
 import { useHero } from './shared';
 
-const FIRST = 8, MINS = [BUYERS, MIN.item, 50, 100, 300];
+/** Games of an item to be in the list from the start: with a hundred, five points can still be luck, and with thirty, ten. A position with few games starts lower, or it would be empty. */
+const FIRST = 8, LOW = 30, OURS = 100, MANY = 400, MINS = [LOW, 50, OURS, 300];
 function LiftList({ hero, x }: { hero: Hero; x: DeepRole }) {
-  const { lang, iname, t } = useHero(hero), w = deepText[lang], [by, setBy] = useState<LiftBy>('lift'), [min, setMin] = useState<number>(MIN.item), [all, setAll] = useState(false), n = (v: number) => num(v, lang);
-  const { rows, always, few } = lifts(x.lift, min, by), [N, W] = x.lift.of, list = all ? rows : rows.slice(0, FIRST);
+  const { lang, iname, t, b } = useHero(hero), w = deepText[lang], named = useMemo(() => new Set([...(b.plan?.main ?? []), ...(b.plan?.early ?? []), ...(b.plan?.core ?? []), ...(b.plan?.tail ?? []).filter((e) => e.plan)].map((e) => e.k)), [b.plan]), [by, setBy] = useState<LiftBy>('lift'), ours = x.lift.of[0] >= MANY ? OURS : LOW, [min, setMin] = useState<number>(ours), [all, setAll] = useState(false), n = (v: number) => num(v, lang);
+  const { rows, always, few, parts } = lifts(x.lift, min, by, items, named), [N, W] = x.lift.of, list = all ? rows : rows.slice(0, FIRST);
   return (
     <>
       <Row>{(['lift', 'wr', 'n'] as const).map((k) => <Chip key={k} label={w.by[k]} on={by === k} onPress={() => setBy(k)} />)}</Row>
-      <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{w.min(MIN.item)}</Tx><Row>{MINS.map((m) => <Chip key={m} label={String(m)} on={min === m} onPress={() => setMin(m)} />)}</Row></View>
+      <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{w.min(ours)}</Tx><Row>{MINS.map((m) => <Chip key={m} label={String(m)} on={min === m} onPress={() => setMin(m)} />)}</Row><Tx testID="lift-min" size={13} color={c.dim}>{w.minWhy(MIN.matchup)}</Tx></View>
       {list.length ? <Card testID="lift" style={{ gap: 16 }}>
         {list.map((r) => (
           <View key={r.k} testID="lift-row" style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
@@ -38,6 +39,7 @@ function LiftList({ hero, x }: { hero: Hero; x: DeepRole }) {
         {rows.length > FIRST ? <Pressable testID="lift-more" accessibilityRole="button" aria-expanded={all} onPress={() => setAll(!all)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={14} bold color={c.hot}>{all ? t.pv.list.less : t.pv.list.more(rows.length - FIRST)}</Tx></Pressable> : null}
       </Card> : <NoData title={t.noData} why={w.noLift(min)} />}
       {always.length ? <Tx testID="lift-always" size={13} color={c.dim}>{w.always(names(always.map(iname), lang, 9), min)}</Tx> : null}
+      {parts.length ? <Tx testID="lift-parts" size={13} color={c.dim}>{w.parts(parts.map(([k, to]) => w.part(iname(k), iname(to))).join(', '))}</Tx> : null}
       {few ? <Tx size={13} color={c.dim}>{w.few(few, min)}</Tx> : null}
       <Tx testID="lift-bias" size={13} color={c.dim}>{w.bias}</Tx>
     </>

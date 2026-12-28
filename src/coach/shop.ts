@@ -22,9 +22,9 @@ export const has = (got: string[], k: string, items: All) => got.some((x) => x =
 const boots = (k: string, items: All) => !!items[k]?.of.includes('boots') && items[k].c < 2000;
 
 export interface Buy { x: Piece; cost: number; /** It isn't in the usual build: it is here because of these enemies. */ vs?: true; /** Of the late game, bought in some games only. */ some?: true }
-/** The build in the order it is bought, without what they have. Of two boots, the ones more people buy. */
+/** The build in the order it is bought, without what they have. Of two boots, the ones more people buy, and of two that changed places this week, the ones of this week. */
 export function queue(g: Goods, items: All, got: string[] = []): Piece[] {
-  const l = [...g.early, ...g.core].filter((x, i, all) => items[x.k] && all.findIndex((y) => y.k === x.k) === i).sort((a, b) => a.at - b.at), pair = l.filter((x) => boots(x.k, items)).sort((a, b) => b.now - a.now)[0], shod = got.some((k) => boots(k, items) || inside('boots', k, items));
+  const l = [...g.early, ...g.core].filter((x, i, all) => items[x.k] && all.findIndex((y) => y.k === x.k) === i).sort((a, b) => a.at - b.at), pair = l.filter((x) => boots(x.k, items)).sort((a, b) => Number(b.k === g.turn) - Number(a.k === g.turn) || b.now - a.now)[0], shod = got.some((k) => boots(k, items) || inside('boots', k, items));
   return l.filter((x) => !has(got, x.k, items) && !(boots(x.k, items) && (shod || x !== pair)));
 }
 /** Right against these enemies and not in the usual build: the clearest proof first. */

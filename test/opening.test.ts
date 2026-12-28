@@ -23,7 +23,7 @@ test('the starting purchase is the whole one repeated the most, with how many of
   const o = opening([...many(29, DROW), ...many(20, LESS)], price)!; assert.deepEqual([o.n, o.same, o.top, o.gold], [49, 29, 1, cost(DROW, price)]); assert.deepEqual(o.l.map((x) => x.slice(0, 2)), read(DROW)); assert.deepEqual(o.l.find((x) => x[0] === 'faerie_fire'), ['faerie_fire', 1, 29]); assert.deepEqual(o.l.find((x) => x[0] === 'branches'), ['branches', 2, 49]);
 });
 test('one that costs more than the starting gold is never the answer, however many times it is logged', () => {
-  const sold = 'boots,branches*2,magic_stick,tango'; assert.ok(cost(sold, price)! > START_GOLD && !fits(sold, price)); const o = opening([...many(60, sold), ...many(15, DROW)], price)!; assert.deepEqual([o.n, o.same, o.top], [75, 15, 1]); assert.ok(o.gold <= START_GOLD);
+  const sold = 'boots,branches*2,magic_stick,tango'; assert.ok(cost(sold, price)! > START_GOLD && !fits(sold, price)); const o = opening([...many(60, sold), ...many(15, DROW)], price)!; assert.deepEqual([o.n, o.same, o.top], [75, 15, undefined]); assert.deepEqual(o.l.map((x) => x.slice(0, 2)), read(DROW)); assert.ok(o.gold <= START_GOLD);
   assert.equal(opening(many(60, sold), price), undefined); assert.equal(fits('branches,something_new', price), false, 'without the price of everything it is not used');
 });
 test('a finished item is not paid twice: its pieces are in the log too', () => {
@@ -64,14 +64,21 @@ test('the page says what it costs and where it comes from, in both languages', (
 });
 
 const bring = (o: Partial<Out>, n: number, set: string, w = 0) => many(n, set, w).map((x) => ({ ...x, ...o }));
-test('a purchase nearly as common goes first when the most repeated one clearly wins less, and the page says so', () => {
-  // Anti-Mage on December 27: 62 games won 23 and 58 won 28, out of 573 that won 292.
-  const other = 'branches,circlet,magic_stick,quelling_blade,tango', rest = Array.from({ length: 453 }, (_, i): Out => ({ set: `tango*${1 + (i % 5)}`, won: i < 241 }));
-  const spread = rest.map((x, i) => ({ ...x, set: ['tango', 'branches,tango', 'branches*2,tango', 'circlet,tango', 'faerie_fire,tango', 'branches*3,tango', 'circlet*2,tango', 'quelling_blade,tango', 'branches,circlet,tango', 'gauntlets,tango', 'slippers,tango', 'mantle,tango'][i % 12] }));
-  const o = opening([...many(62, LESS, 23), ...many(58, DROW, 28), ...spread], price)!; assert.deepEqual([o.n, o.same, o.won, o.is!.w, o.over], [573, 58, 292, 28, [62, 23]]); assert.deepEqual(o.l.map((x) => x.slice(0, 2)), read(DROW));
-  // The same wins as the rest, or too few games to know: the most repeated one stays.
-  for (const [n, w] of [[62, 31], [19, 5]]) { const x = opening([...many(n, LESS, w), ...many(n - 1, other, Math.round(n / 2)), ...spread], price)!; assert.deepEqual([x.same, x.over], [Math.max(n, 38), undefined]); }
+test('one that wins clearly less than the rest is never the plan, neither copied by most nor put together item by item', () => {
+  // Anti-Mage on December 27: 62 games won 23, out of 573 that won 292. It was the most repeated one, and 11 of every 100.
+  const spread = Array.from({ length: 453 }, (_, i): Out => ({ set: ['tango', 'branches,tango', 'branches*2,tango', 'circlet,tango', 'faerie_fire,tango', 'branches*3,tango', 'circlet*2,tango', 'quelling_blade,tango', 'branches,circlet,tango', 'gauntlets,tango', 'slippers,tango', 'mantle,tango'][i % 12], won: i < 241 }));
+  const o = opening([...many(62, LESS, 23), ...many(58, DROW, 28), ...spread], price)!; assert.deepEqual([o.n, o.top, o.won, o.over], [573, undefined, 292, undefined]); assert.notDeepEqual(o.l.map((x) => x.slice(0, 2)), read(LESS));
+  // Copied by half or more, and another one nearly as common that does better: that one first, and the page says why.
+  const two = opening([...many(300, LESS, 100), ...many(230, DROW, 130), ...spread.slice(0, 40)], price)!; assert.deepEqual([two.same, two.top, two.over], [230, 1, [300, 100]]); assert.deepEqual(two.l.map((x) => x.slice(0, 2)), read(DROW));
 });
+test('one start in every twelve is not the plan: it is put together with what is repeated, and every item says how many leave with it', () => {
+  // Sven, December 28: 76 of 973 with exactly the same, and Beastmaster 93 of 750.
+  const all = [...many(76, DROW, 40), ...many(897, '', 0).map((_, i): Out => ({ set: `branches*2,${['magic_stick', 'circlet', 'gauntlets*2', 'quelling_blade,circlet', 'gauntlets*2,quelling_blade'][i % 5]},tango*${1 + (i % 2)}`, won: i % 2 === 0 }))], o = opening(all, price)!;
+  assert.equal(o.top, undefined); assert.ok(o.gold <= START_GOLD && o.same / o.n < 0.5); for (const [k, , m] of o.l) assert.equal(m, all.filter((x) => read(x.set).some((y) => y[0] === k)).length, k);
+  assert.ok(o.l.find((x) => x[0] === 'tango')![2] / o.n > 0.9);
+  for (const l of ['es', 'en'] as const) assert.match(startText[l].each, /%/);
+});
+
 test('what comes right after the horn, the Tango of the lane and who was in front are counted from the games that left with it', () => {
   const bare = 'branches*2,gauntlets*2,magic_stick', all = [...bring({ then: [['tango', 8]], mate: true, lane: 0 }, 9, bare, 4), ...bring({ then: [['tango', 20], ['boots', 90]], lane: 2 }, 6, bare, 2), ...bring({ then: [['boots', 60]], lane: 1 }, 14, DROW, 9)], x = left(bare, all);
   assert.deepEqual(x, { w: 6, then: [['tango', 15, 8], ['boots', 6, 90]], mate: 9, lane: [[9, 9], [14, 0], [6, 6]] }); assert.deepEqual(opening(all, price)!.is, left('branches*2,gauntlets*2,magic_stick', all));

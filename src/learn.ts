@@ -9,7 +9,7 @@ import { craftedBy, neutralOf, type Tier } from './neutral';
 import { fallsOf, holdOf, LEVEL, type Falls } from './stand';
 import type { Farm, Hero, Item, Lang, Notes, Snapshot } from './types';
 import { pov } from './povText';
-import { clock, dec, num, pct } from './ui-text';
+import { clock, dec, num, pct, pts } from './ui-text';
 
 /** First what somebody new needs, then how to pick. */
 export const TOPICS = ['start', 'pick', 'lane', 'place', 'map', 'fight', 'data'] as const;
@@ -296,7 +296,7 @@ export const CARDS: Card[] = [
     id: 'counter', topic: 'data',
     es: ['Rivales que te ganan', 'Los jugadores lo llaman «counter». Es un héroe que le gana a otro más de lo que tocaría por lo bien que les va a los dos en general. Inclina la balanza, pero no decide la partida.'],
     en: ['What a counter is', 'It is a hero that beats another one more than you would expect from how well both do in general. It tilts the game, it does not decide it.'],
-    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} contra ${o.name}. Parche ${x.snap.patch.latest}, ${num(r.v.n, 'es')} partidas de 7k+.`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} against ${o.name}. Patch ${x.snap.patch.latest}, ${num(r.v.n, 'en')} 7k+ games.`) } : null; },
+    example: (x) => { const r = find(x, (h) => edges(x.snap, h.id, 'vs').find((e) => e.solid && e.lift < 0)); const o = r && x.heroes.find((h) => h.id === r.v.id), all = total((r && x.snap.heroes[r.hero.id]?.br) || undefined); return r && o ? { hero: r.hero.id, text: say(x, `${r.hero.name} gana el ${pct(r.v.wr, 'es')} de ${num(r.v.n, 'es')} partidas contra ${o.name}. Contra todos gana el ${pct(all[1] / all[0], 'es')} de ${num(all[0], 'es')}. Contando lo que gana cada uno, son ${pts(r.v.lift, 'es')} puntos. ${ranked(x)}`, `${r.hero.name} wins ${pct(r.v.wr, 'en')} of ${num(r.v.n, 'en')} games against ${o.name}. Against everybody it wins ${pct(all[1] / all[0], 'en')} of ${num(all[0], 'en')}. Taking into account how much each one wins, that is ${pts(r.v.lift, 'en')} points. ${ranked(x)}`) } : null; },
   },
   {
     id: 'sample', topic: 'data',

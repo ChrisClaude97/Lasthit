@@ -28,12 +28,12 @@ export function steps(games: Game[], items: Record<string, Item>, hide: (k: stri
   // The first two or three big items finished in each game, in any order: 'Manta and Pike' is the same plan as 'Pike and Manta'.
   const big = games.map((g, i) => [...ends[i]].filter(([k, to]) => items[k].c >= BIG && k !== BLESSING && !to && !piece.has(k)).map(([k]) => [k, g.first.get(k)!] as const).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([k]) => k));
   const together = (size: number): Items['sets'] => {
-    const by = new Map<string, number[]>(); let of = 0; big.forEach((l, i) => { if (l.length < size) return; of++; const key = l.slice(0, size).sort().join(','); const x = by.get(key); if (x) x.push(i); else by.set(key, [i]); });
+    const by = new Map<string, number[]>(); let of = 0, w = 0; big.forEach((l, i) => { if (l.length < size) return; of++; if (games[i].won) w++; const key = l.slice(0, size).sort().join(','); const x = by.get(key); if (x) x.push(i); else by.set(key, [i]); });
     const l = [...by].filter(([, x]) => x.length >= MIN.item).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).slice(0, SETS).map(([key, x]) => ({ n: x.length, w: x.filter((i) => games[i].won).length, k: key.split(',').map((k) => {
       const first = items[k].of.map((p) => [p, x.filter((i) => games[i].first.has(p) && games[i].first.get(p)! <= games[i].first.get(k)!)] as const).filter(([p, y]) => items[p]?.c >= PIECE && y.length >= 0.5 * x.length && mid(y.map((i) => games[i].first.get(k)! - games[i].first.get(p)!)) >= HELD).map(([p, y]) => [p, mid(y.map((i) => games[i].first.get(p)!))] as const).sort((a, b) => a[1] - b[1])[0];
       return [k, mid(x.map((i) => games[i].first.get(k)!)), ...(first ?? [])] as [string, number, string?, number?];
     }).sort((a, b) => a[1] - b[1]) }));
-    return l.length ? { size, of, l } : undefined;
+    return l.length ? { size, of, w, l } : undefined;
   };
   const sets = together(3) ?? together(2);
 

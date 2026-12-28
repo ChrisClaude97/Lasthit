@@ -1,6 +1,6 @@
 import { fold } from './ui-text';
 /** The words players say in English in every match, next to the ones LastHit writes in Spanish. The rest of the app uses only the second ones. */
-export interface Word { /** As it is heard in a match. */ said: string; /** As LastHit writes it. */ ours: string; what: string; /** Where LastHit tells all of it: the objectives of the map, or an item or group of items. */ open?: string }
+export interface Word { /** As it is heard in a match. */ said: string; /** As LastHit writes it. */ ours: string; what: string; /** Where LastHit tells all of it: the objectives of the map ('goals'), the live panel ('panel'), its row over the game ('over'), or an item or group of items. */ open?: string }
 /** The words of what somebody typed: by how it is said, how LastHit writes it, and then by its explanation. */
 export function findWords(q: string, lang: 'es' | 'en'): Word[] {
   const t = fold(q), all = WORDS[lang]; if (!t) return all; const at = (x: Word) => ([x.said, x.ours].some((n) => n.split(/[\s:,]+/).some((w) => fold(w).startsWith(t)) || fold(n).startsWith(t)) ? 0 : t.length > 2 && fold(x.what).includes(t) ? 1 : 9);
@@ -41,6 +41,8 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Radiant y Dire', ours: 'Radiant y Dire', what: 'Los dos bandos. Radiant sale abajo a la izquierda y Dire arriba a la derecha. Dota 2 en español también los llama así, por eso no se traducen.' },
     { said: 'Meta', ours: 'Meta', what: 'Los héroes y objetos que mejor funcionan en el parche actual.' },
     { said: 'Late game', ours: 'Late game', what: 'La parte final de una partida larga. En cada héroe, el bloque «Late game» junta los objetos que se suelen comprar en el minuto 27 o más tarde.' },
+    { said: 'Overlay', ours: 'Overlay', what: 'Lo que LastHit dibuja encima de Dota 2 durante la partida: tiempos, consejos y compras. Necesita LastHit para Windows y tu cuenta. Solo mira la pantalla, y Valve no lo ha revisado ni aprobado.', open: 'over' },
+    { said: 'Panel', ours: 'Panel en vivo', what: 'La página de LastHit que tienes abierta durante la partida, en otra pantalla o en el teléfono: reloj, runas, Roshan y definitivas del rival.', open: 'panel' },
     { said: '7k+', ours: '7k+', what: 'Partidas clasificatorias de jugadores con unos 7.000 puntos de clasificación (MMR) o más.' },
   ],
   en: [
@@ -77,6 +79,8 @@ export const WORDS: Record<'es' | 'en', Word[]> = {
     { said: 'Radiant and Dire', ours: 'Radiant and Dire', what: 'The two sides. Radiant starts at the bottom left and Dire at the top right.' },
     { said: 'Meta', ours: 'Meta', what: 'The heroes and items that work best on the current patch.' },
     { said: 'Late game', ours: 'Late game', what: 'The last part of a long match. On every hero, the "Late game" block has the items usually bought at minute 27 or later.' },
+    { said: 'Overlay', ours: 'Overlay', what: 'What LastHit draws on top of Dota 2 during the match: times, tips and purchases. It needs LastHit for Windows and your account. It only looks at the screen, and Valve has not reviewed or approved it.', open: 'over' },
+    { said: 'Live panel', ours: 'Live panel', what: 'The page of LastHit you keep open during the match, on another screen or on the phone: clock, runes, Roshan and enemy ultimates.', open: 'panel' },
     { said: '7k+', ours: '7k+', what: 'Ranked games of players with about 7,000 matchmaking points (MMR) or more.' },
   ],
 };

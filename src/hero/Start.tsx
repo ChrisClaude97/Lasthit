@@ -18,8 +18,9 @@ export function useFrom() { const { lang } = useStore(), w = stepText[lang], n =
 /** What it costs out of the gold there is. */
 export const Gold = ({ gold, size = 20 }: { gold: number; size?: number }) => { const { lang } = useStore(); return <Head testID="start-gold" size={size} color={c.hot}>{stepText[lang].gold(num(gold, lang), num(START_GOLD, lang))}</Head>; };
 /** How many of every hundred leave with exactly this. Under half, it is one of many and the page says so before anybody copies it. */
-export function Share({ same, n, brief }: { same: number; n: number; brief?: boolean }) {
+export function Share({ same, n, brief, each }: { same: number; n: number; brief?: boolean; /** The purchase is what is repeated item by item, not one that many copy whole. */ each?: boolean }) {
   const { lang } = useStore(), w = startText[lang], of = Math.max(1, Math.round((100 * same) / n)), minor = same / n < USUAL;
+  if (each) return <View testID="start-share" style={{ flexDirection: 'row' }}><View style={{ borderRadius: 8, borderWidth: 1, borderColor: c.all, paddingHorizontal: 9, paddingVertical: 3, flexShrink: 1 }}><Tx size={14} bold color={c.all}>{w.each}</Tx></View></View>;
   return (
     <View testID="start-share" style={{ gap: 2 }}>
       <View style={{ flexDirection: 'row' }}><View style={{ borderRadius: 8, borderWidth: 1, borderColor: minor ? c.all : c.good, paddingHorizontal: 9, paddingVertical: 3 }}><Tx size={14} bold color={minor ? c.all : c.good}>{(minor ? w.minor : w.usual)(num(of, lang))}</Tx></View></View>
@@ -28,11 +29,11 @@ export function Share({ same, n, brief }: { same: number; n: number; brief?: boo
   );
 }
 /** The items, each one with how many. */
-export function Bag({ hero, l, w = 46 }: { hero: Hero; l: { k: string; q: number }[]; w?: number }) {
-  const { iname } = useHero(hero); return (
+export function Bag({ hero, l, w = 46, share }: { hero: Hero; l: { k: string; q: number; share?: number }[]; w?: number; /** How many leave with each one, under it. */ share?: boolean }) {
+  const { iname, lang } = useHero(hero); return (
     <View testID="start-bag" style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, rowGap: 10 }}>{l.map((e) => (
       <View key={e.k} testID="start-item" accessible accessibilityLabel={`${iname(e.k)}${e.q > 1 ? ` x${e.q}` : ''}`} style={{ width: w + 26, alignItems: 'center', gap: 2 }}>
-        <ItemArt k={e.k} w={w} name={iname(e.k)} /><Tx size={13} style={{ textAlign: 'center' }}>{iname(e.k)}</Tx>{e.q > 1 ? <Tx bold size={15}>{`x${e.q}`}</Tx> : null}
+        <ItemArt k={e.k} w={w} name={iname(e.k)} /><Tx size={13} style={{ textAlign: 'center' }}>{iname(e.k)}</Tx>{e.q > 1 ? <Tx bold size={15}>{`x${e.q}`}</Tx> : null}{share && e.share ? <Tx testID="start-each" bold size={15}>{pct(e.share, lang, 0)}</Tx> : null}
       </View>))}</View>);
 }
 /** When and why to leave with this: the Tango, what comes next, who is in front and how it does. Everything counted from the games that left with it. `brief`: in short lines, and the lane only when it matters. */
@@ -62,8 +63,8 @@ export default function Start({ hero, plan }: { hero: Hero; plan: Plan }) {
     <Section title={t.itemsStart}>
       <Card testID="start" style={{ gap: 12 }}>
         <Gold gold={o.gold} />
-        <Bag hero={hero} l={plan.start} />
-        {o.how === 'top' ? <Share same={o.same} n={o.n} /> : null}
+        <Bag hero={hero} l={plan.start} share={o.how === 'like'} />
+        {o.how !== 'fit' ? <Share same={o.same} n={o.n} each={o.how === 'like'} /> : null}
         <View style={{ gap: 4 }}><Tx size={14} color={c.dim}>{from(o)}</Tx><Over o={o} /></View>
         {o.how === 'top' && o.is && o.won !== undefined ? <Why hero={hero} l={plan.start} same={o.same} n={o.n} won={o.won} is={o.is} /> : null}
         {o.n ? <View testID="start-from" style={{ gap: 2, borderLeftWidth: 3, borderLeftColor: c.line, paddingLeft: 10 }}><Tx bold size={14}>{q.from}</Tx><Tx size={14} color={c.dim}>{o.n < plan.n ? `${q.since(n(o.n), n(plan.n))}${plan.instead.length ? ` ${q.singles(n(plan.n))}` : ''}` : q.whole(n(o.n))}</Tx></View> : null}

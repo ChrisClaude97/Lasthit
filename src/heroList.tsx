@@ -7,6 +7,7 @@ import { MIN, THIN } from './config';
 import { heroes, useStore } from './store';
 import type { Hero, Snapshot } from './types';
 import { Attribute, Portrait, Positions } from './art';
+import { WrKey } from './WrKey';
 import { c, fold, Head, num, pct, s, Tx, wrColor } from './ui';
 import { Stamp } from './Stamp';
 import { useTyped } from './typed';
@@ -96,5 +97,5 @@ export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The p
 }
 export function Results({ q, onOpen, clear, max = 8, none }: { q: string; onOpen: (id: number) => void; clear: () => void; max?: number; /** What it says when there is nothing: the front page looks for items too. */ none?: string }) {
   const { t } = useStore(), { hits: list, line } = useHits(q, max);
-  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Nothing text={none} clear={clear} />}</View>;
+  return <View>{list.length ? [line ? <View key="close" style={{ paddingBottom: 6 }}>{line}</View> : null, <Stamp key="stamp" />, <WrKey key="color" />, ...list.map((h) => <HeroLine key={h.id} hero={h} onPress={() => onOpen(h.id)} />)] : <Nothing text={none} clear={clear} />}</View>;
 }

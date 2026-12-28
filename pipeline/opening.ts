@@ -3,7 +3,7 @@
  * bought, taken one by one, don't: half of the players choose one and the other half another, and together they cost more than there is.
  */
 import { MIN, START_GOLD } from '../src/config';
-import { vsRest } from '../src/stats';
+import { USUAL, vsRest } from '../src/stats';
 import type { Item, Left, Notes, Opening } from '../src/types';
 import type { Row } from './aggregate';
 import { readEnd } from './ending';
@@ -50,19 +50,21 @@ export function left(set: string, all: Out[]): Left {
 
 /** Another purchase nearly as common can go first when the most repeated one wins clearly less than the rest: at least this much of its games. */
 const NEAR = 0.75;
-/** The one most repeated of the whole starting purchases and, when none is repeated enough, the real one that shares most gold with the rest. */
+/**
+ * The whole starting purchase that goes on the page. When half of the games or more leave with exactly the same, that one. Nearly nobody does: the most repeated one is eight
+ * of every hundred, and shown as the plan it tells to copy what ninety two don't do. Then it is the real one that shares most gold with what the rest buy, with the share of each item.
+ */
 export function opening(list: Out[], price: Price): Opening | undefined {
   const all = list.filter((x) => x.set), ok = all.filter((x) => fits(x.set, price)); if (all.length < MIN.build || !ok.length) return undefined;
   const times = new Map<string, number>(), wins = new Map<string, number>(), won = all.filter((x) => x.won).length; for (const x of ok) { times.set(x.set, (times.get(x.set) ?? 0) + 1); if (x.won) wins.set(x.set, (wins.get(x.set) ?? 0) + 1); }
-  const sets = [...times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); let [set, same] = sets[0], over: Opening['over']; const top = same >= MIN.build;
+  const sets = [...times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])); let [set, same] = sets[0], over: Opening['over']; const top = same >= MIN.build && same / all.length >= USUAL, bad = ([s, n]: [string, number]) => { const x = vsRest(n, wins.get(s) ?? 0, all.length, won); return n >= MIN.item && x.solid && x.lift < 0; };
   if (top) {
-    const bad = ([s, n]: [string, number]) => { const x = vsRest(n, wins.get(s) ?? 0, all.length, won); return n >= MIN.item && x.solid && x.lift < 0; };
     const other = bad(sets[0]) ? sets.slice(1).find((x) => x[1] >= MIN.item && x[1] >= NEAR * same && !bad(x)) : undefined; if (other) { over = [same, wins.get(set) ?? 0]; [set, same] = other; }
   } else {
     // How many games leave with that many of it, or more.
     const has = new Map<string, number>(); for (const { set: s } of ok) for (const [k, q] of read(s)) for (let i = 1; i <= q; i++) has.set(`${k}*${i}`, (has.get(`${k}*${i}`) ?? 0) + 1);
-    const like = (s: string) => read(s).reduce((a, [k, q]) => { for (let i = 1; i <= q; i++) a += price(k)! * has.get(`${k}*${i}`)!; return a; }, 0), twice = sets.filter((x) => x[1] > 1);
-    [set, same] = (twice.length ? twice : sets).map((x) => [x, like(x[0])] as const).sort((a, b) => b[1] - a[1] || b[0][1] - a[0][1] || a[0][0].localeCompare(b[0][0]))[0][0];
+    const like = (s: string) => read(s).reduce((a, [k, q]) => { for (let i = 1; i <= q; i++) a += price(k)! * has.get(`${k}*${i}`)!; return a; }, 0), fair = sets.filter((x) => !bad(x)), twice = fair.filter((x) => x[1] > 1);
+    [set, same] = (twice.length ? twice : fair.length ? fair : sets).map((x) => [x, like(x[0])] as const).sort((a, b) => b[1] - a[1] || b[0][1] - a[0][1] || a[0][0].localeCompare(b[0][0]))[0][0];
   }
   return { n: all.length, same, ...(top ? { top: 1 as const } : {}), gold: cost(set, price)!, l: read(set).map(([k, q]) => [k, q, all.filter((x) => read(x.set).some((y) => y[0] === k)).length]), won, is: left(set, all), ...(over ? { over } : {}) };
 }

@@ -20,7 +20,7 @@ import { say } from '../toast';
 import { drawTip, sizeOfTip, type Line } from './draw';
 import { GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
 import type { Form, FormData, Stats } from './form';
-import { ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, itemsIn, LOW, MAP, pack, placeOf, seenOn, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
+import { nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, itemsIn, LOW, MAP, pack, placeOf, seenOn, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
 import { mayTip, TIPS, type TipSet } from './set';
 import { placeIn } from './gap';
 import { drawShelf, type Slot } from './shelf';
@@ -76,7 +76,7 @@ export function useTipsEngine() {
         let allies: number | null = null; gone.current = undefined;
         if (h && ground && faces && f && f.side !== null && now.current.match) {
           const up = (i: number) => { const x = (i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + BAR.x - FACES.x; return colourOf(faces, x, 2, BAR.w, 18) >= ALIVE; }, team = (s: number) => f.ids.flatMap((id, i) => ((i < 5 ? 0 : 1) === s && id && up(i) ? [id] : [])), mine = team(f.side), them = team(1 - f.side);
-          const on2 = headsIn(ground, h, [...mine, ...them.filter((id) => { const x = heroById.get(id); return x && foeOf(x)?.gone; })]), z = seenOn(seen, clockOf(now.current.match, Date.now()), on2, mine, them.filter((id) => { const x = heroById.get(id); return !!x && !!foeOf(x)?.gone; })); seen = z.w;
+          const on2 = headsIn(ground, h, [...mine, ...them.filter((id) => { const x = heroById.get(id); return x && foeOf(x)?.gone; })], nearly(seen)), z = seenOn(seen, clockOf(now.current.match, Date.now()), on2, mine, them.filter((id) => { const x = heroById.get(id); return !!x && !!foeOf(x)?.gone; })); seen = z.w;
           if (z.read) { gone.current = z.gone; allies = mine.filter((id) => on2.includes(id)).length; }
         }
         // What is in their slots also moves the list of purchases on, here and on the panel.

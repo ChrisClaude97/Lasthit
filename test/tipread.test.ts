@@ -6,7 +6,7 @@ import { readJson } from '../pipeline/files';
 import { png } from '../pipeline/png';
 import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedByDota, withOver } from '../src/scan/keys';
 import { bytes, type Pic } from '../src/scan/see';
-import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, ICON, itemsIn, LOW, MAP, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
+import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, ICON, itemsIn, KNOWN, LOOKS, LOW, MAP, nearly, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
 import { KINDS, mayTip, TIPS, tidyTips } from '../src/tips/set';
 import { tipText } from '../src/tips/text';
 import { sameGame } from '../src/tips/tips';
@@ -42,11 +42,21 @@ function ground(put: [number, number, number][]): Pic {
 test('who is on the minimap is recognised, and nobody who is not there', () => {
   const ten = [1, 5, 14, 22, 35, 97, 7, 126, 86, 53], on = ten.slice(0, 6), p = ground(on.map((id, i) => [id, 20 + i * 40, 30 + ((i * 53) % 200)])); assert.deepEqual(headsIn(p, heads, ten).sort((a, b) => a - b), [...on].sort((a, b) => a - b)); assert.deepEqual(headsIn(ground([]), heads, ten), []);
 });
+test('a head between two dots of the screen is recognised too (Dec 28: Magnus, on the map, was said to be missing)', () => {
+  // The same head moved 0, 0.25, 0.5 and 0.75 of a dot, each way, over the same ground.
+  for (const id of [97, 45, 92, 155, 40, 67]) for (const fx of [0, 0.25, 0.5, 0.75]) for (const fy of [0, 0.5]) {
+    const p = ground([]), raw = bytes(faces.icons), at = faces.heroes.indexOf(id) * ICON * ICON * 4, q = (x: number, y: number, c: number) => { if (x < 0 || y < 0 || x >= ICON || y >= ICON) return 0; const k = at + (y * ICON + x) * 4; return c === 3 ? raw[k + 3] : (raw[k + c] * raw[k + 3]) / 255; };
+    for (let y = 0; y <= ICON; y++) for (let x = 0; x <= ICON; x++) { const mix = (c: number) => (1 - fy) * ((1 - fx) * q(x, y, c) + fx * q(x - 1, y, c)) + fy * ((1 - fx) * q(x, y - 1, c) + fx * q(x - 1, y - 1, c)), k = mix(3) / 255, i = ((131 + y) * p.w + 77 + x) * 4; for (let c = 0; c < 3; c++) p.data[i + c] = p.data[i + c] * (1 - k) + mix(c); }
+    assert.deepEqual(headsIn(p, heads, [id], [id]), [id], `${id} at ${fx}, ${fy}`);
+  }
+});
 test("missing: only a rival who is alive, after three looks at a map that was really read, and never from a map that wasn't", () => {
-  const mine = [1, 2, 3, 4], foes = [10, 11]; let w = watch(), r = seenOn(w, 100, [1, 2, 3, 10, 11], mine, foes); assert.ok(r.read); assert.deepEqual(r.gone, []); w = r.w;
+  const mine = [1, 2, 3, 4], foes = [10, 11, 12]; let w = watch(), r = seenOn(w, 96, [1, 2, 3, 10, 11], mine, foes); for (const t of [98, 100]) { w = r.w; r = seenOn(w, t, [1, 2, 3, 10, 11], mine, foes); } assert.ok(r.read); assert.deepEqual(r.gone, []); w = r.w;
   // The map covered, or the shop open: it doesn't count as not seeing them.
   for (let t = 102; t < 140; t += 2) { r = seenOn(w, t, [1], mine, foes); assert.equal(r.read, false); assert.deepEqual(r.gone, []); w = r.w; }
   for (const t of [140, 142]) { r = seenOn(w, t, [1, 2, 3, 11], mine, foes); assert.deepEqual(r.gone, []); w = r.w; } r = seenOn(w, 144, [1, 2, 3, 11], mine, foes); assert.deepEqual(r.gone.map((x) => x.id), [10]); w = r.w;
+  // Somebody never told apart on this map isn't missing: they aren't known. And the look before the word goes over every dot.
+  assert.equal(w.seen[12], undefined); assert.ok(w.away[12] >= LOOKS && w.seen[11] >= KNOWN); assert.deepEqual(nearly(w), [10]);
   // Dead: they aren't missing. And when they come back their count starts again.
   r = seenOn(w, 146, [1, 2, 3, 11], mine, [11]); assert.deepEqual(r.gone, []); w = r.w; r = seenOn(w, 148, [1, 2, 3, 11], mine, foes); assert.deepEqual(r.gone, []);
   // A portrait in grey is a dead hero.

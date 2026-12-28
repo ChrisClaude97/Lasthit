@@ -5,6 +5,7 @@ import { deepText } from '../deepText';
 import { EVEN } from '../stats';
 import { useStore } from '../store';
 import type { Hero, Tally } from '../types';
+import { WrKey } from '../WrKey';
 import { c, Card, Head, NoData, num, pct, Section, Tx, wrColor } from '../ui';
 import { WithDeep } from './deepData';
 import { useHero } from './shared';
@@ -35,7 +36,7 @@ export function LaneLook({ hero }: { hero: Hero }) {
             </Card> : <NoData title={t.noData} why={w.low(n(x.lane?.[0] ?? 0), MIN.lane)} />}
           </Section>
           <Section title={w.side}><Card testID="by-side" style={{ flexDirection: 'row', gap: 12 }}><Rate label="Radiant" t={x.side[0]} /><Rate label="Dire" t={x.side[1]} /></Card></Section>
-          <Section title={w.pick}><Card testID="by-pick" style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 12 }}>{x.pick.map((p, i) => <Rate key={i} label={w.turn[i]} t={p} />)}</View><Tx size={13} color={c.dim}>{`${w.pickNote(n(picked), n(b.n))} ${w.pickHow[side]}`}</Tx></Card></Section>
+          <Section title={w.pick}><Card testID="by-pick" style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 12 }}>{x.pick.map((p, i) => <Rate key={i} label={w.turn[i]} t={p} />)}</View><Tx size={13} color={c.dim}>{`${w.pickNote(n(picked), n(b.n))} ${w.pickHow[side]}`}</Tx><WrKey /></Card></Section>
         </View>
       );
     }}</WithDeep>

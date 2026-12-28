@@ -15,7 +15,8 @@ export interface Quick { big: Partial<Record<Side, Record<string, [k: string, n:
 export type LaneTie = [id: number, n: number, gold: number];
 export const SHOWN = 3;
 const fine = (v: number) => Number(v.toFixed(5)), tie = (e: Edge): Tie => [e.id, e.n, fine(e.wr), fine(e.lift)];
-const three = (l: Edge[], up: boolean) => { const x = leaning(l, up, SHOWN); return [...x.rows, ...x.maybe].map(tie); };
+/** The clear ones are chosen first, and then all of them go in the order of the points on the screen. */
+const inOrder = (l: Tie[], up: boolean) => [...l].sort((a, b) => (up ? b[3] - a[3] : a[3] - b[3])), three = (l: Edge[], up: boolean) => { const x = leaning(l, up, SHOWN); return inOrder([...x.rows, ...x.maybe].map(tie), up); };
 /** The lanes with enough games in each position, from the most gold behind and from the most ahead. */
 const lanesOf = (snap: Snapshot, id: number) => Object.fromEntries([1, 2, 3, 4, 5].flatMap((p) => { const l = foesAt(snap, id, 'ranked', p).filter((x) => x.n >= THIN.lane).map((x): LaneTie => [x.id, x.n, x.gold]); return l.length ? [[p, { bad: l.filter((x) => x[2] < 0).reverse().slice(0, SHOWN), good: l.filter((x) => x[2] > 0).slice(0, SHOWN) }]] : []; })) as NonNullable<Quick['lane']>;
 export function quickOf(snap: Snapshot, id: number, items: Record<string, Item>): Quick {
@@ -25,7 +26,7 @@ export function quickOf(snap: Snapshot, id: number, items: Record<string, Item>)
   return { big: { ranked: bigs(h?.rk), pro: bigs(h) }, vs, al, most: [most('vs'), most('al')], ...(Object.keys(lane).length ? { lane } : {}) };
 }
 /** The one that came with the names, or a fresh one from the whole data. */
-export const quick = (snap: Snapshot, id: number, items: Record<string, Item>): Quick => snap.heroes[id]?.q ?? quickOf(snap, id, items);
+export const quick = (snap: Snapshot, id: number, items: Record<string, Item>): Quick => { const q = snap.heroes[id]?.q; return q ? { ...q, vs: inOrder(q.vs, false), al: inOrder(q.al, true) } : quickOf(snap, id, items); };
 export const bigOf = (q: Quick, side: Side, pos: number): Big | null => { const b = q.big[side]?.[pos]; return b ? { k: b[0], n: b[1], of: b[2], at: b[3], ...(b[4] && b[5] ? { also: [b[4], b[5]] as [string, number] } : {}) } : null; };
 export const solidTie = ([, n, , lift]: Tie) => beyond(lift, margin(n));
 

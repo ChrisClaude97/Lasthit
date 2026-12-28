@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
 import { Button, Page } from '../creators/parts';
 import { useView, viewAt } from '../address';
-import { findWords } from '../glossary';
+import { findWords, WORDS } from '../glossary';
 import { useGoods } from '../goodFacts';
 import { Nothing, SearchBox, useQuery } from '../heroList';
 import type { Strings } from '../i18n';
@@ -11,6 +11,7 @@ import type { Lang } from '../types';
 import { cardOfDay, CARDS, TOPICS, type Card as TipCard, type Topic } from '../learn';
 import { useNav, useShown, type Page as Route } from '../nav';
 import { tiersOf } from '../neutral';
+import { PARTS } from '../sections';
 import { neutralText } from '../neutralText';
 import { heroById, heroes, items, useStore } from '../store';
 import { c, Card, Chip, Head, KEYS, Row, Tx } from '../ui';
@@ -18,6 +19,8 @@ import MapScreen, { type MapView } from './MapScreen';
 import { OldTimes } from '../panel/Game';
 import { useSaid } from '../say';
 
+/** A part of LastHit that a word explains, as the search of the front page knows it. */
+const partOf = (k: 'over' | 'panel') => PARTS.find((x) => x.id === (k === 'over' ? 'overlay' : 'panel'));
 const TONE: Record<Topic, string> = { start: c.hot, pick: c.hot, lane: c.hot, place: c.hot, map: c.hot, fight: c.hot, data: c.hot };
 /** Where the button of a tip goes, and what it says: the place it opens, always. Draft is the third section of the menu. */
 const OPENS: Record<NonNullable<TipCard['open']>, { label: (t: Strings, lang: Lang) => string; to: Route | number }> = {
@@ -32,7 +35,7 @@ export default function Learn({ card }: { card?: string }) {
   const real = useMemo(() => x.example?.({ snap, heroes, items, fav, lang, pos: t.posName, tiers: tiersOf(notes), notes }) ?? null, [x, snap, fav, lang, t, notes]), hero = real?.hero ? heroById.get(real.hero) : null;
   const last = i === list.length - 1;
   return (
-    <Page wide="read" title={words ? t.cl.words.title : g.learn}>{words ? null : <Tx color={c.dim}>{g.learnNote}</Tx>}
+    <Page wide="read" title={words ? t.cl.words.title : g.learn}>{words ? null : <Tx color={c.dim}>{g.learnNote(CARDS.length, WORDS[lang].length)}</Tx>}
       <Row><Chip label={t.all} on={!words && !topic} onPress={() => { setWords(false); setTopic(null); setAt(0); }} />{TOPICS.map((k) => <Chip key={k} label={g.topics[k]} on={!words && topic === k} onPress={() => { setWords(false); setTopic(k); setAt(0); }} />)}<Chip label={t.cl.words.title} on={words} onPress={() => setWords(true)} /></Row>
       {words ? <Words /> : <>
       {x.timed ? <OldTimes /> : null}
@@ -56,13 +59,13 @@ export default function Learn({ card }: { card?: string }) {
 function Words() {
   const { t, lang } = useStore(), { go } = useNav(), { by } = useGoods(), [q, setQ] = useQuery(), w = t.cs.learn, list = findWords(q, lang);
   /** What a link opens, by its name. An item that isn't in the patch any more has none. */
-  const to = (k: string) => (k === 'goals' ? w.toMap : k === 'neutral' ? w.toItem(neutralText[lang].title) : by.get(k) ? w.toItem(by.get(k)!.n[lang]) : null);
+  const to = (k: string) => (k === 'goals' ? w.toMap : k === 'over' || k === 'panel' ? partOf(k)!.n[lang] : k === 'neutral' ? w.toItem(neutralText[lang].title) : by.get(k) ? w.toItem(by.get(k)!.n[lang]) : null);
   return (
     <View testID="words" style={{ gap: 12 }}>
       <Tx color={c.dim}>{t.cl.words.note}</Tx>
       <SearchBox id="words-search" value={q} onChange={setQ} placeholder={w.find} />
       {list.length ? <><Tx testID="words-count" size={14} color={c.dim}>{`${w.count(list.length)}. ${w.leaves}`}</Tx>
-      <Card style={{ gap: 0, paddingVertical: 4 }}>{list.map((x, i) => { const link = x.open ? to(x.open) : null; return <View key={x.said} testID="word" style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx>{link ? <Pressable testID="word-link" accessibilityRole="button" onPress={() => go(x.open === 'goals' ? { k: 'map', tab: 3 } : { k: 'items', of: x.open })} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{`${link} ›`}</Tx></Pressable> : null}</View>; })}</Card></> : <Nothing text={w.none(q.trim())} clear={() => setQ('')} />}
+      <Card style={{ gap: 0, paddingVertical: 4 }}>{list.map((x, i) => { const link = x.open ? to(x.open) : null; return <View key={x.said} testID="word" style={{ gap: 2, paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}><Tx bold size={18}>{x.said}</Tx>{x.ours === x.said ? null : <Tx size={14} bold color={c.hot}>{t.cl.words.ours(x.ours)}</Tx>}<Tx size={15}>{x.what}</Tx>{link ? <Pressable testID="word-link" accessibilityRole="button" onPress={() => go(x.open === 'goals' ? { k: 'map', tab: 3 } : x.open === 'over' || x.open === 'panel' ? (partOf(x.open)!.to as Route) : { k: 'items', of: x.open })} style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', opacity: pressed ? 0.6 : 1 })}><Tx bold size={14} color={c.hot}>{`${link} ›`}</Tx></Pressable> : null}</View>; })}</Card></> : <Nothing text={w.none(q.trim())} clear={() => setQ('')} />}
     </View>
   );
 }

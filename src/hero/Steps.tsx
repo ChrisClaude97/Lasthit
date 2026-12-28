@@ -22,6 +22,7 @@ export function Routes({ hero, onSee }: { hero: Hero; onSee?: () => void }) {
           {shown.map((x) => { const wr = pct(x.w / x.n, lang, 0), tag = x === top ? w.most : x === best ? w.best : null; return (
             <View key={x.k.map((y) => y[0]).join()} testID="route" style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 8 }}><Head size={22}>{w.wins(wr)}</Head><Tx size={14} color={c.dim}>{w.used(n(x.n), n(sets.of), pct(x.n / sets.of, lang, 0))}</Tx>{tag ? <Tx size={14} bold color={x === best ? c.good : c.hot}>{tag}</Tx> : null}</View>
+              <Tx testID="route-base" size={14} bold color={c.warn}>{sets.w === undefined ? w.baseNo : w.base(pct(sets.w / sets.of, lang, 0))}</Tx>
               <View style={{ flexDirection: 'row', gap: 8 }}>{x.k.map(([k, at, p, pAt]) => (
                 <View key={k} style={{ flex: 1, gap: 3 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}><ItemArt k={k} w={58} />{p && items[p] ? <ItemArt k={p} w={34} /> : null}</View>
@@ -30,6 +31,7 @@ export function Routes({ hero, onSee }: { hero: Hero; onSee?: () => void }) {
                 </View>))}
               </View>
             </View>); })}
+          {sets.w === undefined ? null : <Tx testID="route-bias" size={14}>{w.baseNo}</Tx>}
           <Tx size={13} color={c.dim}>{w.note(n(sets.of), n(src.n), sets.size, n(BIG))}</Tx>
           {onSee ? <View style={{ flexDirection: 'row' }}><Chip label={w.all} onPress={onSee} /></View> : null}
         </Card>

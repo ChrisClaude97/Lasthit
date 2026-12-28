@@ -67,26 +67,36 @@ export async function placeOf(p: Colour, g: Goods, rest: () => Promise<unknown> 
 
 /** A head: which dots count and their three colours without the average, all of them and one of every five. */
 interface Cut { dots: Int32Array; v: Float32Array; q: number }
-export interface Heads { ids: number[]; rows: { all: Cut; some: Cut }[] }
+export interface Heads { ids: number[]; rows: { /** As Valve draws it, and moved half a dot to the right, down and both: the game rarely puts a head on whole dots. */ all: Cut[]; some: Cut }[] }
 function cutOf(a: Uint8Array, dots: number[]): Cut { let s = 0; for (const i of dots) s += a[i * 4] + a[i * 4 + 1] + a[i * 4 + 2]; const mean = s / (dots.length * 3), v = new Float32Array(dots.length * 3); let q = 0; dots.forEach((i, j) => { for (let c = 0; c < 3; c++) { const x = a[i * 4 + c] - mean; v[j * 3 + c] = x; q += x * x; } }); return { dots: Int32Array.from(dots), v, q }; }
 export function headsOf(m: HeadMarks): Heads {
-  const raw = bytes(m.icons), n = ICON * ICON * 4; return { ids: m.heroes, rows: m.heroes.map((_, k) => { const a = raw.subarray(k * n, (k + 1) * n), dots: number[] = []; for (let i = 0; i < ICON * ICON; i++) if (a[i * 4 + 3] > 140) dots.push(i); return { all: cutOf(a, dots), some: cutOf(a, dots.filter((_x, i) => i % 5 === 0)) }; }) };
+  const raw = bytes(m.icons), n = ICON * ICON * 4; return { ids: m.heroes, rows: m.heroes.map((_, k) => { const a = raw.subarray(k * n, (k + 1) * n), dotsOf = (b: Uint8Array) => { const l: number[] = []; for (let i = 0; i < ICON * ICON; i++) if (b[i * 4 + 3] > 140) l.push(i); return l; }; return { all: [[0, 0], [0.5, 0], [0, 0.5], [0.5, 0.5]].map(([x, y]) => { const b = x || y ? moved(a, x, y) : a; return cutOf(b, dotsOf(b)); }), some: (() => { const b = moved(a, 0.5, 0.5); return cutOf(b, dotsOf(b).filter((_x, i) => i % 5 === 0)); })() }; }) };
+}
+/** The same head part of a dot further to the right and down. */
+function moved(a: Uint8Array, fx: number, fy: number): Uint8Array {
+  const o = new Uint8Array(a.length), at = (x: number, y: number, c: number) => (x < 0 || y < 0 ? 0 : c === 3 ? a[(y * ICON + x) * 4 + 3] : (a[(y * ICON + x) * 4 + c] * a[(y * ICON + x) * 4 + 3]) / 255), mix = (x: number, y: number, c: number) => (1 - fy) * ((1 - fx) * at(x, y, c) + fx * at(x - 1, y, c)) + fy * ((1 - fx) * at(x, y - 1, c) + fx * at(x - 1, y - 1, c));
+  for (let y = 0; y < ICON; y++) for (let x = 0; x < ICON; x++) { const k = (y * ICON + x) * 4, q = mix(x, y, 3); o[k + 3] = Math.round(q); for (let c = 0; c < 3; c++) o[k + c] = q ? Math.min(255, Math.round((mix(x, y, c) * 255) / q)) : 0; } return o;
 }
 /** How alike a head and that place of the picture are, 0 to 1. */
 function alike(d: Pic['data'], at: number, off: Int32Array, c: Cut): number {
   let s = 0, s2 = 0, x = 0; const n = off.length, v = c.v; for (let j = 0; j < n; j++) { const o = at + off[j], r = d[o], g = d[o + 1], b = d[o + 2], k = j * 3; s += r + g + b; s2 += r * r + g * g + b * b; x += r * v[k] + g * v[k + 1] + b * v[k + 2]; } const e = s2 - (s * s) / (n * 3); return e > 1 ? x / Math.sqrt(e * c.q) : 0;
 }
 export const HEAD = 0.8;
-/** Which of these heroes have their head on the minimap. A head half under another isn't recognised: whoever asks has to look several times before saying that somebody is missing. */
-export function headsIn(p: Pic, h: Heads, among: number[]): number[] {
-  const W = p.w - ICON, H = p.h - ICON, place = (c: Cut) => c.dots.map((i) => (Math.floor(i / ICON) * p.w + (i % ICON)) * 4);
-  return among.filter((id) => {
-    const r = h.rows[h.ids.indexOf(id)]; if (!r) return false; const few = place(r.some), whole = place(r.all);
-    // First a fifth of the dots at one place of every four; only where that looks like them, all of it.
-    for (let y = 0; y <= H; y += 2) for (let x = 0; x <= W; x += 2) if (alike(p.data, (y * p.w + x) * 4, few, r.some) > 0.4) for (let Y = Math.max(0, y - 1); Y <= Math.min(H, y + 1); Y++) for (let X = Math.max(0, x - 1); X <= Math.min(W, x + 1); X++) if (alike(p.data, (Y * p.w + X) * 4, whole, r.all) >= HEAD) return true;
-    return false;
-  });
+/** Places looked at whole for each head: the ones that look most like it with a fifth of the dots. */
+const PLACES = 16;
+/** How alike the best place of the map and this head are. `hard`: every dot of the map is tried and four times as many places looked at whole, for somebody about to be called missing. */
+export function likeness(p: Pic, h: Heads, id: number, hard = false): number {
+  const step = hard ? 1 : 2, most = hard ? PLACES * 4 : PLACES;
+  const r = h.rows[h.ids.indexOf(id)]; if (!r) return 0; const W = p.w - ICON, H = p.h - ICON, place = (c: Cut) => c.dots.map((i) => (Math.floor(i / ICON) * p.w + (i % ICON)) * 4), few = place(r.some), whole = r.all.map(place), top: [v: number, x: number, y: number][] = [];
+  // First a fifth of the dots at one place of every four; then the whole head, only around the places that look most like it.
+  for (let y = 0; y <= H; y += step) for (let x = 0; x <= W; x += step) { const v = alike(p.data, (y * p.w + x) * 4, few, r.some); if (v > 0.35 && (top.length < most || v > top[top.length - 1][0])) { let i = top.length; while (i && top[i - 1][0] < v) i--; top.splice(i, 0, [v, x, y]); if (top.length > most) top.pop(); } }
+  let best = 0; for (const [, x, y] of top) for (let Y = Math.max(0, y - 1); Y <= Math.min(H, y + 1); Y++) for (let X = Math.max(0, x - 1); X <= Math.min(W, x + 1); X++) for (let i = 0; i < whole.length; i++) best = Math.max(best, alike(p.data, (Y * p.w + X) * 4, whole[i], r.all[i]));
+  return best;
 }
+/** Which of these heroes have their head on the minimap. A head half under another isn't recognised: whoever asks has to look several times before saying that somebody is missing. */
+export const headsIn = (p: Pic, h: Heads, among: number[], hard: number[] = []): number[] => among.filter((id) => likeness(p, h, id) >= HEAD || (hard.includes(id) && likeness(p, h, id, true) >= HEAD));
+/** Rivals the last look at the map left one step from being called missing: the next one looks for them everywhere. */
+export const nearly = (w: Watch): number[] => Object.keys(w.away).map(Number).filter((id) => w.away[id] >= LOOKS - 1 && (w.seen[id] ?? 0) >= KNOWN);
 
 /** The share of colour in a portrait of the bar: the game paints in grey whoever is dead. Measured on 13 pictures: dead 0.01 to 0.19, alive 0.20 or more. */
 export const ALIVE = 0.2;
@@ -105,15 +115,17 @@ export function pack(b: Bag, l: Slot[]): Bag {
 }
 
 /** Who has been away from the minimap, look after look. */
-export interface Watch { /** Second of the match each rival was last on the map, and looks in a row without them. */ last: Record<number, number>; away: Record<number, number> }
-export const watch = (): Watch => ({ last: {}, away: {} });
+export interface Watch { /** Second of the match each rival was last on the map, and looks in a row without them. */ last: Record<number, number>; away: Record<number, number>; /** Looks each rival has been recognised in. */ seen: Record<number, number> }
+export const watch = (): Watch => ({ last: {}, away: {}, seen: {} });
 /** Allies the map has to show before it counts as read, and looks in a row without somebody before they are missing. */
 export const FRIENDS = 3, LOOKS = 3;
+/** Looks a rival has to be recognised in before anybody is told that they are missing: whoever has never been told apart on this map isn't missing, they aren't known. */
+export const KNOWN = 3;
 /** One look at the map. `on`: heads recognised; `mine`: the player's team, alive; `foes`: rivals who are alive. A look that doesn't show the player's own team isn't one: the map was covered or couldn't be read. */
 export function seenOn(w: Watch, t: number, on: number[], mine: number[], foes: number[]): { w: Watch; read: boolean; gone: { id: number; secs: number }[] } {
   const read = mine.filter((id) => on.includes(id)).length >= Math.min(FRIENDS, Math.max(2, mine.length)); if (!read) return { w, read, gone: [] };
-  const last = { ...w.last }, away = { ...w.away }; for (const id of Object.keys(last).map(Number)) if (!foes.includes(id)) { delete last[id]; delete away[id]; }
-  // Whoever has just come back to life, or was never seen, starts counting now: nobody knows more than that.
+  const last = { ...w.last }, away = { ...w.away }, seen = { ...w.seen }; for (const id of on) seen[id] = (seen[id] ?? 0) + 1; for (const id of Object.keys(last).map(Number)) if (!foes.includes(id)) { delete last[id]; delete away[id]; }
+  // Whoever has just come back to life starts counting now: nobody knows more than that.
   for (const id of foes) if (on.includes(id) || last[id] === undefined || last[id] > t) { last[id] = t; away[id] = 0; } else away[id] = (away[id] ?? 0) + 1;
-  return { w: { last, away }, read, gone: foes.filter((id) => away[id] >= LOOKS).map((id) => ({ id, secs: t - last[id] })) };
+  return { w: { last, away, seen }, read, gone: foes.filter((id) => away[id] >= LOOKS && (seen[id] ?? 0) >= KNOWN).map((id) => ({ id, secs: t - last[id] })) };
 }

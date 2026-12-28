@@ -21,6 +21,7 @@ import { Gold, Share, useFrom } from './Start';
 import { Routes, Week } from './Steps';
 import Talents from './Talents';
 import { Aghs, BaseStats } from './Teach';
+import { WrKey } from '../WrKey';
 
 /** The place of the Items tab. */
 const ITEMS = 2;
@@ -57,8 +58,8 @@ export default function Overview({ hero, to }: TabProps) {
             <View style={{ gap: 2 }}>
               <Tx size={14} color={c.dim}>{t.startWith}</Tx>
               <Gold gold={plan.opens.gold} />
-              <View testID="glance-start" style={{ gap: 7, paddingTop: 4 }}>{plan.start.map((e) => <ItemName key={e.k} k={e.k} name={iname(e.k)} extra={e.q > 1 ? ` x${e.q}` : ''} w={38} size={16} />)}</View>
-              {plan.opens.how === 'top' ? <View style={{ paddingTop: 4 }}><Share same={plan.opens.same} n={plan.opens.n} /></View> : null}
+              <View testID="glance-start" style={{ gap: 7, paddingTop: 4 }}>{plan.start.map((e) => <ItemName key={e.k} k={e.k} name={iname(e.k)} extra={`${e.q > 1 ? ` x${e.q}` : ''}${plan.opens.how === 'like' ? `, ${pct(e.share, lang, 0)}` : ''}`} w={38} size={16} />)}</View>
+              {plan.opens.how !== 'fit' ? <View style={{ paddingTop: 4 }}><Share same={plan.opens.same} n={plan.opens.n} each={plan.opens.how === 'like'} /></View> : null}
               <Tx size={13} color={c.dim}>{`${from(plan.opens)}${plan.opens.n && plan.opens.n < plan.n ? ` ${startText[lang].brief(num(plan.opens.n, lang), num(plan.n, lang))}` : ''}`}</Tx>
             </View>
             <Tx size={13} color={c.dim}>{sample(plan.n)}</Tx>
@@ -99,6 +100,7 @@ export default function Overview({ hero, to }: TabProps) {
           </Card>
         ))}
       </View>}
+      <WrKey />
       {here && here.wr !== null && row ? <Tx testID="role-won">{t.ro.won(t.posName[role], num(row[2], lang), num(row[1], lang), pct(here.wr, lang))}</Tx> : null}
       {steps?.length ? (
         <View ref={at.plan}><Section title={t.plan} note={t.planNote}>

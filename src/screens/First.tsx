@@ -7,6 +7,7 @@ import { fastText } from '../fastText';
 import { useNav } from '../nav';
 import { meta, trend } from '../stats';
 import { heroById, useStore } from '../store';
+import { WrKey } from '../WrKey';
 import { c, Card, day, Head, NoData, num, pct, pts, s, shortDay, Tx, wrColor } from '../ui';
 import { useWide } from '../wide';
 
@@ -43,6 +44,7 @@ export function Top({ open, seeAll }: { open: (id: number, pos?: number) => void
         <Pressable key={r.id} testID="top-hero" accessibilityRole="button" accessibilityLabel={t.pl.name.hero(h.name, pos ? t.posName[pos] : '', pct(r.wr, lang), num(r.n, lang), '')} onPress={() => open(r.id, pos || undefined)} style={({ pressed }) => [s.line, { minHeight: 50 }, pressed && { opacity: 0.6 }]}>
           <Portrait hero={h} w={66} /><View style={{ flex: 1 }}><Tx bold numberOfLines={2}>{h.name}</Tx><Tx size={13} color={c.dim}>{t.ro.games(num(r.n, lang))}</Tx></View><Head size={26} color={wrColor(r.wr)}>{pct(r.wr, lang)}</Head>
         </Pressable>); })}</Card> : <NoData title={t.noData} />}
+      {rows.length ? <WrKey /> : null}
       <Tx testID="top-from" size={13} color={c.dim}>{w.from(snap.patch.latest, day(from.from, lang), day(from.to, lang))}</Tx>
       {pos ? null : <Link label={w.myPos} onPress={() => go({ k: 'picks' })} />}
     </View>

@@ -88,7 +88,8 @@ export const KeyCap = ({ k, size = 34 }: { k: string; size?: number }) => (
   </View>
 );
 
-export const wrColor = (v: number) => (v >= 0.51 ? c.good : v <= 0.49 ? c.bad : c.ink);
+/** Of a win rate, by the number that is on the screen and not by the one behind it: green from 51.0 up, red from 49.0 down. `WrKey` says it next to them. */
+export const wrColor = (v: number) => { const x = Math.round(1000 * v); return x >= 510 ? c.good : x <= 490 ? c.bad : c.ink; };
 
 export const s = StyleSheet.create({
   card: { backgroundColor: c.card, borderRadius: 16, padding: 16, gap: 12, borderWidth: 1, borderColor: c.edge },
