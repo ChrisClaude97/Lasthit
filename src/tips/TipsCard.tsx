@@ -12,15 +12,15 @@ import { heroById, items, useStore } from '../store';
 import { mmss } from '../timer';
 import { say } from '../toast';
 import { c, Card, Head, s, Section, Tx } from '../ui';
-import { KINDS, type Kind } from './base';
 import { HUE } from './draw';
 import { foeOf } from './tips';
-import { useTips } from './Tips';
+import type { Live } from './Live';
+import { KINDS, type Kind } from './set';
 
 const clock = (v: number) => (v < 0 ? `-${mmss(-v)}` : mmss(v));
-/** The live tips on the page of the overlay. Whoever can't have them yet sees nothing of it. */
-export function TipsCard() {
-  const { lang, foes } = useStore(), x = useTips(), { keys, setKeys } = useScan(), { game } = useOver(), { w, set, read } = x; if (!x.open) return null;
+/** The live tips on the page of the overlay. */
+export function TipsCard({ x }: { x: Live }) {
+  const { lang, foes } = useStore(), { keys, setKeys } = useScan(), { game } = useOver(), { w, set, read } = x;
   const put = (v: Partial<typeof set>) => setKeys({ ...keys, tips: { ...set, ...v } }), i = lang === 'es' ? 0 : 1, old = !!host && older(host.v, WINDOWS_TRY.v), names = foes.map((id) => heroById.get(id)).filter((h) => !!h && !!foeOf(h)).map((h) => h!.name);
   const turn = (label: string, on: boolean, change: (v: boolean) => void, note?: string) => <View key={label} style={s.between}><View style={{ flex: 1, gap: 2 }}><Tx bold>{label}</Tx>{note ? <Tx size={14} color={c.dim}>{note}</Tx> : null}</View><Toggle label={label} on={on} onChange={change} /></View>;
   return (

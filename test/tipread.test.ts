@@ -1,14 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { OVER_OPEN, WINDOWS, WINDOWS_TRY, WINDOWS_V } from '../src/config';
 import { readJson } from '../pipeline/files';
 import { png } from '../pipeline/png';
 import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedByDota, withOver } from '../src/scan/keys';
 import { bytes, type Pic } from '../src/scan/see';
-import { KINDS } from '../src/tips/base';
 import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, ICON, itemsIn, LOW, MAP, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
-import { mayTip, TIPS, tidyTips } from '../src/tips/set';
+import { KINDS, mayTip, TIPS, tidyTips } from '../src/tips/set';
 import { tipText } from '../src/tips/text';
 import { sameGame } from '../src/tips/tips';
 
@@ -56,9 +55,16 @@ test("missing: only a rival who is alive, after three looks at a map that was re
 
 test('only the owner has the tips for now; everybody else, and whoever has no account, sees nothing of them', () => {
   assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), false); assert.equal(mayTip({ owner: false }), false); assert.equal(mayTip({ owner: true }), true);
-  assert.match(read('src/tips/TipsCard.tsx'), /if \(!x\.open\) return null;/); const t = read('src/tips/Tips.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
+  const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
   // The keys of the tips are only on their own card.
   assert.doesNotMatch(read('src/scan/KeysPage.tsx'), /KeyCells list=\{(ACTS|TIP_HANDS)\}/);
+});
+test("nobody else even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
+  // Only the door and what is kept in the account are in the program everybody opens.
+  for (const f of readdirSync(`${HERE}/../src`, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x) && !x.startsWith('tips'))) assert.doesNotMatch(read(`src/${f}`), /from '[./]*tips\/(?!door'|set')/, f);
+  const all = [...read('App.tsx').matchAll(/from '\.\/src\/tips\/(\w+)'/g)].map((x) => x[1]); assert.deepEqual(all, ['door']); assert.match(read('src/tips/door.tsx'), /import\('\.\/all'\)/); for (const f of ['door.tsx', 'set.ts']) for (const l of read(`src/tips/${f}`).split('\n').filter((x) => /^import /.test(x))) assert.doesNotMatch(l, /^import (?!type).*'\.\/(all|Live|base|tips|TipsCard|text|draw|read)'/, l);
+  const sw = read('public/sw.js'), parts = new Function(`${/const parts = .*;/.exec(sw)![0]} return parts;`)() as (p: string) => string[];
+  assert.deepEqual(parts('<meta name="lasthit-marks" content="/data/marks-1.json"><meta name="lasthit-tipmarks" content="/data/tipmarks-1.json"><meta name="lasthit-tipheads" content="/data/tipheads-1.json"><meta name="lasthit-data" content="/data/core-1.json /data/pairs-1.json"><script src="/_expo/static/js/web/index-1.js" defer></script>'), ['/data/core-1.json', '/data/pairs-1.json', '/_expo/static/js/web/index-1.js']);
 });
 test('the notice about who is missing is off until each person turns it on, and what they choose is kept in their account', () => {
   assert.deepEqual(TIPS, { on: true, off: ['map'] }); assert.deepEqual(tidyTips({}), TIPS); assert.deepEqual(tidyTips({ on: false, off: ['fight', 'hack'] }), { on: false, off: ['fight'] }); assert.deepEqual(tidyTips({ on: true, off: [] }), { on: true, off: [] });

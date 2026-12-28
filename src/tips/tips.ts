@@ -5,7 +5,8 @@
 import { BUYBACK, bigOf, bought, span, tapOf, type Tap } from '../panel/live';
 import { power } from '../pick';
 import type { Ability, Hero, Item, Variants } from '../types';
-import { FOES, ITEMS, LINES, MINE, OWN, type Foe, type Kind, type Own, type Phase, type Say, type Threat, type Tone, type Way } from './base';
+import { FOES, ITEMS, LINES, MINE, OWN, type Foe, type Own, type Phase, type Say, type Threat, type Tone, type Way } from './base';
+import type { Kind } from './set';
 
 /** Seconds: between two new tips, how long one stays, the least between two when the danger is now, and the same rival missing again. */
 export const APART = 30, STAY = 20, NOW = 8, AGAIN = 180;

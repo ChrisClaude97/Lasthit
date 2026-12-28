@@ -1,5 +1,6 @@
 /** Texts of the live tips and of the page where they are set up. */
-import type { Kind, Tone } from './base';
+import type { Tone } from './base';
+import type { Kind } from './set';
 import type { TipHand } from '../scan/keys';
 
 export const es = {

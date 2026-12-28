@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { FOES, ITEMS, KINDS, LEFT_OUT, LINES, MINE, OWN, type Say, type Threat, type Way } from '../src/tips/base';
+import { FOES, ITEMS, LEFT_OUT, LINES, MINE, OWN, type Say, type Threat, type Way } from '../src/tips/base';
+import { KINDS } from '../src/tips/set';
 import { APART, closed, COST, FIRST, fresh, GAMES, MISSING, step, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
 import { variantsOf } from '../src/pick';
 import type { Ability, Hero, Snapshot, StaticData } from '../src/types';

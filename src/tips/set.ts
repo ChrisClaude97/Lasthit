@@ -1,6 +1,9 @@
 /** What each person chooses about the live tips, kept in their account, and who has them for now. */
 import { OVER_OPEN } from '../config';
-import { KINDS, type Kind } from './base';
+
+/** `item`: something to save for a skill. `power`: a skill to dodge or respect. `map`: a dangerous rival who isn't on the minimap. `time`: something has just been used or bought. `buy`: an item that goes up against them. `fight`: who first, who not, what to keep for later. */
+export type Kind = 'item' | 'power' | 'map' | 'time' | 'buy' | 'fight';
+export const KINDS: Kind[] = ['item', 'power', 'map', 'time', 'buy', 'fight'];
 
 export interface TipSet { on: boolean; /** Kinds they don't want. */ off: Kind[] }
 /** The notices about who isn't on the minimap start off, until the person turns them on (owner, Dec 27 2026). */

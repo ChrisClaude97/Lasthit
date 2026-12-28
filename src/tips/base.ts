@@ -5,9 +5,6 @@
  * {S} the skill, {F} the rival, {I} the player's item, {O} the player's own skill, {R} the player's ultimate, {s} its longest seconds, {r} its longest reach.
  */
 export type Say = [es: string, en: string];
-/** `item`: something to save for a skill. `power`: a skill to dodge or respect. `map`: a dangerous rival who isn't on the minimap. `time`: something has just been used or bought. `buy`: an item that goes up against them. `fight`: who first, who not, what to keep for later. */
-export type Kind = 'item' | 'power' | 'map' | 'time' | 'buy' | 'fight';
-export const KINDS: Kind[] = ['item', 'power', 'map', 'time', 'buy', 'fight'];
 /** Deadly, careful, or a chance. */
 export type Tone = 'red' | 'yellow' | 'green';
 /** The lane is until minute 10 and the late game from minute 25, as in the rest of the guide. */

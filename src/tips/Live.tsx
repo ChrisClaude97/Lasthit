@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useServer } from '../creators/api';
 import { sizeOf, type Row } from '../overlay/draw';
 import { useOver } from '../overlay/Over';
@@ -29,7 +29,8 @@ let goods: Promise<Goods> | null = null, heads: Promise<Heads> | null = null;
 const file = async <T,>(name: string): Promise<T> => { const x = (await marksFile(name)) as T | null; if (!x) throw new Error(`no ${name}`); return x; };
 const rest = () => new Promise((r) => setTimeout(r, 0));
 
-function useTipsEngine() {
+/** Everything the tips do. Only who has them brings this file: door.tsx. */
+export function useTipsEngine() {
   const { lang, foes, me, pos, rival, snap } = useStore(), { me: who } = useServer(), { match } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && set.on, map = on && !set.off.includes('map');
   const [list, setList] = useState<Said[]>([]), [read, setRead] = useState<Reading>({ items: null, map: null }), [hid, setHid] = useState(false), [example, setExample] = useState(0);
   const own = useRef<Bag>(bag()), gone = useRef<Scene['gone']>(undefined), run = useRef<{ r: Run; t: number; foes: number[]; me?: number } | null>(null);
@@ -100,6 +101,6 @@ function useTipsEngine() {
 
   return useMemo(() => ({ open, ready, on, map, set, list, read, hid, going, w, test: () => setExample(Date.now()) }), [open, ready, on, map, set, list, read, hid, going, w]);
 }
-const Context = createContext<ReturnType<typeof useTipsEngine> | null>(null);
-export const TipsProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useTipsEngine()}>{children}</Context.Provider>;
-export const useTips = () => useContext(Context)!;
+/** Keeps them going on every page, and hands them to the page where they are set up. It shows nothing itself. */
+export function Engine({ give }: { give: (x: Live) => void }) { const x = useTipsEngine(); useEffect(() => give(x), [x, give]); return null; }
+export type Live = ReturnType<typeof useTipsEngine>;

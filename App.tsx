@@ -51,7 +51,7 @@ import { useRoom } from './src/keyboard';
 import { followNew, keepOffline, useOnline } from './src/online';
 import { OverProvider } from './src/overlay/Over';
 import { ScanProvider } from './src/scan/scan';
-import { TipsProvider } from './src/tips/Tips';
+import { TipsProvider } from './src/tips/door';
 import { TimerBar, TimerProvider } from './src/timer';
 import { allPictures } from './src/images';
 import { saveOnWifi } from './src/pictures';

@@ -4,8 +4,8 @@
 const APP = 'lasthit-app-3', PIC = 'lasthit-pic-1', ART = 'lasthit-art-2', CDN = 'https://cdn.cloudflare.steamstatic.com/', MOST = 400;
 const fixed = (p) => p.startsWith('/_expo/') || p.startsWith('/assets/') || p.startsWith('/data/') || p === '/favicon.ico' || p === '/manifest.webmanifest' || p === '/icon-192.png';
 
-/** Every file the page names: the program, its fonts and the data it came with. */
-const parts = (page) => [...new Set(page.match(/\/(?:_expo|assets|data)\/[^"\s]+/g) || [])];
+/** Every file the page names: the program, its fonts and the data it came with. Not the pictures the detector and the tips of the Windows program compare with: only who uses them brings them. */
+const parts = (page) => [...new Set(page.replace(/<meta name="lasthit-(?:marks|tipmarks|tipheads)"[^>]*>/g, '').match(/\/(?:_expo|assets|data)\/[^"\s]+/g) || [])];
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
