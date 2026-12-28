@@ -24,14 +24,24 @@ namespace LastHit
         /// </summary>
         public static string? Strip(Rectangle game, int half, int from, int tall)
         {
-            var s = game.Height / 1080.0; int w = half * 2, x = (int)Math.Round(game.X + game.Width / 2.0 - half * s), y = (int)Math.Round(game.Y + from * s);
+            var s = game.Height / 1080.0; return Copy(half * 2, tall, new Rectangle((int)Math.Round(game.X + game.Width / 2.0 - half * s), (int)Math.Round(game.Y + from * s), (int)Math.Round(half * 2 * s), (int)Math.Round(tall * s)));
+        }
+        /// <summary>The same for a small rectangle that starts anywhere, counted from the middle of the game or from its left edge. Nothing outside the game's window is ever copied.</summary>
+        public static string? Piece(Rectangle game, bool middle, int left, int from, int w, int tall)
+        {
+            var s = game.Height / 1080.0; if (w < 8 || tall < 8 || w * tall > 90_000) return null;
+            int X(int v) => (int)Math.Round(game.X + (middle ? game.Width / 2.0 : 0) + v * s); int Y(int v) => (int)Math.Round(game.Y + v * s);
+            var r = Rectangle.FromLTRB(X(left), Y(from), X(left + w), Y(from + tall)); return game.Contains(r) ? Copy(w, tall, r) : null;
+        }
+        static string? Copy(int w, int tall, Rectangle r)
+        {
             IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), bits = IntPtr.Zero, picture = IntPtr.Zero;
             try
             {
                 var info = new Native.BitmapInfo { Size = 40, Width = w, Height = -tall, Planes = 1, BitCount = 32 };
                 picture = Native.CreateDIBSection(screen, ref info, 0, out bits, IntPtr.Zero, 0); if (picture == IntPtr.Zero) return null;
                 var old = Native.SelectObject(mem, picture); Native.SetStretchBltMode(mem, Native.Halftone); Native.SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
-                var ok = Native.StretchBlt(mem, 0, 0, w, tall, screen, x, y, (int)Math.Round(w * s), (int)Math.Round(tall * s), Native.SourceCopy); Native.GdiFlush();
+                var ok = Native.StretchBlt(mem, 0, 0, w, tall, screen, r.X, r.Y, r.Width, r.Height, Native.SourceCopy); Native.GdiFlush();
                 var data = new byte[w * tall * 4]; Marshal.Copy(bits, data, 0, data.Length); Native.SelectObject(mem, old);
                 return ok ? Convert.ToBase64String(data) : null;
             }

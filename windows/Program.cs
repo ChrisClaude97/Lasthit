@@ -80,8 +80,8 @@ namespace LastHit
         readonly string start, place;
         readonly bool spanish;
         readonly string? log; readonly double? pretend;
-        readonly Over over;
-        bool looking;
+        readonly Over over, tips;
+        bool looking, peeking;
 
         public Panel(string start, bool spanish, string? log, double? scale)
         {
@@ -89,7 +89,7 @@ namespace LastHit
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); over = new Over(Tell, Note, Mark); Put();
+            Controls.Add(view); over = new Over("LastHit overlay", "paint", Tell, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark); Put();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -117,6 +117,7 @@ namespace LastHit
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
+            if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose();
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
             base.OnFormClosing(e);
@@ -158,9 +159,10 @@ namespace LastHit
                 case "bind": Bind(x); break;
                 case "pin": TopMost = x.TryGetValue("on", out var on) && on is true; break;
                 case "look": _ = Look(x); break;
+                case "peek": _ = Peek(x); break;
                 // The row of timers over the game: the panel draws it, this program only puts it on the screen.
-                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); break;
-                case "over": over.Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
+                case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); tips.Watch(w is true); break;
+                case "over": (x.TryGetValue("id", out var which) && which as string == "tips" ? tips : over).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
                 case "move": over.Move(x.TryGetValue("on", out var v) && v is true); break;
                 case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
                 case "end": if (log != null) Close(); break;
@@ -200,6 +202,19 @@ namespace LastHit
                 Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1] });
             }
             finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); }
+        }
+        /// <summary>Copies up to three small pieces of the game for the live tips: the person's own items, and the minimap when they ask for it. Apart from the look above, so neither waits for the other.</summary>
+        async Task Peek(Dictionary<string, object> x)
+        {
+            var n = x.TryGetValue("n", out var a) && a is int i ? i : 0; int At(Dictionary<string, object> p, string k) => p.TryGetValue(k, out var v) && v is int m ? m : 0;
+            if (peeking || !(x.TryGetValue("parts", out var l) && l is object[] all)) { Tell(new { k = "piece", n, seen = false }); return; }
+            peeking = true; var took = Stopwatch.StartNew();
+            try
+            {
+                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? all.OfType<Dictionary<string, object>>().Take(3).Select(p => Eye.Piece(r, p.TryGetValue("from", out var f) && f as string == "middle", At(p, "x"), At(p, "y"), At(p, "w"), At(p, "h"))).ToArray() : null; });
+                Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got });
+            }
+            finally { peeking = false; Mark("peek", took.Elapsed.TotalMilliseconds); }
         }
     }
 }

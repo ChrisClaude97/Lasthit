@@ -6,4 +6,4 @@ export const canShare = false, KEYBOARD = false;
 export const share = async (): Promise<Eye | No> => 'failed';
 export const show = () => '';
 export const onKeys = (_: (e: KeyboardEvent) => void) => () => {};
-export const marksFile = async (): Promise<unknown> => null;
+export const marksFile = async (_?: string): Promise<unknown> => null;

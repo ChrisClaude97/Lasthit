@@ -100,7 +100,7 @@ function useRow() {
   }, [over]);
   useEffect(() => { over?.move(moving); }, [over, moving]);
   const what = !over || !known ? undefined : need({ inside, on: o.on, hid, game: !!game?.on, black: why === 'black', match: !!match && !lost?.off }), full = !!game?.full, unhide = useCallback(() => setHid(false), []);
-  return useMemo(() => ({ o, put, moving, setMoving, /** What is missing for the row to be seen. null: nothing. undefined: this isn't the program, or it isn't known yet. */ what, full, unhide, pin, setPin }), [o, put, moving, what, full, unhide, pin, setPin]);
+  return useMemo(() => ({ o, put, moving, setMoving, /** What is missing for the row to be seen. null: nothing. undefined: this isn't the program, or it isn't known yet. */ what, full, unhide, pin, setPin, /** The game's window, and whether everything over it was put away: for the live tips. */ game, hid }), [o, put, moving, what, full, unhide, pin, setPin, game, hid]);
 }
 const Context = createContext<ReturnType<typeof useRow> | null>(null);
 export const OverProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useRow()}>{children}</Context.Provider>;

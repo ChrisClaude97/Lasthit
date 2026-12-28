@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
-import { OVER_OPEN, WINDOWS_V } from '../src/config';
+import { OVER_OPEN, WINDOWS_TRY, WINDOWS_V } from '../src/config';
 import { cells, following, FREE, heard, MOST, NEAR, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
 import { HELLO, need, older, once, SIGN, waiting } from '../src/overlay/ready';
 import { en, es, words } from '../src/overlay/text';
@@ -139,7 +139,10 @@ test('the words that are not a countdown are said once, for their time, and only
 });
 test('an older program is offered the new one, and the number offered is the one that is built', () => {
   assert.ok(older('1.1.0', '1.1.1') && older('1.0.9', '1.1.0') && older('1', '1.0.1')); assert.ok(!older('1.1.1', '1.1.1') && !older('1.2.0', '1.1.9') && !older('2', '1.9.9'));
-  assert.match(readFileSync('windows/LastHit.csproj', 'utf8'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
+  // The one being built is either everybody's or the one the owner tries first, and that one is newer.
+  const built = /<Version>([^<]+)<\/Version>/.exec(readFileSync('windows/LastHit.csproj', 'utf8'))![1]; assert.ok(built === WINDOWS_V || (built === WINDOWS_TRY.v && older(WINDOWS_V, built)), built);
+  // Nothing built for the owner to try can end up in everybody's download.
+  assert.match(readFileSync('.github/workflows/windows.yml', 'utf8'), /WINDOWS_V/);
 });
 test('in a browser the page of the overlay has the steps and no switch that would seem to work', () => {
   const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(p, /\{over \? <Card[^>]*><Turn label=\{w\.on\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); // What was measured on a real Windows (Dec 27 2026): more work for the processor. Fewer FPS could not be shown there, so it isn't said.

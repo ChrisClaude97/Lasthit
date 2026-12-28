@@ -8,7 +8,8 @@ public static class H {
   public static string Front(string name) { keybd_event(0x12, 0, 0, IntPtr.Zero); SetForegroundWindow(FindWindow(null, name)); keybd_event(0x12, 0, 2, IntPtr.Zero); Rest(400); return InFront(); }
   public static string InFront() { var s = new StringBuilder(200); GetWindowText(GetForegroundWindow(), s, 200); return s.ToString(); }
   public static void Press(int[] keys) { foreach (var k in keys) keybd_event((byte)k, 0, 0, IntPtr.Zero); Rest(60); Array.Reverse(keys); foreach (var k in keys) keybd_event((byte)k, 0, 2, IntPtr.Zero); }
-  public static string Row() { var w = FindWindow(null, "LastHit overlay"); R r; if (w == IntPtr.Zero || !GetWindowRect(w, out r)) return "none"; return (IsWindowVisible(w) ? "seen " : "hidden ") + r.L + " " + r.T + " " + (r.X - r.L) + " " + (r.B - r.T); }
+  public static string Row() { return Seen("LastHit overlay"); }
+  public static string Seen(string name) { var w = FindWindow(null, name); R r; if (w == IntPtr.Zero || !GetWindowRect(w, out r)) return "none"; return (IsWindowVisible(w) ? "seen " : "hidden ") + r.L + " " + r.T + " " + (r.X - r.L) + " " + (r.B - r.T); }
   // Puts a window away, or in one place on top of the others without giving it the keyboard.
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr w, int how); [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int a, int b, uint f);
   public static void Down(string name) { ShowWindow(FindWindow(null, name), 7); } public static void Up(string name) { ShowWindow(FindWindow(null, name), 4); }

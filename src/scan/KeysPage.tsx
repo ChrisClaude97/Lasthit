@@ -6,7 +6,7 @@ import { useStore } from '../store';
 import { what } from '../timer';
 import { c, Card, Chip, Head, Row, Section, Tx } from '../ui';
 import { ForWindows } from './Auto';
-import { ACTS, EMPTY, give, HANDS, KINDS, keyName, MORE, PAD, pressed, RIVALS, sameKey, usedByDota, type Act } from './keys';
+import { ACTS, EMPTY, give, HANDS, KINDS, keyName, MORE, PAD, pressed, RIVALS, sameKey, TIP_HANDS, usedByDota, type Act } from './keys';
 import { useScan } from './scan';
 
 /** Choosing a key: a tap on what it does, then the key. */
@@ -51,7 +51,7 @@ export function KeysPage() {
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6 }}>{MORE.map((a) => <Cell key={a} a={a} label={k.act(a)} />)}</View>
           {Below}<Taken list={ACTS} />
         </Card>
-        <Card style={{ gap: 10 }}><Button tone="plain" label={k.usePad} onPress={() => { setKeys({ ...keys, b: { ...Object.fromEntries(HANDS.flatMap((a) => (keys.b[a] && !Object.values(PAD).some((x) => sameKey(x, keys.b[a])) ? [[a, keys.b[a]]] : []))), ...PAD } }); setNote(null); }} /><Tx size={14} color={c.dim}>{k.padNote}</Tx>{Object.keys(keys.b).length ? <Button tone="plain" label={k.clearAll} onPress={() => setKeys({ ...keys, b: EMPTY.b })} /> : null}</Card>
+        <Card style={{ gap: 10 }}><Button tone="plain" label={k.usePad} onPress={() => { setKeys({ ...keys, b: { ...Object.fromEntries([...HANDS, ...TIP_HANDS].flatMap((a) => (keys.b[a] && !Object.values(PAD).some((x) => sameKey(x, keys.b[a])) ? [[a, keys.b[a]]] : []))), ...PAD } }); setNote(null); }} /><Tx size={14} color={c.dim}>{k.padNote}</Tx>{Object.keys(keys.b).length ? <Button tone="plain" label={k.clearAll} onPress={() => setKeys({ ...keys, b: EMPTY.b })} /> : null}</Card>
       </Section>
       <Card style={{ gap: 10 }}><Head h={2} size={22}>{k.order}</Head><Row><Chip label={k.byRole} on={!keys.bar} onPress={() => setKeys({ ...keys, bar: undefined })} /><Chip label={k.byBar} on={!!keys.bar} onPress={() => setKeys({ ...keys, bar: true })} /></Row><Tx size={14} color={c.dim}>{k.orderNote}</Tx></Card>
     </View>

@@ -6,6 +6,8 @@ on:
       publish: { description: Offer it to download if the proof passes, type: boolean, default: false }
       share: { description: 'Instead of the proof, measure what Chrome sharing the screen adds', type: boolean, default: false }
       cost: { description: 'Instead of the proof, measure what each part costs the game', type: boolean, default: false }
+      tips: { description: 'Instead of the proof, prove the live tips and what they cost the game', type: boolean, default: false }
+      trial: { description: 'Offer it apart, for the owner to try, if both proofs pass', type: boolean, default: false }
       eyes: { description: 'Instead of the proof, measure what looking at more of the screen costs the game', type: boolean, default: false }
 permissions:
   contents: write
@@ -15,6 +17,11 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Only the version everybody is told about can be offered to everybody
+        if: ${{ inputs.publish }}
+        shell: bash
+        run: |
+          built=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' windows/LastHit.csproj); grep -q "WINDOWS_V = '$built'" src/config.ts || { echo "$built is not the version of everybody (WINDOWS_V)"; exit 1; }
       - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with: { node-version: 22 }
       - name: Build the program
@@ -32,19 +39,32 @@ jobs:
           mkdir proof; cd proof; copy ../windows/test/* .
           node eyes.cjs (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../windows/Eye.cs).Path
       - name: Prove it
-        if: ${{ !inputs.eyes }}
+        if: ${{ !inputs.eyes && !inputs.tips }}
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
           node ${{ inputs.share && 'share.cjs' || inputs.cost && 'fps.cjs' || 'check.cjs' }} ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
+      - name: Prove the tips
+        if: ${{ inputs.tips || inputs.trial }}
+        run: |
+          if (!(Test-Path proof)) { mkdir proof }; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* . -Force
+          node tips.cjs ../dist (Resolve-Path ../out/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../src/data/tipheads.json).Path
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
-        run: for f in page panel screen lost moved failed; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
+        run: for f in page panel screen lost moved failed tip tip2 tipmap tippage; do [ -f proof/$f.jpg ] && { echo "PIC $f"; base64 -w 2000 proof/$f.jpg; echo "END $f"; }; done; true
       - name: Offer it
-        if: ${{ inputs.publish && !inputs.cost && !inputs.share && !inputs.eyes }}
+        if: ${{ inputs.publish && !inputs.trial && !inputs.tips && !inputs.cost && !inputs.share && !inputs.eyes }}
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           cd out && sha256sum LastHit.exe | tee LastHit.exe.sha256
           gh release view windows > /dev/null 2>&1 || gh release create windows --title "LastHit para Windows" --notes "El panel en vivo de playlasthit.com, con teclas dentro del juego y los temporizadores que marcas tú encima de Dota 2. No toca la carpeta del juego ni su memoria."
           gh release upload windows LastHit.exe LastHit.exe.sha256 --clobber
+      - name: Offer it apart, to try
+        if: ${{ inputs.trial && !inputs.publish && !inputs.cost && !inputs.share && !inputs.eyes }}
+        shell: bash
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd out && sha256sum LastHit.exe | tee LastHit.exe.sha256
+          gh release view windows-prueba > /dev/null 2>&1 || gh release create windows-prueba --prerelease --latest=false --title "LastHit para Windows (prueba)" --notes "Una versión en prueba. La de todos es la otra: LastHit para Windows. Aquí no hay nada más para quien no la esté probando."
+          gh release upload windows-prueba LastHit.exe LastHit.exe.sha256 --clobber

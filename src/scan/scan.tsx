@@ -9,7 +9,7 @@ import { say } from '../toast';
 import { plain, used } from '../lines';
 import { bring, speak } from '../voice';
 import { host, marksFile, onKeys, share, show, type Eye, type No } from './eye';
-import { ACTS, actOf, clean, EMPTY, HANDS, pressed, vk, type Act, type Hand, type Keys } from './keys';
+import { ACTS, actOf, clean, EMPTY, HANDS, pressed, TIP_HANDS, vk, type Act, type Hand, type Keys, type TipHand } from './keys';
 import { calm, look, mind, next, playing, QUICK, sameMatch, teams, watchClock, watchEnd, type Found, type Lost, type Mind, type Sight } from './match';
 import { laneOf, rivals, type Rival } from './order';
 import { blank, bytes, clockIn, clockIs, DIGIT, DIGITS, FACE, fitted, heroesIn, mineIn, PLAIN, rows, search, sideIn, SKILL, type Marks, type Seen, type Set } from './see';
@@ -31,12 +31,14 @@ async function load(): Promise<Kit> {
   const own = JSON.parse((await AsyncStorage.getItem(FACES).catch(() => null)) ?? '[]') as Face[], set: Set = { heroes: [...m.heroes], faces: rows(bytes(m.faces), FACE.w * FACE.h) }; for (const f of own) teach(set, f.id, Float32Array.from(f.v));
   return { set, owners: m.owners, skills: rows(bytes(m.skills), SKILL.w * SKILL.h), digits: rows(bytes(DIGITS), DIGIT.w * DIGIT.h) };
 }
+/** The same marks for whoever else reads the skills on the screen: they are loaded once. */
+export const kitNow = () => (kit ??= load());
 function teach(set: Set, id: number, v: Float32Array) { if (v.length !== FACE.w * FACE.h) return; const f = new Float32Array(set.faces.length + v.length); f.set(set.faces); f.set(v, set.faces.length); set.faces = f; set.heroes = [...set.heroes, id]; }
 
 function useScanner() {
   const { t, lang, snap, foes, mates, me, pos, rival, seat, keys: mine, setKeys, setDraft } = useStore(), { match, sync, tap, fell, back, setup, gate, finish, resume, doubt, setBlind } = useMatch(), keys = mine ?? EMPTY;
   const [eye, setEye] = useState<Eye | null>(host?.eye ?? null), [state, setState] = useState<State>(host ? 'none' : 'off'), [found, setFound] = useState<Found | null>(null), [bad, setBad] = useState<Act[]>([]), [fail, setFail] = useState(false), [no, setNo] = useState<No | null>(null), [why, setWhy] = useState<Why>(null), [view, setView] = useState(''), [lost, setLost] = useState<Lost | null>(null);
-  const hand = useRef<((a: Hand) => void) | null>(null), brain = useRef<Mind>(mind()), told = useRef<0 | 1 | null>(null), seen = useRef<Seen[]>([]), wake = useRef<() => void>(() => {}), synced = useRef(0);
+  const hand = useRef<((a: Hand) => void) | null>(null), tipHand = useRef<((a: TipHand) => void) | null>(null), brain = useRef<Mind>(mind()), told = useRef<0 | 1 | null>(null), seen = useRef<Seen[]>([]), wake = useRef<() => void>(() => {}), synced = useRef(0);
 
   /** The match on the screen is over. What there was is kept, because the same one can come back. */
   const [over, setOver] = useState(false), ended = useRef<{ match: number; sec: number; at: number; last: string; draft: Parameters<typeof setDraft>[0] } | null>(null), draft = useRef<Parameters<typeof setDraft>[0]>({}); draft.current = { foes, mates, me, pos, rival, seat };
@@ -66,7 +68,7 @@ function useScanner() {
     const once = async () => {
       if (busy) { rush = true; return; } busy = true; let wait = 5;
       try {
-        const k = await (kit ??= load()), m = brain.current, needs = !m.found || m.found.me === null, whole = calm(m);
+        const k = await kitNow(), m = brain.current, needs = !m.found || m.found.me === null, whole = calm(m);
         // In between, only the clock: a pause or a clock that is gone shows in seconds, and it costs the computer next to nothing.
         if (eye.quick && whole && read.missed < 2 && fit === PLAIN && ++turn % 5) {
           const shot = await eye.look(false, true); if (!live) return; setFail(false); const l = { at: shot?.at ?? Date.now(), seats: seen.current, side: null, mine: null, clock: shot ? clockIn(shot.top, k.digits) : null }, now = shot ? look(m, l) : m;
@@ -112,7 +114,7 @@ function useScanner() {
   const list = useMemo<Rival[]>(() => rivals(snap, foes, seat, keys.bar), [snap, foes, seat, keys.bar]);
   /** One press: the mark goes in with the second of the game it was made, and the voice says what it understood. */
   const act = useCallback((a: Act) => {
-    if ((HANDS as string[]).includes(a)) { hand.current?.(a as Hand); return; }
+    if ((HANDS as string[]).includes(a)) { hand.current?.(a as Hand); return; } if ((TIP_HANDS as string[]).includes(a)) { tipHand.current?.(a as TipHand); return; }
     if (!match) { say(t.pn.first); return; } const done = (text: string, said: string) => { say(text); if (setup.voice) speak(text, lang, [said]); };
     if (a === 'undo') { back(); done(t.ky.undone, plain('undone')); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a], plain(a)); return; }
     const n = Number(a[0]), k = a.slice(1) as 'ult' | 'bkb' | 'back', x = list.find((r) => r.n === n); if (!x) { say(t.ky.nobody(n)); return; }
@@ -133,7 +135,7 @@ function useScanner() {
   const off = useCallback(() => { setEye(null); setState('off'); setFound(null); setLost(null); setFail(false); setWhy(null); setView(''); brain.current = mind(); told.current = null; seen.current = []; last.current = ''; synced.current = 0; ended.current = null; setOver(false); trust.current = 0; waiting.current = []; sight.current = 'there'; end.current = watchEnd(); }, []);
   /** They stopped sharing in the browser. If the match was already gone from the screen, it is over. */ const cut = useCallback(() => { const done = sight.current !== 'there' && !!brain.current.found?.clock && Date.now() > trust.current; if (done) close(); else doubt(); off(); }, [close, doubt, off]);
   return useMemo(() => ({
-    state, found, fail, no, why, view, list, keys, bad, act, lost, hand, over,
+    state, found, fail, no, why, view, list, keys, bad, act, lost, hand, tipHand, over,
     /** It isn't over: on with it, even without seeing it. */ goOn: () => { trust.current = Date.now() + GOOD_FOR * 1000; reopen(); },
     /** The browser asks which screen to look at. Whatever happens, the panel says it. */
     start: async () => {

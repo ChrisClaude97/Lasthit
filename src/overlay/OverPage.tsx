@@ -11,6 +11,7 @@ import { HANDS, withOver } from '../scan/keys';
 import { KeyCells } from '../scan/KeysPage';
 import { useScan } from '../scan/scan';
 import { useStore } from '../store';
+import { TipsCard } from '../tips/TipsCard';
 import { c, Card, Chip, Head, Row, s, Section, Tx } from '../ui';
 import { PLACE, SHOWS, SIZES } from './cells';
 import { draw, sizeOf, type Row as Line } from './draw';
@@ -41,6 +42,7 @@ export function OverPage() {
           {host ? null : <Tx testID="over-twice" size={14} bold color={c.all}>{w.twice}</Tx>}{!host && state !== 'off' ? <Button tone="plain" label={w.stopHere} onPress={stop} /> : null}
         </Card>
       )}
+      <TipsCard />
       <Section title={w.look} note={w.lookNote}><Look /></Section>
       {/* The rest is set up with an account and on a computer. */}
       {ready ? <>

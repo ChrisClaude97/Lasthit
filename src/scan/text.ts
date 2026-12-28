@@ -2,7 +2,7 @@
 import type { Act } from './keys';
 const kinds = (a: string, u: string, b: string, r: string) => (a.endsWith('ult') ? u : a.endsWith('bkb') ? b : r);
 /** What the keys of the row over the game do. */
-const hands = { pick: ['Elegir otro temporizador', 'Choose another timer'], drop: ['Quitar el temporizador elegido', 'Remove the chosen timer'], less: ['Quitarle 5 segundos', 'Take 5 seconds off'], more: ['Sumarle 5 segundos', 'Add 5 seconds'], level: ['Cambiar el nivel de la ulti', 'Change the level of the ultimate'], hide: ['Ocultar todo el overlay', 'Hide the whole overlay'] } as Record<string, [string, string] | undefined>;
+const hands = { pick: ['Elegir otro temporizador', 'Choose another timer'], drop: ['Quitar el temporizador elegido', 'Remove the chosen timer'], less: ['Quitarle 5 segundos', 'Take 5 seconds off'], more: ['Sumarle 5 segundos', 'Add 5 seconds'], level: ['Cambiar el nivel de la ulti', 'Change the level of the ultimate'], hide: ['Ocultar todo el overlay', 'Hide the whole overlay'], shut: ['Cerrar el tip', 'Close the tip'], quiet: ['Ocultar los tips', 'Hide the tips'] } as Record<string, [string, string] | undefined>;
 export const es = {
   // Looking at the screen
   title: 'Detectar mi partida', note: 'LastHit lee los héroes y el reloj de la barra de arriba del juego y llena el panel solo. Cuando la partida termina, apaga los avisos y se cierra. La imagen se mira en tu computadora: no se guarda ni se envía.',

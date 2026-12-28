@@ -12,19 +12,19 @@ export interface Row {
   list: { cell: Cell; time: string; label: string; hero?: Hero }[]; more: string; /** The line below: what a key did, the pause or the lost clock. */ note: string; alarm?: boolean;
   /** Which one the keys act on. */ on: string | null; /** Nothing is counting: dimmer. */ dim?: boolean; /** With a back of its own, to be dragged. */ grab?: string;
 }
-type Pen = CanvasRenderingContext2D;
+export type Pen = CanvasRenderingContext2D;
 const EDGE: Record<Tone, string> = { calm: '#8FE8CF', soon: '#FFC93C', now: '#FF6B3D', may: '#FFE38A', back: '#B4F06A' };
 
 const shelf = new Map<string, HTMLImageElement>();
 /** A picture once it is here. Until then, null: the square shows without it and is drawn again when it comes. */
-function pic(path: string, came: () => void): HTMLImageElement | null {
+export function pic(path: string, came: () => void): HTMLImageElement | null {
   let i = shelf.get(path); if (!i) { i = new Image(); i.src = light(path); i.onload = came; shelf.set(path, i); }
   return i.complete && i.naturalWidth ? i : null;
 }
-function box(g: Pen, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+export function box(g: Pen, x: number, y: number, w: number, h: number, r: number) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 const shape = (g: Pen, color: string, p: number[]) => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.closePath(); g.fillStyle = color; g.fill(); };
-/** The middle of a picture, filling a square. */
-function fill(g: Pen, i: HTMLImageElement, x: number, y: number, s: number) { const m = Math.min(i.naturalWidth, i.naturalHeight); g.drawImage(i, (i.naturalWidth - m) / 2, (i.naturalHeight - m) / 2, m, m, x, y, s, s); }
+/** The middle of a picture, filling a square, or a rectangle. */
+export function fill(g: Pen, i: HTMLImageElement, x: number, y: number, w: number, h = w) { const m = Math.min(i.naturalWidth / w, i.naturalHeight / h); g.drawImage(i, (i.naturalWidth - m * w) / 2, (i.naturalHeight - m * h) / 2, m * w, m * h, x, y, w, h); }
 
 /** Each rune in a square of 40 around 0,0. */
 const RUNE: Record<Rune, (g: Pen) => void> = {
