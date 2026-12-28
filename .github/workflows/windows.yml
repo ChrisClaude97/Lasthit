@@ -14,7 +14,7 @@ permissions:
 jobs:
   program:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Only the version everybody is told about can be offered to everybody
