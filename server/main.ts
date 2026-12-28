@@ -13,7 +13,7 @@ import { createPush } from './push';
 import { reader } from './reader';
 import { github } from './robot';
 import { files, shares } from './share';
-import { steam } from './steam';
+import { countTens, steam } from './steam';
 import { web } from './web';
 
 const env = process.env; let factsAt = 0;
@@ -61,6 +61,8 @@ const robot = github(origin), dota = steam({ app, origin, robot }); reader({ app
 const server = web({ app, steam: async (query, token) => dota.land(query, await app.who({ method: 'GET', path: '/steam/back', token })), dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts, () => notes), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
 const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
 server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}. OpenDota key: ${have(env.OPENDOTA_API_KEY)}.`));
+
+if (url) countTens(db).then((x) => console.log(`Summaries at the start. ${x}`), () => {});
 
 /** The newest patch is read every five minutes, without the database. The rest every half hour, so the free database can sleep in between. */
 const HALF = 30 * 60_000; let passAt = 0, told = latest;

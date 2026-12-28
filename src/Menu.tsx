@@ -33,7 +33,7 @@ export function Who({ small }: { small?: boolean }) {
 }
 /** The menu of a computer's screen, always in sight on the left: the same sections as on a phone, and what phones open from Home. */
 export default function Menu({ lit, top, tab, open }: { /** The section lit. */ lit: number; top?: Page; tab: (i: number) => void; open: (p: Page) => void }) {
-  const { t } = useStore(), { me } = useServer(), more = useMore();
+  const { t } = useStore(), { me, guides } = useServer(), more = useMore();
   const apart = more.some(([k]) => k === top?.k) || ['account', 'manage', 'install'].includes(top?.k ?? '');
   const Item = ({ icon, label, on, press, role }: { icon: keyof typeof ICONS; label: string; on: boolean; press: () => void; role?: 'tab' }) => (
     <Pressable accessibilityRole={role ?? 'button'} aria-selected={role ? on : undefined} aria-current={!role && on ? 'page' : undefined} onPress={press}
@@ -48,8 +48,8 @@ export default function Menu({ lit, top, tab, open }: { /** The section lit. */ 
         <Pressable accessibilityRole="button" accessibilityLabel={`${APP_NAME}, ${t.home}`} onPress={() => tab(0)}><Head size={34}>{APP_NAME}</Head></Pressable><LangSwitch />
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 14, paddingTop: 6, gap: 14 }}>
-        <View accessibilityRole="tablist" style={{ gap: 2 }}>{([['home', t.home], ['heroes', t.heroes], ['guides', t.cr.tab], ['draft', t.draft], ['map', t.map], ['data', t.data]] as const).map(([k, label], i) => <Item key={k} role="tab" icon={k} label={label} on={!apart && lit === i} press={() => tab(i)} />)}</View>
-        <View style={{ gap: 2, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>{more.map(([k, label, p]) => <Item key={k} icon={k} label={label} on={top?.k === k} press={() => open(p)} />)}</View>
+        <View accessibilityRole="tablist" style={{ gap: 2 }}>{([['home', t.home], ['heroes', t.heroes], ['guides', t.cr.tab], ['draft', t.draft], ['map', t.map], ['data', t.data]] as const).map(([k, label], i) => (k === 'guides' && !guides ? null : <Item key={k} role="tab" icon={k} label={label} on={!apart && lit === i} press={() => tab(i)} />))}</View>
+        <View style={{ gap: 2, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 12 }}>{more.map(([k, label, p]) => <Item key={k} icon={k} label={label} on={top?.k === k} press={() => open(p)} />)}{CONNECTED && !guides ? <Item icon="guides" label={t.cr.soon} on={!top && lit === 2} press={() => tab(2)} /> : null}</View>
         <InstallButton label />
       </ScrollView>
       {CONNECTED ? <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: c.line }}><Pressable testID="menu-account" accessibilityRole="button" onPress={() => open({ k: 'account' })} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, borderRadius: 24, paddingHorizontal: 10, backgroundColor: me ? c.raised : c.hot, opacity: pressed ? 0.7 : 1 })}>{me ? <Avatar by={me} size={30} /> : <Icon d={PATHS.person} size={24} color={INK} />}<Tx bold numberOfLines={1} color={me ? c.ink : INK} style={{ flexShrink: 1 }}>{me ? me.name : t.cr.signIn}</Tx></Pressable></View> : null}

@@ -85,9 +85,9 @@ export function HeroLine({ hero, pos: at = 0, onPress }: { hero: Hero; /** The p
         {pos?.side === 'pro' ? <Tx testID="pos-pro" size={13} color={c.dim}>{t.posPro}</Tx> : null}
       </View>
       <View style={{ alignItems: 'flex-end', maxWidth: 112 }}>
-        {wr === null ? <Tx size={14} color={c.dim} style={{ textAlign: 'right' }}>{t.noData}</Tx> : <Head size={24} color={wrColor(wr)}>{pct(wr, lang)}</Head>}
+        {wr === null ? <Tx size={14} color={c.dim} style={{ textAlign: 'right' }}>{t.noData}</Tx> : <Head size={24} color={few ? c.ink : wrColor(wr)}>{pct(wr, lang)}</Head>}
         {all && !at ? <Tx size={13} color={c.dim}>{`${t.pr} ${pct(tally[0] / all, lang)}`}</Tx> : null}
-        <Tx testID={at ? 'in-role' : undefined} size={13} color={c.dim} style={{ textAlign: 'right' }}>{t.ro.games(n)}</Tx>
+        <Tx testID={at ? 'in-role' : 'its-games'} size={14} bold style={{ textAlign: 'right' }}>{t.ro.games(n)}</Tx>
       </View>
       {/* Under the row, in the whole width: which games the big number counts, and what it wins in all its positions. */}
       {at ? <Tx testID="which" size={13} color={c.dim} style={{ width: '100%' }}>{wr === null ? w.noRate(n, t.posName[at], MIN.bracket) : part ? t.ls.heroes.share(t.posName[at], num(part.n, lang), num(part.all, lang), pct(part.share, lang), part.pro) : w.which(t.posName[at])}{few ? <Tx testID="thin-rate" size={13} bold color={c.warn}>{` ${w.thinRate(num(THIN.draft, lang))}.`}</Tx> : null}{every !== null ? ` ${w.everywhere(pct(every, lang), num(whole[0], lang))}.` : ''}</Tx>

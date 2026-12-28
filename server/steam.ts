@@ -10,6 +10,8 @@ import { endOf, savedFrom } from '../src/me/general';
 
 const STEAM = 'https://steamcommunity.com/openid/login', NS = 'http://specs.openid.net/auth/2.0', ANY = `${NS}/identifier_select`, FIRST = 76561197960265728n, MINUTES = 15, SIGNED = ['claimed_id', 'identity', 'return_to', 'op_endpoint', 'response_nonce'];
 export interface SteamOptions { app: App; origin: string; get?: typeof fetch; /** Whether the question comes from our own reader of matches. */ robot?: Robot }
+/** How many accounts have general summaries saved, and how many there are. Two numbers, for the log and the owner's page. */
+export const countTens = async (db: Pick<App['db'], 'q'>) => { const [x] = await db.q("select count(*)::int a, coalesce(sum(jsonb_array_length(kept->'blocks')), 0)::int b from tens"); return `In all: ${x.b} general in ${x.a} ${x.a === 1 ? 'account' : 'accounts'}.`; };
 export function steam({ app, origin, get = fetch, robot }: SteamOptions) {
   const { db, at } = app, may = (u: User) => app.me(u).steam, need = (u: User | null): User => { if (!u) throw new Refused(401, 'login'); if (!may(u)) throw new Refused(403, 'steamClosed'); return u; };
   const back = `${origin}/steam/back`;
@@ -22,14 +24,18 @@ export function steam({ app, origin, get = fetch, robot }: SteamOptions) {
   /** Forgets the number, the permission and any sign-in half way. */
   app.on('DELETE', '/api/steam', async (_r, x) => { if (!x) throw new Refused(401, 'login'); await db.tx(async (q) => { await q('update users set dota = null, dota_gift = false where id = $1', [x.id]); await q('delete from steam_tries where user_id = $1', [x.id]); await q('delete from tens where user_id = $1', [x.id]); }); return app.meOf(x.id); });
   /** The general summaries of their games: they follow the account to any device. Only counts, checked one by one. */
-  const tens = async (u: User) => (await db.q('select t.kept, t.until from tens t join users u on u.id = t.user_id and u.dota = t.dota where t.user_id = $1', [u.id]))[0];
-  app.on('GET', '/api/steam/tens', async (_r, x) => ({ kept: (await tens(need(x)))?.kept ?? null }));
+  const tens = async (u: User) => (await db.q('select t.kept, t.until, t.at from tens t join users u on u.id = t.user_id and u.dota = t.dota where t.user_id = $1', [u.id]))[0];
+  /** What the account has right now, read back from the database, and when it was written: the page says it with those numbers, never with its own. */
+  const held = async (u: User) => { const r = await tens(u); return { kept: r?.kept ?? null, at: r ? Math.floor(new Date(r.at).getTime() / 1000) : null }; };
+  /** For the log: how many, and whether it was the owner. Nothing that says who anybody else is. */
+  const note = async (what: string, u: User, kept: unknown) => { const b = savedFrom(kept)?.blocks ?? []; console.log(`Summaries ${what}${u.owner ? ' (owner)' : ''}: ${b.length} general, ${b.reduce((a, y) => a + y.n, 0)} games. ${await countTens(db)}`); };
+  app.on('GET', '/api/steam/tens', async (_r, x) => { const u = need(x), r = await held(u); if (u.owner) await note('read', u, r.kept); return r; });
   /** `was`: how far the copy goes that this device started from. With another one in the account nothing is written, and that one goes back. */
   app.on('POST', '/api/steam/tens', async (r, x) => {
     const u = need(x), s = savedFrom(r.body), was = Number(r.body?.was); if (!u.dota) throw new Refused(409, 'noSteam'); if (!s || !Number.isSafeInteger(was) || endOf(s.blocks) <= was || endOf(s.blocks) > app.now() / 1000 + 86_400) throw new Refused(422, 'tens');
     if (!(await app.use(db.q, `tens:${u.id}`, 30))) throw new Refused(429, 'limit');
     await db.q(`insert into tens (user_id, dota, until, kept, at) values ($1,$2,$3,$4,$5) on conflict (user_id) do update set dota = excluded.dota, until = excluded.until, kept = excluded.kept, at = excluded.at where tens.dota <> excluded.dota or tens.until = $6`, [u.id, u.dota, endOf(s.blocks), JSON.stringify(s), at(), was]);
-    return { kept: (await tens(u))?.kept ?? null };
+    const now = await held(u); await note('saved', u, now.kept); return now;
   });
   /** A separate yes: their games may count in the item numbers, with nothing that says whose they are. */
   app.on('POST', '/api/steam/gift', async (r, x) => { const u = need(x), on = r.body?.on === true; const [y] = await db.q('update users set dota_gift = $2 where id = $1 and dota is not null returning id', [u.id, on]); if (!y) throw new Refused(409, 'noSteam'); return app.meOf(u.id); });

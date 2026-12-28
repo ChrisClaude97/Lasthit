@@ -115,7 +115,9 @@ test('the row and the program are for every account, not only the owner, and not
   assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
   // Its countdowns need an account; without one the program shows the tab and says why the row is off.
   assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| !!me \|\|/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/screens/Panel.tsx'), /const SIDE: Tab\[\] = \[.*'over', 'alerts'\]/);
-  for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/scan/text.ts', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
+  for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
+  // Reading the match from the screen does say it, until the owner tries it in a real one (December 28, 2026). It isn't for the owner only either.
+  assert.doesNotMatch(src('src/scan/text.ts'), /solo lo ves tú|only you see/);
   // Without an account the way to get one is there, and with one the button to download.
   assert.match(src('src/scan/Auto.tsx'), /me \? <><Button label=\{k\.winGet\}/); assert.match(src('src/overlay/OverPage.tsx'), /WINDOWS && me \? <><Button label=\{t\.ky\.winGet\}/);
   // The owner's sentence about Valve is on the page, before anything can be downloaded.

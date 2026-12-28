@@ -35,7 +35,7 @@ function Feedback({ changed }: { changed: () => void }) {
     </Section>
   );
 }
-interface Summary { users: number; users_week: number; seen_week: number; verified: number; banned: number; invited: number; guides: number; guides_week: number; creators: number; comments_week: number; likes_week: number; feedback: number; devices: number; sent_week: number; failed_week: number; signups: boolean; mail: { on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number } }
+interface Summary { users: number; users_week: number; seen_week: number; verified: number; banned: number; invited: number; guides: number; guides_week: number; creators: number; comments_week: number; likes_week: number; feedback: number; devices: number; tens: number; generals: number; sent_week: number; failed_week: number; signups: boolean; mail: { on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number } }
 const RUNS = 'https://github.com/ChrisClaude97/Lasthit/actions', LATE = 30;
 /** What the daily job says about itself. It reaches the phone with the data, so it is there even if our server is not. */
 function Daily() {
@@ -63,7 +63,7 @@ function Crashes() {
 }
 function Glance({ x, queue }: { x: Summary; queue?: number }) {
   const { t, lang } = useStore(), g = t.gr, n = (v: number) => num(v, lang), plus = (v: number) => (v ? `+${n(v)}` : '0');
-  const tiles: [keyof typeof g.nums, number | undefined, string?, boolean?][] = [['users', x.users, `${g.inWeek(plus(x.users_week))}. ${g.came(n(x.seen_week))}`], ['guides', x.guides, g.inWeek(plus(x.guides_week))], ['queue', queue, undefined, !!queue], ['feedback', x.feedback, undefined, !!x.feedback], ['creators', x.creators, g.active30], ['phones', x.devices, g.sentWeek(n(x.sent_week), n(x.failed_week))]];
+  const tiles: [keyof typeof g.nums, number | undefined, string?, boolean?][] = [['users', x.users, `${g.inWeek(plus(x.users_week))}. ${g.came(n(x.seen_week))}`], ['guides', x.guides, g.inWeek(plus(x.guides_week))], ['queue', queue, undefined, !!queue], ['feedback', x.feedback, undefined, !!x.feedback], ['creators', x.creators, g.active30], ['tens', x.tens, g.generals(n(x.generals))], ['phones', x.devices, g.sentWeek(n(x.sent_week), n(x.failed_week))]];
   return (
     <Section title={g.now2} note={g.onlyYou}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>

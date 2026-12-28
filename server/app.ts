@@ -136,7 +136,7 @@ export function createApp(o: Options) {
   const on = (method: string, path: string, fn: Handler) => routes.push([method, new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), fn]);
 
   // Signing up, in and out is in accounts.ts.
-  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), steam: !!o.steam, patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
+  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), /** Whether anybody has published: without a guide, the app keeps Creators out of its main menu. */ guides: (await db.q("select 1 from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null limit 1")).length > 0, steam: !!o.steam, patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
@@ -407,7 +407,7 @@ export function createApp(o: Options) {
       (select count(*) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null)::int guides, (select count(*) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null and g.created_at > $1)::int guides_week,
       (select count(distinct g.user_id) from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null and g.updated_at > $2)::int creators,
       (select count(*) from comments where state = 'live' and at > $1)::int comments_week, (select count(*) from likes where at > $1)::int likes_week, (select count(*) from feedback where done_at is null)::int feedback,
-      (select count(*) from devices)::int devices, (select count(*) from pushes where state in ('sent', 'taken') and at > $1)::int sent_week, (select count(*) from pushes where state = 'failed' and at > $1)::int failed_week`, [week, new Date(now() - 30 * DAY)]);
+      (select count(*) from devices)::int devices, (select count(*) from tens)::int tens, (select coalesce(sum(jsonb_array_length(kept->'blocks')), 0) from tens)::int generals, (select count(*) from pushes where state in ('sent', 'taken') and at > $1)::int sent_week, (select count(*) from pushes where state = 'failed' and at > $1)::int failed_week`, [week, new Date(now() - 30 * DAY)]);
     return { ...n, signups: await app.isOpen(), mail: await app.mailState() };
   });
   on('GET', '/api/owner/feedback', async (_r, x) => {

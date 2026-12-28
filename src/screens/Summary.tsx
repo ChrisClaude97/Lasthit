@@ -93,7 +93,7 @@ export default function Summary() {
             </Card>
           ) : null}
           {g.last ? <LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} /> : null}
-          {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} /> : null}
+          {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} there={g.there} mine={g.kept?.blocks.length ?? 0} /> : null}
           <Yours me={me} id={g.id} brief={other} />
         </>
       )}

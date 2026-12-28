@@ -1,6 +1,6 @@
 /** Texts of the live panel. */
 export const es = {
-  title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. En la computadora detecta los héroes y el reloj de tu partida; tú solo marcas lo que pasa, con un toque o con tu tecla.', go: 'Abrir el panel',
+  title: 'Panel en vivo', card: 'Para tu segundo monitor o tu teléfono mientras juegas. Tú marcas lo que pasa, con un toque o con tu tecla. En la computadora también puede leer los héroes y el reloj de tu pantalla; eso sigue en prueba.', go: 'Abrir el panel',
   tabs: { game: 'Partida', draft: 'Selección', lane: 'Línea', buy: 'Compras', farm: 'Farmeo', alerts: 'Avisos' } as Record<'game' | 'draft' | 'lane' | 'buy' | 'farm' | 'alerts', string>,
   adjust: 'Ajustar el reloj', first: 'Primero arranca el reloj de la partida.',
   // Enemies
@@ -28,7 +28,7 @@ export const es = {
   foesOn: { ult: 'Ultis rivales', bkb: 'BKB rivales (Vara del Rey Negro)', back: 'Recompras rivales' } as Record<'ult' | 'bkb' | 'back', string>, foesOnNote: 'Suena cuando vuelve, contando desde que tú lo marcas.', foesHead: 'De los rivales', mapHead: 'Del mapa', still: 'Lo que marcas se queda en este dispositivo.',
 };
 export const en: typeof es = {
-  title: 'Live panel', card: 'For your second screen or your phone while you play. On a computer it detects the heroes and the clock of your match; you only mark what happens, with a tap or your own key.', go: 'Open the panel',
+  title: 'Live panel', card: 'For your second screen or your phone while you play. You mark what happens, with a tap or your own key. On a computer it can also read the heroes and the clock from your screen; that part is still being tested.', go: 'Open the panel',
   tabs: { game: 'Match', draft: 'Draft', lane: 'Lane', buy: 'Buy', farm: 'Farm', alerts: 'Alerts' },
   adjust: 'Adjust the clock', first: 'Start the match clock first.',
   foesNote: `Tap a button right when you see that enemy use it: the countdown starts there. If it was not used, or they don't have a BKB yet, tap nothing. Green: used, recharging. Yellow: it may be back. Red: it just came back.`, noFoes: 'Tap the enemy heroes in Draft and their buttons show here.', toDraft: 'Pick the enemies',

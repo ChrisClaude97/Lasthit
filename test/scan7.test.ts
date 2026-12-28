@@ -21,7 +21,7 @@ test('1. how fresh the numbers are is the newest match in them, never when the s
   const stamp = read('src/Stamp.tsx'); assert.match(stamp, /t\.ct\.last\(when\(snap\.sources\.ranked\.to, lang\)\)/); assert.doesNotMatch(stamp, /generatedAt/);
   // The hour of the sums is only on the data page, next to the match it comes after.
   for (const [f, s] of screens) if (f.endsWith('.tsx') && /(day|moment|when)\(snap\.generatedAt/.test(s)) assert.equal(f, 'screens/Data.tsx');
-  assert.match(read('src/screens/Data.tsx'), /testID="last"[\s\S]*testID="made"[\s\S]*testID="window"/); assert.match(read('src/screens/Home.tsx'), /\$\{last\}/);
+  assert.match(read('src/screens/Data.tsx'), /testID="last"[\s\S]*testID="made"[\s\S]*testID="window"/); assert.match(read('src/screens/Home.tsx'), /<Fresh \/>/); assert.match(read('src/Fresh.tsx'), /useHours\(\) \{[^}]*\}[^}]*sources\.ranked\.to/); assert.doesNotMatch(read('src/Fresh.tsx').slice(0, read('src/Fresh.tsx').indexOf('export function OldData')), /generatedAt/);
   const h = 3600; assert.deepEqual(lasts(0, 30 * 24 * h), [30, 0, 0]); assert.deepEqual(lasts(0, 29 * 24 * h + 15 * h + 37 * 60), [29, 15, 37], 'never rounded up'); assert.deepEqual(lasts(0, 24 * h - 1), [0, 23, 59]);
   assert.match(strings.es.au.window(29, 15, 37, 'a', 'b', 30), /^Son 29 días, 15 h y 37 min,/); assert.match(strings.en.au.window(30, 0, 0, 'a', 'b', 30), /^That is 30 days,/); assert.match(strings.es.au.window(1, 1, 0, 'a', 'b', 30), /^Son 1 día, 1 h y 0 min,/);
   const { from, to } = snap.sources.ranked; assert.ok(to <= snap.generatedAt && to - from <= (WINDOW + 1) * 86400); for (const l of LANGS) assert.ok(strings[l].ct.last(moment(to, l)).includes(moment(to, l)));

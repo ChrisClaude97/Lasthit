@@ -1,6 +1,6 @@
 /** The first screen of Home, of a hero, of Selection and of the list of heroes: few words, always after or next to the number. */
 const es = {
-  key: 'Color de las victorias: verde, 51,0 % o más; rojo, 49,0 % o menos; sin color, entre los dos.',
+  key: 'Color de las victorias: verde, 51,0 % o más; rojo, 49,0 % o menos; sin color, entre los dos o con muestra pequeña.',
   quick: 'En 5 segundos', main: 'rol principal', other: 'rol elegido', of: (n: string, all: string) => `${n} de ${all} partidas`, wins: (n: string) => `gana, en ${n} partidas`, noWr: (n: string, min: number) => `${n} de ${min} partidas`,
   every: (p: string, n: string) => `En todos sus roles: ${p} en ${n}`, big: 'Primer objeto grande', at: (m: string) => `min ${m}`, bigIn: (n: string, of: string) => `en ${n} de ${of} partidas`, noBig: (n: string, min: number) => `Van ${n} partidas de las ${min} que pedimos.`,
   of7k: (x: string) => `${x} (7k+)`, worst: 'Le cuesta contra', best: 'Mejores aliados', games: (n: string) => `${n} part.`, none: 'SIN DATO', few: (n: string, min: number) => `La pareja con más partidas tiene ${n} de ${min}.`, only: (k: number) => (k === 1 ? 'Solo 1 pasa del mínimo.' : `Solo ${k} pasan del mínimo.`),
@@ -11,7 +11,7 @@ const es = {
   from: (p: string, a: string, b: string) => `7k+, parche ${p}, del ${a} al ${b}.`, how: 'Cómo se cuenta', mine: (pos: string) => `Tu posición: ${pos}`, sources: 'De dónde sale y cómo se cuenta',
 };
 const en: typeof es = {
-  key: 'Color of the win rate: green, 51.0% or more; red, 49.0% or less; no color, in between.',
+  key: 'Color of the win rate: green, 51.0% or more; red, 49.0% or less; no color, in between or with a small sample.',
   quick: 'In 5 seconds', main: 'main role', other: 'chosen role', of: (n, all) => `${n} of ${all} games`, wins: (n) => `wins, in ${n} games`, noWr: (n, min) => `${n} of ${min} games`,
   every: (p, n) => `In all its roles: ${p} in ${n}`, big: 'First big item', at: (m) => `minute ${m}`, bigIn: (n, of) => `in ${n} of ${of} games`, noBig: (n, min) => `${n} games so far, of the ${min} we ask for.`,
   of7k: (x) => `${x} (7k+)`, worst: 'Struggles against', best: 'Best allies', games: (n) => `${n} games`, none: 'NO DATA', few: (n, min) => `The pair with the most games has ${n} of ${min}.`, only: (k) => `Only ${k} pass${k === 1 ? 'es' : ''} the minimum.`,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
-import { CONNECTED, useLoad, type GuideCard } from '../creators/api';
+import { CONNECTED, useLoad, type GuideCard, useServer } from '../creators/api';
 import { GuideRow } from '../creators/parts';
 import { Who } from '../Menu';
 import LangSwitch from '../LangSwitch';
@@ -22,6 +22,7 @@ import { Footer } from './Legal';
 import { LearnCard } from './Learn';
 import Kept from './Kept';
 import { PickButton, Top, Week } from './First';
+import { Fresh, OldData } from '../Fresh';
 import Mine, { NewGuides, NoNewGuides, useNewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
@@ -66,7 +67,7 @@ function Found({ q, onOpen, clear }: { q: string; onOpen: (id: number) => void; 
 }
 export default function Home({ open, seeAll }: { open: (id: number, pos?: number) => void; seeAll: () => void }) {
   useTitle('');
-  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go } = useNav(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
+  const { snap, t, lang, fav, recent, oldApp, status } = useStore(), { go, section } = useNav(), { guides: some } = useServer(), [q, setQ] = useQuery(), m = meta(snap), wide = useWide(), last = useLast(), panel = useSaid(t.pn.title), guides = useNewGuides();
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={wide ? { padding: 28, paddingBottom: 48 } : { padding: 16, paddingBottom: 32 }}><Cols>
       <Full style={{ gap: 14 }}>
@@ -80,7 +81,8 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
       {q ? <Found q={q} onOpen={open} clear={() => setQ('')} /> : (
         <>
           <Full style={{ gap: 4 }}>
-            <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${last} (${t.ct.clock}). ${t.madeOf}`}</Tx>
+            <OldData /><Fresh />
+            <Tx size={14} color={c.dim}>{`${t.ck.data(snap.patch.latest)} ${t.madeOf}`}</Tx>
             <View style={[s.between, { gap: 14 }]}>
               <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center', flex: 1 }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
               {wide ? null : <><Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable><InstallButton /></>}
@@ -92,10 +94,10 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
           <HeroOfTheWeek open={open} />
           <LearnCard />
           <Pressable testID="panel-card" accessibilityRole="button" {...panel.button} onPress={() => go({ k: 'panel' })} style={({ pressed }) => [s.card, { gap: 4, borderLeftWidth: 4, borderLeftColor: c.hot }, pressed && { opacity: 0.7 }]}><Head h={2} size={26}>{t.pn.title}</Head><Tx size={14} {...panel.lines}>{t.pn.card}</Tx><Tx testID="not-live" size={13} color={c.dim} {...panel.lines}>{t.ck.panel(last)}</Tx></Pressable>
-          {CONNECTED && !guides.length ? <NoNewGuides /> : null}
+          {CONNECTED && some && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} /><Chip label={t.me.compare} onPress={() => go({ k: 'compare', a: fav[0] ?? m.picked[0].id, b: fav[1], from: fav[0] ? 'mine' : 'first' })} />
-            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />
+            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
           </Row>}
           <Kept /><AskCard /><SummaryCard /><InstallCard />
           <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />

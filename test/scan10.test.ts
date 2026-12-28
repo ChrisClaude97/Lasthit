@@ -44,7 +44,7 @@ test('3. with filters, the text says how many of the list are left', () => {
   assert.match(read('src/screens/Heroes.tsx'), /<RoleStamp pos=\{pos\} list left=\{left\} \/>/);
 });
 test('4. every order explains itself, and only the one of wins talks about wins first', () => {
-  for (const l of LANGS) { const o = strings[l].ls.heroes.order, k = [o.wr('1.000'), o.wr(''), o.pick(''), o.pick('X'), o.name()]; assert.equal(new Set(k).size, 5); assert.match(o.name(), /A .* Z|A to Z/); }
+  for (const l of LANGS) { const o = strings[l].ls.heroes.order, k = [o.wr('1.000', true), o.wr('1.000', false), o.pick(''), o.pick('X'), o.name()]; assert.equal(new Set(k).size, 5); assert.match(o.name(), /A .* Z|A to Z/); }
 });
 test('5. a search without results has its button to clear it, everywhere', () => {
   assert.match(read('src/heroList.tsx'), /export (function|const) Nothing/); for (const f of ['src/screens/Heroes.tsx', 'src/screens/Home.tsx', 'src/creators/Tab.tsx']) assert.match(read(f), /<Nothing [^>]*clear=/, f);

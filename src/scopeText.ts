@@ -2,6 +2,7 @@
 import type { Lang } from './types';
 
 const es = {
+  ago: (h: string) => `Última partida: hace ${h}.`, agoWhen: (d: string, clock: string) => `Fue el ${d} (${clock}). Los números se renuevan una vez al día.`,
   upTo: (p: string, d: string) => `Parche ${p}, datos hasta ${d}`,
   failed: (d: string, h: string) => `Datos hasta ${d}, hace ${h} horas. La última actualización falló y seguimos con los últimos datos buenos.`,
   old: (d: string, h: string, x: number) => `Datos hasta ${d}, hace ${h} horas. Se renuevan una vez al día: con más de ${x} horas, van tarde.`,
@@ -24,6 +25,7 @@ const es = {
   compare: 'Color: verde, la ventaja es mayor que el azar. Sin color, puede ser suerte o los dos van igual.',
 };
 const en: typeof es = {
+  ago: (h) => `Newest match: ${h} ago.`, agoWhen: (d, clock) => `It was on ${d} (${clock}). The numbers are renewed once a day.`,
   upTo: (p, d) => `Patch ${p}, data up to ${d}`,
   failed: (d, h) => `Data up to ${d}, ${h} hours ago. The last update failed and we keep the last good data.`,
   old: (d, h, x) => `Data up to ${d}, ${h} hours ago. It is renewed once a day: past ${x} hours it is running late.`,

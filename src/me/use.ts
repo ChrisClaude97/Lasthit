@@ -9,8 +9,9 @@ import { empty, Busy, held, kept as shelf, openDota, pause, stateOf, visit, whos
 import { judge, type Judged } from './match';
 
 const KEY = 'lh.games', HALF = 1_800_000;
-interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null }
-let now: Now = { kept: null, busy: false, fail: null }, last = 0, run = 0, tries = 0; const ears = new Set<() => void>();
+interface Now { kept: Kept | null; busy: boolean; fail: 'busy' | 'net' | null; /** What the server answered the last time: how many general summaries the account has there, of how many games, and since when. `no`: it didn't answer. */ there: There | 'no' | null }
+export interface There { id: number; n: number; games: number; at: number | null }
+let now: Now = { kept: null, busy: false, fail: null, there: null }, last = 0, run = 0, tries = 0; const ears = new Set<() => void>();
 const set = (x: Partial<Now>) => { now = { ...now, ...x }; ears.forEach((f) => f()); }, hear = (f: () => void) => { ears.add(f); return () => { ears.delete(f); }; };
 const save = (k: Kept) => { set({ kept: k }); AsyncStorage.setItem(KEY, JSON.stringify(k)).catch(() => {}); };
 async function open(id: number) {
@@ -21,10 +22,10 @@ type Call = ReturnType<typeof useServer>['call']; const PATH = '/api/steam/tens'
 /** The general summaries in their account. `end`: the last second that the account's copy covers, once it is known. */
 let server: Call | null = null, cloud: { id: number; end: number } | null = null, going: Promise<boolean> | null = null;
 /** Who is signed in. Somebody else: what the account has is asked again. */
-let owner: string | null = null; const as = (call: Call, name: string | null) => { server = call; if (owner !== name) { owner = name; cloud = null; } };
+let owner: string | null = null; const as = (call: Call, name: string | null) => { server = call; if (owner !== name) { owner = name; cloud = null; now = { ...now, there: null }; } };
 /** The account's copy, as it is now: it counts here too. */
-const got = (id: number, name: string | null) => (x: { kept: unknown }) => { if (now.kept?.id !== id || owner !== name) return; const s = savedFrom(x.kept), k = join(now.kept, s); cloud = { id, end: endOf(s?.blocks ?? []) }; if (k !== now.kept) save(k); };
-const talk = (x: Promise<unknown>) => (going = x.then(() => true, () => false).finally(() => { going = null; }));
+const got = (id: number, name: string | null) => (x: { kept: unknown; at?: number | null }) => { if (now.kept?.id !== id || owner !== name) return; const s = savedFrom(x.kept), k = join(now.kept, s), b = s?.blocks ?? []; cloud = { id, end: endOf(b) }; set({ there: { id, n: b.length, games: b.reduce((a, y) => a + y.n, 0), at: x.at ?? null } }); if (k !== now.kept) save(k); };
+const talk = (x: Promise<unknown>) => (going = x.then(() => true, () => { set({ there: 'no' }); return false; }).finally(() => { going = null; }));
 /** Once each time the app opens: what the account has comes down before anything is counted here. Without an answer this device goes on alone, and asks the next time it looks. */
 const pull = async (id: number) => { while (going) await going; if (server && cloud?.id !== id && now.kept?.id === id) await talk(server<{ kept: unknown }>('GET', PATH).then(got(id, owner))); };
 /** Ten more games: their counts go up. If another device got there first, its copy comes down instead, and what goes on from it goes up. */
@@ -42,7 +43,7 @@ export async function look(id: number, since: number, soon = false) {
 /** Whoever opens their summary has probably just played: it looks now, unless it did three minutes ago. */
 export const lookNow = (id: number, since: number) => { if (Date.now() / 1000 - (now.kept?.id === id ? now.kept.at : 0) > 180) look(id, since, true); };
 /** Disconnected: nothing of theirs stays here either. */
-export function forget() { run++; cloud = null; now = { kept: null, busy: false, fail: null }; set({}); AsyncStorage.removeItem(KEY).catch(() => {}); }
+export function forget() { run++; cloud = null; now = { kept: null, busy: false, fail: null, there: null }; set({}); AsyncStorage.removeItem(KEY).catch(() => {}); }
 let who: { id: number; is: Promise<{ name: string; medal: number } | null> } | null = null;
 /** The Steam name of the connected account, asked again each time the app opens: we don't keep it. */
 export function useWhose(id: number) {
@@ -68,8 +69,8 @@ export function useGames() {
   const end = kept ? endOf(kept.blocks) : 0; useEffect(() => { if (id && end) { as(call, name); push(id); } }, [id, end, x.busy, call, name]);
   return useMemo(() => {
     const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null, last: Judged | null = state?.last && full ? judge(state.last, snap, { heroes, items, purposes }, kept!.medal) : null, blocks = kept?.blocks ?? [];
-    return { id, kept, state, busy: x.busy, fail: x.fail, last, block: blocks[blocks.length - 1] ?? null, before: blocks[blocks.length - 2] };
-  }, [id, kept, x.busy, x.fail, full, snap, since]);
+    return { id, kept, state, busy: x.busy, fail: x.fail, last, there: x.there === 'no' || x.there?.id === id ? x.there : null, block: blocks[blocks.length - 1] ?? null, before: blocks[blocks.length - 2] };
+  }, [id, kept, x.busy, x.fail, x.there, full, snap, since]);
 }
 /** LastHit's own mistakes with this hero in this position on this device, and out of how many games with its suggestion. */
 export function useSlip(hero: number, pos: number): [number, number] | null { const x = useSyncExternalStore(hear, () => now, () => now), id = useServer().me?.dota; useMedal(); return (id && x.kept?.id === id && x.kept.slips?.[`${hero}:${pos}`]) || null; }

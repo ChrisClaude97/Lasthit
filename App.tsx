@@ -112,7 +112,7 @@ const FADE = { height: 26, marginTop: -26, pointerEvents: 'none', zIndex: 1, bac
 const nameOf = (p: Page) => heroById.get((p.k === 'hero' ? p.id : p.k === 'guides' ? p.hero : 0) as number)?.name;
 const NoKeyboard = ({ children }: { children: ReactNode }) => (useRoom() ? null : children);
 function Shell() {
-  const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [fresh, setFresh] = useState(0), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
+  const { t, lang, late, status, snap, fav, loaded, door, setDoor } = useStore(), { me, state, guides } = useServer(), online = useOnline(), [start] = useState(first), [tab, setTab] = useState(start.tab), [fresh, setFresh] = useState(0), [stack, setStack] = useState<Page[]>(start.stack), same = (a: Page | undefined, b: Page) => JSON.stringify(a) === JSON.stringify(b);
   const nav: Nav = useMemo(() => ({
     go: (p: Page) => setStack((s) => (same(s[s.length - 1], p) ? s : [...s, p])), back: () => { if (!goBack()) setStack((s) => s.slice(0, -1)); }, replace: (p: Page) => setStack((s) => [...s.slice(0, -1), p]),
     settle: (p: Page) => { if (same(held.current[held.current.length - 2], p)) nav.back(); else nav.replace(p); },
@@ -170,7 +170,7 @@ function Shell() {
           {stack.map((p, i) => <ShownContext.Provider key={`${i}${JSON.stringify(p)}`} value={i === stack.length - 1}><View style={{ flex: 1, display: i === stack.length - 1 ? 'flex' : 'none' }}><Safe page={p.k} back={nav.back} drafts={p.k === 'write'}><AnswerFirst.Provider value={NUMBERS.includes(p.k)}>{DEEP.includes(p.k) && p.k !== 'hero' ? <Whole title={nameOf(p)}><Screen p={p} /></Whole> : <Screen p={p} />}</AnswerFirst.Provider></Safe></View></ShownContext.Provider>)}
           {/* The page fades right above the bar, so it is clear that it goes on below. */}
           {front || wide ? null : <NoKeyboard><View style={FADE as object} /><View testID="bar" accessibilityRole="tablist" style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: c.line, backgroundColor: c.card, paddingHorizontal: 2, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
-            {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).map(([label, i]) => (
+            {([[t.home, 0], [t.heroes, 1], [t.cr.tab, 2], [t.draft, 3], [t.me.compare, COMPARE], [t.map, 4], [t.data, 5]] as const).filter(([, i]) => i !== 2 || guides).map(([label, i]) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={lit === i} onPress={() => { if (i === COMPARE) { if (stack[stack.length - 1]?.k !== 'compare') setStack([compare]); } else { setStack([]); setTab(i); } }} style={{ flexGrow: 1, minWidth: small === 11 ? 0 : 40, minHeight: 58, alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 <View style={{ width: 24, height: 4, borderRadius: 2, backgroundColor: lit === i ? c.hot : 'transparent' }} />
                 <Tx bold fixed size={small} numberOfLines={1} color={lit === i ? c.ink : c.dim}>{label}</Tx>

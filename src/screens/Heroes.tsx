@@ -3,7 +3,8 @@ import { FlatList, Pressable, View } from 'react-native';
 import { DidYouMean, HeroLine, Nothing, search, SearchBox, useQuery } from '../heroList';
 import { pickPos, tagged, wonAt } from '../pick';
 import { winners } from '../draft/options';
-import { meta, rate, total } from '../stats';
+import { rate, thinRate, total } from '../stats';
+import { Fresh, OldData } from '../Fresh';
 import { MIN, THIN } from '../config';
 import type { Hero } from '../types';
 import { Attribute, PosPick, Portrait } from '../art';
@@ -22,6 +23,8 @@ import { useServer } from '../creators/api';
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
 );
+/** A line of the list: the head of a block, or as many heroes as fit side by side. */
+type Line = { k: 'big' | 'few'; n: number } | { k: 'row'; of: Hero[] };
 export default function Heroes({ open }: { open: (id: number, pos?: number) => void }) {
   const { snap, t, lang, status, fav, roles } = useStore(), { me } = useServer(), { go } = useNav(), [q, setQ] = useQuery(), [was] = useState(() => fromQuery(viewAt('/heroes'))), one = (k: string, most: number) => { const n = Number(was(k)); return Number.isInteger(n) && n > 0 && n <= most ? n : 0; }, /** The position they tapped or the one of the address. Until then, the one of their profile. */ [picked, setPos] = useState<number | null>(() => one('pos', 5) || null), usual = roles[0] ?? 0, pos = picked ?? usual, [attr, setAttr] = useState(() => (['str', 'agi', 'int', 'all'].includes(was('attr')) ? was('attr') : '')), [cx, setCx] = useState(() => one('cx', 3));
   const [sort, setSort] = useState<'wr' | 'pick' | 'name'>(() => (was('sort') === 'pick' ? 'pick' : was('sort') === 'name' ? 'name' : 'wr')), [more, setMore] = useState(false), [how, setHow] = useState(false), cols = useCount();
@@ -33,11 +36,18 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
     let rows = heroes.filter((h) => near.has(h) && (!attr || h.attr === attr) && (!cx || h.cx === cx)), hidden = 0;
     if (pos) rows = rows.filter((h) => { const p = pickPos(snap, h.id)?.v; if (!p) { hidden++; return false; } return p.some((x) => x.pos === pos); });
     // With a position, everything here is of that position: the order, the number and its games.
-    // Without one, the same order as the three on the front page: the ones hardly anybody picks go last.
-    const first = new Map((pos ? winners(snap, pos) : meta(snap).winners).map((x, i) => [x.id, -i])), of = (id: number) => (pos ? wonAt(snap, id, pos) ?? [0, 0] : total(snap.heroes[id]?.br));
+    // Without one, of all the positions. Either way the big samples go first: they are the first block, and the same first three as on the front page.
+    const first = new Map(winners(snap, pos).map((x, i) => [x.id, -i])), of = (id: number) => (pos ? wonAt(snap, id, pos) ?? [0, 0] : total(snap.heroes[id]?.br));
     const score = (id: number) => (sort !== 'wr' ? of(id)[0] : first.get(id) ?? (pos ? of(id)[0] / 1e6 : rate(of(id), MIN.bracket) ?? -1) - 1e6);
     return { hidden, close: found.close, list: sort === 'name' ? rows : [...rows].sort((x, y) => score(y.id) - score(x.id)) };
   }, [q, pos, attr, cx, sort, snap]);
+  /** Two blocks, so a high rate out of few games never stands next to the big samples without a word. By name there are none: that order doesn't look at any number. */
+  const lines = useMemo((): Line[] => {
+    const games = (id: number) => (pos ? wonAt(snap, id, pos)?.[0] ?? 0 : total(snap.heroes[id]?.br)[0]), pack = (l: Hero[]): Line[] => Array.from({ length: Math.ceil(l.length / cols) }, (_, i) => ({ k: 'row', of: l.slice(i * cols, (i + 1) * cols) }));
+    if (sort === 'name' || q.trim()) return pack(list);
+    const big = list.filter((h) => !thinRate(games(h.id))), few = list.filter((h) => thinRate(games(h.id)));
+    return [...(big.length ? [{ k: 'big' as const, n: big.length }, ...pack(big)] : []), ...(few.length ? [{ k: 'few' as const, n: few.length }, ...pack(few)] : [])];
+  }, [list, cols, sort, q, pos, snap]);
   /** With a position chosen, the line that counts its heroes also says how many are left with the other filters. */
   const w = t.ls.heroes, narrow = !!(attr || cx), typed = !!q.trim(), of = useMemo(() => (pos ? tagged(snap, pos).heroes : 0), [snap, pos]), left = pos && (narrow || typed) ? w.left(list.length, of, typed, narrow) : undefined;
   /** With the list filtered or searched, comparing starts with what is on it, in its position. Only with the whole list does it start with one of their heroes. */
@@ -46,9 +56,12 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
     go(l.length ? { k: 'compare', a: l[0], from: 'list', ...at, list: l } : { k: 'compare', a: own ?? list[0]?.id ?? heroes[0].id, from: own ? 'mine' : 'first', ...at });
   };
   return (
-    <FlatList key={cols} numColumns={cols} columnWrapperStyle={cols > 1 ? { gap: 40 } : undefined} data={list} keyExtractor={(h) => String(h.id)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
-      renderItem={({ item }) => (cols > 1 ? <View style={{ flex: 1, maxWidth: `${100 / cols}%` }}><HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} /></View> : <HeroLine hero={item} pos={pos} onPress={() => open(item.id, pos)} />)}
-      ItemSeparatorComponent={() => <View style={{ height: 1, backgroundColor: c.line }} />}
+    <FlatList key={cols} data={lines} keyExtractor={(x) => (x.k === 'row' ? x.of.map((h) => h.id).join() : x.k)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}
+      renderItem={({ item }) => {
+        if (item.k !== 'row') { const g = w.order.groups, few = item.k === 'few', min = num(THIN.draft, lang), role = pos ? t.posName[pos] : ''; return <View testID={`block-${item.k}`} style={{ gap: 2, paddingTop: few ? 28 : 6, paddingBottom: 10, borderLeftWidth: 4, borderLeftColor: few ? c.warn : c.hot, paddingLeft: 12, marginBottom: 4 }}><Head h={2} size={26} color={few ? c.warn : c.ink}>{`${few ? g.few : g.big} (${item.n})`}</Head><Tx size={14}>{few ? g.fewWhy(min, role) : g.bigWhy(min, role)}</Tx></View>; }
+        const one = (h: Hero) => <HeroLine key={h.id} hero={h} pos={pos} onPress={() => open(h.id, pos)} />;
+        return <View style={{ borderBottomWidth: 1, borderBottomColor: c.line }}>{cols > 1 ? <View style={{ flexDirection: 'row', gap: 40 }}>{Array.from({ length: cols }, (_, i) => <View key={i} style={{ flex: 1 }}>{item.of[i] ? one(item.of[i]) : null}</View>)}</View> : one(item.of[0])}</View>;
+      }}
       ListHeaderComponent={
         <View style={{ gap: 12, paddingBottom: 12 }}>
           <View style={s.between}>
@@ -76,7 +89,8 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
           <View style={s.between}><Tx testID="count" bold accessibilityLiveRegion="polite">{t.au.results(list.length, heroes.length)}</Tx>{active ? <Pressable testID="clear" accessibilityRole="button" onPress={clear} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 }}><Tx bold color={c.hot}>{t.au.clear}</Tx></Pressable> : null}
             <Pressable testID="how-list" accessibilityRole="button" aria-expanded={how} onPress={() => setHow(!how)} style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 4, marginLeft: 'auto' }}><Tx bold color={c.hot}>{`${fastText[lang].how} ${how ? '\u25B4' : '\u25BE'}`}</Tx></Pressable></View>
           {left ? <Tx testID="left" size={14}>{left}</Tx> : null}
-          {how ? <View testID="list-how" style={{ gap: 2 }}><Tx testID="order" size={14}>{sort === 'wr' ? w.order.wr(pos ? num(THIN.draft, lang) : '') : sort === 'pick' ? w.order.pick(pos ? t.posName[pos] : '') : w.order.name()}</Tx>{pos ? <RoleStamp pos={pos} list left={left} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{w.only(t.posName[pos])}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View> : null}
+          {how ? <View testID="list-how" style={{ gap: 2 }}><Tx testID="order" size={14}>{sort === 'wr' ? w.order.wr(num(THIN.draft, lang), !!pos) : sort === 'pick' ? w.order.pick(pos ? t.posName[pos] : '') : w.order.name()}</Tx>{pos ? <RoleStamp pos={pos} list left={left} /> : <Stamp />}{pos ? <Tx testID="role-list" size={14}>{w.only(t.posName[pos])}</Tx> : <Tx size={13} color={c.dim}>{t.pl.pickedShort}</Tx>}{pos ? null : <Tx size={13} color={c.dim}>{t.posFrom(snap.patch.latest)}</Tx>}</View> : null}
+          <Fresh /><OldData />
           <WrKey />
           {close && list.length ? <DidYouMean list={list.map((h) => h.name)} /> : null}
           {pos && hidden ? <Tx size={14} color={c.dim}>{t.hiddenRole(hidden)}</Tx> : null}

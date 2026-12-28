@@ -6,7 +6,8 @@ const es = {
     /** Under each hero of a list by position: what puts it there. */ share: (p: string, n: string, all: string, pc: string, pro: boolean) => `De ${p}: ${n} de sus ${all} partidas ${pro ? 'profesionales' : 'leídas enteras'} (${pc}).`,
     only: (p: string) => `Solo cuentan sus partidas de ${p}, contra cualquier rival. Si cambias de posición, cambian los héroes y los números.`,
     order: {
-      wr: (min: string) => (min ? `Orden: de mayor a menor porcentaje de victorias. Arriba van los que tienen ${min} partidas o más en esa posición; debajo, en el mismo orden, los de muestra pequeña.` : 'Orden: de mayor a menor porcentaje de victorias. Los elegidos en menos del 1 % de las partidas van al final.'),
+      wr: (min: string, role: boolean) => `Orden: de mayor a menor porcentaje de victorias, en dos bloques. Arriba van los que tienen ${min} partidas o más${role ? ' en esa posición' : ''}; debajo, en el mismo orden, los de muestra pequeña.`,
+      groups: { big: 'Muestra grande', bigWhy: (min: string, p: string) => `${min} partidas o más${p ? ` de ${p}` : ''}.`, few: 'Muestra pequeña, cuidado', fewWhy: (min: string, p: string) => `Menos de ${min} partidas${p ? ` de ${p}` : ''}: un porcentaje alto aquí puede ser suerte. No los compares con los de arriba.` },
       pick: (p: string) => (p ? `Orden: de más a menos partidas de ${p}. No mira quién gana más.` : 'Orden: de los más elegidos a los menos elegidos. No mira quién gana más.'),
       name: () => 'Orden: por nombre, de la A a la Z. No mira quién gana más ni quién se elige más.',
     },
@@ -48,7 +49,8 @@ const en: ListText = {
     share: (p, n, all, pc, pro) => `As ${p}: ${n} of its ${all} ${pro ? 'pro games' : 'games read whole'} (${pc}).`,
     only: (p) => `Only their games as ${p} count, against any enemy. Change the position and the heroes and numbers change.`,
     order: {
-      wr: (min) => (min ? `Order: highest win rate first. The ones with ${min} games or more in that position go on top; below, in the same order, the ones with a small sample.` : 'Order: highest win rate first. The ones picked in less than 1% of games go last.'),
+      wr: (min, role) => `Order: highest win rate first, in two blocks. The ones with ${min} games or more${role ? ' in that position' : ''} go on top; below, in the same order, the ones with a small sample.`,
+      groups: { big: 'Large sample', bigWhy: (min, p) => `${min} games or more${p ? ` as ${p}` : ''}.`, few: 'Small sample, careful', fewWhy: (min, p) => `Fewer than ${min} games${p ? ` as ${p}` : ''}: a high rate here can be luck. Do not compare them with the ones above.` },
       pick: (p) => (p ? `Order: most games as ${p} first. It doesn't look at who wins more.` : "Order: most picked first. It doesn't look at who wins more."),
       name: () => "Order: by name, from A to Z. It doesn't look at who wins more or who is picked more.",
     },

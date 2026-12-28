@@ -1,5 +1,6 @@
 /** The order the owner gave to the front page and to Learn on December 25, 2026, so that nothing moves back. Its first screen is the one of their speed request of that same day. */
 import assert from 'node:assert/strict';
+import { winners } from '../src/draft/options';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
@@ -17,13 +18,13 @@ test('the front page: my heroes with the change of the week, the three that win 
   const first = read('src/screens/First.tsx'); inOrder(page, ['testID="first"', '<Week open=', '<Top open=', '<PickButton />', '<SearchBox', 't.madeOf', '<Mine />', '<NewGuides list=', '<HeroOfTheWeek', '<LearnCard />', 'testID="panel-card"', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
   for (const x of ['<Chip ', '<Tx ', '<Section ', '<Card ']) { const at = page.slice(0, page.indexOf('testID="first"')); assert.ok(!at.includes(x), `${x} goes before their heroes`); }
   const mine = read('src/screens/Mine.tsx'); assert.match(mine.slice(mine.indexOf('export default function Mine')), /<MyChanges \/>/); inOrder(first, ['testID="my-hero"', 'testID="my-week"', 'testID="top-hero"', 'testID="go-draft"']);
-  assert.match(first, /strong\(snap, pos, \[\], 3\)/); assert.match(first, /winners\.slice\(0, 3\)/); assert.match(first, /pos = roles\[0\]/); assert.doesNotMatch(home + first, /t\.picked/, 'the most picked are in Heroes');
+  assert.match(first, /strong\(snap, pos, \[\], 3\)/); assert.match(first, /winners\(snap, 0\)\.slice\(0, 3\)/); assert.match(first, /pos = roles\[0\]/); assert.doesNotMatch(home + first, /t\.picked/, 'the most picked are in Heroes');
   assert.doesNotMatch(home + mine, /rising\(|t\.me\.rose/, 'the enemies are inside each hero');
   assert.equal(strings.es.seeAll, 'Ver el meta completo');
 });
 test('the three on the front page are the first three of Heroes, where the whole meta is with its order in sight', () => {
-  const heroes = read('src/screens/Heroes.tsx'), hidden = heroes.slice(heroes.indexOf('{more ? ('), heroes.indexOf('{status.soon')); assert.match(heroes, /meta\(snap\)\.winners/); assert.match(heroes, /testID="meta"/); assert.doesNotMatch(hidden, /setSort/, 'the order is not behind the filters');
-  assert.equal(meta(snap).winners.slice(0, 3).length, 3); assert.match(read('App.tsx'), /seeAll=\{\(\) => \{ setFresh\(fresh \+ 1\); setTab\(1\); \}\}/);
+  const heroes = read('src/screens/Heroes.tsx'), hidden = heroes.slice(heroes.indexOf('{more ? ('), heroes.indexOf('{status.soon')); assert.match(heroes, /winners\(snap, pos\)/); assert.match(heroes, /testID="meta"/); assert.doesNotMatch(hidden, /setSort/, 'the order is not behind the filters');
+  assert.deepEqual(winners(snap, 0).slice(0, 3).map((x) => x.id), meta(snap).winners.slice(0, 3).map((x) => x.id)); assert.match(read('App.tsx'), /seeAll=\{\(\) => \{ setFresh\(fresh \+ 1\); setTab\(1\); \}\}/);
 });
 test('new guides are of creators they follow: the server filters them, and the text says so', async () => {
   const s = await start(), a = await s.join('Creador1'), z = await s.join('Creador2'), b = await s.join('Lector1'), get = async (token: string | null) => (await s.call('GET', '/api/guides?following=1&sort=new', token)).body;

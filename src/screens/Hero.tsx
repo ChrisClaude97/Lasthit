@@ -23,7 +23,8 @@ import { Bones, Portrait } from '../art';
 import { GuideFeedback } from './Feedback';
 import { mainRole, opens, rolesIn, type Side } from '../pick';
 import { useTitle, useView, viewAt } from '../address';
-import { ageOf, newest, STALE } from '../age';
+import { newest } from '../age';
+import { OldData } from '../Fresh';
 import { scopeText } from '../scopeText';
 import { asQuery, fromQuery, slugOf, SLUGS, TAB_ORDER } from '../nav';
 import { heroById, useStore } from '../store';
@@ -37,13 +38,11 @@ const TABS = [Overview, Skills, Items, Situational, Combos, Lane, Farm, MapTab, 
 const BOTH = 8;
 /** The latest games choose between 7k+, pro and both there. */
 const MATCHES = 10;
+/** The guides that people write. Without a single one in LastHit this tab isn't in the bar: its address still opens it. */
+const GUIDES = 9;
 /** Control, times and allies are the hero's in any position. */
 const COMBOS = 4;
 /** On every tab, above it: the numbers are older than they should be, or the last update failed. Nothing when they are fresh. */
-function Age({ side }: { side: Side }) {
-  const { snap, status, lang } = useStore(), now = Date.now() / 1000, /** Days without a professional match do not make the data old: the 7k+ ones say when it is. */ x = ageOf(newest(snap, 'ranked'), snap.generatedAt, status, now), w = scopeText[lang]; if (!x) return null; const last = newest(snap, side), at = moment(last, lang), h = String(Math.max(0, Math.floor((now - last) / 3600)));
-  return <View testID="data-age" style={{ marginHorizontal: 16, marginTop: 6, borderLeftWidth: 4, borderLeftColor: c.warn, paddingLeft: 10 }}><Tx size={14} bold>{x.failed ? w.failed(at, h) : w.old(at, h, STALE)}</Tx></View>;
-}
 export default function HeroScreen({ id, pos: asked, back, open }: { id: number; /** The position it was opened with. */ pos?: number; back: () => void; open: (id: number) => void }) {
   const hero = heroById.get(id)!, base = `/h/${slugOf(hero)}`, { snap, t, lang, fav, toggleFav, visit, full, stuck, needAll } = useStore(), [start] = useState(() => viewAt(base)), [tab, setTab] = useState(() => Math.max(0, SLUGS.indexOf(start.split('?')[0].replace(/^\//, '')))), usual = opens(snap, id), [side, setSide] = useState<Side>(() => { const x = fromQuery(start)('side'); return x === 'pro' ? 'pro' : x === '7k' ? 'ranked' : usual; }), [picked, setPicked] = useState(() => { const x = asked || Number(fromQuery(start)('pos')); return [1, 2, 3, 4, 5].includes(x) ? x : 0; });
   /** The position on screen: the one they chose, or the one the hero is played in most. */
@@ -58,7 +57,7 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
     if (s === side) return; const there = rolesIn(snap, id, s).filter((r) => s !== 'pro' || r.n >= MIN.proGames), back = moved && there.some((r) => r.pos === moved.from) ? moved.from : 0, to = back || (role && !mine && there.length && !there.some((r) => r.pos === role) ? there[0].pos : role);
     setMoved(!back && role && to !== role ? { from: role, to, side: s } : null); if (to) setPicked(to); setSide(s);
   };
-  const { me } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
+  const { me, guides: some } = useServer(), page = useRef<ScrollViewInstance>(null), bar = useRef<ScrollViewInstance>(null), left = useRef<number[]>([]);
   const on = fav.includes(id), Body = TABS[tab], link = useLink(), view = `${tab ? `/${SLUGS[tab]}` : ''}${asQuery({ pos: picked || '', side: side !== usual && (side === 'pro' ? 'pro' : '7k') })}`, url = `${site()}${base}${view}`;
   useView(base, view); useTitle(`${hero.name}${picked ? ` ${t.posName[picked]}` : ''}${tab ? `: ${t.tabs[tab]}` : ''}`);
   // Each hero is a page of its own: what the address says of the tab is only read when it opens.
@@ -95,10 +94,10 @@ export default function HeroScreen({ id, pos: asked, back, open }: { id: number;
           ) : null}
         </View>
         {link.done ? <View style={{ paddingHorizontal: 16, paddingTop: 6 }}><Copied url={url} /></View> : null}
-        <Age side={side} />
+        <OldData side={side} edge />
         <ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginTop: 6, borderBottomWidth: 1, borderBottomColor: c.line }} contentContainerStyle={{ paddingHorizontal: 8 }}>
           <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
-            {TAB_ORDER.map((i) => [t.tabs[i], i] as const).map(([label, i]) => (
+            {TAB_ORDER.filter((i) => i !== GUIDES || some || tab === GUIDES).map((i) => [t.tabs[i], i] as const).map(([label, i]) => (
               <Pressable key={label} accessibilityRole="tab" aria-selected={i === tab} onPress={() => go(i)} onLayout={(e) => { left.current[i] = e.nativeEvent.layout.x; if (i === tab && i > 2) bar.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 90), animated: false }); }}
                 style={{ minHeight: 48, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: i === tab ? c.hot : 'transparent' }}>
                 <Tx size={16} bold color={i === tab ? c.ink : c.dim}>{label}</Tx>
