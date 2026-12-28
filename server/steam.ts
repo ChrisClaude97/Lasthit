@@ -1,11 +1,12 @@
 /**
  * Connecting a Dota account through Steam's own sign-in page (OpenID 2.0). They write their password at Steam, never here, and Steam only
- * tells us their public number. Of all that LastHit keeps one thing: the public Dota number, until they disconnect.
+ * tells us their public number. LastHit keeps that number and the counts of their general summaries, until they disconnect.
  */
 import { Refused, type App, type User } from './app';
 import { hash, token } from './auth';
 import { text } from './net';
 import type { Robot } from './robot';
+import { endOf, savedFrom } from '../src/me/general';
 
 const STEAM = 'https://steamcommunity.com/openid/login', NS = 'http://specs.openid.net/auth/2.0', ANY = `${NS}/identifier_select`, FIRST = 76561197960265728n, MINUTES = 15, SIGNED = ['claimed_id', 'identity', 'return_to', 'op_endpoint', 'response_nonce'];
 export interface SteamOptions { app: App; origin: string; get?: typeof fetch; /** Whether the question comes from our own reader of matches. */ robot?: Robot }
@@ -19,7 +20,17 @@ export function steam({ app, origin, get = fetch, robot }: SteamOptions) {
     return { url: `${STEAM}?${new URLSearchParams({ 'openid.ns': NS, 'openid.mode': 'checkid_setup', 'openid.return_to': `${back}?word=${word}`, 'openid.realm': origin, 'openid.identity': ANY, 'openid.claimed_id': ANY })}` };
   });
   /** Forgets the number, the permission and any sign-in half way. */
-  app.on('DELETE', '/api/steam', async (_r, x) => { if (!x) throw new Refused(401, 'login'); await db.tx(async (q) => { await q('update users set dota = null, dota_gift = false where id = $1', [x.id]); await q('delete from steam_tries where user_id = $1', [x.id]); }); return app.meOf(x.id); });
+  app.on('DELETE', '/api/steam', async (_r, x) => { if (!x) throw new Refused(401, 'login'); await db.tx(async (q) => { await q('update users set dota = null, dota_gift = false where id = $1', [x.id]); await q('delete from steam_tries where user_id = $1', [x.id]); await q('delete from tens where user_id = $1', [x.id]); }); return app.meOf(x.id); });
+  /** The general summaries of their games: they follow the account to any device. Only counts, checked one by one. */
+  const tens = async (u: User) => (await db.q('select t.kept, t.until from tens t join users u on u.id = t.user_id and u.dota = t.dota where t.user_id = $1', [u.id]))[0];
+  app.on('GET', '/api/steam/tens', async (_r, x) => ({ kept: (await tens(need(x)))?.kept ?? null }));
+  /** `was`: how far the copy goes that this device started from. With another one in the account nothing is written, and that one goes back. */
+  app.on('POST', '/api/steam/tens', async (r, x) => {
+    const u = need(x), s = savedFrom(r.body), was = Number(r.body?.was); if (!u.dota) throw new Refused(409, 'noSteam'); if (!s || !Number.isSafeInteger(was) || endOf(s.blocks) <= was || endOf(s.blocks) > app.now() / 1000 + 86_400) throw new Refused(422, 'tens');
+    if (!(await app.use(db.q, `tens:${u.id}`, 30))) throw new Refused(429, 'limit');
+    await db.q(`insert into tens (user_id, dota, until, kept, at) values ($1,$2,$3,$4,$5) on conflict (user_id) do update set dota = excluded.dota, until = excluded.until, kept = excluded.kept, at = excluded.at where tens.dota <> excluded.dota or tens.until = $6`, [u.id, u.dota, endOf(s.blocks), JSON.stringify(s), at(), was]);
+    return { kept: (await tens(u))?.kept ?? null };
+  });
   /** A separate yes: their games may count in the item numbers, with nothing that says whose they are. */
   app.on('POST', '/api/steam/gift', async (r, x) => { const u = need(x), on = r.body?.on === true; const [y] = await db.q('update users set dota_gift = $2 where id = $1 and dota is not null returning id', [u.id, on]); if (!y) throw new Refused(409, 'noSteam'); return app.meOf(u.id); });
   /** Which matches, and nothing else: the list doesn't say who gave each one. */

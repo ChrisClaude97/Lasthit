@@ -26,7 +26,7 @@ const es = {
     title: 'Resumen general', span: (n: number, a: string, b: string, w: number) => `${n} partidas, del ${a} al ${b}. ${w} ganadas y ${n - w} perdidas.`, base: (m: string, p: string) => `${m ? `Medalla ${m}. ` : ''}Parche ${p}.`,
     topBad: 'Tu error más repetido', topGood: 'Tu fortaleza más repetida', count: (x: number, of: number) => `${x} de ${of}`, games: (of: number, n: number) => (of < n ? `partidas con dato (de ${n})` : 'partidas'), was: (x: number, of: number) => `En las 10 anteriores: ${x} de ${of}.`,
     fix: (n: number) => (n === 1 ? '1 cosa a corregir' : `${n} cosas a corregir`), keep: (n: number) => (n === 1 ? '1 cosa a mantener' : `${n} cosas a mantener`), noBad: 'Ningún error se repitió en 2 partidas o más.', noGood: 'Ninguna fortaleza se repitió en 2 partidas o más.',
-    app: (f: number, n: number) => `Sugerencias de LastHit que fallaron: ${f} de ${n}. Son errores nuestros: no cuentan contra ti.`, weak: (h: string, w: number, n: number) => `Tu peor resultado: ${h}, ${w} de ${n} ganadas.`, next: (k: number) => `Llevas ${k} de 10 para actualizarlo.`, first: (k: number) => `Sale al completar 10 clasificatorias. Llevas ${k}.`, stays: 'Este se queda guardado. Se actualiza cada 10 partidas.',
+    app: (f: number, n: number) => `Sugerencias de LastHit que fallaron: ${f} de ${n}. Son errores nuestros: no cuentan contra ti.`, weak: (h: string, w: number, n: number) => `Tu peor resultado: ${h}, ${w} de ${n} ganadas.`, next: (k: number) => `Llevas ${k} de 10 para actualizarlo.`, first: (k: number) => `Sale al completar 10 clasificatorias. Llevas ${k}.`, stays: 'Guardado en tu cuenta: no se pierde si cambias de teléfono. Se actualiza cada 10 partidas.',
   },
   slip: (f: number, n: number) => `Aprendido de tus partidas: con este héroe en esta posición, nuestra sugerencia falló en ${f} de ${n}. Puede ser casualidad, pero mira también:`,
 };
@@ -55,7 +55,7 @@ const en: typeof es = {
     title: 'General summary', span: (n, a, b, w) => `${n} games, ${a} to ${b}. ${w} won and ${n - w} lost.`, base: (m, p) => `${m ? `${m} medal. ` : ''}Patch ${p}.`,
     topBad: 'Your most repeated mistake', topGood: 'Your most repeated strength', count: (x, of) => `${x} of ${of}`, games: (of, n) => (of < n ? `games with data (of ${n})` : 'games'), was: (x, of) => `In the 10 before: ${x} of ${of}.`,
     fix: (n) => (n === 1 ? '1 thing to fix' : `${n} things to fix`), keep: (n) => (n === 1 ? '1 thing to keep' : `${n} things to keep`), noBad: 'No mistake was repeated in 2 games or more.', noGood: 'No strength was repeated in 2 games or more.',
-    app: (f, n) => `Suggestions of LastHit that failed: ${f} of ${n}. They are our mistakes: they do not count against you.`, weak: (h, w, n) => `Your worst result: ${h}, ${w} of ${n} won.`, next: (k) => `${k} of 10 games for the next update.`, first: (k) => `It comes with 10 ranked games. You have ${k}.`, stays: 'This one stays. It is updated every 10 games.',
+    app: (f, n) => `Suggestions of LastHit that failed: ${f} of ${n}. They are our mistakes: they do not count against you.`, weak: (h, w, n) => `Your worst result: ${h}, ${w} of ${n} won.`, next: (k) => `${k} of 10 games for the next update.`, first: (k) => `It comes with 10 ranked games. You have ${k}.`, stays: 'Kept in your account: it is not lost if you change phones. Updated every 10 games.',
   },
   slip: (f, n) => `Learned from your games: with this hero in this position, our suggestion failed in ${f} of ${n}. It may be chance, but look at this too:`,
 };

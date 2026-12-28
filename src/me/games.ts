@@ -1,6 +1,6 @@
 /**
  * Brings somebody's ranked games from OpenDota to their own device and asks OpenDota to read whole the ones it has not read yet.
- * The device asks by itself: our server never sees the games. No React here, so tests can run it.
+ * The device asks by itself: our server never sees the games, only the counts of each ten (src/me/general.ts). No React here, so tests can run it.
  */
 import { readMine, TEN, type Mine, type RawMatch } from '../ten';
 import type { Facts } from '../ten';
@@ -63,6 +63,9 @@ export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since:
   // First the ones nobody has read: their replays run out.
   const p = plan(next, now, since); let sent = 0;
   for (const x of p.unread) if (sent < ASKS && now - (next.asked[x.match_id] ?? 0) > AGAIN) { sent++; await ask(`/request/${x.match_id}`, 'POST'); put({ asked: { ...Object.fromEntries(Object.entries(next.asked).filter(([, t]) => now - t < REPLAY)), [x.match_id]: now } }); }
+  // Everything up to their last game is already in the account's summary: that one is read again, only to show it.
+  const top = Math.max(0, ...next.games.map((g) => g.t)), seen = !p.ready.length && list.filter((x) => fair(x) && x.version != null && x.start_time >= since && x.start_time < next.from && x.start_time > top && !next.bad.includes(x.match_id)).sort((a, b) => b.start_time - a.start_time)[0];
+  if (seen) { const g = await ask<RawMatch>(`/matches/${seen.match_id}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; }); put(typeof g === 'string' ? { bad: [...next.bad, seen.match_id].slice(-LOOK) } : { games: [g], done: [...next.done, g.m] }); }
   // The game they just finished, and then the rest in the order they were played.
   for (const x of [...p.ready.slice(0, 1), ...p.ready.slice(1).reverse()].slice(0, READS)) {
     const g = await ask<RawMatch>(`/matches/${x.match_id}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; });

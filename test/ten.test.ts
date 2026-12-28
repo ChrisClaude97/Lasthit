@@ -6,7 +6,7 @@ import { readJson } from '../pipeline/files';
 import { norms, type Row } from '../pipeline/aggregate';
 import { goods } from '../src/build';
 import { ASKS, Busy, empty, held, kept, openDota, pause, stateOf, visit, whose, whyNot, type Ask, type Kept } from '../src/me/games';
-import { blockOf, markOf, often, settle, weakest, type Mark } from '../src/me/general';
+import { blockOf, endOf, join, markOf, often, savedFrom, savedOf, settle, weakest, type Mark } from '../src/me/general';
 import { badly, judge, well, type Code, type Judged } from '../src/me/match';
 import { meText } from '../src/me/text';
 import { viewOf } from '../src/pick';
@@ -127,6 +127,14 @@ test('a game nobody has read is asked for once, the page says it is on its way, 
   const w = ten((i) => i >= 7); let k = await go(empty(ME), w); const posts = () => w.asked.filter((x) => x.startsWith('POST')).length; assert.equal(posts(), ASKS > 7 ? 7 : ASKS); const st = stateOf(k, NOW, SINCE); assert.deepEqual([st.last!.m, st.late, st.wait, st.have], [8, true, 7, 3]); assert.equal(pause(k, NOW, SINCE), 150);
   k = await go(k, w, NOW + 600); assert.equal(posts(), 7); k = await go(k, w, NOW + 1200); assert.equal(posts(), 7); w.list.forEach((x) => { x.read = true; }); k = await go(k, w, NOW + 1800); assert.deepEqual([k.blocks.length, k.games[0].m, pause(k, NOW + 1800, SINCE)], [1, 1, H / 2]);
   const v = ten((i) => i !== 5, 11), y = await go(empty(ME), v); assert.equal(y.blocks.length, 0); v.list.unshift({ m: 50, at: NOW + H, read: true }); const z = await go(y, v, NOW + 2 * H); assert.deepEqual([z.blocks.length, z.marks.length], [0, 10]); assert.equal((await go(z, v, NOW + 60 * H)).blocks.length, 1);
+});
+test('on a new phone the general summaries come back from the account, and it goes on where the other one was', async () => {
+  const w = ten(), a = await go(empty(ME), w), up = savedOf(a), down = savedFrom(JSON.parse(JSON.stringify(up)))!; assert.deepEqual(down, up); assert.ok(!/"m"|"games"|"list"|buy/.test(JSON.stringify(up)), 'never which matches'); assert.ok(JSON.stringify(up).length < 900);
+  const read = () => w.asked.filter((x) => /\/matches\/\d/.test(x)).length; w.asked.length = 0; let b = await go(join(empty(ME), down), w); assert.deepEqual([b.blocks, b.games.map((g) => g.m), b.marks, b.slips, read()], [a.blocks, [1], [], a.slips, 1], 'one match is read, only to show the last one'); assert.equal(await go(b, w).then((k) => k.blocks.length + read()), 2);
+  let c = a; for (let i = 1; i <= 10; i++) { w.list.unshift({ m: 100 + i, at: NOW + i * H, read: true }); if (i === 4) assert.deepEqual(savedOf(c), up, 'half a block does not go up'); c = await go(c, w, NOW + i * H + 3000); } b = await go(b, w, NOW + 11 * H); assert.deepEqual([b.blocks, b.slips, b.games[0].m], [c.blocks, c.slips, 110], 'both devices count the same');
+  w.asked.length = 0; const old = await go(join(a, savedFrom(savedOf(c))), w, NOW + 11 * H); assert.deepEqual([old.blocks.length, old.games.map((g) => g.m), old.marks, old.slips, read()], [2, [110], [], c.slips, 1], 'the phone left behind shows the last game too, not its own old one');
+  assert.equal(join(b, savedOf(b)), b, 'the same copy changes nothing'); assert.equal(join(b, null), b); const other = { ...down, blocks: [{ ...down.blocks[0], a: down.blocks[0].a - 5, won: 1 }] }, j = join(a, other); assert.deepEqual([j.blocks, j.games.map((g) => g.m), j.marks, j.from], [other.blocks, [1], [], endOf(other.blocks) + 1], 'the copy of the account wins');
+  const back = (o: object) => { const x = JSON.parse(JSON.stringify(down)); return savedFrom({ ...x, blocks: [{ ...x.blocks[0], ...o }] }); }; assert.ok(back({})); for (const o of [{ n: 11 }, { won: 11 }, { a: 'x' }, { patch: '<b>' }, { c: { name: [1, 1, 2] } }, { c: { gpm: [9, 9, 10] } }, { app: [1] }, { h: [[1, 2, 3]] }, { medal: 9 }]) assert.equal(back(o), null, JSON.stringify(o)); assert.equal(savedFrom(null), null); assert.equal(savedFrom({ ...down, slips: { me: [1, 1] } }), null); assert.equal(savedFrom({ ...down, blocks: [down.blocks[0], down.blocks[0]] }), null);
 });
 test('with one game there is a summary, and without any it says why', async () => {
   const w = ten(() => true, 1), k = await go(empty(ME), w); assert.deepEqual([stateOf(k, NOW, SINCE).last!.m, k.blocks.length, k.marks.length], [1, 0, 1]); assert.equal(whyNot(stateOf(empty(ME), NOW, SINCE), false), 'reading', 'nobody has asked yet: that is not zero games');

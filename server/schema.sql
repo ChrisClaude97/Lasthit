@@ -78,6 +78,8 @@ alter table devices add column if not exists secret text;
 -- The public Dota number of who connected Steam, and whether their games may count in the item numbers. Disconnecting deletes both.
 alter table users add column if not exists dota bigint;
 alter table users add column if not exists dota_gift boolean not null default false;
+-- The general summaries of their games: only counts of each ten, never a match (src/me/general.ts). `until` is the last second they cover. Disconnecting deletes them.
+create table if not exists tens (user_id int primary key references users on delete cascade, dota bigint not null, until bigint not null, kept jsonb not null, at timestamptz not null);
 -- A Steam sign-in half way: a single-use word, scrambled, for a few minutes.
 create table if not exists steam_tries (user_id int primary key references users on delete cascade, hash text not null unique, until timestamptz not null);
 -- Public matches that somebody lets us read for the numbers. Nothing here says who. Rows go after three days.
