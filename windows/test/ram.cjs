@@ -35,7 +35,14 @@ const now = () => { const [mb, n, cpu] = ps("$p=Get-CimInstance Win32_PerfRawDat
     app = spawn(fresh, ['--start', 'min', '--test-page', 'http://localhost:8123/panel', '--test-log', 'ram-boot.log'], { stdio: 'inherit' }); await wait(15000); must(/waiting for the game/.test(readFileSync('ram-boot.log', 'utf8')) && now().n - base.n === 1, 'opened with Windows it waits with one process and no page'); await measure('new', 'opened with Windows, waiting');
     game = play(); await wait(8000); hand("[H]::Front('Dota 2')"); const { p } = await page(); must((await five(p)) === 5, 'and when the game opens it finds the match by itself'); await wait(6000); must(hand('[H]::Row()').startsWith('seen'), 'with the row over the game');
   } catch (e) { ok = false; say(`with Windows failed: ${e.message}`); } game?.kill(); app?.kill(); }
+  // In a match the same program takes from 96 to 145 MB from one time to the next (four runs of 1.4.0, Dec 29 2026): Edge gives memory back when it wants. One time each says nothing, so both play three matches, one after the other, and the middle ones are compared.
+  const many = { today: [seen['in a match']?.today?.mb].filter(Boolean), new: [seen['in a match']?.new?.mb].filter(Boolean) };
+  for (let i = 0; i < 4; i++) { const who = i % 2 ? 'new' : 'today', log = `ram-more-${i}.log`; writeFileSync(log, ''); let app, game; try {
+    app = spawn(who === 'new' ? fresh : today, ['--test-page', 'http://localhost:8123/panel', '--test-log', log], { stdio: 'inherit' }); const { b, p } = await page(); await wait(5000); hand("[H]::Down('LastHit')"); game = play(); await wait(8000); hand("[H]::Front('Dota 2')"); must((await five(p)) === 5, `${who}, match ${many[who].length + 1}: the five rivals found`); await b.close().catch(() => {}); await wait(40000); many[who].push(await measure(who, `in match ${many[who].length + 1}`));
+  } catch (e) { ok = false; say(`${who} again failed: ${e.message}`); } game?.kill(); app?.kill(); await wait(3000); try { ps('Get-Process msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force'); } catch { /* None left. */ } await wait(2000); }
+  const middle = (l) => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)]; say(`= three matches each: today ${many.today.map((x) => x.toFixed(0)).join(', ')} MB, new ${many.new.map((x) => x.toFixed(0)).join(', ')} MB`);
   for (const [what, x] of Object.entries(seen)) say(`= ${what}: ${x.today ? `${x.today.mb.toFixed(0)} MB in ${x.today.n} (${x.today.cpu.toFixed(2)} %)` : 'nothing'} today, ${x.new ? `${x.new.mb.toFixed(0)} MB in ${x.new.n} (${x.new.cpu.toFixed(2)} %)` : 'nothing'} new`);
-  for (const [what, x] of Object.entries(seen)) if (x.today && x.new) must(x.new.mb <= x.today.mb * 1.05, `${what}: no more than today`);
+  for (const [what, x] of Object.entries(seen)) if (x.today && x.new && !/^in /.test(what)) must(x.new.mb <= x.today.mb * 1.05, `${what}: no more than today`);
+  must(many.today.length === 3 && many.new.length === 3 && middle(many.new) <= middle(many.today) * 1.05, 'in a match: no more than today, by the middle of three');
   process.exit(ok ? 0 : 1);
 })();

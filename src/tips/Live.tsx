@@ -20,7 +20,7 @@ import { usePicks } from './Picks';
 import { drawTip, sizeOfTip, type Line } from './draw';
 import { doubt, GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
 import type { Form, FormData, Stats } from './form';
-import { SCROLL, scrollIn, nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, itemsIn, LOW, MAP, pack, placeOf, seenOn, unsaid, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
+import { SCROLL, scrollIn, nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, hurry, itemsIn, LOW, MAP, pack, placeOf, seenOn, unsaid, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
 import { mayTip, TIPS, type TipSet } from './set';
 import { tipText } from './text';
 import { closed, foeOf, fresh, nameOf, phaseAt, sameGame, STAY, step, type Run, type Scene, type Tip } from './tips';
@@ -55,7 +55,7 @@ export function useTipsEngine() {
   const place = { over, shut: keys.b.shut ? w.close(keyName(keys.b.shut, lang)) : '' }, spot = useRef(place); spot.current = place;
   // The person's items, and the minimap only if they turned it on. One look after another, never two at once, and none without a match running.
   useEffect(() => {
-    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, empty = 0, looks = 0, /** Their gold, copied with their items, which are beside it: the next look at their numbers reads it. */ purse: Pic | null = null, seen = watch(), again: 'items' | 'stats' | null = null; const turns = map ? (['items', 'map', 'stats', 'map'] as const) : (['items', 'stats'] as const);
+    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, empty = 0, looks = 0, /** Their gold, copied with their items, which are beside it: the next look at their numbers reads it. */ purse: Pic | null = null, seen = watch(), again: 'items' | 'stats' | 'map' | null = null; const turns = map ? (['items', 'map', 'stats', 'map'] as const) : (['items', 'stats'] as const);
     const once = async () => {
       const what = again ?? turns[looks++ % turns.length], due = what === 'map'; again = null;
       try {
@@ -75,7 +75,7 @@ export function useTipsEngine() {
         let allies: number | null = null; gone.current = undefined;
         if (h && ground && faces && f && f.side !== null && now.current.match) {
           const up = (i: number) => { const x = (i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + BAR.x - FACES.x; return colourOf(faces, x, 2, BAR.w, 18) >= ALIVE; }, watched = (id: number) => { const x = heroById.get(id); return !!x && (!!foeOf(x)?.gone || id === now.current.mid); }, team = (s: number) => f.ids.flatMap((id, i) => ((i < 5 ? 0 : 1) === s && id && up(i) ? [id] : [])), mine = team(f.side), them = team(1 - f.side);
-          const on2 = headsIn(ground, h, [...mine, ...them.filter(watched)], nearly(seen)), z = seenOn(seen, clockOf(now.current.match, Date.now()), on2, mine, them.filter(watched)); seen = z.w;
+          const on2 = headsIn(ground, h, [...mine, ...them.filter(watched)], nearly(seen)), z = seenOn(seen, clockOf(now.current.match, Date.now()), on2, mine, them.filter(watched)); seen = z.w; if (z.read && hurry(seen, on2, them.filter(watched))) again = 'map';
           if (z.read) { gone.current = z.gone; allies = mine.filter((id) => on2.includes(id)).length; }
         }
         // What is in their slots also moves the list of purchases on, here and on the panel.

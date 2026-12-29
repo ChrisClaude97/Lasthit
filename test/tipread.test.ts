@@ -6,7 +6,7 @@ import { readJson } from '../pipeline/files';
 import { png } from '../pipeline/png';
 import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedByDota, withOver } from '../src/scan/keys';
 import { bytes, type Pic } from '../src/scan/see';
-import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, ICON, itemsIn, KNOWN, LOOKS, LOW, MAP, nearly, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
+import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, hurry, ICON, itemsIn, KNOWN, LOOKS, LOW, MAP, nearly, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
 import { KINDS, mayTip, TIPS, tidyTips } from '../src/tips/set';
 import * as over from '../src/overlay/text';
 import { tipText } from '../src/tips/text';
@@ -96,4 +96,12 @@ test("there is one program for everybody, and its number is the one that brings 
 });
 test('the same match goes on when a portrait is corrected; another match starts from nothing', () => {
   const a = { t: 600, foes: [1, 2, 3, 4, 5], me: 9 }; assert.ok(sameGame(a, { ...a, t: 610 })); assert.ok(sameGame(a, { t: 610, foes: [1, 2, 3, 4, 6], me: 9 })); assert.ok(!sameGame(a, { t: 610, foes: [1, 2, 3, 7, 6], me: 9 })); assert.ok(!sameGame(a, { ...a, t: 20 })); assert.ok(!sameGame(a, { ...a, me: 8 }));
+});
+
+test('the map is looked at again right away only while somebody on it is not known yet or somebody known has just left it', () => {
+  const mine = [1, 2, 3], foes = [10, 11]; let w = watch(); const look = (t: number, on: number[]) => { const r = seenOn(w, t, on, mine, foes); w = r.w; return { h: hurry(w, on, foes), gone: r.gone.map((g) => g.id) }; };
+  // Nobody of the rivals has been on it: nothing to hurry for.
+  assert.equal(look(0, mine).h, false); assert.equal(look(8, [...mine, 10]).h, true); assert.equal(look(10, [...mine, 10]).h, true); assert.equal(look(12, [...mine, 10]).h, false);
+  // Known, and gone: two quick looks more, and then it is settled.
+  assert.deepEqual([look(20, mine), look(22, mine), look(24, mine), look(32, mine)].map((x) => x.h), [true, true, false, false]); assert.deepEqual(look(40, mine).gone, [10]); assert.equal(look(48, [...mine, 10]).h, false);
 });

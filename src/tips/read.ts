@@ -140,3 +140,5 @@ export function seenOn(w: Watch, t: number, on: number[], mine: number[], foes: 
   for (const id of foes) if (on.includes(id) || last[id] === undefined || last[id] > t) { last[id] = t; away[id] = 0; } else away[id] = (away[id] ?? 0) + 1;
   return { w: { last, away, seen }, read, gone: foes.filter((id) => away[id] >= LOOKS && (seen[id] ?? 0) >= KNOWN).map((id) => ({ id, secs: t - last[id] })) };
 }
+/** Whether the next look at the map can't wait for its turn: somebody on it isn't known well enough yet, or somebody known has just left it. Once that is settled the looks are few again. */
+export const hurry = (w: Watch, on: number[], foes: number[]) => foes.some((id) => { const n = w.seen[id] ?? 0, a = w.away[id] ?? 0; return on.includes(id) ? n < KNOWN : n >= KNOWN && a > 0 && a < LOOKS; });
