@@ -1,4 +1,5 @@
 /** Points 12 and 16 to 21 of the owner's list of December 28, 2026: what the overlay says, by position, and what to pick. */
+import { zoneText } from '../src/zone/text';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -11,7 +12,7 @@ import { TIP_HANDS } from '../src/scan/keys';
 import { bytes, FACE, rows, type Marks, type Pic } from '../src/scan/see';
 import { SCROLL, scrollIn } from '../src/tips/read';
 import { plays, type Moment } from '../src/tips/plays';
-import { tidyTips, TIPS } from '../src/tips/set';
+import { somePick, tidyTips, TIPS, turnTip } from '../src/tips/set';
 import { tipText } from '../src/tips/text';
 import { runeAt } from '../src/tips/tips';
 import { glyphs, type Match } from '../src/timings';
@@ -61,6 +62,6 @@ test('what to pick: five at most, none already taken, each reason is a number of
   assert.equal(pickNow(snap, byId, { foes: [], mates: [], pos: 1, own: [], fav: [], medal: null }).danger, null);
 });
 test('the card for the picks says it was not tried in a real match, can be turned off, and only looks at the bar everybody sees', () => {
-  assert.match(tipText.es.pick.onNote, /sin probar en una partida clasificatoria real/); assert.match(tipText.en.pick.onNote, /Not tried in a real ranked match/); assert.equal(tidyTips({ ...TIPS, picks: false })!.picks, false); assert.equal(tidyTips({ ...TIPS, picks: true })!.picks, undefined); assert.ok(TIP_HANDS.includes('side'));
+  assert.match(zoneText.es.untested, /sin probar en una clasificatoria real/); assert.match(zoneText.en.untested, /hasn't been tried in a real ranked match/); assert.equal(somePick(tidyTips({ v: 3, on: true, off: [], picks: false })), false); assert.equal(somePick(tidyTips({ v: 3, on: true, off: [], picks: true })), true); assert.equal(somePick(turnTip(turnTip(TIPS, 'pick', false), 'ban', false)), false); assert.ok(TIP_HANDS.includes('side'));
   for (const p of HALVES) assert.ok(p.y === 0 && p.h < 80, 'the names under the portraits are not copied'); assert.match(src('src/tips/Picks.tsx'), /state !== 'on'/); assert.doesNotMatch(src('src/tips/Picks.tsx'), /players\/|recentMatches/);
 });

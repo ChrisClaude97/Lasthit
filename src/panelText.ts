@@ -25,7 +25,7 @@ export const es = {
   source: 'De dónde sale el oro', camps: (n: string, st: string) => `${n} neutrales y ${st} campamentos apilados por partida.`, itemsAll: 'Los objetos son los que más compra este rol, cada uno en su minuto medio de compra. No todos se compran en la misma partida.',
   noPath: 'OpenDota guarda cuánto se farmea por minuto y de qué, pero no qué campamento toca cada quien. Por eso la vuelta de campamentos es un consejo nuestro.', farmNone: 'SIN DATO de farmeo en esta posición.',
   // Alerts
-  foesOn: { ult: 'Ultis rivales', bkb: 'BKB rivales (Vara del Rey Negro)', back: 'Recompras rivales' } as Record<'ult' | 'bkb' | 'back', string>, foesOnNote: 'Suena cuando vuelve, contando desde que tú lo marcas.', foesHead: 'De los rivales', mapHead: 'Del mapa', still: 'Lo que marcas se queda en este dispositivo.',
+  still: 'Lo que marcas se queda en este dispositivo.',
 };
 export const en: typeof es = {
   title: 'Live panel', card: 'For your second screen or your phone while you play. You mark what happens, with a tap or your own key. On a computer it can also read the heroes and the clock from your screen; that part is still being tested.', go: 'Open the panel',
@@ -48,5 +48,5 @@ export const en: typeof es = {
   route: 'Farm pace every 5 minutes', routeNote: (h, p) => `What is normal for ${h} as ${p}, every 5 minutes.`, leg: (a, b) => `${a} to ${b}`, here: 'You are here', goal: (n) => `${n} last hits`, plus: (n) => `+${n} in this stretch`, gold: (n) => `${n} gold`, mapGives: { power: 'Power', bounty: 'Bounty', wisdom: 'Wisdom', tormentor: 'Tormentor' },
   source: 'Where the gold comes from', camps: (n, st) => `${n} neutral creeps and ${st} stacked camps a game.`, itemsAll: 'The items are the ones this role buys most, each at its average minute. They are not all bought in the same game.',
   noPath: 'OpenDota keeps how much is farmed each minute and from what, but not which camp each player goes to. That is why the lap of camps is our own advice.', farmNone: 'NO DATA on farm in this position.',
-  foesOn: { ult: 'Enemy ultimates', bkb: 'Enemy BKBs (Black King Bar)', back: 'Enemy buybacks' }, foesOnNote: 'It sounds when it is back, counting from your own mark.', foesHead: 'From the enemies', mapHead: 'From the map', still: 'What you mark stays on this device.',
+  still: 'What you mark stays on this device.',
 };

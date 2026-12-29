@@ -12,15 +12,16 @@ import type { Kind as Stand } from '../stand';
 import type { Say, Tone } from './base';
 import { needs, stunOf } from './needs';
 import { LEAST, MARKS, stopAt, usual, type Form, type FormData, type Stats } from './form';
-import type { Kind } from './set';
+import type { Backup } from './backup';
+import type { Kind, Switch } from './set';
 
 /** Where on the map it is about. */
 export type Zone = 'roshan' | 'power' | 'bounty' | 'wisdom' | 'tormentor';
-export interface Tip { /** Marked on the little map of its card. */ zone?: Zone; /** For a purchase: the minute it is usually had, in seconds. */ due?: number; id: string; kind: Kind; tone: Tone; /** Neither a danger nor a chance: what to do, in its own color. */ calm?: true; /** The rival it is about, 0 for none. */ foe: number; skill?: string; item?: string; own?: string; line: Say; why: Say }
+export interface Tip { /** Marked on the little map of its card. */ zone?: Zone; /** For a purchase: the minute it is usually had, in seconds. */ due?: number; id: string; kind: Kind; /** The switch it answers to, when it isn't the one of its kind. */ of?: Switch; tone: Tone; /** Neither a danger nor a chance: what to do, in its own color. */ calm?: true; /** The rival it is about, 0 for none. */ foe: number; skill?: string; item?: string; own?: string; line: Say; why: Say }
 export interface Cand extends Tip { /** How much it matters now. */ p: number; /** Seconds before the same line may come back, with its numbers of that moment. Without it, once a match. */ again?: number; /** Something has just happened: it doesn't wait for its turn. */ now?: true }
 export interface Moment {
   /** Seconds the place of the teleport scroll has been empty, when it can be read. */ tp?: number; t: number; me: Hero; pos: number; foes: Hero[]; /** Those in the player's lane. */ rival?: number[]; goods: Record<string, Item>; /** The small pieces, with their price. */ parts?: Parts; name: (k: string) => string; items: string[] | null; stats: Stats | null; form: Form | null; /** Seconds since they are doing like this. */ since: number; /** How many the medal of the player gets for each last hit of 7k or more. */ level: number | null;
-  /** Kills of each team in the last half a minute, from the score. */ swing: { us: number; them: number }; /** Their deaths went up a moment ago. */ died: boolean; data: FormData | null; plan: Plan | null; live: Live['match'] | null; stand?: { kind: Stand; why: Say } | null;
+  /** Kills of each team in the last half a minute, from the score. */ swing: { us: number; them: number }; /** Their deaths went up a moment ago. */ died: boolean; data: FormData | null; plan: Plan | null; live: Live['match'] | null; stand?: { kind: Stand; why: Say } | null; /** A guide somebody wrote, only when there are too few games to say anything. */ guide?: Backup | null;
 }
 /** The small pieces that aren't an item of the guide: their price is in the notes. */
 export type Parts = Record<string, { n: { en: string }; c: number }>;
@@ -45,6 +46,26 @@ export function plays(m: Moment): Cand[] {
   const list: Buy[] = plan?.g ? nextBuys(plan.g, goods, got, t, knows, 3, plan.late) : [], big = list.find((x) => x.cost >= SAVE && !x.some) ?? list.find((x) => x.cost >= SAVE), due = big && !big.some ? big : undefined;
   const whyBuy = (b: Buy): Say => both((l) => `${reason(b, l, who)} ${plan?.g ? (l === 'es' ? `De ${games(plan.g.n, l)} partidas de 7k o más y pro.` : `From ${games(plan.g.n, l)} games of 7k or more and pro.`) : ''}`);
   const dead = s?.d ?? null, over = dead !== null && normal !== null ? dead - normal : 0, idx = MARKS.reduce((a, x, i) => (60 * x <= t ? i : a), -1);
+
+  // Before the horn: what fits in the gold of the start, while there is nothing in the slots. Then which skill goes up first.
+  const kit0 = t < 0 && (knows ? !got.length : t > -45) ? plan?.g : undefined; if (kit0?.start.length) {
+    const say = (i: 0 | 1) => { const l = kit0.start.map((x) => `${plan!.items[x.k]?.en ?? x.k}${x.q ? ` x${x.q}` : ''}`), head = i ? 'Start with ' : 'Sal con '; let k = l.length; const put = () => { const some = l.slice(0, k), more = l.length - k; return head + (more ? `${some.join(', ')} ${i ? 'and' : 'y'} ${more} ${i ? 'more' : 'más'}` : some.length > 1 ? `${some.slice(0, -1).join(', ')} ${i ? 'and' : 'y'} ${some.at(-1)}` : some[0]); }; while (k > 2 && put().length > 100) k--; return put(); };
+    add('start', 'item', 88, [say(0), say(1)], both((l, es) => (es ? `Cuesta ${games(kit0.gold, l)} de oro. De ${games(kit0.n, l)} partidas de ${me.name} en este rol.` : `It costs ${games(kit0.gold, l)} gold. From ${games(kit0.n, l)} games of ${me.name} in this role.`)), { item: kit0.start[0].k, of: 'start', now: true });
+  }
+  const up = t >= 0 && t < 240 ? plan?.learn : null; if (up) add('level', 'skill', up.usual ? 59 : 51, both((l, es) => (up.usual ? (es ? `Contra estos rivales sube primero ${up.first.en}, no ${up.usual.en}` : `Against these enemies max ${up.first.en} first, not ${up.usual.en}`) : es ? `Sube primero ${up.first.en}${up.then ? ` y después ${up.then.en}` : ''}: así va el ${pct(up.n / up.tot, l, 0)}` : `Max ${up.first.en} first${up.then ? ` and then ${up.then.en}` : ''}: ${pct(up.n / up.tot, l, 0)} do it`)), both((l, es) => (es ? `${games(up.n, l)} de ${games(up.tot, l)} partidas de ${me.name} en este rol, de 7k o más y pro.` : `${games(up.n, l)} of ${games(up.tot, l)} games of ${me.name} in this role, 7k or more and pro.`)), { skill: up.first.code, of: 'level' });
+  // The talent of the level that is about to come. When half of them take each one there is nothing to say. The later the level, the more its minute changes from one match to another.
+  for (const x of plan?.talents ?? []) if (t >= x.at - (x.level >= 20 ? 180 : 90) && t < x.at + 150) {
+    const F = x.foe ? who(x.foe) : '', most = (l: Lang, es: boolean) => (F ? (es ? `Nivel ${x.level} contra ${F}: "${x.name}". Lo toma ${pct(x.n / x.of, l, 0)}, lo normal es ${pct(x.was!, l, 0)}` : `Level ${x.level} against ${F}: "${x.name}". ${pct(x.n / x.of, l, 0)} take it, normally ${pct(x.was!, l, 0)}`) : ''), plain = (l: Lang, es: boolean) => `${es ? 'Nivel' : 'Level'} ${x.level}${F ? ` ${es ? 'contra' : 'against'} ${F}` : ''}: ${es ? 'toma' : 'take'} "${x.name}" (${pct(x.n / x.of, l, 0)})`;
+    if (plain('es', true).length <= 100 && plain('en', false).length <= 100) add(`talent:${x.level}`, 'skill', F ? 53 : 48, both((l, es) => (F && most(l, es).length <= 100 ? most(l, es) : plain(l, es))), both((l, es) => (es ? `Lo eligieron ${games(x.n, l)} de ${games(x.of, l)} partidas de ${me.name}${F ? ` contra ${F}` : ' en este rol'}, de 7k o más y pro.` : `${games(x.n, l)} of ${games(x.of, l)} games of ${me.name}${F ? ` against ${F}` : ' in this role'} took it, 7k or more and pro.`)), { of: 'talent' });
+  }
+
+  // Too few games in this role: what a written guide says, with whose it is and without a minute or a share.
+  const kit1 = plan?.g ? null : m.guide; if (kit1) {
+    const whose: Say = kit1.mine ? ['Tu guía', 'Your guide'] : [`Guía de ${kit1.by}`, `${kit1.by}'s guide`], from: Say = [`Hay muy pocas partidas de ${me.name} en este rol para darte números. Es lo que ${kit1.mine ? 'escribiste tú' : `escribió ${kit1.by}`}.`, `There are too few games of ${me.name} in this role for numbers. It is what ${kit1.mine ? 'you' : kit1.by} wrote.`];
+    if (t < 0 && !got.length && kit1.items.start.length) { const l = kit1.items.start.slice(0, 5).map((k) => name(k)), more = kit1.items.start.length - l.length, put = (n: number, i: 0 | 1) => `${whose[i]}: ${i ? 'start with' : 'sal con'} ${l.slice(0, n).join(', ')}${more + l.length - n ? ` ${i ? 'and' : 'y'} ${more + l.length - n} ${i ? 'more' : 'más'}` : ''}`; let n = l.length; while (n > 1 && (put(n, 0).length > 100 || put(n, 1).length > 100)) n--; add('start', 'item', 88, [put(n, 0), put(n, 1)], from, { item: kit1.items.start[0], of: 'mine', now: true }); }
+    const next = t >= 60 ? [...kit1.items.early, ...(t >= 420 ? kit1.items.core : []), ...(t >= 1500 ? kit1.items.late : [])].find((k) => !has(got, k, goods)) : undefined, price = next ? goods[next]?.c ?? null : null;
+    if (next && knows && (gold === null || price === null || 2 * gold >= price)) add(`guide:${next}`, 'item', 50, [`${whose[0]}: lo siguiente es ${name(next)}`, `${whose[1]}: ${name(next)} is next`], from, { item: next, of: 'mine' });
+  }
 
   // 1. What to buy.
   // The purchases of the first minutes, only when they apply: the first cheap one the gold in sight already pays (owner, Dec 28 2026: a tip, not a box that is always there).
@@ -72,11 +93,11 @@ export function plays(m: Moment): Cand[] {
 
   // What the panel already knows of this hero, this position and this minute.
   const cues = plan && m.live ? coach(plan, { match: { ...m.live, taps: [] }, got, knows }, t, (k) => name(k)) : [], cue = (k: string) => cues.find((x) => x.k === k), aim = <K extends Plan['aims'][number]['k']>(k: K) => plan?.aims.find((x): x is Extract<Plan['aims'][number], { k: K }> => x.k === k);
-  const hidden = cue('unseen'); if (hidden) add(hidden.id, 'item', 37, hidden.line, hidden.why, { foe: hidden.foe, item: hidden.item, tone: 'yellow' });
+  const hidden = cue('unseen'); if (hidden) add(hidden.id, 'item', 37, hidden.line, hidden.why, { foe: hidden.foe, item: hidden.item, tone: 'yellow', of: 'shop' });
   const kit = cue('kit'); if (kit && help) add(kit.id, 'item', 24, [`${kit.line[0]}: es lo normal en tu rol`, `${kit.line[1]}: it is the usual in your role`], kit.why, { item: kit.item });
 
   // A new tier of neutral items: what this role crafts the most with this hero, the moment it can be made.
-  for (const x of plan?.craft ?? []) if (t >= x.at && t < x.at + 150) add(`craft:${x.tier}`, 'item', bad || good ? 40 : 52, both((l, es) => (es ? `Ya puedes fabricar un neutral de nivel ${x.tier}: ${x.name.en}, el más usado con ${me.name} (${pct(x.n / x.of, l, 0)})` : `You can craft a tier ${x.tier} neutral item now: ${x.name.en}, the most used on ${me.name} (${pct(x.n / x.of, l, 0)})`)), both((l, es) => (es ? `${games(x.n, l)} de ${games(x.of, l)} partidas en tu rol. Cuesta ${x.cost} de Neutralita, que sueltan los campamentos de la jungla. Tu casilla de neutral no se lee.` : `${games(x.n, l)} of ${games(x.of, l)} games in your role. It costs ${x.cost} Madstone, which jungle camps drop. Your neutral slot is not read.`)));
+  for (const x of plan?.craft ?? []) if (t >= x.at && t < x.at + 150) add(`craft:${x.tier}`, 'item', bad || good ? 40 : 52, both((l, es) => (es ? `Neutral de nivel ${x.tier}: elige ${x.name.en} (${pct(x.n / x.of, l, 0)})${x.or ? `; si no te sale, ${x.or.name.en} (${pct(x.or.n / x.of, l, 0)})` : ''}` : `Tier ${x.tier} neutral: choose ${x.name.en} (${pct(x.n / x.of, l, 0)})${x.or ? `; if not offered, ${x.or.name.en} (${pct(x.or.n / x.of, l, 0)})` : ''}`)), both((l, es) => (es ? `${games(x.n, l)} de ${games(x.of, l)} partidas en tu rol. Cuesta ${x.cost} de Neutralita, que sueltan los campamentos de la jungla. Los que te ofrece no se leen de la pantalla.` : `${games(x.n, l)} of ${games(x.of, l)} games in your role. It costs ${x.cost} Madstone, which jungle camps drop. The ones it offers you are not read from the screen.`)), { of: 'neutral' });
 
   // 2. Where to be.
   if (m.swing.them >= 3 && m.swing.us < m.swing.them && t > 240) add(`down:${f ?? 'even'}`, 'move', 80, good ? [`Cayeron ${m.swing.them} de los tuyos: no regales la ventaja, limpia oleadas hasta que vuelvan`, `${m.swing.them} of your team fell: don't give the lead away, clear waves until they are back`] : bad ? [`Cayeron ${m.swing.them} de los tuyos: no defiendas solo, limpia la oleada y retírate`, `${m.swing.them} of your team fell: don't defend alone, clear the wave and back off`] : [`Cayeron ${m.swing.them} de los tuyos: no vayas solo, defiende junto a la torre hasta que vuelvan`, `${m.swing.them} of your team fell: don't go alone, defend by the tower until they are back`], ['Lo dice el marcador de arriba: subió para ellos en menos de medio minuto.', 'The score at the top says so: it went up for them in less than half a minute.'], { tone: 'yellow', now: true, again: 600 });

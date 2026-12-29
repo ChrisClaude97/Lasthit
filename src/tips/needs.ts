@@ -28,7 +28,7 @@ export const hitsOf = (h: Hero): Ability[] => h.ab.filter((a) => HITS.includes(a
 export interface Asked { t: number; pos: number; foes: Hero[]; rival?: number[]; items: string[] | null; gold: number | null; goods: Record<string, Item>; name: (k: string) => string }
 export function needs({ t, pos, foes, rival = [], items, gold, goods, name }: Asked): Cand[] {
   if (!items) return []; const out: Cand[] = [], got = (l: string[]) => l.some((k) => has(items, k, goods)), near = (h: Hero) => (rival.includes(h.id) ? 1 : 0), bag: Say = ['No está en tus 6 casillas; lo que haya en la mochila no se ve.', "It isn't in your 6 slots; what is in the backpack is not seen."];
-  const add = (id: string, p: number, foe: Hero, item: string, line: Say, why: Say, x: Partial<Cand> = {}) => out.push({ id, kind: 'item', tone: 'green', calm: true, p, foe: foe.id, item, line, why, ...x });
+  const add = (id: string, p: number, foe: Hero, item: string, line: Say, why: Say, x: Partial<Cand> = {}) => out.push({ id, kind: 'item', of: 'shop', tone: 'green', calm: true, p, foe: foe.id, item, line, why, ...x });
   // 1. Somebody casts all the time: each cast near them is life and mana for whoever has a stick.
   const quick = foes.flatMap((h) => { const a = fastOf(h); return a ? [{ h, a, cd: first(a.cd) }] : []; }).sort((a, b) => near(b.h) - near(a.h) || a.cd - b.cd)[0];
   if (quick && t >= STICKS[0] && t <= STICKS[1] && !got(['magic_stick'])) {

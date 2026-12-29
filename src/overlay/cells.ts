@@ -3,7 +3,7 @@
  * own times, and from what the person marked with a key. Nothing here knows more than that, and what isn't known is written with a question mark.
  * Only numbers and names here, no pictures: tests can play a whole match in a moment. The drawing is in src/overlay/draw.ts.
  */
-import { bigOf, KEYS, levels, marksOf, span, stateOf, tapOf, type Key, type Mark } from '../panel/live';
+import { bigOf, kindsOn, KEYS, levels, marksOf, span, stateOf, tapOf, type Key, type Mark } from '../panel/live';
 import { AEGIS, alive, coming, glyphs, LOTUS, roshanBack, SKY, TORMENTOR, type Match, type Thing } from '../timings';
 import type { Hero, Item } from '../types';
 
@@ -52,7 +52,13 @@ export interface World { hero(id: number): Hero | undefined; items: Record<strin
 const tone = (left: number): Tone => (left <= NOW ? 'now' : left <= SOON ? 'soon' : 'calm');
 export const near = (x: Cell, before = NEAR) => x.kind === 'ult' || x.kind === 'bkb' || x.left === null || x.tone === 'may' || x.left <= (x.kind === 'sky' ? Math.min(SOON, before) : before);
 /** Still worth saying at this minute, by their position or their own choice. */
-const open = (o: Overlay, k: Show, at: number) => !o.till?.[k] || at <= o.till[k]! * 60;
+/** What is chosen to be seen over the game, and until which minute. */
+export type Shown = Pick<Overlay, 'show' | 'till'>;
+/** What is said out loud: only what is on the same list as the row, so one switch turns both (owner, Dec 29 2026). The camps to stack are only said. `l` null: the list hasn't come yet. */
+export function spoken(x: { on: Thing[]; foes: boolean; kinds?: Key[] }, l: Shown | null): { on: Thing[]; foes: boolean; kinds: Key[] } {
+  const has = (k: string) => !l || l.show.includes(k as Show), kinds = kindsOn(x).filter(has); return { on: x.on.filter((k) => k === 'stack' || has(k)), foes: kinds.length > 0, kinds };
+}
+export const open = (o: Shown, k: Show, at: number) => !o.till?.[k] || at <= o.till[k]! * 60;
 /** The next one of each kind of rune. */
 function runes(m: Match, now: number, o: Overlay): Cell[] {
   const on = RUNES.filter((k) => o.show.includes(k) && !m.off?.includes(k)), list = coming(m, now, on as Thing[]);

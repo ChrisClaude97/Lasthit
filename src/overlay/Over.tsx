@@ -39,7 +39,8 @@ export function sample(o: Overlay): { list: Cell[]; more: number } {
 
 /** The row over the game: what its keys do in every browser, and what it draws when the program for Windows is there. */
 function useRow() {
-  const { t, lang, door, pos } = useStore(), w = t.ov, { match, setup, drop, move, level, away, last, holds } = useMatch(), { keys, setKeys, lost, hand, why, found } = useScan(), /** Until they choose, what shows goes by the position they play. */ o = useMemo(() => forPos(keys.over ?? START, pos), [keys.over, pos]);
+  const { t, lang, door, pos } = useStore(), w = t.ov, { match, setup, drop, move, level, away, last, holds, follow } = useMatch(), { keys, setKeys, lost, hand, why, found } = useScan(), /** Until they choose, what shows goes by the position they play. */ o = useMemo(() => forPos(keys.over ?? START, pos), [keys.over, pos]);
+  useEffect(() => { follow({ show: o.show, till: o.till }); }, [follow, o.show, o.till]);
   const [on, setOn] = useState<string | null>(null), [hid, setHid] = useState(false), [moving, setMoving] = useState(false), [game, setGame] = useState<Game | null>(null), [note, setNote] = useState<{ text: string; at: number } | null>(null), /** The test notice over the game: when it was asked for. */ [probe, setProbe] = useState(0);
   useEffect(() => { if (!on) return; const id = setTimeout(() => setOn(null), CHOSEN); return () => clearTimeout(id); }, [on, note]);
   useEffect(() => { if (!match) setOn(null); }, [match]);

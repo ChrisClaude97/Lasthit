@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { CARD_KEYS } from '../src/zone/text';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
@@ -33,8 +34,8 @@ test('4. boots that changed places this week: the plan names the new ones and sa
   }
   assert.match(read('src/hero/Overview.tsx'), /<Turn hero=\{hero\} \/>/);
 });
-test('10. the panel has three tabs on every page (owner, Dec 28 2026), and what is not on the map yet is not green', () => {
-  const p = read('src/screens/Panel.tsx'), side = /const TABS: Tab\[\] = \[(.*?)\]/.exec(p)![1]; assert.equal(side, "'game', 'over', 'alerts'"); assert.equal(p.match(/<Tabs /g)?.length, 1); for (const k of ['draft', 'lane', 'buy', 'farm']) assert.ok(p.includes(`'${k}'`), k);
+test('10. the panel has no tabs: its first page has the six cards (owner, Dec 29 2026), and what is not on the map yet is not green', () => {
+  const p = read('src/screens/Panel.tsx'); assert.doesNotMatch(p, /<Tabs |TABS/); assert.deepEqual(CARD_KEYS, ['picks', 'build', 'foes', 'neutral', 'alerts', 'you']); for (const k of ['draft', 'lane', 'buy', 'farm']) assert.ok(p.includes(`'${k}'`), k);
   const g = read('src/panel/Game.tsx'); assert.match(g, /not: \{ bg: c\.card, ink: c\.dim/); assert.ok(!g.includes('`away||'));
   // A paused clock never says that it goes on.
   assert.match(read('src/scan/Auto.tsx'), /match\.held !== null \? k\.offHeld/); for (const w of [/el reloj está en pausa/, /the clock is paused/]) assert.match(read('src/scan/text.ts'), w);
@@ -45,7 +46,7 @@ test('11. camps are warned 15 seconds before at most, and the rest when the pers
   const camps = said.filter((x) => x[1] === 'stack'); assert.ok(camps.length === 4 && camps.every((x) => x[0] % 60 === 45 && x[2] === 15), JSON.stringify(camps)); assert.ok(said.some((x) => x[1] === 'power' && x[0] === 300 && x[2] === 60));
 });
 test('11. trying the voice answers in 4 seconds or less, and says so when it did not sound', () => {
-  const v = read('src/voice.ts'), n = Number(/ANSWER = (\d+)/.exec(v)![1]); assert.ok(n <= 4000); assert.match(read('src/screens/Panel.tsx'), /setHeard\('none'\); \}, ANSWER\)/);
+  const v = read('src/voice.ts'), n = Number(/ANSWER = (\d+)/.exec(v)![1]); assert.ok(n <= 4000); assert.match(read('src/zone/Cards.tsx'), /setHeard\('none'\); \}, ANSWER\)/);
   for (const l of ['es', 'en'] as const) assert.ok(JSON.stringify(doorText[l], (_, x) => (typeof x === 'function' ? String(x) : x)).includes(l === 'es' ? 'este navegador no deja salir sonido' : "this browser isn't letting any sound out"));
 });
 test('12. a page that says farm route lists its camps', () => {

@@ -15,5 +15,7 @@ export function TipsProvider({ children }: { children: ReactNode }) {
   }, [open, parts]);
   return <Context.Provider value={{ parts, x }}>{open && parts ? <parts.Engine give={setX} /> : null}{children}</Context.Provider>;
 }
-/** Their part of the page of the overlay, for whoever is signed in. */
+/** What they are reading and the ones that came out, for whoever is signed in. */
 export function TipsDoor() { const { me, plan } = useServer(), { parts, x } = useContext(Context); return mayTip(me, plan) && parts && x ? <parts.TipsCard x={x} /> : null; }
+/** The live tips, once they are here: to show an example over the game. */
+export const useTips = () => useContext(Context).x;

@@ -2,7 +2,7 @@
  * What to pick with the heroes already taken on the screen: five at most, each with its reason in numbers, what to avoid and who is the most dangerous. Pure.
  * The numbers against and with other heroes are the guide's, of 7k or more. The one of the person's medal is OpenDota's public count of the last 7 days, and says so.
  */
-import { margin, suggest, thinRate, against, type Suggestion } from '../stats';
+import { margin, suggest, thinRate, against, total, type Suggestion } from '../stats';
 import type { Hero, Snapshot } from '../types';
 import { winners } from './options';
 import { dangerOf, five, type Danger, type Five, type Own } from './five';
@@ -14,7 +14,9 @@ export type Tag = 'best' | 'mine' | 'patch';
 export interface Beats { id: number; n: number; wr: number }
 export interface Choice { id: number; tag: Tag; mine: boolean; /** The rival it beats the most and the ally it wins the most with, beyond what both usually win. */ vs?: Beats; al?: Beats; own?: Own; medal?: [n: number, won: number]; /** At 7k or more, in that position. */ high?: { n: number; wr: number } }
 export interface Bad { id: number; by: number; n: number; wr: number }
-export interface Now { list: Choice[]; avoid: Bad[]; danger: Danger | null }
+/** A hero to ban: the one of theirs it beats, or how much it wins in the patch when none of theirs is known. */
+export interface Ban { id: number; beats?: number; n: number; wr: number }
+export interface Now { list: Choice[]; avoid: Bad[]; danger: Danger | null; /** Only while nobody has been picked. */ ban?: Ban[] }
 const top = (r: Suggestion | undefined, kind: 'vs' | 'al'): Beats | undefined => { const e = r?.parts.filter((p) => p.kind === kind && p.e && p.e.lift > 0 && p.e.wr > 0.5).map((p) => p.e!).sort((a, b) => b.lift * Math.min(1, b.n / 300) - a.lift * Math.min(1, a.n / 300))[0]; return e && { id: e.id, n: e.n, wr: e.wr }; };
 /** What heroStats gives for one medal, 1 to 8. Without counts for it (Immortal has none), nothing. */
 export function medalOf(rows: Record<string, unknown>[], medal: number | null): Medal | null {
@@ -31,4 +33,17 @@ export function pickNow(snap: Snapshot, heroes: Map<number, Hero>, o: { foes: nu
   const worst = (id: number): Bad | null => o.foes.flatMap((f) => { const x = against(snap, id, [f]), e = by.get(id)?.parts.find((p) => p.kind === 'vs' && p.id === f)?.e; return x && e && e.lift < 0 && x.wr + margin(x.n) < 0.5 ? [{ id, by: f, n: x.n, wr: x.wr }] : []; }).sort((a, b) => a.wr - b.wr)[0] ?? null;
   const taken = new Set([...o.foes, ...o.mates, ...out.map((x) => x.id)]), order = [...yours, ...[...draft].reverse().map((r) => r.id)].filter((id, i, l) => l.indexOf(id) === i && !taken.has(id)), avoid = order.flatMap((id) => worst(id) ?? []).slice(0, 3);
   return { list: out, avoid, danger: o.foes.length ? dangerOf(snap, o.foes.flatMap((id) => heroes.get(id) ?? []), o.mates) : null };
+}
+
+/**
+ * Who to ban before anybody picks: the heroes that beat the ones this person plays, beyond what chance gives, the most seen first. With none of theirs known, the ones that win the most with the most games.
+ * `plays`: how many of their heroes are looked at.
+ */
+export function bansNow(snap: Snapshot, o: { pos: number; own: Own[]; fav: number[] }, plays = 3): Ban[] {
+  const { mine } = five(snap, { foes: [], mates: [], pos: o.pos, own: o.own, fav: o.fav }), ours = mine.slice(0, plays).map((x) => x.id), all = Object.keys(snap.heroes).map(Number), seen = (id: number) => total(snap.heroes[id]?.br)[0], most = Math.max(1, ...all.map(seen));
+  const hard = ours.flatMap((me) => all.flatMap((id) => { if (id === me || ours.includes(id)) return []; const x = against(snap, me, [id]); return x && x.wr + margin(x.n) < 0.5 ? [{ id, beats: me, n: x.n, wr: 1 - x.wr, w: (0.5 - x.wr) * Math.sqrt(seen(id) / most) }] : []; })).sort((a, b) => b.w - a.w);
+  const out: Ban[] = []; for (const { w: _, ...x } of hard) if (out.length < 3 && !out.some((y) => y.id === x.id)) out.push(x);
+  // Sure to win more than half, and picked often enough to be worth a ban.
+  const rate = (id: number) => { const [n, w] = total(snap.heroes[id]?.br); return { id, n, wr: n ? w / n : 0 }; }, top1 = all.map(rate).filter((x) => x.n >= most / 8 && x.wr - margin(x.n) > 0.5 && !ours.includes(x.id) && !out.some((y) => y.id === x.id)).sort((a, b) => (b.wr - margin(b.n)) - (a.wr - margin(a.n)));
+  return [...out, ...top1].slice(0, 3);
 }

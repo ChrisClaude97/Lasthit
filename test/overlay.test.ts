@@ -48,7 +48,7 @@ test('a mark that is still far is said for a moment, so that the player knows th
   assert.deepEqual(say(a, b, 1000), [true, `${id}back`]); assert.deepEqual(say(b, undone(b), 1010), [false, `${id}back`]); assert.deepEqual(say(a, { ...a, roshan: [1000] }, 1000), [true, 'roshan']); assert.deepEqual(say(a, { ...a, tormentor: [1000] }, 1000), [true, 'tormentor']);
   // What the row already shows needs no words, nor what they don't want to see, nor another match, nor nothing new.
   assert.equal(say(a, { ...a, taps: tapped([], { id, k: 'bkb', at: 1000 }) }, 1000), null); assert.equal(say(b, undone(b), 1400), null); assert.equal(say(a, b, 1000, all), null); assert.equal(say(a, b, 1000, { ...START, show: ['ult'] }), null); assert.equal(say(b, match({ zero: 1e6 }), 1010), null); assert.equal(say(b, { ...b }, 1010), null);
-  assert.equal(es.kept('RECOMPRA Sven'), 'Anotado: RECOMPRA Sven'); assert.match(es.whenNote, /2 minutos/); assert.match(en.whenNote, /2 minutes/); assert.match(readFileSync('src/overlay/Over.tsx', 'utf8'), /heard\(was, match/);
+  assert.equal(es.kept('RECOMPRA Sven'), 'Anotado: RECOMPRA Sven'); assert.match(es.late, /2 minutos/); assert.match(en.late, /2 minutes/); assert.match(readFileSync('src/overlay/Over.tsx', 'utf8'), /heard\(was, match/);
 });
 test('Roshan only counts from a death that was marked: 8 to 11 minutes after the first one, shorter after the next', () => {
   assert.equal(one(at(match(), 1200, all), 'roshan'), undefined); const m = match({ roshan: [1000] }), r = (t: number) => { const x = one(at(m, t, all), 'roshan'); return x && [x.left, x.tone]; };
@@ -114,8 +114,8 @@ test('the program for Windows only draws: nothing of it reads or touches the gam
 test('the row and the program are for every account, not only the owner, and nothing says it is being tested', () => {
   assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
   // Its countdowns need an account; without one the program shows the tab and says why the row is off.
-  assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| \(\(!!me \|\| \(door === 'in' && state !== 'ok'\)\) && mayOver\(plan, Date\.now\(\)\)\)/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/screens/Panel.tsx'), /const TABS: Tab\[\] = \[.*'over', 'alerts'\]/);
-  for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
+  assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| \(\(!!me \|\| \(door === 'in' && state !== 'ok'\)\) && mayOver\(plan, Date\.now\(\)\)\)/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/zone/Home.tsx'), /testID="zone-links"/);
+  for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/screens/Panel.tsx', 'src/zone/Home.tsx', 'src/zone/Cards.tsx', 'src/zone/Spot.tsx', 'src/zone/text.ts']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
   // Reading the match from the screen does say it, until the owner tries it in a real one (December 28, 2026). It isn't for the owner only either.
   assert.doesNotMatch(src('src/scan/text.ts'), /solo lo ves tú|only you see/);
   // Without an account the way to get one is there, and with one the button to download.
@@ -148,7 +148,7 @@ test('an older program is offered the new one, and the number offered is the one
   const y = readFileSync('.github/workflows/windows.yml', 'utf8'); assert.match(y, /WINDOWS_V/); assert.match(y, /if: \$\{\{ inputs\.tips \|\| inputs\.trial \|\| inputs\.publish \}\}/);
 });
 test('in a browser the page of the overlay has the steps and no switch that would seem to work', () => {
-  const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(p, /\{over \? <Turn label=\{w\.on\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); // What was measured on a real Windows (Dec 27 2026): more work for the processor. Fewer FPS could not be shown there, so it isn't said.
+  const p = readFileSync('src/overlay/OverPage.tsx', 'utf8'); assert.match(readFileSync('src/zone/Cards.tsx', 'utf8'), /\{host\?\.over \? <Line label=\{z\.over\}/); assert.match(p, /testID="over-steps"/); assert.equal(es.steps.length, 3); assert.equal(en.steps.length, 3); // What was measured on a real Windows (Dec 27 2026): more work for the processor. Fewer FPS could not be shown there, so it isn't said.
   assert.match(es.twice, /dos detectores a la vez/); assert.match(en.twice, /two detectors at once/); for (const x of [es, en]) assert.doesNotMatch(x.twice, /FPS/);
 });
 test('with a single screen the panel stays behind the game unless they choose otherwise', () => { const o = readFileSync('src/overlay/Over.tsx', 'utf8'); assert.match(o, /isExtended === false/); assert.match(o, /useState\(!ALONE\)/); });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { FOES, ITEMS, LEFT_OUT, LINES, MINE, OWN, type Say, type Threat, type Way } from '../src/tips/base';
-import { KINDS } from '../src/tips/set';
+import { SWITCHES, switchOf } from '../src/tips/set';
 import { closed, COST, fresh, GAMES, MISSING, MOST, QUICK, step, STRETCH, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
 import { variantsOf } from '../src/pick';
 import type { Ability, Hero, Snapshot, StaticData } from '../src/types';
@@ -109,7 +109,7 @@ test('what the player marks is said once, with the second it can be back', () =>
   const h = hero('magnataur'); let r = fresh(); const s = scene('juggernaut', 1, HARD), out: Tip[] = []; for (let t = 0; t < 900; t++) { const was = r.last; r = step(r, { ...s, taps: t >= 700 ? [{ id: h.id, k: 'ult', at: 700 }] : [] }, t); if (r.last !== was && r.now?.id.endsWith(':used')) out.push(r.now); } assert.equal(out.length, 1); assert.match(out[0].line[0], /^Magnus gastó Reverse Polarity: pelea antes de 1\d:\d\d$/);
 });
 test('a kind that is off says nothing, a closed tip goes away, and a pause brings nothing new', () => {
-  const all = KINDS.map((k) => play(scene('juggernaut', 1, HARD, { off: KINDS.filter((x) => x !== k) }), 2400, [['manta', 1100]])); all.forEach((l, i) => assert.ok(l.every((x) => x.kind === KINDS[i]), KINDS[i])); assert.deepEqual(play(scene('juggernaut', 1, HARD, { off: [...KINDS] }), 2400, [['manta', 1100]]), []);
+  const all = SWITCHES.map((k) => play(scene('juggernaut', 1, HARD, { off: SWITCHES.filter((x) => x !== k) }), 2400, [['manta', 1100]])); all.forEach((l, i) => assert.ok(l.every((x) => switchOf(x) === SWITCHES[i]), SWITCHES[i])); assert.deepEqual(play(scene('juggernaut', 1, HARD, { off: [...SWITCHES] }), 2400, [['manta', 1100]]), []);
   let r = step(fresh(), scene('juggernaut', 1, HARD), 0); assert.ok(r.now); r = closed(r); assert.equal(r.now, null); r = step(r, scene('juggernaut', 1, HARD), 5); assert.equal(r.now, null);
   let p = step(fresh(), scene('juggernaut', 1, HARD), 100); const one = p.now!.id; for (let i = 0; i < 500; i++) p = step(p, scene('juggernaut', 1, HARD), 100); assert.equal(p.now!.id, one);
   // The clock is put back: what is on the screen doesn't stay for minutes.

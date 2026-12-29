@@ -21,7 +21,8 @@ import { drawTip, sizeOfTip, type Line } from './draw';
 import { doubt, GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
 import type { Form, FormData, Stats } from './form';
 import { SCROLL, scrollIn, nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, hurry, itemsIn, LOW, MAP, pack, placeOf, seenOn, unsaid, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
-import { mayTip, TIPS, type TipSet } from './set';
+import { useBackup } from './backup';
+import { groupOf, mayTip, someTip, switchOf, TIPS, type Group, type TipSet } from './set';
 import { tipText } from './text';
 import { closed, foeOf, fresh, nameOf, phaseAt, sameGame, STAY, step, type Run, type Scene, type Tip } from './tips';
 
@@ -41,16 +42,18 @@ const rest = () => new Promise((r) => setTimeout(r, 0));
 
 /** Everything the tips do. Only who has them brings this file: door.tsx. */
 export function useTipsEngine() {
-  const { lang, foes, me, pos, rival, snap, notes } = useStore(), { me: who, plan: sub } = useServer(), { match, seen: hold } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who, sub), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && set.on, map = on && !set.off.includes('map');
-  const [list, setList] = useState<Said[]>([]), [read, setRead] = useState<Reading>({ items: null, map: null, stats: null, form: null }), [hid, setHid] = useState(false), [example, setExample] = useState(0);
+  const { lang, foes, me, pos, rival, snap, notes } = useStore(), { me: who, plan: sub } = useServer(), { match, seen: hold } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who, sub), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && someTip(set), map = on && !set.off.includes('map');
+  const [list, setList] = useState<Said[]>([]), [read, setRead] = useState<Reading>({ items: null, map: null, stats: null, form: null }), [hid, setHid] = useState(false), [example, setExample] = useState<{ g: Group; at: number } | null>(null);
   const own = useRef<Bag>(bag()), /** Since which second of the match the place of the scroll is empty. */ bare = useRef<number | null>(null), gone = useRef<Scene['gone']>(undefined), figs = useRef(unsure()), run = useRef<{ r: Run; t: number; foes: number[]; me?: number } | null>(null);
   const hero = me ? heroById.get(me) ?? null : null, data = useMemo(() => (on && me ? variantsOf(snap, me, 'ranked', pos || undefined) : null), [on, snap, me, pos]), going = on && !!match && match.held === null && !lost, plan = usePlan(), medal = useMedal(), at = plan?.pos ?? pos;
   /** What somebody of their medal gets for each last hit of 7k or more at minute 10. Only to know whether they are behind: what is said is always the number of 7k or more. */
   const level = useMemo(() => { const n = snap.norms?.ranked?.[at], a = medal ? n?.[medal]?.lh10?.[1] : 0, b = n?.[8]?.lh10?.[1]; return a && b ? Math.min(1, a / b) : null; }, [snap, at, medal]);
   const stand = useMemo((): Scene['stand'] => { if (!on || !hero) return null; const [a, b] = (['es', 'en'] as const).map((l) => standOf(notes, hero, l, snap.patch.id)); return a && b ? { kind: a.kind, why: [a.words.map((x) => (typeof x === 'string' ? x : x.es)).join(''), b.words.map((x) => (typeof x === 'string' ? x : x.en)).join('')] } : null; }, [on, hero, notes, snap]), [form, setForm] = useState<FormData | null>(null);
   useEffect(() => { if (!on || form) return; let live = true; (forms ??= file<FormData>('form').catch(() => { forms = null; return null; })).then((x) => { if (live) setForm(x); }); return () => { live = false; }; }, [on, form]);
+  // Only with a match running, and only for a hero without numbers of its own in this role.
+  const guide = useBackup(going && plan && !plan.g && !set.off.includes('mine') ? plan.hero.id : 0, at);
   const mid = useMemo(() => rivals(snap, foes).find((x) => x.n === 2)?.id, [snap, foes]);
-  const now = useRef({ hero, pos, foes, rival, match, set, data, found, lost, going, hid, w, plan, level, stand, form, parts: notes.parts, mid }); now.current = { hero, pos, foes, rival, match, set, data, found, lost, going, hid, w, plan, level, stand, form, parts: notes.parts, mid };
+  const now = useRef({ hero, pos, foes, rival, match, set, data, found, lost, going, hid, w, plan, level, stand, form, parts: notes.parts, mid, guide }); now.current = { hero, pos, foes, rival, match, set, data, found, lost, going, hid, w, plan, level, stand, form, parts: notes.parts, mid, guide };
 
   const place = { over, shut: keys.b.shut ? w.close(keyName(keys.b.shut, lang)) : '' }, spot = useRef(place); spot.current = place;
   // The person's items, and the minimap only if they turned it on. One look after another, never two at once, and none without a match running.
@@ -93,13 +96,13 @@ export function useTipsEngine() {
     const id = setInterval(() => {
       const x = now.current; if (!x.going || !x.match || !x.hero || !x.foes.length) return; const s = clockOf(x.match, Date.now()), was = run.current;
       if (!was || !sameGame(was, { t: s, foes: x.foes, me: x.hero.id })) { run.current = { r: fresh(), t: s, foes: x.foes, me: x.hero.id }; own.current = bag(); bare.current = null; figs.current = unsure(); setList([]); }
-      const r = run.current!, scene: Scene = { me: x.hero, pos: x.plan?.pos ?? x.pos, foes: x.foes.map((f) => heroById.get(f)).filter((f) => !!f), rival: x.rival, items: own.current.own, taps: x.match.taps ?? [], levels: x.match.lv, gone: gone.current, data: x.data, goods: items, parts: x.parts, off: x.set.off, stats: figs.current.ok, level: x.level, plan: x.plan, form: x.form, match: x.match, stand: x.stand, mid: x.mid, ...(bare.current !== null && s >= bare.current ? { tp: s - bare.current } : {}) };
+      const r = run.current!, scene: Scene = { me: x.hero, pos: x.plan?.pos ?? x.pos, foes: x.foes.map((f) => heroById.get(f)).filter((f) => !!f), rival: x.rival, items: own.current.own, taps: x.match.taps ?? [], levels: x.match.lv, gone: gone.current, data: x.data, goods: items, parts: x.parts, off: x.set.off, stats: figs.current.ok, level: x.level, plan: x.plan, form: x.form, match: x.match, stand: x.stand, mid: x.mid, guide: x.guide, ...(bare.current !== null && s >= bare.current ? { tp: s - bare.current } : {}) };
       const next = step(r.r, scene, s); if (next.now && next.now.at !== r.r.now?.at) { const y = next.now; setList((l) => [...l, y]); } run.current = { r: next, t: s, foes: x.foes, me: x.hero.id };
     }, THINK);
     return () => clearInterval(id);
   }, [on]);
 
-  const picks = usePicks(), choose = picks.act, act = useCallback((a: TipHand) => {
+  const picks = usePicks(example?.g === 'picks' ? example.at : 0), choose = picks.act, act = useCallback((a: TipHand) => {
     // While heroes are being chosen the same keys are for that card.
     if (choose(a) || a === 'side') return; const { w: s } = now.current; if (a === 'quiet') { setHid((v) => { say(v ? s.shown : s.hidden); return !v; }); return; }
     if (!run.current?.r.now) { say(s.nothing); return; } run.current = { ...run.current, r: closed(run.current.r) }; say(s.shut);
@@ -108,18 +111,18 @@ export function useTipsEngine() {
 
   // Over the game, right above the minimap, drawn only when the line changes. It goes away by itself in seconds of the clock on the wall too: with the game paused it would stay.
   useEffect(() => {
-    const paint = host?.tips; if (!on || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined, old = { at: NaN, since: 0 };
+    const paint = host?.tips; if (!ready || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined, old = { at: NaN, since: 0 };
     const turn = () => {
-      const { over: o, shut } = spot.current, { w: s, hid: h, going: go, match: m, lost: l } = now.current, g = o.game, one = run.current?.r.now, test = Date.now() - example < SAMPLE, none = () => { if (was) { was = ''; paint(null); } }; if (one && one.at !== old.at) old = { at: one.at, since: Date.now() }; const tip = one && Date.now() - old.since < STAY * 1000 ? one : null;
+      const { over: o, shut } = spot.current, { w: s, hid: h, going: go, match: m, lost: l } = now.current, g = o.game, one = on ? run.current?.r.now : null, trial = example && example.g !== 'picks' && Date.now() - example.at < SAMPLE ? example.g : null, test = !!trial, none = () => { if (was) { was = ''; paint(null); } }; if (one && one.at !== old.at) old = { at: one.at, since: Date.now() }; const tip = one && Date.now() - old.since < STAY * 1000 ? one : null;
       if (!g?.h || !(test || (tip && !h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
       const i = lang === 'es' ? 0 : 1, line: Line = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : { tone: tip!.tone, ...(tip!.calm ? { calm: true as const } : {}), word: wordOf(s, tip!), text: tip!.line[i], ...(tip!.item ? { item: tip!.item } : {}), ...(tip!.foe ? { hero: heroById.get(tip!.foe) } : {}), ...(tip!.kind === 'item' && tip!.item && tip!.due ? { buy: { name: nameOf(tip!.item, items), due: s.due(Math.max(1, Math.round(tip!.due / 60))) } } : {}), ...(tip!.zone ? { zone: tip!.zone } : {}), tag: s.phases[phaseAt(tip!.at)], hint: shut };
-      const { set: y } = now.current; line.fade = (y.fade ?? 100) / 100; const key = JSON.stringify([line.text, line.tone, line.hint, line.fade, g.w, g.h, y.side, y.big, came]); if (key === was) return; was = key;
-      const z = spotOf(g.w, g.h, sizeOfTip(line).h, y.side ?? 'left', y.big ?? 'm'); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
+      const { set: y } = now.current, card = trial ?? groupOf(switchOf(tip!)), look = y.look?.[card]; line.fade = (look?.fade ?? 100) / 100; const key = JSON.stringify([line.text, line.tone, line.hint, card, look, y.right, g.w, g.h, came]); if (key === was) return; was = key;
+      const z = spotOf(g.w, g.h, sizeOfTip(line).h, card, y); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); paint(null); };
-  }, [on, example, lang]);
+  }, [ready, on, example, lang]);
 
-  return useMemo(() => ({ open, ready, on, map, set, list, read, hid, going, w, test: () => setExample(Date.now()) }), [open, ready, on, map, set, list, read, hid, going, w]);
+  return useMemo(() => ({ open, ready, on, map, set, list, read, hid, going, w, test: (g: Group) => setExample({ g, at: Date.now() }) }), [open, ready, on, map, set, list, read, hid, going, w]);
 }
 /** Keeps them going on every page, and hands them to the page where they are set up. It shows nothing itself. */
 export function Engine({ give }: { give: (x: Live) => void }) { const x = useTipsEngine(); useEffect(() => give(x), [x, give]); return null; }

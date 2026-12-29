@@ -1,4 +1,5 @@
 /** Tips by how the player is doing: their numbers read from the screen, the three states, the lines of each kind and how many come out (owner, Dec 28 2026: "3 a 5 tips cada 10 minutos"). */
+import { zoneText } from '../src/zone/text';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -12,7 +13,7 @@ import { standOf } from '../src/stand';
 import { GOLD, SCORE, settle, STATS, statsIn, unsure } from '../src/tips/figures';
 import { EARLY, formOf, FORMS, LEAST, MARKS, NONE, points, usual, type FormData, type Stats } from '../src/tips/form';
 import { backCost, left } from '../src/tips/plays';
-import { KINDS, TIPS } from '../src/tips/set';
+import { KINDS, SWITCHES, TIPS } from '../src/tips/set';
 import { tipText } from '../src/tips/text';
 import { fresh, HOLD, MOST, QUICK, step, STRETCH, type Scene, type Tip } from '../src/tips/tips';
 import type { Hero, Snapshot, StaticData } from '../src/types';
@@ -80,11 +81,13 @@ test('without their numbers nothing is said about how they are doing, and a play
   for (const [i, h] of stat.heroes.filter((_, j) => j % 10 === 0).entries()) { const pos = mainRole(snap, h.id, opens(snap, h.id)); for (const x of match(h, pos, five(h, i), null)) { assert.ok(!['recover', 'close'].includes(x.kind)); assert.doesNotMatch(x.line.join(' '), /Vas |Van |Llevas |Tienes |Te faltan |Cayeron |vas atrás|You're (behind|ahead)|You have |You need |fell:/, x.line[0]); } }
   const h = hero('sven'), l = match(h, 1, five(h, 2), (t, p) => (t < 1200 ? WAYS.badly(1)(t, p) : NONE)); assert.ok(l.some((x) => x.kind === 'recover' && x.at < 1200)); assert.ok(!l.some((x) => x.at > 1270 && ['recover', 'close'].includes(x.kind)));
 });
+/** The names of the items and of the talents stay as Dota writes them (Sentry Ward): the words of the line are what is looked at. */
+const goodsOut = (y0: string, y = y0.replace(/"[^"]*"/g, 'Talento')) => Object.values(items).map((x) => x.en).filter((n) => / /.test(n)).reduce((a, n) => a.replaceAll(n, 'Objeto'), y);
 test('every line is short, in both languages with the same numbers, has its reason, and claims nothing nobody can see', () => {
   const names = stat.heroes.flatMap((h) => h.ab).flatMap((a) => [a.es, a.en]).filter((x) => /[!—–]/.test(x)), plain = (x: string) => names.reduce((a, n) => a.replaceAll(n, 'Skill'), x), nums = (x: string) => [...x.matchAll(/\d+(?:[.,:]\d+)*/g)].map((m) => m[0].replace(/[.,](\d{3})\b/g, '$1').replace(',', '.')).sort(), all = new Map(some.flatMap((x) => x.l).map((x) => [x.line[0], x])); let long = 0;
   for (const x of all.values()) for (const [i, y] of x.line.entries()) {
     long = Math.max(long, y.length); assert.ok(y.length <= 100, `${y.length}: ${y}`); assert.ok(x.why[i].length > 15, y); assert.doesNotMatch(plain(`${y} ${x.why[i]}`), /undefined|NaN|null|Infinity|\{|—|–|!|\s{2}|\s[,.:]/, y); assert.deepEqual(nums(x.line[0]), nums(x.line[1]), x.line.join(' / ')); assert.ok(y.length > 20);
-    assert.doesNotMatch(y, /está en (el|la) (río|jungla|foso)|viene (hacia|por)|tiene listo|ya tiene|su oro es|en recarga|is (at|in) the (jungle|river|pit)|is coming|has .* ready|on cooldown/i, y); if (!i) assert.doesNotMatch(y, /\b(carry|creeps?|wards?|tier|stun|slow|dispelear|MMR|build)\b/i, y);
+    assert.doesNotMatch(y, /está en (el|la) (río|jungla|foso)|viene (hacia|por)|tiene listo|ya tiene|su oro es|en recarga|is (at|in) the (jungle|river|pit)|is coming|has .* ready|\bon cooldown/i, y); if (!i) assert.doesNotMatch(goodsOut(y), /\b(carry|creeps?|wards?|tier|stun|slow|dispelear|MMR|build)\b/i, y);
   }
   // A share always says out of how many games in its reason.
   for (const x of all.values()) if (/\d ?%/.test(x.line[0])) assert.match(x.why[0], /[\d.]+ (de [\d.]+ (partidas|jugadores)|partidas)|\([\d.]+ partidas|De [\d.]+ partidas/, `${x.line[0]} / ${x.why[0]}`);
@@ -96,5 +99,5 @@ test('buying: what is missing counts the pieces they already have, and the buyba
   const mk = hero('monkey_king'), foes = ['axe', 'lion', 'sniper', 'viper', 'lich'].map((x) => hero(x).id), l = [1, 2].map((pos) => match(mk, pos, foes, WAYS.badly(pos), 2100).filter((x) => x.kind === 'item')); for (const x of l.flat().filter((y) => /^(swap|stay):/.test(y.id))) assert.match(x.why[0], /[\d.]+ de [\d.]+ jugadores de Monkey King de 7k o más y pro que iban mal/); assert.ok(l.flat().some((x) => /^(swap|stay):/.test(x.id)));
 });
 test('the seven kinds and the reminders are on from the start, the missing notice is not, and each has its name, note and word in both languages', () => {
-  assert.deepEqual(KINDS.filter((k) => !TIPS.off.includes(k)), ['item', 'skill', 'move', 'farm', 'goal', 'remind', 'recover', 'close']); for (const w of [tipText.es, tipText.en]) for (const k of KINDS) for (const x of [w.kinds[k], w.notes[k], w.words[k]]) assert.ok(x); assert.match(tipText.es.what, /De 3 a 5 tips cada 10 minutos/); assert.match(tipText.en.what, /3 to 5 tips every 10 minutes/);
+  assert.deepEqual(TIPS.off, ['map']); for (const w of [tipText.es, tipText.en]) for (const k of KINDS) assert.ok(w.words[k]); for (const z of [zoneText.es, zoneText.en]) for (const k of SWITCHES) for (const x of z.sw[k]) assert.ok(x); assert.match(zoneText.es.adviceNote, /De 3 a 5 cada 10 minutos/); assert.match(zoneText.en.adviceNote, /3 to 5 every 10 minutes/);
 });

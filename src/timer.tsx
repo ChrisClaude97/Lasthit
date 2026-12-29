@@ -3,7 +3,8 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
-import { kindsOn, lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Fall, type Key, type Mark, type Tap } from './panel/live';
+import { open, spoken, type Shown } from './overlay/cells';
+import { KEYS, kindsOn, lastMark, moved, returned, span, step, tapped, tooSoon, turned, undone, without, type Fall, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
 import { clockOf, coming, forgotten, leadOf, THINGS, unsure, warnings, type Match, type Next, type Off, type Thing } from './timings';
 import type { Strings } from './i18n';
@@ -25,7 +26,7 @@ export const sentence = (t: Strings, list: Next[], lead: number) => t.gr.sayIn(j
 export const spanOf = (m: Match, x: Pick<Tap, 'id' | 'k'>) => { const h = heroById.get(x.id); return h ? span(h, x.k, items, m.lv?.[x.id], m.tal?.includes(x.id)) : null; };
 export const what = (t: Strings, k: Key) => (k === 'ult' ? t.pn.big : k === 'bkb' ? t.pn.bkb : t.pn.back);
 function useTimer() {
-  const { t, lang } = useStore(), [match, setMatch] = useState<Match | null>(null), [setup, setSetup] = useState<Setup>(START), [last, setLast] = useState<{ text: string; at: number } | null>(null), ready = useRef(false);
+  const { t, lang } = useStore(), [match, setMatch] = useState<Match | null>(null), [chosen, setSetup] = useState<Setup>(START), /** What they chose to see over the game: nothing else is said. */ [shown, follow] = useState<Shown | null>(null), setup = useMemo<Setup>(() => ({ ...chosen, ...spoken(chosen, shown) }), [chosen, shown]), [last, setLast] = useState<{ text: string; at: number } | null>(null), ready = useRef(false);
   /** The detector doesn't see the match right now, so no warning sounds. */ const [blind, setBlind] = useState(false);
   /** The match that was just called over, to go on with it if it wasn't. */ const kept = useRef<Match | null>(null), now = useRef(match); now.current = match;
   /** Who follows the match on the screen: a warning goes through here first, and only sounds if the match is still there. null: nobody looks. */ const gate = useRef<((sound: () => void) => void) | null>(null);
@@ -35,7 +36,7 @@ function useTimer() {
       if (v?.match && Date.now() - v.match.zero < LONGEST) setMatch(v.match);
     }).catch(() => {}).finally(() => { ready.current = true; });
   }, []);
-  useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup })).catch(() => {}); }, [match, setup]);
+  useEffect(() => { if (ready.current) AsyncStorage.setItem(KEY, JSON.stringify({ match, setup: chosen })).catch(() => {}); }, [match, chosen]);
   const warn = useCallback((text: string, said: string[], /** The voice was turned on with this same tap. */ on = setup.voice): Promise<Heard> => { setLast({ text, at: Date.now() }); const x = on ? speak(text, lang, said) : Promise.resolve<Heard>('none'); if (setup.buzz) buzz(); return x; }, [setup, lang]);
   // The recordings of this match, before the first one is needed: the warnings and the enemies somebody marked.
   const marked = (match?.taps ?? []).map((x) => x.id).join(); useEffect(() => { if (match && setup.voice) bring(lang, ['base', ...new Set([setup.lead, ...(setup.on.includes('stack') ? [leadOf('stack', setup.lead)] : [])].map(String)), ...marked.split(',').filter(Boolean).map((x) => `h${x}`)]); }, [!!match, setup.voice, setup.lead, setup.on, lang, marked]);
@@ -48,13 +49,13 @@ function useTimer() {
     activateKeepAwakeAsync(KEY).catch(() => {});
     let from = clockOf(match, Date.now());
     const id = setInterval(() => {
-      const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on), mine = kindsOn(setup), back = returned(match.taps ?? [], (x) => spanOf(match, x), from, to).filter((x) => mine.includes(x.tap.k)); from = to;
+      const to = clockOf(match, Date.now()), list = warnings(match, from, to, setup.lead, setup.on).filter((x) => !shown || x.k === 'stack' || open(shown, x.k, x.at)), mine = kindsOn(setup), back = returned(match.taps ?? [], (x) => spanOf(match, x), from, to).filter((x) => mine.includes(x.tap.k)); from = to;
       const said = [...byLead(list, setup.lead).map(([n, l]) => sentence(t, l, n)), ...back.map(({ tap, sure }) => (sure ? t.pn.sayBack : t.pn.sayMay)(what(t, tap.k), heroById.get(tap.id)!.name))], pieces = [...byLead(list, setup.lead).flatMap(([n, l]) => warned(l, n)), ...back.map(({ tap, sure }) => again(tap.id, tap.k, sure))];
       if (!gate.current && unsure(match, to)) { if (forgotten(match, to)) { finish(); tell(t.ky.over.done); } return; }
       if (said.length) { const text = said.join('. '); if (text === sent.current.text && Date.now() - sent.current.at < 8000) return; sent.current = { text, at: Date.now() }; if (gate.current) gate.current(() => warn(text, pieces)); else warn(text, pieces); }
     }, 400);
     return () => { clearInterval(id); try { deactivateKeepAwake(KEY)?.catch?.(() => {}); } catch { /* It was not on. */ } };
-  }, [running, match, setup, t, warn, finish]);
+  }, [running, match, setup, shown, t, warn, finish]);
   return useMemo(() => {
     const edit = (fn: (m: Match, clock: number) => Match) => setMatch((m) => (m ? fn(m, clockOf(m, Date.now())) : m)), /** The same for what the person marks: it can be undone. */ mark = (fn: (m: Match, clock: number) => Match) => edit((m, now) => ({ ...step(m, fn(m, now)), sure: now, asks: undefined }));
     return {
@@ -78,9 +79,10 @@ function useTimer() {
       takeBack: () => mark((m) => { const x = lastMark(m); return x ? without(m, x) : m; }), /** Any mark, not only the last one. */ drop: (x: Mark) => mark((m) => without(m, x)),
       /** The last thing they did, whatever it was. */ back: () => edit(undone), /** More or fewer seconds left for one mark. */ move: (x: Mark, sec: number) => mark((m, now) => moved(m, x, sec, now)), /** One kind of thing put away until the next match. */ away: (k: Off) => mark((m) => ({ ...m, off: [...(m.off ?? []), k] })),
       /** The player has this item, or doesn't after all. */ got: (k: string, on: boolean) => edit((m) => ({ ...m, got: [...(m.got ?? []).filter((x) => x !== k), ...(on ? [k] : [])] })), /** Seen in their own slots: it only adds. */ seen: (l: string[]) => edit((m) => { const more = l.filter((k) => !m.got?.includes(k)); return more.length ? { ...m, got: [...(m.got ?? []), ...more] } : m; }),
-      end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
+      end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })), follow, /** What they turned off for the voice before there was one switch for both. */ mute: (k: Thing | Key) => (THINGS.includes(k as Thing) ? !chosen.on.includes(k as Thing) : KEYS.includes(k as Key) && !kindsOn(chosen).includes(k as Key)),
+      /** One notice on or off for the voice. */ voiceFor: (k: Thing | Key, on: boolean) => setSetup((v) => (THINGS.includes(k as Thing) ? { ...v, on: THINGS.filter((x) => (x === k ? on : v.on.includes(x))) } : KEYS.includes(k as Key) ? { ...v, ...turned(v, k as Key, on) } : v)),
     };
-  }, [match, setup, last, warn, t, blind, finish]);
+  }, [match, setup, chosen, last, warn, t, blind, finish]);
 }
 const Context = createContext<ReturnType<typeof useTimer> | null>(null);
 export const TimerProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useTimer()}>{children}</Context.Provider>;

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { zoneText } from '../src/zone/text';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { OVER_OPEN, WINDOWS, WINDOWS_V } from '../src/config';
@@ -7,7 +8,7 @@ import { png } from '../pipeline/png';
 import { ACTS, clean, EMPTY, PAD, PAD_OVER, PAD_TIPS, sameKey, TIP_HANDS, usedByDota, withOver } from '../src/scan/keys';
 import { bytes, type Pic } from '../src/scan/see';
 import { bag, Colour, colourOf, goodsOf, headsIn, headsOf, hurry, ICON, itemsIn, KNOWN, LOOKS, LOW, MAP, nearly, pack, placeOf, seenOn, SOLD, watch, type HeadMarks, type Slot, type TipMarks } from '../src/tips/read';
-import { KINDS, mayTip, TIPS, tidyTips } from '../src/tips/set';
+import { KINDS, mayTip, SWITCHES, TIPS, tidyTips } from '../src/tips/set';
 import * as over from '../src/overlay/text';
 import { tipText } from '../src/tips/text';
 import { sameGame } from '../src/tips/tips';
@@ -66,26 +67,28 @@ test("missing: only a rival who is alive, after three looks at a map that was re
 
 test('every account has the tips (owner, Dec 27 2026); whoever has no account sees nothing of them', () => {
   assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), true); assert.equal(mayTip({ owner: false }), true); assert.equal(mayTip({ owner: true }), true); /* With the overlay's plan closed, which is how it is, the server says nothing of it and an account is enough. */ assert.equal(mayTip({}, undefined), true); assert.equal(mayTip({}, { open: true, until: null, ends: false, unpaid: false }), false);
-  const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me, plan\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
+  const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me, plan\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && someTip\(set\), map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
 });
 test("without an account nobody even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
   // Only the door and what is kept in the account are in the program everybody opens.
-  for (const f of readdirSync(`${HERE}/../src`, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x) && !x.startsWith('tips'))) assert.doesNotMatch(read(`src/${f}`), /from '[./]*tips\/(?!door'|set')/, f);
-  const all = [...read('App.tsx').matchAll(/from '\.\/src\/tips\/(\w+)'/g)].map((x) => x[1]); assert.deepEqual(all, ['door']); assert.match(read('src/tips/door.tsx'), /import\('\.\/all'\)/); for (const f of ['door.tsx', 'set.ts']) for (const l of read(`src/tips/${f}`).split('\n').filter((x) => /^import /.test(x))) assert.doesNotMatch(l, /^import (?!type).*'\.\/(all|Live|base|tips|TipsCard|text|draw|read)'/, l);
+  for (const f of readdirSync(`${HERE}/../src`, { recursive: true, encoding: 'utf8' }).filter((x) => /\.tsx?$/.test(x) && !x.startsWith('tips'))) assert.doesNotMatch(read(`src/${f}`), /from '[./]*tips\/(?!door'|set'|card')/, f);
+  const all = [...read('App.tsx').matchAll(/from '\.\/src\/tips\/(\w+)'/g)].map((x) => x[1]); assert.deepEqual(all, ['door']); assert.match(read('src/tips/door.tsx'), /import\('\.\/all'\)/); /* Only its measures: the page draws where each card goes. */ for (const f of ['door.tsx', 'set.ts', 'card.ts']) for (const l of read(`src/tips/${f}`).split('\n').filter((x) => /^import /.test(x))) assert.doesNotMatch(l, /^import (?!type).*'\.\/(all|Live|base|tips|TipsCard|text|draw|read)'/, l);
   const sw = read('public/sw.js'), parts = new Function(`${/const parts = .*;/.exec(sw)![0]} return parts;`)() as (p: string) => string[];
   assert.deepEqual(parts('<meta name="lasthit-marks" content="/data/marks-1.json"><meta name="lasthit-tipmarks" content="/data/tipmarks-1.json"><meta name="lasthit-tipheads" content="/data/tipheads-1.json"><meta name="lasthit-form" content="/data/form-1.json"><meta name="lasthit-data" content="/data/core-1.json /data/pairs-1.json"><script src="/_expo/static/js/web/index-1.js" defer></script>'), ['/data/core-1.json', '/data/pairs-1.json', '/_expo/static/js/web/index-1.js']);
 });
 test('the notice about who is missing is off until each person turns it on, and what they choose is kept in their account', () => {
   // The seven kinds come out by themselves, 3 to 5 every ten minutes (owner, Dec 28 2026). The kinds were others before: whoever had the tips off keeps them off, and the notice of the map stays the way they had chosen it.
-  assert.deepEqual(TIPS, { v: 3, on: true, off: ['map'] }); assert.deepEqual(tidyTips({}), TIPS); assert.deepEqual(tidyTips({ on: false, off: ['map'] }), { ...TIPS, on: false }); assert.deepEqual(tidyTips({ v: 2, on: false, off: ['map', 'coach', 'fight'] }), { ...TIPS, on: false }); assert.deepEqual(tidyTips({ v: 2, on: true, off: ['coach'] }), { ...TIPS, off: [] }); assert.deepEqual(tidyTips({ v: 3, on: true, off: ['farm', 'hack'] }), { v: 3, on: true, off: ['farm'] });
-  const k = clean({ b: { shut: { code: 'Insert' } }, tips: { v: 3, on: true, off: ['farm'] } }); assert.deepEqual(k.tips, { v: 3, on: true, off: ['farm'] }); assert.deepEqual(k.b.shut, { code: 'Insert' }); assert.deepEqual(clean(JSON.parse(JSON.stringify(k))), k); assert.equal(clean({ b: {} }).tips, undefined);
+  assert.deepEqual(TIPS, { v: 4, off: ['map'] }); assert.deepEqual(tidyTips({}), TIPS); const none = { v: 4, off: SWITCHES }; assert.deepEqual(tidyTips({ on: false, off: ['map'] }), none); assert.deepEqual(tidyTips({ v: 2, on: false, off: ['map', 'coach', 'fight'] }), none); assert.deepEqual(tidyTips({ v: 2, on: true, off: ['coach'] }), { v: 4, off: [] }); assert.deepEqual(tidyTips({ v: 3, on: true, off: ['farm', 'hack'] }), { v: 4, off: ['farm'] });
+  // The purchases were one switch: whoever had it off keeps every one of them off.
+  assert.deepEqual(tidyTips({ v: 3, on: true, off: ['item'] }).off, ['start', 'next', 'mine', 'shop', 'versus', 'neutral']); assert.deepEqual(tidyTips({ v: 4, off: ['level', 'hack'], look: { live: { at: { x: 5000, y: 'a' }, big: 'l' }, nope: { big: 's' } } }), { v: 4, off: ['level'], look: { live: { big: 'l' } } });
+  const k = clean({ b: { shut: { code: 'Insert' } }, tips: { v: 3, on: true, off: ['farm'] } }); assert.deepEqual(k.tips, { v: 4, off: ['farm'] }); assert.deepEqual(k.b.shut, { code: 'Insert' }); assert.deepEqual(clean(JSON.parse(JSON.stringify(k))), k); assert.equal(clean({ b: {} }).tips, undefined);
 });
 test('the two keys of the tips are free: neither Dota nor the rest of LastHit uses them', () => {
   const rest = [...Object.values(PAD), ...Object.values(PAD_OVER)]; for (const a of TIP_HANDS) { assert.ok(ACTS.includes(a)); const b = PAD_TIPS[a]!; assert.ok(!usedByDota(b), b.code); assert.ok(!rest.some((x) => sameKey(x!, b)), b.code); }
   const mine = withOver({ ...EMPTY, b: { '1ult': { code: 'Insert' } } }, PAD_TIPS); assert.equal(mine.b.shut, undefined); assert.deepEqual(mine.b.quiet, { code: 'Delete' });
 });
 test('the texts are the same in both languages, name every kind and say what is not promised', () => {
-  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) { assert.ok(x.kinds[k]); assert.ok(x.notes[k]); } assert.match(es.notes.map, /Valve no lo ha aprobado/); assert.match(en.notes.map, /Valve has not approved it/); assert.match(over.es.safe, /no lee su memoria/); assert.match(over.en.safe, /doesn't read its memory/);
+  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) assert.ok(x.words[k]); assert.match(zoneText.es.sw.map[1], /Valve no lo ha aprobado/); assert.match(zoneText.en.sw.map[1], /Valve has not approved it/); assert.match(over.es.safe, /no lee su memoria/); assert.match(over.en.safe, /doesn't read its memory/);
   // The owner's own words of Dec 28 2026: it isn't connected to the game. And what nobody can promise is said too.
   // Said once, on the page they are on (owner, Dec 28 2026): what is on top is a window that isn't connected to the game, and Valve hasn't approved it.
   assert.match(over.es.safe, /No está conectada al juego/); assert.match(over.en.safe, /isn't connected to the game/); assert.match(over.es.valve, /no ha revisado ni aprobado/); assert.match(over.en.valve, /has not reviewed or approved/);

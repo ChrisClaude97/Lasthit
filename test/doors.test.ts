@@ -8,9 +8,9 @@ import { findParts, PARTS } from '../src/sections';
 import type { StaticData } from '../src/types';
 
 const read = (f: string) => readFileSync(f, 'utf8'), { heroes } = JSON.parse(read('src/data/static.json')) as StaticData, LANGS = ['es', 'en'] as const;
-test('every tab of the live panel has its own link, and an unknown one says that it leads nowhere', () => {
+test('every page of the overlay has its own link, and an unknown one says that it leads nowhere', () => {
   for (const k of Object.keys(PANEL) as PanelTab[]) { const link = linkOf({ k: 'panel', tab: k }, heroes); assert.equal(link, `/panel/${PANEL[k]}`); assert.deepEqual(pageOf(link, heroes), { k: 'panel', tab: k }); assert.equal(lostOf(link, heroes), null); }
-  assert.equal(addressOf({ k: 'panel', tab: 'over' }, heroes), '/panel', 'the page writes its tab after it, like the map'); assert.equal(lostOf('/panel/nada', heroes)?.k, 'lost');
+  assert.equal(addressOf({ k: 'panel', tab: 'over' }, heroes), '/panel', 'the page writes its card after it, like the map'); assert.equal(lostOf('/panel/nada', heroes)?.k, 'lost');
   assert.match(read('App.tsx'), /<Panel tab=\{p\.tab\} \/>/);
 });
 test('the search opens what it promises: Steam goes to its own page, that says it needs an account', () => {
@@ -24,10 +24,10 @@ test('the search opens what it promises: Steam goes to its own page, that says i
   for (const l of LANGS) { assert.match(doorText[l].steam.inside, l === 'es' ? /contraseña de Steam no se pide nunca/ : /password is never asked for/); assert.match(doorText[l].steam.guest, l === 'es' ? /^Sin cuenta no/ : /without an account/); }
 });
 test('whoever comes to the overlay by its link without an account sees what it is, and that it needs one', () => {
-  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/screens/Panel.tsx'), /const TABS: Tab\[\] = \[.*'over'/);
+  assert.match(read('src/overlay/OverPage.tsx'), /testID="over-door"/); assert.match(read('src/zone/Home.tsx'), /\['app', \(\) => open\('over'\), app\]/);
 });
 test('the test of the alert: with the voice off it is off too, and with it on it says what sounded', () => {
-  const f = read('src/screens/Panel.tsx'), at = f.indexOf('function Test()'), box = f.slice(at, f.indexOf('function Alerts()')); assert.ok(at > 0);
+  const f = read('src/zone/Cards.tsx'), at = f.indexOf('function Test()'), box = f.slice(at, f.indexOf('function Alerts()')); assert.ok(at > 0);
   assert.match(box, /if \(!setup\.voice\) return <View testID="test-off".*<Button tone="plain" disabled label=\{g\.test\}/); assert.match(box, /change\(\{ voice: true \}\); run\(true\)/); assert.match(box, /testID="test-said" role="status"/); assert.match(box, /testID="test-shown"/);
   const v = read('src/voice.ts'); assert.match(v, /export function speak\([^)]*\): Promise<Heard>/); assert.match(v, /u\.onstart = \(\) => k\('device'\)/);
   for (const l of LANGS) { const w = doorText[l].test; assert.match(w.off, l === 'es' ? /apagada/ : /off/); assert.match(w.none, l === 'es' ? /^No sonó/ : /didn't sound/); assert.ok(w.own('X').includes('X') && w.device('X').includes('X')); }
