@@ -79,7 +79,7 @@ export default function Profile({ me }: { me: Me }) {
       </Section>
       <Section title={t.cr.joinTitle}>
         <Line>{me.owner ? <Button tone="plain" label={t.gr.board} onPress={() => go({ k: 'owner' })} /> : null}<Button tone="plain" label={t.cr.manage} onPress={() => go({ k: 'manage' })} /><Button tone="plain" label={t.me.settings} onPress={() => go({ k: 'settings' })} />
-          <Button tone="plain" label={t.cr.signOut} busy={out.busy} onPress={async () => { if (await out.run(async () => { await leave(); return true; })) { forget(); back(); } }} /></Line>
+          <Button tone="plain" label={t.cr.signOut} busy={out.busy} onPress={async () => { if (await out.run(async () => { await leave(); return true; })) { (me.dotas ?? []).forEach(forget); back(); } }} /></Line>
       </Section>
     </Page>
   );
@@ -105,7 +105,7 @@ export function Manage({ me }: { me: Me }) {
       {blocked.data?.list.length ? <Section title={t.cr.blockedPeople}>{blocked.data.list.map((n) => <View key={n} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Tx bold style={{ flex: 1 }}>{n}</Tx><Button tone="plain" label={t.cr.unblock} onPress={async () => { if (await edit.run(() => call('DELETE', `/api/users/${encodeURIComponent(n)}/block`, {}))) { say(t.say.unblocked(n)); blocked.load(); } }} /></View>)}</Section> : null}
       <Section title={t.cr.deleteAccount} note={t.cr.deleteWhy}>
         <Field label={t.cr.password} value={last} onChangeText={setLast} secureTextEntry autoCapitalize="none" error={gone.fail?.text} />
-        {last ? <Twice label={t.cr.deleteAccount} onPress={async () => { if (await gone.run(() => call('POST', '/api/me/delete', { password: last }))) { await leave(true); forget(); back(); } }} /> : null}
+        {last ? <Twice label={t.cr.deleteAccount} onPress={async () => { if (await gone.run(() => call('POST', '/api/me/delete', { password: last }))) { await leave(true); (me.dotas ?? []).forEach(forget); back(); } }} /> : null}
       </Section>
     </Page>
   );

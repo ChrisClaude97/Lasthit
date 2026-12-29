@@ -42,7 +42,7 @@ export const es = {
   ex: {
     liked: 'En una guía real, tu me gusta sumaría en el ranking. Como esto es un ejemplo, no se guarda.', followed: 'En una guía real recibirías un aviso con cada guía nueva de su autor. Como esto es un ejemplo, no se guarda.', shared: 'Este botón sí funciona: comparte la página de creadores. En una guía real comparte esa guía.', shareText: 'Guías de Dota 2 escritas por jugadores, en LastHit',
     title: 'Así se ve una guía publicada', note: 'Es un ejemplo para que sepas qué esperar. No es una guía real ni tiene autor.', tag: 'EJEMPLO', name: 'Aquí va el título de tu guía', by: 'de tu nombre de usuario',
-    like: 'Suma en el ranking de creadores. Hace falta cuenta gratis, y cada persona cuenta una vez.', follow: 'Quien te sigue recibe un aviso cuando publicas otra guía. Hace falta cuenta gratis.', share: 'Cada guía tiene su propio enlace. Se abre y se comparte sin cuenta.', talk: 'Los lectores preguntan y corrigen debajo de la guía. Hace falta cuenta gratis.', report: 'Está en cada guía, comentario y perfil. Con 5 reportes de cuentas distintas se oculta hasta que una persona decide.',
+    like: 'Suma en el ranking de creadores. Hace falta cuenta gratis, y cada persona cuenta una vez.', follow: 'Quien te sigue recibe un aviso cuando publicas otra guía. Hace falta cuenta gratis.', share: 'Cada guía tiene su propio enlace. Quien lo abra entra con su cuenta, que es gratis.', talk: 'Los lectores preguntan y corrigen debajo de la guía. Hace falta cuenta gratis.', report: 'Está en cada guía, comentario y perfil. Con 5 reportes de cuentas distintas se oculta hasta que una persona decide.',
   },
   deal: {
     open: 'Qué ganas al publicar y cómo se modera', gets: 'Qué ganas al publicar',
@@ -91,7 +91,7 @@ export const en: ClearText = {
   ex: {
     liked: 'On a real guide your like would count in the ranking. This is an example, so it is not saved.', followed: 'On a real guide you would get a notice with every new guide of its author. This is an example, so it is not saved.', shared: 'This button does work: it shares the creators page. On a real guide it shares that guide.', shareText: 'Dota 2 guides written by players, on LastHit',
     title: 'What a published guide looks like', note: 'It is an example, so you know what to expect. It is not a real guide and it has no author.', tag: 'EXAMPLE', name: 'The title of your guide goes here', by: 'by your username',
-    like: 'It counts in the creators ranking. It needs a free account, and each person counts once.', follow: 'Your followers get a notice when you publish another guide. It needs a free account.', share: 'Each guide has its own link. It opens and can be shared without an account.', talk: 'Readers ask and correct below the guide. It needs a free account.', report: 'It is on every guide, comment and profile. With 5 reports from different accounts it is hidden until a person decides.',
+    like: 'It counts in the creators ranking. It needs a free account, and each person counts once.', follow: 'Your followers get a notice when you publish another guide. It needs a free account.', share: 'Each guide has its own link. Whoever opens it signs in with their account, which is free.', talk: 'Readers ask and correct below the guide. It needs a free account.', report: 'It is on every guide, comment and profile. With 5 reports from different accounts it is hidden until a person decides.',
   },
   deal: {
     open: 'What you get when you publish, and how it is moderated', gets: 'What you get when you publish',

@@ -14,6 +14,8 @@ export async function memory(): Promise<Db> {
   const pg = await (shared ??= PGlite.create()); await pg.exec(`drop schema public cascade; create schema public; ${SCHEMA}`);
   return { q: async (sql, args) => (await pg.query(sql, args as any[])).rows as any, tx: (fn) => pg.transaction((t) => fn(async (sql, args) => (await t.query(sql, args as any[])).rows as any)) as any, close: async () => {} };
 }
+/** What the server does each time it starts: the whole list of tables again, over what is there. */
+export const again = async () => { await (await shared!).exec(SCHEMA); };
 export const YT = 'https://youtu.be/dQw4w9WgXcQ';
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status });
 /** TikTok's public page, cut down to the part that says who can see the video. */

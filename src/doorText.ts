@@ -6,8 +6,8 @@ const es = {
   },
   tools: {
     title: 'También en LastHit', note: 'Lo que tienes para jugar, además de las guías.',
-    panel: ['Panel en vivo', 'El reloj de tu partida, las runas, Roshan y las definitivas del rival, en el teléfono o en otra pantalla. Sin cuenta.'], over: ['Overlay encima de Dota 2', 'Los mismos tiempos sobre el juego, con LastHit para Windows. Necesita tu cuenta de LastHit.'],
-    voice: ['Avisos con voz', 'Te avisa en voz alta de runas, Roshan y campamentos. Enciende la voz y pruébala. Sin cuenta.'], steam: ['Conectar Steam', 'Un resumen de cada clasificatoria nueva, al lado de lo normal en tu medalla. Necesita tu cuenta de LastHit.'],
+    panel: ['Panel en vivo', 'El reloj de tu partida, las runas, Roshan y las definitivas del rival, en el teléfono o en otra pantalla.'], over: ['Overlay encima de Dota 2', 'Los mismos tiempos sobre el juego, con LastHit para Windows. Necesita tu cuenta de LastHit.'],
+    voice: ['Avisos con voz', 'Te avisa en voz alta de runas, Roshan y campamentos. Enciende la voz y pruébala.'], steam: ['Conectar Steam', 'Un resumen de cada clasificatoria nueva, al lado de lo normal en tu medalla. Necesita tu cuenta de LastHit.'],
   } as Record<'title' | 'note', string> & Record<'panel' | 'over' | 'voice' | 'steam', [string, string]>,
   over: { need: 'Para usarlo hace falta tu cuenta de LastHit. Es gratis.', enter: 'Entrar o crear cuenta', pc: 'Se prepara en una computadora con Windows: abre esta misma página allí.' },
   test: {
@@ -23,8 +23,8 @@ const en: typeof es = {
   },
   tools: {
     title: 'Also in LastHit', note: 'What you have for playing, besides the guides.',
-    panel: ['Live panel', "Your match clock, runes, Roshan and the enemy's ultimates, on your phone or another screen. No account needed."], over: ['Overlay on top of Dota 2', 'The same times over the game, with LastHit for Windows. It needs your LastHit account.'],
-    voice: ['Voice alerts', 'It tells you out loud about runes, Roshan and camps. Turn the voice on and try it. No account needed.'], steam: ['Connect Steam', 'A summary of your latest ranked games next to what is normal at your medal. It needs your LastHit account.'],
+    panel: ['Live panel', "Your match clock, runes, Roshan and the enemy's ultimates, on your phone or another screen."], over: ['Overlay on top of Dota 2', 'The same times over the game, with LastHit for Windows. It needs your LastHit account.'],
+    voice: ['Voice alerts', 'It tells you out loud about runes, Roshan and camps. Turn the voice on and try it.'], steam: ['Connect Steam', 'A summary of your latest ranked games next to what is normal at your medal. It needs your LastHit account.'],
   },
   over: { need: 'It needs your LastHit account. It is free.', enter: 'Sign in or create account', pc: 'It is set up on a computer with Windows: open this same page there.' },
   test: {

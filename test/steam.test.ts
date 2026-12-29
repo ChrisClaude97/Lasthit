@@ -7,7 +7,7 @@ import { reader } from '../server/reader';
 import { github } from '../server/robot';
 import { countTens, steam } from '../server/steam';
 import { web } from '../server/web';
-import { DAYS, ORIGIN, start } from './server';
+import { again, DAYS, ORIGIN, start } from './server';
 
 const NS = 'http://specs.openid.net/auth/2.0', STEAM = 'https://steamcommunity.com/openid/login', DOTA = 123456, who = (dota: number) => `https://steamcommunity.com/openid/id/${76561197960265728n + BigInt(dota)}`;
 /** What Steam's page puts in the address when it sends somebody back. */
@@ -82,4 +82,24 @@ test('the paid key of OpenDota goes to our own job and to nobody else, the owner
   const x = await world(), boss = await x.join('Jefe', { boss: true }), ask = async (token?: string) => { const r = await x.app.handle({ method: 'GET', path: '/api/robot/key', token, who: 'x' }); return [r.status, JSON.stringify(r.body)]; };
   reader({ app: x.app, robot: async (t) => t === 'robot', key: 'abc-123' });
   assert.deepEqual(await ask('robot'), [200, '{"key":"abc-123"}']); for (const t of [undefined, 'x', boss.token]) { const [s, b] = await ask(t); assert.equal(s, 403); assert.ok(!String(b).includes('abc-123')); }
+});
+test('several Dota accounts: each with its own summaries and permission, one in use, and disconnecting one leaves the others', async () => {
+  const x = await world(), { token } = await x.join('Ana'), bea = await x.join('Bea'), T = 1_790_000_000, block = (i: number) => ({ a: T + i * 100, b: T + i * 100 + 50, n: 10, won: 5, medal: 5, patch: '7.42a', c: { gpm: [3, 5, 10] }, app: [1, 6], h: [[1, 4, 2]] });
+  const add = async (dota: number, t = token) => x.land(answer(x.word(await x.begin(t)), {}, dota), t), me = async (t = token) => { const m = (await x.call('GET', '/api/state', t)).body.me; return [m.dota, m.dotas, m.gift]; }, put = (id: number, i: number) => x.call('POST', '/api/steam/tens', token, { id, was: 0, blocks: [block(i)], slips: {} }), got = async (id: number, t = token) => (await x.call('GET', `/api/steam/tens?id=${id}`, t)).body.kept?.blocks ?? null;
+  assert.equal(await add(11), 'ok'); await x.call('POST', '/api/steam/gift', token, { on: true }); assert.equal((await put(11, 1)).status, 200); x.later(1000);
+  assert.equal(await add(22), 'ok'); assert.deepEqual(await me(), [22, [11, 22], false], 'the new one is in use, and its permission is asked apart'); assert.equal((await put(22, 2)).status, 200);
+  assert.deepEqual([await got(11), await got(22)], [[block(1)], [block(2)]], 'never mixed'); assert.equal((await x.call('POST', '/api/steam/use', token, { id: 11 })).body.dota, 11); assert.deepEqual(await me(), [11, [11, 22], true]);
+  // Only theirs.
+  assert.equal((await x.call('POST', '/api/steam/use', bea.token, { id: 11 })).status, 409); assert.equal((await x.call('POST', '/api/steam/tens', bea.token, { id: 11, was: 0, blocks: [block(3)], slips: {} })).status, 409); assert.equal(await got(11, bea.token), null);
+  // Signing in again brings the same list, and connecting the same one twice adds nothing.
+  assert.equal(await add(11), 'ok'); assert.deepEqual(await me(), [11, [11, 22], true]);
+  for (const n of [33, 44, 55]) assert.equal(await add(n), 'ok'); assert.equal(await add(66), 'many'); assert.equal((await me())[1].length, 5); assert.equal(await add(22), 'ok');
+  assert.equal((await x.call('DELETE', '/api/steam?id=22', token)).status, 200); assert.equal(await got(22), null); assert.deepEqual(await got(11), [block(1)]); assert.deepEqual((await me())[1], [11, 33, 44, 55]); assert.notEqual((await me())[0], 22);
+  await x.call('POST', '/api/steam/use', token, { id: 11 }); await x.call('DELETE', '/api/steam?id=33', token); assert.equal((await me())[0], 11, 'disconnecting another one does not change the one in use');
+});
+test('a database from before several accounts keeps what everybody had', async () => {
+  const x = await world(), { token } = await x.join('Ana'); await x.land(answer(x.word(await x.begin(token))), token);
+  await x.db.q('drop table dotas'); await x.db.q('alter table tens drop constraint tens_pkey'); await x.db.q('alter table tens add constraint tens_pkey primary key (user_id)'); await x.db.q("insert into tens (user_id, dota, until, kept, at) select id, dota, 5, '{\"blocks\":[]}', now() from users where name = 'Ana'"); await x.db.q("update users set dota_gift = true where name = 'Ana'");
+  for (let i = 0; i < 2; i++) await again();
+  assert.deepEqual((await x.db.q('select dota, gift from dotas')).map((d) => [Number(d.dota), d.gift]), [[DOTA, true]]); assert.equal((await x.db.q('select * from tens')).length, 1); assert.equal((await x.db.q("select * from information_schema.key_column_usage where constraint_name = 'tens_pkey'")).length, 2);
 });

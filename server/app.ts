@@ -32,7 +32,7 @@ const HIDE_AT = 5;
 const REASONS = ['insult', 'racism', 'spam', 'wrong', 'other'];
 export const RESERVED = /^(lasthit|valve|dota2?|steam|admin\w*|moderador\w*|moderator\w*|soporte|support|staff|oficial|official|owner|system|sistema)$/;
 
-export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null; /** Their public Dota number, if they connected Steam. */ dota: string | null; dota_gift: boolean }
+export interface User { id: number; name: string; email: string; lang: 'es' | 'en'; verified: boolean; owner: boolean; banned_at: Date | null; created_at: Date; bio: string; channels: Channel[]; photo: string | null; pass: string; prefs: Prefs | null; /** Their public Dota number, if they connected Steam. */ dota: string | null; dota_gift: boolean; /** Every Dota account they connected, oldest first. `dota` is the one in use. */ dotas?: (string | number)[] }
 /** What a person chose, the same on all their devices: their heroes and their positions. */
 export interface Prefs { fav?: number[]; roles?: number[]; /** The live panel's keys (src/scan/keys.ts). */ keys?: unknown; /** Which notifications they want. */ alerts?: { patch: boolean; creators: boolean; mine: boolean; quiet: [number, number] | null } }
 const whole = (v: unknown, max: number, top: number) => [...new Set((Array.isArray(v) ? v : []).map(Number).filter((n) => Number.isInteger(n) && n > 0 && n <= top))].slice(0, max);
@@ -52,7 +52,7 @@ export function createApp(o: Options) {
   const young = (u: User) => !u.verified && !u.owner && now() - new Date(u.created_at).getTime() < AGE;
   async function who(r: Request): Promise<User | null> {
     if (!r.token) return null;
-    const h = hash(r.token), [u] = await db.q<User & { since: Date }>('select u.*, s.at since from sessions s join users u on u.id = s.user_id where s.hash = $1 and s.at > $2', [h, new Date(now() - STAY * DAY)]);
+    const h = hash(r.token), [u] = await db.q<User & { since: Date }>(`select u.*, (select coalesce(json_agg(d.dota order by d.at, d.dota), '[]'::json) from dotas d where d.user_id = u.id) dotas, s.at since from sessions s join users u on u.id = s.user_id where s.hash = $1 and s.at > $2`, [h, new Date(now() - STAY * DAY)]);
     if (!u || u.banned_at) return null;
     // Who keeps coming stays signed in.
     if (new Date(u.since).getTime() < now() - 15 * DAY) { await db.q('update sessions set at = $2 where hash = $1', [h, at()]); r.renewed = true; }
@@ -62,9 +62,9 @@ export function createApp(o: Options) {
   const need = (u: User | null): User => u ?? no(401, 'login');
   const boss = (u: User | null): User => (u?.owner ? u : no(403, 'owner'));
   const open = async (user: number, q: Q = db.q) => { const t = token(); await q('insert into sessions (hash, user_id, at) values ($1,$2,$3)', [hash(t), user, at()]); return t; };
-  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs?.fav ? { fav: u.prefs.fav, roles: u.prefs.roles } : null, alerts: u.prefs?.alerts ?? null, keys: u.prefs?.keys ?? null, dota: u.dota ? Number(u.dota) : null, gift: u.dota_gift, steam: !!o.steam || u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
+  const me = (u: User) => ({ name: u.name, email: u.email, lang: u.lang, bio: u.bio, channels: u.channels, photo: u.photo, verified: u.verified, owner: u.owner, prefs: u.prefs?.fav ? { fav: u.prefs.fav, roles: u.prefs.roles } : null, alerts: u.prefs?.alerts ?? null, keys: u.prefs?.keys ?? null, dota: u.dota ? Number(u.dota) : null, dotas: (u.dotas ?? []).map(Number), gift: u.dota_gift, steam: !!o.steam || u.owner, linksFrom: young(u) ? sec(new Date(new Date(u.created_at).getTime() + AGE)) : null });
 
-  const meOf = async (user: number) => me((await db.q<User>('select * from users where id = $1', [user]))[0]);
+  const meOf = async (user: number) => me((await db.q<User>(`select u.*, (select coalesce(json_agg(d.dota order by d.at, d.dota), '[]'::json) from dotas d where d.user_id = u.id) dotas from users u where u.id = $1`, [user]))[0]);
   /** Refuses bad words. Returns true when a person must look first. */
   function words(fields: Record<string, string>, name = false) {
     let hold = false;

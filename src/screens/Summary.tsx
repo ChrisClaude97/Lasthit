@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { CONNECTED, site, useServer, type Me } from '../creators/api';
 import { Button, Fail, Page, Status, Twice, useOpen, useSend } from '../creators/parts';
@@ -15,16 +15,27 @@ import { say } from '../toast';
 import { c, Card, Head, NoData, s, Section, Tx } from '../ui';
 
 /** How it went at Steam's page: our server sends the browser back with one word. Read once. */
-let landed = Platform.OS === 'web' && typeof location !== 'undefined' ? /^\/summary$/.test(location.pathname) && (/[?&]steam=(ok|no|late|fail)\b/.exec(location.search)?.[1] as 'ok' | 'no' | 'late' | 'fail' | undefined) : undefined;
+let landed = Platform.OS === 'web' && typeof location !== 'undefined' ? /^\/summary$/.test(location.pathname) && (/[?&]steam=(ok|no|late|fail|many)\b/.exec(location.search)?.[1] as 'ok' | 'no' | 'late' | 'fail' | 'many' | undefined) : undefined;
 
 const useSteam = () => { const { call } = useServer(), send = useSend(), open = useOpen(); return { ...send, start: async () => { if (Platform.OS !== 'web') return open(`${site()}/summary`); const x = await send.run(() => call<{ url: string }>('POST', '/api/steam/start', {})); if (x) location.assign(x.url); } }; };
-/** Which account is connected, by its Steam name, and the way to another one: Steam gives the one that is open in that browser, and it may not be the one they play on. */
+/** One of their Dota accounts, by its Steam name. Touching it makes it the one in use. */
+function One({ id, on, use }: { id: number; on: boolean; use: () => void }) {
+  const { t } = useStore(), w = t.ten.acc, is = useWhose(id), name = is?.name ?? `${id}`, medal = is ? t.ten.medals[is.medal] : '';
+  return (
+    <Pressable testID={`dota-${id}`} accessibilityRole="radio" aria-checked={on} accessibilityLabel={[name, medal].filter(Boolean).join(', ')} onPress={on ? undefined : use} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? c.hot : c.line, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ flex: 1 }}><Tx testID={on ? 'steam-name' : undefined} bold>{name}</Tx>{medal ? <Tx size={14} color={c.dim}>{medal}</Tx> : null}</View>{on ? <Tx size={14} bold color={c.hot}>{w.inUse}</Tx> : null}
+    </Pressable>
+  );
+}
+/** Their Dota accounts and the way to add another one. Each has its own games and summaries. Steam gives the one that is open in that browser, and it may not be the one they play on. */
 export function Whose({ id }: { id: number }) {
-  const { t } = useStore(), w = t.ten.acc, is = useWhose(id), { start, busy, fail } = useSteam();
+  const { t } = useStore(), w = t.ten.acc, { me, call, setMe } = useServer(), { start, busy, fail } = useSteam(), to = useSend(), list = me?.dotas?.length ? me.dotas : [id];
+  const use = async (x: number) => { const y = await to.run(() => call<Me>('POST', '/api/steam/use', { id: x })); if (y) setMe(y); };
   return (
     <View style={{ gap: 10 }}>
-      {is ? <Tx testID="steam-name" bold>{w.is(is.name, t.ten.medals[is.medal])}</Tx> : null}<Tx testID="dota-id">{w.id(id)}</Tx><Tx size={14} color={c.dim}>{w.other}</Tx>
-      <Fail text={fail?.text} /><View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.change} busy={busy} onPress={start} /></View>
+      <View testID="dota-accounts" accessibilityRole="radiogroup" accessibilityLabel={w.accounts} style={{ gap: 8 }}>{list.map((x) => <One key={x} id={x} on={x === id} use={() => { if (!to.busy) use(x); }} />)}</View>
+      {list.length > 1 ? <Tx size={14} color={c.dim}>{w.apart}</Tx> : null}<Tx testID="dota-id" size={14} color={c.dim}>{w.id(id)}</Tx><Tx size={14} color={c.dim}>{w.other}</Tx>
+      <Fail text={(to.fail ?? fail)?.text} />{list.length < 5 ? <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.change} busy={busy} onPress={start} /></View> : <Tx size={14}>{w.many}</Tx>}
     </View>
   );
 }
@@ -47,14 +58,14 @@ export function Connect({ short }: { short?: boolean }) {
 export function Yours({ me, id, brief }: { me: Me; id: number; /** The account is already on the page. */ brief?: boolean }) {
   const { t } = useStore(), w = t.ten.acc, { call, setMe } = useServer(), { run, busy, fail } = useSend();
   const gift = async (on: boolean) => { const x = await run(() => call<Me>('POST', '/api/steam/gift', { on })); if (x) setMe(x); };
-  const off = async () => { const x = await run(() => call<Me>('DELETE', '/api/steam')); if (x) { forget(); setMe(x); say(w.gone); } };
+  const off = async () => { const x = await run(() => call<Me>('DELETE', `/api/steam?id=${id}`)); if (x) { forget(id); setMe(x); say(w.gone); } };
   return (
     <Section title={w.yours}>
       <Card style={{ gap: 12 }}>
         <View style={s.between}><Tx bold style={{ flex: 1 }}>{w.gift}</Tx><Toggle label={w.gift} on={!!me.gift} onChange={(v) => { if (!busy) gift(v); }} /></View>
         <Tx size={14}>{w.giftText}</Tx><Tx size={14} color={c.dim}>{w.giftTrue}</Tx>
       </Card>
-      <Card style={{ gap: 12 }}>{brief ? null : <Whose id={id} />}<Tx size={14} color={c.dim}>{w.where}</Tx><Fail text={fail?.text} /><View style={{ alignItems: 'flex-start' }}><Twice label={w.off} onPress={off} /></View></Card>
+      <Card style={{ gap: 12 }}>{brief ? null : <Whose id={id} />}<Tx size={14} color={c.dim}>{w.where}</Tx><Fail text={fail?.text} /><View style={{ alignItems: 'flex-start' }}><Twice key={id} label={(me.dotas?.length ?? 1) > 1 ? w.offOne : w.off} onPress={off} /></View></Card>
     </Section>
   );
 }
@@ -83,6 +94,7 @@ export default function Summary() {
       {told ? <Card><Tx testID="steam-told" bold color={c.bad} accessibilityRole="alert">{w[told]}</Tx></Card> : null}
       {!me ? <Guest open={steam} onEnter={() => go({ k: 'account', act: true })} /> : !me.steam ? <NoData title={w.soon} /> : !g.id ? <Connect /> : (
         <>
+          {(me.dotas?.length ?? 1) > 1 && !other ? <Card testID="dota-top"><Whose id={g.id} /></Card> : null}
           {st && (!g.last || st.wait > 0 || g.busy || g.fail) ? (
             <Card style={{ gap: 10 }}>
               {!g.last ? <WhyNot g={g} /> : null}
@@ -94,7 +106,7 @@ export default function Summary() {
           ) : null}
           {g.last ? <LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} /> : null}
           {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} there={g.there} mine={g.kept?.blocks.length ?? 0} /> : null}
-          <Yours me={me} id={g.id} brief={other} />
+          <Yours me={me} id={g.id} brief={other || (me.dotas?.length ?? 1) > 1} />
         </>
       )}
     </Page>

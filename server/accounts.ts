@@ -46,7 +46,7 @@ export function accounts(o: AccountOptions) {
     if (!free && wait) { const [r] = await db.q("select at from limits where key = $1 and win = '-'", [`again:${h}`]); no(429, 'wait', { wait: Math.max(1, Math.ceil((new Date(r.at).getTime() + RULES.again - now()) / 1000)) }); }
     if (!(await use(db.q, `mail:${h}`, RULES.mailsPerDay))) no(429, 'mails');
   }
-  const enter = async (u: User, q: Q) => ({ token: await app.open(u.id, q), me: app.me(u) });
+  const enter = async (u: User, q: Q) => ({ token: await app.open(u.id, q), me: app.me({ ...u, dotas: (await q('select dota from dotas where user_id = $1 order by at, dota', [u.id])).map((d) => Number(d.dota)) }) });
   const secrets = () => { const code = sixDigits(), link = token(); return { code, link, args: [hash(code), new Date(now() + RULES.code), hash(link), new Date(now() + RULES.link)] }; };
   const letter = (r: { email: string; lang: Lang; decoy: boolean }, s: { code: string; link: string }) => (r.decoy ? mails.already(r.email, r.lang, `${o.origin}/account`) : mails.code(r.email, r.lang, s.code, `${o.origin}/verify#token=${s.link}`));
 
