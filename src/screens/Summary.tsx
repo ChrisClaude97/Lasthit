@@ -103,13 +103,13 @@ export default function Summary() {
               {other ? <Whose id={g.id} /> : null}
               {st.wait > 0 && g.last ? <Tx testID="sum-wait">{w.wait(st.wait)}</Tx> : null}{st.lost > 0 && !g.last ? <Tx size={14} color={c.dim}>{w.lost(st.lost)}</Tx> : null}
               {g.busy ? <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><ActivityIndicator color={c.hot} />{g.last ? <Tx color={c.dim}>{w.reading}</Tx> : null}</View> : g.fail && g.last ? <Tx bold color={c.bad}>{w[g.fail]}</Tx> : null}
-              {g.busy ? null : <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.again} onPress={() => look(g.id!, snap.patch.since, true)} /></View>}
+              {g.busy || g.ten?.rows.length ? null : <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.again} onPress={() => look(g.id!, snap.patch.since, true)} /></View>}
             </Card>
           ) : null}
           {g.ten?.rows.length ? (
             <View style={{ flexDirection: wide && g.last ? 'row' : 'column', gap: 28, alignItems: 'stretch' }}>
               {g.last ? <View style={{ flex: wide ? 3 : undefined }}><LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} end={g.ten.rows.find((x) => x.m === g.last!.g.m)?.e} onPos={(p) => fixPos(g.last!.g.m, p, snap.patch.since)} /></View> : null}
-              <View style={{ flex: wide && g.last ? 2 : undefined }}><LastTen x={g.ten} medal={g.kept!.medal} onPos={(m, p) => fixPos(m, p, snap.patch.since)} /></View>
+              <View style={{ flex: wide && g.last ? 2 : undefined }}><LastTen x={g.ten} medal={g.kept!.medal} busy={g.busy} onSync={() => look(g.id!, snap.patch.since, true)} onPos={(m, p) => fixPos(m, p, snap.patch.since)} /></View>
             </View>
           ) : null}
           {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} there={g.there} mine={g.kept?.blocks.length ?? 0} /> : null}

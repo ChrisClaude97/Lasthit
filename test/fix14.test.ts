@@ -18,6 +18,14 @@ test('4. the first big item of a role is always in its plan by the minute', () =
   assert.ok(plans.length > 300, String(plans.length));
   for (const { at, v, p } of plans) if (p.lead) assert.ok(timeline(v, facts.items)!.some((x) => x.k === p.lead), `${at}: ${p.lead} is missing`);
 });
+test('4. the first big item stays in the plan on both sides of minute 12, bought by few or a piece of a bigger one', () => {
+  // Clockwerk in the middle, Dec 29: Kaya, 29 of 49 first big items, went from minute 11 to 12 and fell out of the plan because Kaya and Sange is built from it.
+  let seen = 0; for (const { at, v, p } of plans) if (p.lead) for (const min of [700, 740]) {
+    const twist = JSON.parse(JSON.stringify(v)); const walk = (o: any) => { if (Array.isArray(o)) { if (o.length > 3 && o[0] === p.lead && typeof o[3] === 'number' && o[3] > 60) o[3] = min; else o.forEach(walk); } else if (o && typeof o === 'object') for (const [k, x] of Object.entries(o)) if (k !== 'big') walk(x); }; walk(twist);
+    const q = itemPlan(twist, facts.items); if (q?.lead !== p.lead) continue; seen++; assert.ok(timeline(twist, facts.items)!.some((x) => x.k === p.lead), `${at}: ${p.lead} at ${min}`);
+  }
+  assert.ok(seen > 400, String(seen));
+});
 test('4. boots that changed places this week: the plan names the new ones and says why, with both counts', () => {
   for (const { at, v, p } of plans) if (p.turn) {
     assert.ok(p.turn.now[0] > p.turn.now[1] && p.turn.all[0] < p.turn.all[1], at); const l = timeline(v, facts.items)!.map((x) => x.k);

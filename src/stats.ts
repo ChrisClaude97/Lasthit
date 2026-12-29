@@ -145,12 +145,12 @@ export function itemPlan(h: HeroView | undefined, items: Record<string, Item>) {
   const single = src.list.filter((e) => e[4] / src.n >= 0.15).sort((a, b) => b[4] - a[4]).map((e) => ({ ...row(e), share: e[4] / src.n, q: 1 }));
   // The whole purchase of a real game, which fits in the gold everybody starts with. With too few of those, the most bought ones for as long as the gold lasts.
   const opens = src.open, start = opens ? opens.l.map(([k, q, m]) => { const e = by.get(k); return /* One same count for all of them: the games that say the whole purchase. */ { k, share: m / opens.n, n: m, wr: e ? row(e).wr : null, at: e?.[3] ?? 0, q }; }) : within(single, items), gold = opens?.gold ?? start.reduce((a, e) => a + items[e.k].c * e.q, 0);
-  const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && !isPart(e));
-  const early = pool.filter((e) => e[3] <= 720 && often(e, 0.2)).sort((a, b) => a[3] - b[3]).map(row);
+  const pool = src.list.filter((e) => items[e[0]] && items[e[0]].k !== 'c' && !starters.has(e[0]) && e[4] / Math.max(1, e[1]) < 0.5 && (e[0] === lead || !isPart(e)));
+  const early = pool.filter((e) => e[3] <= 720 && (often(e, 0.2) || e[0] === lead)).sort((a, b) => a[3] - b[3]).map(row);
   /** The pieces it plays with for minutes before the big item: Dragon Lance is a part of Drow's build as much as the Pike it becomes. */
-  const held = (src.parts ?? []).filter(([k, n, , at]) => items[k] && at > 720 && at <= LATE && often([k, n, 0, at, 0], CORE) && !pool.some((e) => e[0] === k)).map(([k, n, w, at, into, done]): Told => ({ ...row([k, n, w, at, 0]), into, done }));
+  const held = (src.parts ?? []).filter(([k, n, , at]) => items[k] && (k === lead || (at > 720 && at <= LATE && often([k, n, 0, at, 0], CORE))) && !pool.some((e) => e[0] === k)).map(([k, n, w, at, into, done]): Told => ({ ...row([k, n, w, at, 0]), into, done }));
   const core = [...pool.filter((e) => e[3] > 720 && (often(e, CORE) || e[0] === lead)).map(row), ...held].sort((a, b) => a.at - b.at);
-  const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && (e[3] <= 720 ? !often(e, 0.2) : !often(e, CORE) && e[0] !== lead)).sort((a, b) => b[1] - a[1]).map(row);
+  const rest = pool.filter((e) => e[1] >= MIN.item && !KIT.includes(e[0]) && e[0] !== lead && !often(e, e[3] <= 720 ? 0.2 : CORE)).sort((a, b) => b[1] - a[1]).map(row);
   const kit = KIT.map((k) => by.get(k)).filter((e): e is Row => !!e).filter((e) => e[1] / src.n >= 0.15 && e[1] >= MIN.role).sort((a, b) => b[1] - a[1]).map(row);
   const soon = early.filter((e) => !KIT.includes(e.k)), later = core.filter((e) => !KIT.includes(e.k)), out = new Map([...start, ...single].map((e) => [e.k, e.share]));
   /** The whole build in one list: what comes after the lane and, of the first minutes, what costs as much as a big item. Kaya at minute 10 is as much a part of it as the boots at 17. */

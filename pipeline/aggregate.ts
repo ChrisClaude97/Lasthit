@@ -187,11 +187,14 @@ function bought(list: Row[], { heroes, items, purposes, parts }: Facts, match: M
   }
   /** A piece bought late because something bigger is made of it. No page shows it, unless it does something on its own. */
   const does = new Set(Object.values(purposes).flat()), whole = Object.entries(out), piece = (k: string, e: (typeof out)[string]) => !does.has(k) && e.start < 0.1 * games.length && median(e.at) > 720 && whole.some(([b, t]) => items[b].of.includes(k) && t.n >= 0.5 * e.n);
+  const step = steps(games.map((p) => ({ won: p.won, t: start?.get(p.m), first: firsts(p.buy!) })), items, (k) => HIDDEN_ITEMS.has(k), end), begun = new Map<string, number>(); for (const p of games) { const x = opener(p.buy!, items); if (x) begun.set(x[0], (begun.get(x[0]) ?? 0) + 1); }
+  /** The big item most games begin with is named on top of the page: it stays in the list even if something bigger is made of it, unless it is told as a step already. */
+  const lead = [...begun].sort((a, b) => b[1] - a[1])[0]?.[0], told = step.parts?.some((x) => x[0] === lead);
   return {
     n: games.length, w: games.filter((p) => p.won).length,
-    list: whole.filter(([k, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length) && !piece(k, e)).sort((a, b) => b[1].n - a[1].n)
+    list: whole.filter(([k, e]) => e.n >= Math.max(3, KEEP.itemShare * games.length) && ((k === lead && !told) || !piece(k, e))).sort((a, b) => b[1].n - a[1].n)
       .map(([k, e]) => [k, e.n, e.w, median(e.at), e.start] as [string, number, number, number, number]),
-    ...steps(games.map((p) => ({ won: p.won, t: start?.get(p.m), first: firsts(p.buy!) })), items, (k) => HIDDEN_ITEMS.has(k), end), ...((open) => (open ? { open } : {}))(opening(outs(list, match, items, new Map(heroes.map((h) => [h.id, h.melee]))), priceOf(items, parts))),
+    ...step, ...((open) => (open ? { open } : {}))(opening(outs(list, match, items, new Map(heroes.map((h) => [h.id, h.melee]))), priceOf(items, parts))),
   };
 }
 
