@@ -11,7 +11,7 @@ namespace LastHit {
       var data = new byte[w * h * 4]; Marshal.Copy(bits, data, 0, data.Length); Native.SelectObject(mem, old); Native.DeleteObject(picture); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen);
       var seen = 0; for (var i = 0; i < data.Length; i += 400) if (data[i] + data[i + 1] + data[i + 2] > 60) seen++; return Convert.ToBase64String(data).Length > 0 ? seen : 0;
     }
-    static int Now(Rectangle g, bool mid, int x, int y, int w, int h) { var s = g.Height / 1080.0; var got = Eye.Copy(w, h, new Rectangle((int)(g.X + (mid ? g.Width / 2.0 : 0) + x * s), (int)(g.Y + y * s), (int)(w * s), (int)(h * s))); return got == null ? 0 : got.Length; }
+    static int Now(Rectangle g, bool mid, int x, int y, int w, int h) { var s = g.Height / 1080.0; int copies; var got = Eye.Pieces(g, new[] { (mid, x, y, w, h) }, out copies)[0]; return got == null ? 0 : got.Length; }
     public static string Run(string pieces, int every, int seconds) {
       var g = Eye.Game(); if (g == null) return "no game"; var r = g.Value; var took = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<double>>(); var run = System.Diagnostics.Stopwatch.StartNew(); var n = 0; var seen = "";
       while (run.Elapsed.TotalSeconds < seconds) {

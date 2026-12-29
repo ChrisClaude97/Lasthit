@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -26,34 +28,45 @@ namespace LastHit
         {
             var s = game.Height / 1080.0; return Copy(half * 2, tall, new Rectangle((int)Math.Round(game.X + game.Width / 2.0 - half * s), (int)Math.Round(game.Y + from * s), (int)Math.Round(half * 2 * s), (int)Math.Round(tall * s)));
         }
-        /// <summary>The same for a small rectangle that starts anywhere, counted from the middle of the game or from its left edge. Nothing outside the game's window is ever copied.</summary>
-        public static string? Piece(Rectangle game, bool middle, int left, int from, int w, int tall)
-        {
-            var s = game.Height / 1080.0; if (w < 8 || tall < 8 || w * tall > 90_000) return null;
-            int X(int v) => (int)Math.Round(game.X + (middle ? game.Width / 2.0 : 0) + v * s); int Y(int v) => (int)Math.Round(game.Y + v * s);
-            var r = Rectangle.FromLTRB(X(left), Y(from), X(left + w), Y(from + tall)); return game.Contains(r) ? Copy(w, tall, r) : null;
-        }
         /// <summary>
-        /// First the piece as it is, dot by dot, and only then smaller. While Windows takes a piece of the screen the game waits for it: made smaller on the way,
-        /// on a 4K screen, it waited for all of that sum too (owner, Dec 28 2026: "siguen con pérdida de fps").
+        /// The same for small rectangles that start anywhere, counted from the middle of the game or from its left edge. Nothing outside the game's window is ever copied.
+        /// Every time the screen is asked for a piece it is held for about two of its pictures, as long for a small piece as for a large one (measured Dec 29 2026: 33 ms for 160x180 and 34 for 580x580):
+        /// pieces that are near each other come from one single copy, so the game waits once and not three times. `copies`: how many were made.
         /// </summary>
-        internal static string? Copy(int w, int tall, Rectangle r)
+        public static string?[] Pieces(Rectangle game, (bool middle, int left, int from, int w, int tall)[] asked, out int copies)
         {
-            IntPtr screen = Native.GetDC(IntPtr.Zero), a = Native.CreateCompatibleDC(screen), b = Native.CreateCompatibleDC(screen), whole = IntPtr.Zero, small = IntPtr.Zero, bits = IntPtr.Zero;
+            var s = game.Height / 1080.0; var most = game.Width * game.Height / 10; var got = new string?[asked.Length]; var where = new Rectangle[asked.Length]; var groups = new List<(Rectangle all, List<int> who)>();
+            for (var i = 0; i < asked.Length; i++)
+            {
+                var (middle, left, from, w, tall) = asked[i]; if (w < 8 || tall < 8 || w * tall > 90_000) continue;
+                int X(int v) => (int)Math.Round(game.X + (middle ? game.Width / 2.0 : 0) + v * s); int Y(int v) => (int)Math.Round(game.Y + v * s);
+                var r = where[i] = Rectangle.FromLTRB(X(left), Y(from), X(left + w), Y(from + tall)); if (!game.Contains(r)) continue;
+                var k = groups.FindIndex(g => { var u = Rectangle.Union(g.all, r); return u.Width * u.Height <= most; });
+                if (k < 0) groups.Add((r, new List<int> { i })); else { groups[k].who.Add(i); groups[k] = (Rectangle.Union(groups[k].all, r), groups[k].who); }
+            }
+            foreach (var (all, who) in groups) { var cut = Copy(all, who.Select(i => (where[i], asked[i].w, asked[i].tall)).ToArray()); for (var k = 0; k < who.Count; k++) got[who[k]] = cut[k]; }
+            copies = groups.Count; return got;
+        }
+        static string? Copy(int w, int tall, Rectangle r) => Copy(r, new[] { (r, w, tall) })[0];
+        /// <summary>`all` as it is on the screen, once, and then each piece of it at the size the page reads: that second part doesn't touch the screen.</summary>
+        internal static string?[] Copy(Rectangle all, (Rectangle r, int w, int tall)[] cuts)
+        {
+            var got = new string?[cuts.Length]; IntPtr screen = Native.GetDC(IntPtr.Zero), a = Native.CreateCompatibleDC(screen), whole = IntPtr.Zero;
+            IntPtr Sheet(int x, int y, out IntPtr at) { var info = new Native.BitmapInfo { Size = 40, Width = x, Height = -y, Planes = 1, BitCount = 32 }; return Native.CreateDIBSection(screen, ref info, 0, out at, IntPtr.Zero, 0); }
             try
             {
-                IntPtr Sheet(int x, int y, out IntPtr at) { var info = new Native.BitmapInfo { Size = 40, Width = x, Height = -y, Planes = 1, BitCount = 32 }; return Native.CreateDIBSection(screen, ref info, 0, out at, IntPtr.Zero, 0); }
-                whole = Sheet(r.Width, r.Height, out bits); if (whole == IntPtr.Zero) return null; var was = Native.SelectObject(a, whole);
-                var ok = Native.BitBlt(a, 0, 0, r.Width, r.Height, screen, r.X, r.Y, Native.SourceCopy); Native.GdiFlush();
-                if (ok && (r.Width != w || r.Height != tall))
+                whole = Sheet(all.Width, all.Height, out _); if (whole == IntPtr.Zero) return got; var was = Native.SelectObject(a, whole);
+                var ok = Native.BitBlt(a, 0, 0, all.Width, all.Height, screen, all.X, all.Y, Native.SourceCopy); Native.GdiFlush();
+                for (var i = 0; ok && i < cuts.Length; i++)
                 {
-                    small = Sheet(w, tall, out bits); if (small == IntPtr.Zero) { Native.SelectObject(a, was); return null; }
+                    var (r, w, tall) = cuts[i]; var small = Sheet(w, tall, out var bits); if (small == IntPtr.Zero) continue; var b = Native.CreateCompatibleDC(screen);
                     var old = Native.SelectObject(b, small); Native.SetStretchBltMode(b, Native.Halftone); Native.SetBrushOrgEx(b, 0, 0, IntPtr.Zero);
-                    ok = Native.StretchBlt(b, 0, 0, w, tall, a, 0, 0, r.Width, r.Height, Native.SourceCopy); Native.GdiFlush(); Native.SelectObject(b, old);
+                    if (Native.StretchBlt(b, 0, 0, w, tall, a, r.X - all.X, r.Y - all.Y, r.Width, r.Height, Native.SourceCopy)) { Native.GdiFlush(); var data = new byte[w * tall * 4]; Marshal.Copy(bits, data, 0, data.Length); got[i] = Convert.ToBase64String(data); }
+                    Native.SelectObject(b, old); Native.DeleteDC(b); Native.DeleteObject(small);
                 }
-                Native.SelectObject(a, was); if (!ok) return null; var data = new byte[w * tall * 4]; Marshal.Copy(bits, data, 0, data.Length); return Convert.ToBase64String(data);
+                Native.SelectObject(a, was); return got;
             }
-            finally { foreach (var x in new[] { whole, small }) if (x != IntPtr.Zero) Native.DeleteObject(x); Native.DeleteDC(a); Native.DeleteDC(b); Native.ReleaseDC(IntPtr.Zero, screen); }
+            finally { if (whole != IntPtr.Zero) Native.DeleteObject(whole); Native.DeleteDC(a); Native.ReleaseDC(IntPtr.Zero, screen); }
         }
     }
 

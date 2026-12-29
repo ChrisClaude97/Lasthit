@@ -5,7 +5,7 @@ import { variantsOf } from '../pick';
 import { standOf } from '../stand';
 import { useMedal } from '../me/use';
 import { usePlan } from '../coach/use';
-import { costNow, host, marksFile, type Part } from '../scan/eye';
+import { costNow, host, marksFile, type Part, type Pic } from '../scan/eye';
 import { keyName, type TipHand } from '../scan/keys';
 import { kitNow, useScan } from '../scan/scan';
 import { rivals } from '../scan/order';
@@ -54,23 +54,23 @@ export function useTipsEngine() {
   const place = { over, shut: keys.b.shut ? w.close(keyName(keys.b.shut, lang)) : '' }, spot = useRef(place); spot.current = place;
   // The person's items, and the minimap only if they turned it on. One look after another, never two at once, and none without a match running.
   useEffect(() => {
-    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, empty = 0, looks = 0, seen = watch(), again: 'items' | 'stats' | null = null; const turns = map ? (['items', 'map', 'stats', 'map'] as const) : (['items', 'stats'] as const);
+    if (!going || !me) return; let live = true, timer: ReturnType<typeof setTimeout>, by: number | null = null, blind = 0, empty = 0, looks = 0, /** Their gold, copied with their items, which are beside it: the next look at their numbers reads it. */ purse: Pic | null = null, seen = watch(), again: 'items' | 'stats' | null = null; const turns = map ? (['items', 'map', 'stats', 'map'] as const) : (['items', 'stats'] as const);
     const once = async () => {
       const what = again ?? turns[looks++ % turns.length], due = what === 'map'; again = null;
       try {
         const g = await (goods ??= file<TipMarks>('tipmarks').then(goodsOf)), kit = await kitNow(), h = due ? await (heads ??= file<HeadMarks>('tipheads').then(headsOf)) : null; if (!live) return;
-        const /** The scroll, one of every two looks at the items: once where they are is known. */ also = what === 'items' && by !== null && (looks >> 1) % 2 === 0, got = what === 'items' ? await host!.peek!(also ? [LOW, { from: 'middle', x: SCROLL.x + by!, y: SCROLL.y, w: SCROLL.w, h: SCROLL.h }] : [LOW]) : h ? await host!.peek!([MAP, FACES]) : null; if (!live) return; const low = what === 'items' ? got?.[0] : null, [ground, faces] = h ? got ?? [] : [], { found: f } = now.current, ten = f?.ids.filter(Boolean) ?? []; let items: string[] | null = own.current.own;
+        const /** The scroll, one of every two looks at the items: once where they are is known. */ also = what === 'items' && by !== null && (looks >> 1) % 2 === 0, corner = spot.current.over.game, coins = corner?.h ? [{ from: 'left' as const, x: Math.round((corner.w * 1080) / corner.h) - GOLD.right, y: GOLD.y, w: GOLD.w, h: GOLD.h }] : [], got = what === 'items' ? await host!.peek!(also ? [LOW, ...coins, { from: 'middle', x: SCROLL.x + by!, y: SCROLL.y, w: SCROLL.w, h: SCROLL.h }] : [LOW, ...coins]) : h ? await host!.peek!([MAP, FACES]) : null; if (!live) return; const low = what === 'items' ? got?.[0] : null, [ground, faces] = h ? got ?? [] : [], { found: f } = now.current, ten = f?.ids.filter(Boolean) ?? []; if (what === 'items') purse = coins.length ? got?.[1] ?? null : null; let items: string[] | null = own.current.own;
         if (low && ten.length) {
           // The bar at the bottom also shows an enemy or an ally when they are selected: only the person's own hero counts.
           const bar = mineIn({ g: new Grey(low), s: 1, cx: -LOW.x, top: -LOW.y }, ten, kit.owners, kit.skills);
           if (bar?.id === me) {
             // Where they are is looked for once, and again only after ten seconds without recognising any.
             const p = new Colour(low); if (blind % 5 === 0 && (by === null || blind)) { by = await placeOf(p, g, rest) ?? by; if (!live) return; }
-            const l = by === null ? [] : itemsIn(p, g, by); if (l.some(Boolean)) { blind = 0; own.current = pack(own.current, l); items = own.current.own; if (unsaid(own.current)) again = 'items'; const z = also && got?.[1] ? scrollIn(got[1]) : null, m = now.current.match; if (z) { empty = 0; bare.current = null; } else if (z === false && ++empty >= 2 && m) bare.current ??= clockOf(m, Date.now()); } else { blind++; if (by === null) again = 'items'; }
+            const l = by === null ? [] : itemsIn(p, g, by); if (l.some(Boolean)) { blind = 0; own.current = pack(own.current, l); items = own.current.own; if (unsaid(own.current)) again = 'items'; const z = also && got?.[1 + coins.length] ? scrollIn(got[1 + coins.length]!) : null, m = now.current.match; if (z) { empty = 0; bare.current = null; } else if (z === false && ++empty >= 2 && m) bare.current ??= clockOf(m, Date.now()); } else { blind++; if (by === null) again = 'items'; }
           }
         }
         // Their kills, deaths, assists, last hits and gold, and the score: only what the game writes for them.
-        if (what === 'stats') { const z = spot.current.over.game, p = z?.h ? await host!.peek!([STATS, SCORE, { from: 'left', x: Math.round((z.w * 1080) / z.h) - GOLD.right, y: GOLD.y, w: GOLD.w, h: GOLD.h }]) : null; if (!live) return; figs.current = settle(figs.current, statsIn(p?.[0], p?.[1], p?.[2], f && f.side !== null ? f.side === 1 : null)); if (p && doubt(figs.current)) again = 'stats'; }
+        if (what === 'stats') { const p = coins.length ? await host!.peek!(purse ? [STATS, SCORE] : [STATS, SCORE, ...coins]) : null, gold = purse ?? p?.[2]; purse = null; if (!live) return; figs.current = settle(figs.current, statsIn(p?.[0], p?.[1], gold, f && f.side !== null ? f.side === 1 : null)); if (p && doubt(figs.current)) again = 'stats'; }
         let allies: number | null = null; gone.current = undefined;
         if (h && ground && faces && f && f.side !== null && now.current.match) {
           const up = (i: number) => { const x = (i < 5 ? BAR.left + i * BAR.step : BAR.right + (i - 5) * BAR.step) + BAR.x - FACES.x; return colourOf(faces, x, 2, BAR.w, 18) >= ALIVE; }, watched = (id: number) => { const x = heroById.get(id); return !!x && (!!foeOf(x)?.gone || id === now.current.mid); }, team = (s: number) => f.ids.flatMap((id, i) => ((i < 5 ? 0 : 1) === s && id && up(i) ? [id] : [])), mine = team(f.side), them = team(1 - f.side);

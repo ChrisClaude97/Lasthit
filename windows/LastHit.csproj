@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>LastHit</AssemblyName>
     <RootNamespace>LastHit</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.4.1</Version>
     <Product>LastHit</Product>
     <Company>LastHit</Company>
     <AssemblyTitle>LastHit para Windows</AssemblyTitle>
