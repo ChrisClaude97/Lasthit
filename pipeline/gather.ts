@@ -18,7 +18,7 @@ import { looking, pace } from './pace';
 import { DIR, IMMORTAL, normal, pile } from './pile';
 
 /** What a day may take is in pipeline/pace.ts: 15 dollars a month at the very most, shared out evenly. */
-const /** Matches read before December 25 2026 that may be read once more, in all: 5,000 for their neutral items and 5,000 for how they ended, 50 cents each. The new ones bring it all already, and in 30 days the old ones are gone. */ AGAIN = 10_000, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIND = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
+const /** Matches read before December 25 2026 that may be read once more, in all: 5,000 for their neutral items and 5,000 for how they ended, 50 cents each. The new ones bring it all already, and in 30 days the old ones are gone. */ AGAIN = 10_000, /** The same for the matches of each medal: about 1,900, 19 cents. */ LOW = 2500, /** With fewer matches than this it is the first time, and finding them comes first. */ FEW = 20_000, FIND = 50_000, /** Matches OpenDota is asked to read each day for what is normal at each medal. With enough of all of them (EACH) it asks for fewer. */ NORMAL = 150, /** Matches in one file. */ FULL = 3000, MINUTE = 60_000;
 const arg = (k: string, d: number) => { const i = process.argv.indexOf(`--${k}`); return i < 0 ? d : Number(process.argv[i + 1]); };
 const put = (f: string, b: Buffer | string) => { writeFileSync(`${DIR}/${f}.part`, b); renameSync(`${DIR}/${f}.part`, `${DIR}/${f}`); }, get = (f: string) => (existsSync(`${DIR}/${f}`) ? readFileSync(`${DIR}/${f}`) : null);
 /** Most of them read in one day, so the sample stays what it is: matches picked by hero, not by who uses LastHit. */
@@ -71,6 +71,12 @@ async function main() {
 
   // 3. A few of every medal, the same of each, for what is normal at each one. The ones people let count go here: the guide only takes them when they are of 7k or more.
   const mine = `norm-${patch.id}-${today}.gz`, few: Parsed[] = get(mine) ? unpack(get(mine)!) : [], asked0: Asked[] = same && get('asked.json') ? JSON.parse(get('asked.json')!.toString()) : [], todo = arg('normal', NORMAL - (reach.looked ?? 0)), aside: Reach = { ...reach, have: {}, bad: undefined, asked: 0, looked: 0 };
+  // The ones read before anybody kept how a match ended: the summary needs their kills, last hits and damage. Once each, out of the day's own share.
+  const low0 = reach.low ?? 0, short = (normal(patch.id, from) ?? []).filter((m) => whole(m) && fair(m) && !finished(m)), pay = Math.max(0, Math.min(LOW - low0, room()));
+  if (short.length && pay) {
+    const side: Reach = { ...reach, have: {}, bad: undefined, asked: 0 };
+    await collect(side, short.map((m) => [m[0], m[1], m[4], m[5].map((x) => x[0])]), facts, pay, (list) => { if (list.length) { few.push(...list); anew += list.length; put(mine, pack(few)); } reach.low = low0 + side.asked; note(); }, undefined, Date.now() + 40 * MINUTE).then((x) => console.log(`Read ${x.got} matches of the medals once more for how they ended with ${x.used} requests, ${short.length} lacked it`), stopped);
+  }
   if ((todo > 0 || asked0.length) && room() > 0) {
     const had = (normal(patch.id) ?? []).filter((m) => m[1] >= from), seen = new Set([...had.map((m) => m[0]), ...read]);
     await asked().then((l) => given(l, seen, aside, facts, from, Math.min(GIVEN, room()))).then((l) => { few.push(...l); if (l.length) put(mine, pack(few)); }).catch(stopped);

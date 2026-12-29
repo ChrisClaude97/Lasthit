@@ -34,7 +34,7 @@ export interface Reach {
   /** Matches that count and have everything in them, of each hero. */ have?: Record<string, number>;
   /** Matches of 7,000 MMR or more that were asked for and left out, so nobody asks again. */ bad?: number[];
   /** Requests made with the key this month (UTC). */ month?: string; spent?: number;
-  /** Matches read once more for their neutral items and how they ended, which weren't kept before December 25 2026. */ again?: number;
+  /** Matches read once more for their neutral items and how they ended, which weren't kept before December 25 2026. */ again?: number; /** The same, among the matches of each medal. */ low?: number;
 }
 
 const RANKED = 7, ALL_PICK = 22, SHORT = 900, /** Matches asked for at the same time. They still start one by one. */ atOnce = () => (keyed() ? 24 : 4), /** Failed answers before it stops. */ patience = () => (keyed() ? 40 : 1), batch = () => (keyed() ? 480 : 60), SKIP = /^(recipe_|tpscroll$)/;
