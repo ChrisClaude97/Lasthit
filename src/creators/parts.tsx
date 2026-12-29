@@ -146,7 +146,8 @@ export function Status({ error, retry }: { error: string | null; retry: () => vo
   return <Card><Tx bold>{error === 'net' ? t.cr.noNet : t.cr.err[error] ?? t.cr.err.server}</Tx>{error === 'none' ? null : <Button tone="plain" label={t.cr.retry} onPress={retry} />}</Card>;
 }
 /** Runs something on the server and keeps its error in words. `field` says which box it belongs to. */
-export function useSend() {
+/** `quiet`: the page itself writes the error, so it isn't said twice over its button (owner, Dec 29 2026: signing in). */
+export function useSend(quiet = false) {
   const { t } = useStore(), { go } = useNav(), { me } = useServer(), [busy, setBusy] = useState(false), [fail, setFail] = useState<{ code: string; text: string; field?: string; at?: number; more: ApiError['more'] } | null>(null), alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const run = async <T,>(fn: () => Promise<T>, member = true): Promise<T | undefined> => {
@@ -156,7 +157,7 @@ export function useSend() {
       const x = e instanceof ApiError ? e : new ApiError('server');
       if (alive.current) setFail({ code: x.code, text: x.code === 'badCode' && x.more.left !== undefined ? t.cr.codeLeft(x.more.left) : x.code === 'wait' ? t.cr.waitSec(x.more.wait ?? 60) : t.cr.err[x.code] ?? t.cr.err.server, field: x.field, at: x.at, more: x.more });
       // Never in silence: what belongs to a box is said there, the rest where everybody sees it.
-      if (!x.field && x.code !== 'wait') say(t.cr.err[x.code] ?? t.cr.err.server, true);
+      if (!quiet && !x.field && x.code !== 'wait') say(t.cr.err[x.code] ?? t.cr.err.server, true);
       if (x.code === 'login') go({ k: 'account', act: true });
     } finally { if (alive.current) setBusy(false); }
   };

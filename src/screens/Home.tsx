@@ -22,7 +22,7 @@ import { Footer } from './Legal';
 import Kept from './Kept';
 import { PickButton, Top, Week } from './First';
 import { Fresh, OldData } from '../Fresh';
-import Mine, { NewGuides, NoNewGuides, useNewGuides } from './Mine';
+import { NewGuides, NoNewGuides, useNewGuides } from './Mine';
 import HeroOfTheWeek from './Week';
 import { heroById, useStore } from '../store';
 import { c, Card, Chip, Head, Row, s, Section, Tx, Unseen } from '../ui';
@@ -74,7 +74,7 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
         {/* The owner's order: their heroes with what changed on them, then who wins the most in their position with the hero of the week, and the way to Selection. */}
         {q ? null : <><View testID="first" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 22 }}>
-          <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Week open={open} /><Mine /></View>
+          <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Week open={open} /></View>
           <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Top open={open} seeAll={seeAll} /><HeroOfTheWeek open={open} /></View>
         </View><PickButton /></>}
       </Full>
@@ -96,7 +96,7 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
           </Row>}
           <Kept /><AskCard /><SummaryCard /><InstallCard />
-          <Shelf title={t.recent} ids={recent} why={t.cl.recentWhy} open={open} />
+          <Shelf title={t.recent} ids={recent.filter((x) => !fav.includes(x))} why={t.cl.recentWhy} open={open} />
           {CONNECTED ? <Featured /> : null}
           <Full><Footer /></Full>
         </>

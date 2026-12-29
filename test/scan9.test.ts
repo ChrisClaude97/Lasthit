@@ -16,7 +16,7 @@ const facts: StaticData = readJson('src/data/static.json'), snap: Snapshot = rea
 const read = (f: string) => readFileSync(f, 'utf8');
 
 test('1. the button to the creators says its whole name, and it is the text that gives way', () => {
-  const f = read('src/screens/Mine.tsx'); assert.doesNotMatch(f, /t\.me\.see\b/); assert.match(f, /const Link = [^\n]*flexShrink: 0/);
+  const f = read('src/screens/Mine.tsx'); assert.doesNotMatch(f, /t\.me\.see\b/); assert.match(f, /style=\{\{ flex: 1 \}\}>\{me \? t\.me\.newNone[^\n]*<Button tone="plain" label=\{t\.me\.seeCreators\}/);
   // On a phone 320 wide there are 288 for the two: about 100 are the button, and a letter takes some 6.5.
   for (const l of LANGS) assert.ok(strings[l].me.newNone.length * 6.5 / 2 < 288 - 100 - 12, strings[l].me.newNone);
 });

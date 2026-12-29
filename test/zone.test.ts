@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { frontText } from '../src/frontText';
 import { BOX as ROW, SHOWS, spoken, usual, type Show } from '../src/overlay/cells';
 import { KEYS } from '../src/panel/live';
 import { THINGS } from '../src/timings';
 import { boxOf, KEEP, spotOf } from '../src/tips/card';
-import { BIGS, CARDS, GROUPS, groupOf, moveTip, SWITCHES, TIPS, turnTip } from '../src/tips/set';
+import { BIGS, CARDS, GROUPS, groupOf, moveTip, SWITCHES, tidyTips, TIPS, turnTip } from '../src/tips/set';
 import { CARD_KEYS, zoneText } from '../src/zone/text';
 
 const read = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
@@ -35,3 +36,12 @@ test('wherever a card is dragged, it never covers the clock, the minimap or the 
   const m = moveTip(TIPS, 'foes', { at: { x: 100, y: 300 } }); assert.deepEqual(m.look, { foes: { at: { x: 100, y: 300 } } }); assert.deepEqual(moveTip(m, 'foes', { at: undefined }), TIPS);
 });
 const BOX = (g: (typeof GROUPS)[number]) => ({ picks: 348, build: 316, foes: 316, neutral: 316, live: 316 })[g];
+
+test('one thing is said once: the side of the minimap, that Valve has not approved it, and what went wrong when signing in (owner, Dec 29 2026)', () => {
+  const cards = read('src/zone/Cards.tsx');
+  assert.equal(cards.split('map-right').length - 1, 1); const you = cards.slice(cards.indexOf('function You(')); assert.doesNotMatch(you.slice(0, you.indexOf('\n}')), /map-right|\.right/);
+  // Whatever else they touch, the side they chose stays.
+  const right = { ...TIPS, right: true as const }; assert.equal(turnTip(right, 'farm', false).right, true); assert.equal(moveTip(right, 'live', { big: 'l' }).right, true); assert.equal(tidyTips(JSON.parse(JSON.stringify(right))).right, true);
+  assert.doesNotMatch(JSON.stringify(zoneText), /Valve/); assert.doesNotMatch(read('src/creators/Front.tsx'), /t\.legal/); for (const l of ['es', 'en'] as const) assert.equal(frontText[l].legal.split('Valve ').filter((x) => /^(no |has )/.test(x)).length, 1);
+  assert.doesNotMatch(read('src/creators/Account.tsx'), /useSend\(\)/); assert.match(read('src/creators/parts.tsx'), /if \(!quiet && !x\.field/);
+});

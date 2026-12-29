@@ -38,7 +38,7 @@ function Door({ hero }: { hero?: number }) {
   return <Card testID="door" style={{ gap: 12, borderLeftWidth: 4, borderLeftColor: c.hot }}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Portrait hero={h} w={84} /><Tx bold size={18} style={{ flex: 1 }}>{t.cl.door(h.name)}</Tx></View><Tx>{t.cl.doorWhy}</Tx><Button tone="plain" label={t.cl.doorBack} onPress={back} /></Card>;
 }
 function Join({ act, hero, how, turn, form, put, onWait }: { act?: boolean; hero?: number; how: 'in' | 'up'; turn: (h: 'in' | 'up' | 'lost') => void; form: Form; put: (x: Partial<Form>) => void; onWait: (x: Waiting) => void }) {
-  const { t, lang, from } = useStore(), { call, signups, steam, state } = useServer(), { go } = useNav(), enter = useEnter(act), front = !!useContext(FrontContext), { run, busy, fail, errorOf, setFail } = useSend(), up = how === 'up', { email, name, password, age, rules } = form, turnTo = (h: 'in' | 'up' | 'lost') => { setFail(null); if (fail?.code === 'wrongPass' || h === 'lost') put({ password: '' }); turn(h); };
+  const { t, lang, from } = useStore(), { call, signups, steam, state } = useServer(), { go } = useNav(), enter = useEnter(act), front = !!useContext(FrontContext), { run, busy, fail, errorOf, setFail } = useSend(true), up = how === 'up', { email, name, password, age, rules } = form, turnTo = (h: 'in' | 'up' | 'lost') => { setFail(null); if (fail?.code === 'wrongPass' || h === 'lost') put({ password: '' }); turn(h); };
   const send = async () => {
     if (busy || !email || !password || (up && !name)) return;
     const x = await run(() => (up ? call<Waiting>('POST', '/api/signup', { email, name, password, age, rules, lang, ...(from ? { from } : {}) }) : call<In | Waiting>('POST', '/api/login', { email, password })), false);
@@ -74,7 +74,7 @@ function Join({ act, hero, how, turn, form, put, onWait }: { act?: boolean; hero
 }
 /** Six numbers from the email. There is no account until they are written here. */
 function Code({ act, hero, wait, password, other }: { act?: boolean; hero?: number; wait: Waiting; password: string; other: () => void }) {
-  const { t } = useStore(), { call } = useServer(), enter = useEnter(act), { run, busy, fail } = useSend(), more = useSend(), [code, setCode] = useState(''), [until, setUntil] = useState(() => Date.now() + wait.wait * 1000), [now, setNow] = useState(Date.now), [sent, setSent] = useState(false), left = Math.max(0, Math.ceil((until - now) / 1000)), email = wait.email;
+  const { t } = useStore(), { call } = useServer(), enter = useEnter(act), { run, busy, fail } = useSend(true), more = useSend(true), [code, setCode] = useState(''), [until, setUntil] = useState(() => Date.now() + wait.wait * 1000), [now, setNow] = useState(Date.now), [sent, setSent] = useState(false), left = Math.max(0, Math.ceil((until - now) / 1000)), email = wait.email;
   useEffect(() => { if (Date.now() >= until) return; const x = setInterval(() => { setNow(Date.now()); if (Date.now() >= until) clearInterval(x); }, 500); return () => clearInterval(x); }, [until]);
   useEffect(() => { if (more.fail?.code === 'wait') { setNow(Date.now()); setUntil(Date.now() + (more.fail.more.wait ?? 60) * 1000); } }, [more.fail]);
   const send = async (x: string) => { if (busy) return; const a = await run(() => call<In>('POST', '/api/verify', { email, password, code: x }), false); if (a) enter(a); };
@@ -93,7 +93,7 @@ function Code({ act, hero, wait, password, other }: { act?: boolean; hero?: numb
   );
 }
 function Lost({ form, put, close }: { form: Form; put: (x: Partial<Form>) => void; close: () => void }) {
-  const { t } = useStore(), { call } = useServer(), { run, busy, fail, errorOf } = useSend(), [sent, setSent] = useState<string | null>(null), send = async () => { if (!busy && form.email && (await run(() => call('POST', '/api/forgot', { email: form.email }), false))) setSent(form.email.trim()); };
+  const { t } = useStore(), { call } = useServer(), { run, busy, fail, errorOf } = useSend(true), [sent, setSent] = useState<string | null>(null), send = async () => { if (!busy && form.email && (await run(() => call('POST', '/api/forgot', { email: form.email }), false))) setSent(form.email.trim()); };
   return (
     <Page wide="read" title={t.cr.resetTitle}>
       {sent ? <Card><Tx testID="reset-sent" bold>{t.cr.lostSent(sent)}</Tx></Card> : (
@@ -105,7 +105,7 @@ function Lost({ form, put, close }: { form: Form; put: (x: Partial<Form>) => voi
 }
 /** The pages of the links in our emails. Both ask for a password: having the email open is not enough. */
 function FromMail({ token, title, why, label, field, path, hint }: { token?: string; title: string; why: string; label: string; field: string; path: string; hint?: boolean }) {
-  const { t } = useStore(), { call, enter, refresh } = useServer(), { replace } = useNav(), { run, busy, fail } = useSend(), [password, setPassword] = useState(''), dead = !token || ['linkOld', 'resetOld'].includes(fail?.code ?? '');
+  const { t } = useStore(), { call, enter, refresh } = useServer(), { replace } = useNav(), { run, busy, fail } = useSend(true), [password, setPassword] = useState(''), dead = !token || ['linkOld', 'resetOld'].includes(fail?.code ?? '');
   const send = async () => { if (busy || !password) return; const x = await run(() => call<In>('POST', path, { token, password }), false); if (x) { enter(x); refresh(); replace({ k: 'account' }); } };
   return (
     <Page wide="read" title={title}>

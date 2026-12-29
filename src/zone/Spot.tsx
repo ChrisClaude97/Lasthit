@@ -1,5 +1,5 @@
 /** Where each thing comes out over the game: a small screen with what Dota always has in the same place, and a box that is dragged with the mouse, the finger or the arrows. */
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { Button } from '../creators/parts';
 import { BOX as ROW, FADES, PLACE, settle, SIZES, wide } from '../overlay/cells';
@@ -15,8 +15,8 @@ import { c, Card, Chip, Head, Row, Tx } from '../ui';
 import { zoneText } from './text';
 
 type What = Group | 'row';
-/** `list`: what this card puts over the game. With two, a tap chooses which one the size is for. */
-export function Spot({ list }: { list: What[] }) {
+/** `children`: the switch of the minimap's side, in one card only; every picture reads it. `list`: what this card puts over the game. With two, a tap chooses which one the size is for. */
+export function Spot({ list, children }: { list: What[]; children?: ReactNode }) {
   const { t, lang } = useStore(), z = zoneText[lang].spot, { keys, setKeys } = useScan(), { o, put, game, test, moving, setMoving } = useOver(), x = useTips(), set = keys.tips ?? TIPS, [on, setOn] = useState<What>(list[0]), [px, setPx] = useState(0), [drag, setDrag] = useState<{ k: What; x: number; y: number } | null>(null), from = useRef({ px: 0, py: 0, x: 0, y: 0 }), last = useRef<typeof drag>(null);
   const W = game?.h ? Math.min(2600, Math.max(1300, (game.w / game.h) * 1080)) : 1920, u = px / W, name = (k: What) => (k === 'row' ? z.row : k === 'picks' ? z.pick : list.length > 1 ? z.live : z.tip);
   const at = (k: What) => { const b = k === 'row' ? { x: o.x, y: o.y, w: (wide(4) * o.size) / 100, h: (ROW.tall * o.size) / 100 } : boxOf(k, set.look?.[k], set.right, W); return drag?.k === k ? { ...b, x: drag.x, y: drag.y } : b; };
@@ -46,6 +46,7 @@ export function Spot({ list }: { list: What[] }) {
           ); })}
         </> : null}
       </View>
+      {children}
       {list.length > 1 ? <Row>{list.map((k) => <Chip key={k} label={name(k)} on={on === k} onPress={() => setOn(k)} />)}</Row> : null}
       <View style={{ gap: 8 }}><Tx bold>{z.size}</Tx><Row>{on === 'row' ? SIZES.map((n) => <Chip key={n} label={t.ov.sizes[n]} on={o.size === n} onPress={() => put({ size: n })} />) : (['s', 'm', 'l'] as const).map((k) => <Chip key={k} label={t.ov.sizes[{ s: 80, m: 100, l: 125 }[k]]} on={(look?.big ?? 'm') === k} onPress={() => setKeys({ ...keys, tips: tidyTips({ ...set, look: { ...set.look, [on]: { ...look, big: k } } }) })} />)}</Row></View>
       <View style={{ gap: 8 }}><Tx bold>{z.fade}</Tx><Row>{FADES.map((n) => <Chip key={n} label={t.ov.fades[n]} on={((on === 'row' ? o.fade : look?.fade) ?? 100) === n} onPress={() => (on === 'row' ? put({ fade: n === 100 ? undefined : n }) : tip({ fade: n === 100 ? undefined : n }))} />)}</Row></View>

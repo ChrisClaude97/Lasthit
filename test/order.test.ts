@@ -15,11 +15,12 @@ const home = read('src/screens/Home.tsx'), page = home.slice(home.indexOf('expor
 const inOrder = (text: string, list: string[]) => { let at = -1; for (const k of list) { const next = text.indexOf(k, at + 1); assert.ok(next > at, `${k} is not after the one before`); at = next; } };
 
 test('the front page: the search, my heroes with what changed on them, who wins the most in my position with the hero of the week, the way to Selection, and then the rest', () => {
-  const first = read('src/screens/First.tsx'); inOrder(page, ['<SearchBox', 'testID="first"', '<Week open=', '<Mine />', '<Top open=', '<HeroOfTheWeek', '<PickButton />', '<Fresh />', 'testID="how"', '<NewGuides list=', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
+  const first = read('src/screens/First.tsx'); inOrder(page, ['<SearchBox', 'testID="first"', '<Week open=', '<Top open=', '<HeroOfTheWeek', '<PickButton />', '<Fresh />', 'testID="how"', '<NewGuides list=', '<NoNewGuides />', '<AskCard />', '<Shelf title={t.recent}', '<Footer />']);
   for (const x of ['<LearnCard', 'panel-card', 't.madeOf', '<WrKey']) assert.ok(!page.includes(x), `${x} is said in its own section`);
-  const mine = read('src/screens/Mine.tsx'); assert.match(mine.slice(mine.indexOf('export default function Mine')), /<MyChanges \/>/); inOrder(first, ['testID="my-hero"', 'testID="my-week"', 'testID="top-hero"', 'testID="go-draft"']);
+  // Each of their heroes once: the week and what the patch changed in one list, and the seen ones only if they aren't theirs (owner, Dec 29 2026).
+  assert.doesNotMatch(read('src/screens/Mine.tsx') + read('src/screens/Home.tsx'), /MyChanges|my-changes/); assert.match(read('src/screens/Home.tsx'), /ids=\{recent\.filter\(\(x\) => !fav\.includes\(x\)\)\}/); inOrder(first, ['testID="my-hero"', 'testID="my-week"', 'testID="my-change"', 'testID="top-hero"', 'testID="go-draft"']);
   assert.match(first, /strong\(snap, pos, \[\], 3\)/); assert.match(first, /winners\(snap, 0\)\.slice\(0, 3\)/); assert.match(first, /pos = roles\[0\]/); assert.doesNotMatch(home + first, /t\.picked/, 'the most picked are in Heroes');
-  assert.doesNotMatch(home + mine, /rising\(|t\.me\.rose/, 'the enemies are inside each hero');
+  assert.doesNotMatch(home, /rising\(|t\.me\.rose/, 'the enemies are inside each hero');
   assert.equal(strings.es.seeAll, 'Ver el meta completo');
 });
 test('the three on the front page are the first three of Heroes, where the whole meta is with its order in sight', () => {

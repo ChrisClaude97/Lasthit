@@ -88,7 +88,7 @@ test('the two keys of the tips are free: neither Dota nor the rest of LastHit us
   const mine = withOver({ ...EMPTY, b: { '1ult': { code: 'Insert' } } }, PAD_TIPS); assert.equal(mine.b.shut, undefined); assert.deepEqual(mine.b.quiet, { code: 'Delete' });
 });
 test('the texts are the same in both languages, name every kind and say what is not promised', () => {
-  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) assert.ok(x.words[k]); assert.match(zoneText.es.sw.map[1], /Valve no lo ha aprobado/); assert.match(zoneText.en.sw.map[1], /Valve has not approved it/); assert.match(over.es.safe, /no lee su memoria/); assert.match(over.en.safe, /doesn't read its memory/);
+  const { es, en } = tipText; assert.deepEqual(Object.keys(es), Object.keys(en)); for (const x of [es, en]) for (const k of KINDS) assert.ok(x.words[k]); assert.match(zoneText.es.sw.map[1], /más riesgo/); assert.match(zoneText.en.sw.map[1], /riskiest/); assert.match(over.es.valve, /Valve no ha revisado ni aprobado/); assert.match(over.en.valve, /Valve has not/); assert.match(over.es.safe, /no lee su memoria/); assert.match(over.en.safe, /doesn't read its memory/);
   // The owner's own words of Dec 28 2026: it isn't connected to the game. And what nobody can promise is said too.
   // Said once, on the page they are on (owner, Dec 28 2026): what is on top is a window that isn't connected to the game, and Valve hasn't approved it.
   assert.match(over.es.safe, /No está conectada al juego/); assert.match(over.en.safe, /isn't connected to the game/); assert.match(over.es.valve, /no ha revisado ni aprobado/); assert.match(over.en.valve, /has not reviewed or approved/);

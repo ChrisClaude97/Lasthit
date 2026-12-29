@@ -66,7 +66,7 @@ function Test() {
 }
 /** What is seen over the game and what is said out loud, in one list: each switch turns both. */
 function Alerts({ open }: { open?: boolean }) {
-  const { t, lang, snap, pos } = useStore(), z = zoneText[lang], g = t.gr, w = t.ov, { setup, change, mute, voiceFor } = useMatch(), { o, put } = useOver(), r = snap.game?.rules, [keys, setKeys] = useState(!!open), mine = (x: Partial<Overlay>) => put({ ...x, own: true });
+  const { t, lang, snap, pos } = useStore(), z = zoneText[lang], g = t.gr, w = t.ov, { setup, change, mute, voiceFor } = useMatch(), { o, put } = useOver(), door = useScan(), set = door.keys.tips ?? TIPS, r = snap.game?.rules, [keys, setKeys] = useState(!!open), mine = (x: Partial<Overlay>) => put({ ...x, own: true });
   const turn = (k: Show, v: boolean) => { mine({ show: SHOWS.filter((x) => (x === k ? v : o.show.includes(x))) }); if (v) voiceFor(k as Thing, true); };
   return (
     <Cols whole>
@@ -86,19 +86,18 @@ function Alerts({ open }: { open?: boolean }) {
         <Tx size={14} color={c.dim}>{z.seen}</Tx>
       </Card>
       <Card testID="alerts-tips" style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={2} size={22}>{z.advice}</Head><Tx size={14} color={c.dim}>{z.adviceNote}</Tx></View><Switches list={CARDS.live} /></Card>
-      <Spot list={['row', 'live']} />
+      <Spot list={['row', 'live']}><Line id="map-right" label={z.right} note={z.rightNote} on={!!set.right} set={(v) => { const { right: _, ...x } = set; door.setKeys({ ...door.keys, tips: v ? { ...x, right: true } : x }); }} /></Spot>
       {KEYBOARD ? <View style={{ gap: 12 }}><Pressable testID="open-keys" accessibilityRole="button" aria-expanded={keys} onPress={() => setKeys(!keys)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: keys ? c.hot : c.line, backgroundColor: c.card, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}><Head h={2} size={22}>{z.keys}</Head><Tx aria-hidden bold color={c.hot}>{keys ? '\u25B4' : '\u25BE'}</Tx></Pressable>{keys ? <KeysCard /> : null}</View> : null}
       <Full><Tx size={13} color={c.dim}>{r && r.odd >= ODD ? g.proofOff(snap.patch.latest) : `${g.proof(num(snap.sources.pro.matches, lang), snap.patch.latest)}${r ? ` ${g.proofSaw(num(r.roshan, lang), num(r.tormentor, lang), r.odd)}` : ''}`}</Tx></Full>
     </Cols>
   );
 }
 function You() {
-  const { t, lang, pos, setDraft } = useStore(), z = zoneText[lang], { me } = useServer(), { go } = useNav(), { pin, setPin } = useOver(), { keys, setKeys } = useScan(), set = keys.tips ?? TIPS;
+  const { t, lang, pos, setDraft } = useStore(), z = zoneText[lang], { me } = useServer(), { go } = useNav(), { pin, setPin } = useOver();
   return (
     <Cols whole>
       <Card testID="you" style={{ gap: 12 }}><Head h={2} size={22}>{z.acct}</Head>{me ? <Tx bold>{me.name}</Tx> : null}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}><Button tone="plain" label={me ? z.open : t.me.enter} onPress={() => go({ k: 'account' })} />{me?.steam ? <Button tone="plain" label={z.steam} onPress={() => go({ k: 'summary' })} /> : null}</View></Card>
-      <Card style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={2} size={22}>{z.pos}</Head><Tx size={14} color={c.dim}>{z.posNote}</Tx></View><PosPick value={pos} any={t.tc.draft.any} onPick={(x) => setDraft({ pos: x })} />
-        <Line id="map-right" label={z.right} note={z.rightNote} on={!!set.right} set={(v) => { const { right: _, ...x } = set; setKeys({ ...keys, tips: v ? { ...x, right: true } : x }); }} />{host ? <Line label={t.ky.pin} note={t.ky.pinNote} on={pin} set={setPin} /> : null}</Card>
+      <Card style={{ gap: 14 }}><View style={{ gap: 2 }}><Head h={2} size={22}>{z.pos}</Head><Tx size={14} color={c.dim}>{z.posNote}</Tx></View><PosPick value={pos} any={t.tc.draft.any} onPick={(x) => setDraft({ pos: x })} />{host ? <Line label={t.ky.pin} note={t.ky.pinNote} on={pin} set={setPin} /> : null}</Card>
       <ProgramCard />
     </Cols>
   );

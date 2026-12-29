@@ -22,12 +22,11 @@ function Inside() {
   return <View style={{ gap: 6 }}><Head h={2} size={22}>{w.inside}</Head>{w.list.map((x) => <Tx key={x} size={16}>{x}</Tx>)}</View>;
 }
 function Small({ install }: { install: ReactNode }) {
-  const { t, lang } = useStore(), { go } = useNav(), w = frontText[lang];
+  const { lang } = useStore(), { go } = useNav(), w = frontText[lang];
   return (
     <View testID="front-legal" style={{ gap: 4 }}>
       <Tx size={14}>{w.legal}</Tx>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 22 }}>{([['terms', w.terms], ['privacy', w.privacy], ['rules', w.rules]] as const).map(([doc, label]) => <Pressable key={doc} {...linkTo({ k: 'legal', doc }, go)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{label}</Tx></Pressable>)}{install}</View>
-      <Tx size={13} color={c.dim}>{t.legal}</Tx>
     </View>
   );
 }

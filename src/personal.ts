@@ -4,7 +4,7 @@ export const es = {
   role: '¿En qué posición juegas?', roleNote: 'Puedes marcar varias.', heroesQ: '¿Qué héroes juegas?', chosen: (n: number) => (n === 1 ? '1 héroe elegido' : `${n} héroes elegidos`),
   ideas: (p: string) => `Los más jugados por profesionales en ${p}`, ideasAll: 'Los más elegidos en 7k+', ideaN: (n: string) => (n === '1' ? '1 partida' : `${n} partidas`),
   done: 'Listo', settings: 'Ajustes', yourHeroes: 'Tus héroes', noHeroes: 'Todavía no has elegido héroes.', editHeroes: 'Elegir héroes', chooseCard: 'Elige los héroes que juegas. Los tendrás aquí arriba, con lo que les cambió el último parche.',
-  changes: 'Cambios en tus héroes', changesNote: (p: string) => `Notas de Valve del Parche ${p}.`, noChanges: (p: string) => `Valve no cambió ninguno de tus héroes en el Parche ${p}.`, noNotes: (p: string) => `SIN DATO todavía: no tenemos las notas del Parche ${p}.`, seeAllChanges: 'Ver todos los cambios',
+  
   newGuides: 'Guías nuevas', newGuidesNote: 'De creadores que sigues, en los últimos 14 días.', newNone: 'Sin guías nuevas de quienes sigues', seeCreators: 'Ver creadores', guidesFail: 'No pudimos cargar las guías. Revisa tu conexión.',
   rose: 'Rivales más peligrosos esta semana', roseNote: (h: string) => `Estos héroes ya le ganan a ${h} más de lo normal. Además, en los últimos 7 días ganan más partidas que antes. Si el otro equipo tiene uno, juega con más cuidado.`, roseNone: (h: string) => `Ninguno por ahora. De los héroes que le ganan a ${h} más de lo normal, ninguno ha subido claramente en los últimos 7 días.`,
   roseWait: 'SIN DATO todavía: hacen falta dos semanas de datos de este parche.', rosePoints: 'puntos en 7 días',
@@ -27,7 +27,7 @@ export const en: Words = {
   role: 'Which position do you play?', roleNote: 'You can choose several.', heroesQ: 'Which heroes do you play?', chosen: (n) => (n === 1 ? '1 hero chosen' : `${n} heroes chosen`),
   ideas: (p) => `Most played by pros as ${p}`, ideasAll: 'Most picked at 7k+', ideaN: (n) => (n === '1' ? '1 game' : `${n} games`),
   done: 'Done', settings: 'Settings', yourHeroes: 'Your heroes', noHeroes: 'You have not chosen any heroes yet.', editHeroes: 'Choose heroes', chooseCard: 'Choose the heroes you play. You will have them up here, with what the last patch changed on them.',
-  changes: 'Changes to your heroes', changesNote: (p) => `Valve's notes for Patch ${p}.`, noChanges: (p) => `Valve did not change any of your heroes in Patch ${p}.`, noNotes: (p) => `NO DATA yet: we don't have the notes for Patch ${p}.`, seeAllChanges: 'See all changes',
+  
   newGuides: 'New guides', newGuidesNote: 'From creators you follow, in the last 14 days.', newNone: 'No new guides from those you follow', seeCreators: 'See creators', guidesFail: 'We could not load the guides. Check your connection.',
   rose: 'More dangerous enemies this week', roseNote: (h) => `These heroes already beat ${h} more than usual. On top of that, in the last 7 days they win more games than before. If the enemy team has one, play more carefully.`, roseNone: (h) => `None for now. Of the heroes that beat ${h} more than usual, none has clearly gone up in the last 7 days.`,
   roseWait: 'NO DATA yet: it takes two weeks of data from this patch.', rosePoints: 'points in 7 days',
