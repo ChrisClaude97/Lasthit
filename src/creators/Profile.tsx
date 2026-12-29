@@ -1,4 +1,5 @@
 /** The profile of whoever is signed in: their Steam, their summary and their heroes first, all kept in the account. */
+import { PlanCard } from './PlanUI';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Portrait } from '../art';
@@ -73,6 +74,7 @@ export default function Profile({ me }: { me: Me }) {
     <Page title={t.cr.account}>
       <View testID="profile" style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}><Avatar by={me} size={72} /><View style={{ flex: 1 }}><Name by={me} size={26} /><Tx testID="my-email" size={14} color={c.dim}>{me.email}</Tx></View></View>
       <Dota me={me} />
+      <PlanCard />
       <Heroes me={me} />
       <Section title={t.cr.forCreators}>
         <Line><Button tone="plain" label={t.cr.publish} onPress={() => go({ k: 'write' })} /><Button tone="plain" label={t.cr.myGuides} onPress={() => go({ k: 'mine' })} /><Button tone="plain" label={t.cr.myProfile} onPress={() => go({ k: 'user', name: me.name })} /></Line>

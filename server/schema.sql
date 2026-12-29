@@ -94,3 +94,8 @@ alter table pushes add constraint pushes_kind_check check (kind in ('patch', 'cr
 create table if not exists dotas (user_id int not null references users on delete cascade, dota bigint not null, gift boolean not null default false, at timestamptz not null, primary key (user_id, dota));
 insert into dotas (user_id, dota, gift, at) select id, dota, dota_gift, now() from users where dota is not null on conflict do nothing;
 do $$ begin if (select count(*) from information_schema.key_column_usage where table_name = 'tens' and constraint_name = 'tens_pkey') = 1 then alter table tens drop constraint tens_pkey; alter table tens add constraint tens_pkey primary key (user_id, dota); end if; end $$;
+-- The overlay's subscription, closed until the owner opens it (Dec 28 2026). Stripe keeps the payment; here, only its numbers and until when it is paid. "test": made with Stripe's test cards.
+create table if not exists subs (
+  user_id int not null references users on delete cascade, test boolean not null, customer text, sub text, page text, status text,
+  until timestamptz, ends boolean not null default false, at timestamptz not null, read_at timestamptz, primary key (user_id, test)
+);

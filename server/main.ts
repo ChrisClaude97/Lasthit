@@ -9,6 +9,7 @@ import { createApp, Refused } from './app';
 import { postgres, type Db } from './db';
 import { resend } from './mail';
 import { json } from './net';
+import { plans } from './plan';
 import { createPush } from './push';
 import { reader } from './reader';
 import { github } from './robot';
@@ -57,10 +58,10 @@ const app = createApp({ db, facts: () => facts, patch: () => patch, latest: () =
 const send = env.RESEND_API_KEY && env.MAIL_FROM ? resend(env.RESEND_API_KEY.trim(), env.MAIL_FROM.trim(), fetch, env.MAIL_FROM_BACKUP?.trim()) : undefined;
 const people = accounts({ app, origin, send, signups: env.SIGNUPS === 'open', ownerEmail: env.OWNER_EMAIL, mailsADay: Number(env.MAILS_A_DAY) || undefined });
 const push = createPush({ app, origin, heroes: () => facts.heroes, news: () => ({ latest, notes }), key: env.EXPO_ACCESS_TOKEN });
-const robot = github(origin), dota = steam({ app, origin, robot }); reader({ app, robot, key: env.OPENDOTA_API_KEY?.trim() });
+const robot = github(origin), pay = plans({ app, origin, key: env.STRIPE_SECRET_KEY?.trim() }), dota = steam({ app, origin, robot }); reader({ app, robot, key: env.OPENDOTA_API_KEY?.trim() });
 const server = web({ app, steam: async (query, token) => dota.land(query, await app.who({ method: 'GET', path: '/steam/back', token })), dist: path('dist'), origin, moved: !!env.PUBLIC_URL, share: shares(app, () => facts, () => notes), file: files(app, () => facts, origin), salt: env.VISIT_SALT ?? (url ? createHash('sha256').update(`visits|${url}`).digest('hex') : randomBytes(16).toString('hex')) });
 const port = Number(env.PORT ?? 8080), have = (x: unknown) => (x ? 'yes' : 'NO');
-server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}. OpenDota key: ${have(env.OPENDOTA_API_KEY)}.`));
+server.listen(port, () => console.log(`LastHit on port ${port}. Patch ${patch}. Database address: ${have(url)}. Email: ${have(send)}. Owner's email: ${have(env.OWNER_EMAIL)}. OpenDota key: ${have(env.OPENDOTA_API_KEY)}. Overlay plan, Stripe key: ${pay.mode}.`));
 
 if (url) countTens(db).then((x) => console.log(`Summaries at the start. ${x}`), () => {});
 

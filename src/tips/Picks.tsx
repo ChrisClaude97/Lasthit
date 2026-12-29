@@ -22,7 +22,7 @@ const medals = () => (stats ??= fetch('https://api.opendota.com/api/heroStats').
 
 /** Suggestions while heroes are being chosen: the ones already taken are read from the bar at the top, which everybody in the match sees. */
 export function usePicks(): { act: (a: TipHand) => boolean } {
-  const { lang, snap, pos, fav, t } = useStore(), { me } = useServer(), own = useOwn(), medal = useMedal(), { state, keys } = useScan(), over = useOver(), set = keys.tips ?? TIPS, w = tipText[lang].pick, on = mayTip(me) && !!host?.tips && !!host.peek && set.on && set.picks !== false && state !== 'on';
+  const { lang, snap, pos, fav, t } = useStore(), { me, plan } = useServer(), own = useOwn(), medal = useMedal(), { state, keys } = useScan(), over = useOver(), set = keys.tips ?? TIPS, w = tipText[lang].pick, on = mayTip(me, plan) && !!host?.tips && !!host.peek && set.on && set.picks !== false && state !== 'on';
   const [ids, setIds] = useState<number[] | null>(null), [side, setSide] = useState<0 | 1>(0), [hid, setHid] = useState(false), [rows, setRows] = useState<Record<string, unknown>[] | null>(null), game = useRef(over.game); game.current = over.game;
   useEffect(() => {
     if (!on) { setIds(null); return; } let live = true, timer: ReturnType<typeof setTimeout>, h = held(), away = 0;

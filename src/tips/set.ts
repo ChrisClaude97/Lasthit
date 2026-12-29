@@ -1,5 +1,6 @@
 /** What each person chooses about the live tips, kept in their account, and who can have them. */
 import { OVER_OPEN } from '../config';
+import { mayOver, type Plan } from '../subs';
 
 /** The seven kinds the owner asked for (Dec 28 2026), and `map`. `item`: what to buy next against these rivals and for how the match goes. `move`: where to stand, which fight to skip. `farm`: last hits, camps, when to leave the lane. `goal`: tower, Roshan, runes, buyback. `remind`: gold that isn't spent, buyback, no scroll to teleport. `recover`: only when doing badly. `close`: only when doing well. `skill`: this item for that skill, dodge this. `map`: a dangerous rival who isn't on the minimap. */
 export type Kind = 'item' | 'move' | 'farm' | 'goal' | 'remind' | 'recover' | 'close' | 'skill' | 'map';
@@ -19,4 +20,4 @@ export function tidyTips(x: unknown): TipSet {
   return { v: 3, on: v.on !== false, off: v.v === 3 && off ? KINDS.filter((k) => off.includes(k)) : v.v === 2 && off && !off.includes('map') ? [] : TIPS.off, /* The list of purchases on the left was for whoever has the minimap on the right. */ ...(v.side === 'right' || (v.side === undefined && v.shop === 'left') ? { side: 'right' as const } : {}), ...(v.big === 's' || v.big === 'l' ? { big: v.big } : {}), ...(v.fade === 80 || v.fade === 60 ? { fade: v.fade } : {}), ...(v.picks === false ? { picks: false as const } : {}), ...(v.pickSide === 'left' ? { pickSide: 'left' as const } : {}) };
 }
 /** Every account (owner, Dec 27 2026: "Hazlo para todo el mundo no solo mi cuenta"). The proof on Windows has no accounts: only its build has them without one. */
-export const mayTip = (me: object | null | undefined) => OVER_OPEN || !!me;
+export const mayTip = (me: object | null | undefined, plan?: Plan) => OVER_OPEN || (!!me && mayOver(plan, Date.now()));

@@ -4,6 +4,7 @@ import { Toggle } from '../AlertsUI';
 import { WINDOWS } from '../config';
 import { useServer } from '../creators/api';
 import { Button } from '../creators/parts';
+import { PlanCard } from '../creators/PlanUI';
 import { doorText } from '../doorText';
 import { useNav } from '../nav';
 import { host, KEYBOARD } from '../scan/eye';
@@ -33,6 +34,7 @@ export function OverPage() {
   useEffect(() => () => setMoving(false), [setMoving]);
   return (
     <Cols whole>
+      <PlanCard only />
       {over ? <Full style={{ gap: 12 }}><Works /><Newer /></Full> : (
         <Card testID="over-steps" style={{ gap: 12 }}>
           <Head h={2} size={24}>{t.ky.win}</Head>{host ? <Tx testID="over-only" bold color={c.all}>{w.old(host.v)}</Tx> : <><Tx size={15}>{t.ky.winNote}</Tx>{w.steps.map((x, i) => <View key={x} style={{ flexDirection: 'row', gap: 10 }}><Tx bold color={c.hot}>{`${i + 1}`}</Tx><Tx size={15} style={{ flex: 1 }}>{x}</Tx></View>)}</>}

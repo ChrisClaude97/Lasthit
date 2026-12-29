@@ -1,4 +1,5 @@
 /** The creators server. Every rule about who may do what lives here, not in the app. */
+import type { Plan } from '../src/subs';
 import { AGHS, blankSwap, buildProblem, neuProblem, readNeu, type NeuTiers, emptyBuild, hasBuild, LEAST, MAX_WHY, onlyPoints, PHASES, readAghs, readSwaps, swapProblem, withNames, type Build, glued } from '../src/creators';
 import { clean } from '../src/scan/keys';
 import type { Hero, StaticData } from '../src/types';
@@ -136,7 +137,7 @@ export function createApp(o: Options) {
   const on = (method: string, path: string, fn: Handler) => routes.push([method, new RegExp(`^${path.replace(/:\w+/g, '([^/]+)')}$`), fn]);
 
   // Signing up, in and out is in accounts.ts.
-  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), /** Whether anybody has published: without a guide, the app keeps Creators out of its main menu. */ guides: (await db.q("select 1 from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null limit 1")).length > 0, steam: !!o.steam, patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0 }));
+  on('GET', '/api/state', async (_r, u) => ({ signups: await app.isOpen(), /** Whether anybody has published: without a guide, the app keeps Creators out of its main menu. */ guides: (await db.q("select 1 from guides g join users u on u.id = g.user_id where g.state = 'live' and u.banned_at is null limit 1")).length > 0, steam: !!o.steam, patch: o.patch(), contact: o.contact ?? null, me: u ? me(u) : null, unread: u ? (await db.q("select count(*)::int n from notices where user_id = $1 and read_at is null", [u.id]))[0].n : 0, /** Not there at all while the overlay's plan is closed. */ plan: await app.planOf(u) }));
   on('PATCH', '/api/me', async (r, x) => {
     const u = need(x), b = r.body ?? {};
     if (b.lang === 'es' || b.lang === 'en') await db.q('update users set lang = $2 where id = $1', [u.id, b.lang]);
@@ -173,6 +174,7 @@ export function createApp(o: Options) {
     const u = need(x);
     if (!(await use(db.q, `password:${u.id}`, 10))) no(429, 'limit');
     if (!(await fits(str(r.body?.password, 200), u.pass))) no(403, 'wrongPass', { field: 'password' });
+    await app.onGone(u);
     await db.tx(async (q) => {
       const liked = await q('delete from likes where user_id = $1 returning guide_id', [u.id]);
       if (liked.length) await q('update guides set likes = (select count(*) from likes l where l.guide_id = guides.id) where id = any($1::int[])', [liked.map((l) => l.guide_id)]);
@@ -487,6 +489,8 @@ export function createApp(o: Options) {
   /** accounts.ts fills these in. */
   const later = {
     isOpen: async () => false, mailState: async (): Promise<{ on: boolean; last: number | null; fail: { at: number; why: string } | null; today: number; most: number }> => ({ on: false, last: null, fail: null, today: 0, most: 0 }),
+    /** plan.ts fills these in. */
+    planOf: async (_u: User | null): Promise<Plan | undefined> => undefined, onGone: async (_u: User): Promise<void> => {},
     onPassword: async (_r: Request, _u: User): Promise<void> => { no(503, 'mail'); },
   };
   const app = Object.assign(later, { handle, tidyUp, on, who, db, at, now, today, use, tell, boss, need, note, sec, open, me, meOf, thumb });

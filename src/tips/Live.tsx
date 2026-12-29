@@ -40,7 +40,7 @@ const rest = () => new Promise((r) => setTimeout(r, 0));
 
 /** Everything the tips do. Only who has them brings this file: door.tsx. */
 export function useTipsEngine() {
-  const { lang, foes, me, pos, rival, snap, notes } = useStore(), { me: who } = useServer(), { match, seen: hold } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && set.on, map = on && !set.off.includes('map');
+  const { lang, foes, me, pos, rival, snap, notes } = useStore(), { me: who, plan: sub } = useServer(), { match, seen: hold } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who, sub), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && set.on, map = on && !set.off.includes('map');
   const [list, setList] = useState<Said[]>([]), [read, setRead] = useState<Reading>({ items: null, map: null, stats: null, form: null }), [hid, setHid] = useState(false), [example, setExample] = useState(0);
   const own = useRef<Bag>(bag()), /** Since which second of the match the place of the scroll is empty. */ bare = useRef<number | null>(null), gone = useRef<Scene['gone']>(undefined), figs = useRef(unsure()), run = useRef<{ r: Run; t: number; foes: number[]; me?: number } | null>(null);
   const hero = me ? heroById.get(me) ?? null : null, data = useMemo(() => (on && me ? variantsOf(snap, me, 'ranked', pos || undefined) : null), [on, snap, me, pos]), going = on && !!match && match.held === null && !lost, plan = usePlan(), medal = useMedal(), at = plan?.pos ?? pos;

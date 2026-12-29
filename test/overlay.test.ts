@@ -114,7 +114,7 @@ test('the program for Windows only draws: nothing of it reads or touches the gam
 test('the row and the program are for every account, not only the owner, and nothing says it is being tested', () => {
   assert.equal(OVER_OPEN, false); const src = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
   // Its countdowns need an account; without one the program shows the tab and says why the row is off.
-  assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| !!me \|\|/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/screens/Panel.tsx'), /const TABS: Tab\[\] = \[.*'over', 'alerts'\]/);
+  assert.match(src('src/overlay/Over.tsx'), /inside = OVER_OPEN \|\| \(\(!!me \|\| \(door === 'in' && state !== 'ok'\)\) && mayOver\(plan, Date\.now\(\)\)\)/); assert.match(src('src/overlay/Over.tsx'), /if \(!mine\) \{ none\(\); return; \}/); assert.match(src('src/screens/Panel.tsx'), /const TABS: Tab\[\] = \[.*'over', 'alerts'\]/);
   for (const f of ['src/overlay/Over.tsx', 'src/overlay/OverPage.tsx', 'src/overlay/text.ts', 'src/scan/Auto.tsx', 'src/screens/Panel.tsx']) assert.doesNotMatch(src(f), /me\?*\.owner|solo lo ves tú|only you see|En prueba|Being tested/, f);
   // Reading the match from the screen does say it, until the owner tries it in a real one (December 28, 2026). It isn't for the owner only either.
   assert.doesNotMatch(src('src/scan/text.ts'), /solo lo ves tú|only you see/);

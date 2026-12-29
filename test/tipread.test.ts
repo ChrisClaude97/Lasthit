@@ -65,8 +65,8 @@ test("missing: only a rival who is alive, after three looks at a map that was re
 });
 
 test('every account has the tips (owner, Dec 27 2026); whoever has no account sees nothing of them', () => {
-  assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), true); assert.equal(mayTip({ owner: false }), true); assert.equal(mayTip({ owner: true }), true);
-  const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
+  assert.equal(OVER_OPEN, false); assert.equal(mayTip(null), false); assert.equal(mayTip(undefined), false); assert.equal(mayTip({}), true); assert.equal(mayTip({ owner: false }), true); assert.equal(mayTip({ owner: true }), true); /* With the overlay's plan closed, which is how it is, the server says nothing of it and an account is enough. */ assert.equal(mayTip({}, undefined), true); assert.equal(mayTip({}, { open: true, until: null, ends: false, unpaid: false }), false);
+  const d = read('src/tips/door.tsx'); assert.match(d, /mayTip\(me, plan\) && parts && x \?/); assert.match(d, /\{open && parts \? <parts\.Engine/); const t = read('src/tips/Live.tsx'); assert.match(t, /ready = open && !!host\?\.tips && !!host\.peek, on = ready && set\.on, map = on && !set\.off\.includes\('map'\)/); assert.match(t, /if \(!open\) return; tipHand\.current = act/);
 });
 test("without an account nobody even downloads them: they are a file of their own, and neither the page nor the service worker brings it or the pictures it compares with", () => {
   // Only the door and what is kept in the account are in the program everybody opens.

@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Plan } from '../subs';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState, Platform } from 'react-native';
 import { API_URL } from '../config';
@@ -46,7 +47,7 @@ async function ask<T>(method: Method, path: string, token: string | null, body?:
 
 function useApi() {
   const { ownLang: lang, fav, roles, mine, chose, loaded, door, setDoor, adopt, keys, keysNew, setKeys, keysSaved, t } = useStore();
-  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [steam, setSteam] = useState(false), [guides, setGuides] = useState(false), [unread, setUnread] = useState(0), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
+  const [token, setToken] = useState<string | null>(null), [me, setMe] = useState<Me | null>(null), [signups, setSignups] = useState(false), [steam, setSteam] = useState(false), [guides, setGuides] = useState(false), [unread, setUnread] = useState(0), [plan, setPlan] = useState<Plan | undefined>(), [contact, setContact] = useState<string | null>(null), [state, setState] = useState<'wait' | 'ok' | 'fail'>(CONNECTED ? 'wait' : 'fail'), [fails, setFails] = useState(0);
   const now = useRef<string | null>(null), asked = useRef(false);
   const put = useCallback((t: string | null, m: Me | null) => {
     setMe(m); if (!m) setUnread(0); if (COOKIE) { setToken(m ? 'cookie' : null); return; }
@@ -56,8 +57,8 @@ function useApi() {
   const refresh = useCallback(async () => {
     if (!CONNECTED) return;
     try {
-      const s = await ask<{ signups: boolean; guides?: boolean; steam?: boolean; me: Me | null; unread: number; contact?: string | null }>('GET', '/api/state', now.current);
-      asked.current = true; setSignups(s.signups); setSteam(!!s.steam); setGuides(!!s.guides); (s.guides ? AsyncStorage.setItem(SOME, '1') : AsyncStorage.removeItem(SOME)).catch(() => {}); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); setFails(0); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
+      const s = await ask<{ signups: boolean; guides?: boolean; steam?: boolean; me: Me | null; unread: number; contact?: string | null; plan?: Plan }>('GET', '/api/state', now.current);
+      asked.current = true; setPlan(s.plan); setSignups(s.signups); setSteam(!!s.steam); setGuides(!!s.guides); (s.guides ? AsyncStorage.setItem(SOME, '1') : AsyncStorage.removeItem(SOME)).catch(() => {}); setUnread(s.unread); setContact(s.contact ?? null); setState('ok'); setFails(0); if (COOKIE || (now.current && !s.me)) put(null, s.me); else setMe(s.me);
     } catch { setState('fail'); setFails((n) => n + 1); }
   }, [put]);
   // Until the server answers, the menu is as it was the last time on this device.
@@ -92,12 +93,12 @@ function useApi() {
     if (!keys || sent.current === keys) return;
     const x = setTimeout(() => { sent.current = keys; call<Me>('PATCH', '/api/me', { keys }).then((m) => { setMe(m); keysSaved(keys); }).catch(() => { sent.current = null; }); }, 600); return () => clearTimeout(x);
   }, [me, loaded, keys, keysNew, mine, call, setKeys, keysSaved]);
-  return useMemo(() => ({ token, me, setMe, signups, /** Somebody has published a guide: only then is Creators a section of the main menu. */ guides, /** Everybody can connect Steam, not only the owner. */ steam, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
+  return useMemo(() => ({ token, me, setMe, signups, /** Somebody has published a guide: only then is Creators a section of the main menu. */ guides, /** Everybody can connect Steam, not only the owner. */ steam, /** Undefined while the overlay's plan is closed: then everybody has everything. */ plan, setPlan, contact, unread, setUnread, state, call, refresh, enter: (x: { token?: string; me: Me }) => put(x.token ?? null, x.me), /** `gone`: the account no longer exists, so there is nothing to close. Otherwise the server has to answer: a browser's session is only closed there. */
     leave: async (gone?: true) => {
       if (gone !== true) { if (me && loaded && JSON.stringify([fav, roles]) !== JSON.stringify([me.prefs?.fav ?? [], me.prefs?.roles ?? []])) await call('PATCH', '/api/me', { prefs: { fav, roles } }); if (me && keysNew && keys) await call('PATCH', '/api/me', { keys }); await call('POST', '/api/logout', {}); }
       // Their heroes are in the account and come back with it. The next person on this device doesn't get them.
       adopt({ fav: [], roles: [], mine: undefined, keys: undefined, keysNew: undefined }); put(null, null);
-    } }), [token, me, signups, guides, steam, contact, unread, state, call, refresh, put, loaded, fav, roles, adopt, keys, keysNew]);
+    } }), [token, me, signups, guides, steam, plan, contact, unread, state, call, refresh, put, loaded, fav, roles, adopt, keys, keysNew]);
 }
 const Context = createContext<ReturnType<typeof useApi> | null>(null);
 export const ApiProvider = ({ children }: { children: ReactNode }) => <Context.Provider value={useApi()}>{children}</Context.Provider>;

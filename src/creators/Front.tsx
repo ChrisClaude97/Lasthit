@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { APP_NAME } from '../config';
 import { frontText } from '../frontText';
+import { PlanFront } from './PlanUI';
 import LangSwitch from '../LangSwitch';
 import { linkTo } from '../link';
 import { useNav } from '../nav';
@@ -40,7 +41,7 @@ export default function Front({ title, install, children }: { title: string; ins
           <Head size={64}>{APP_NAME}</Head>
           <View style={{ marginTop: 'auto', gap: 22 }}>
             <View style={{ gap: 4 }}><Head h={2} size={46}>{w.lead}</Head><Tx size={20}>{w.what}</Tx></View>
-            <Numbers /><Inside /><Small install={install} />
+            <Numbers /><Inside /><PlanFront /><Small install={install} />
           </View>
         </View>
         <View style={{ width: 460, backgroundColor: c.card, borderRadius: 22, padding: 30, gap: 18 }}><View style={s.between}><Head h={1} size={34} style={{ flex: 1 }}>{title}</Head><LangSwitch /></View>{children}</View>
@@ -53,7 +54,7 @@ export default function Front({ title, install, children }: { title: string; ins
       <View style={{ paddingHorizontal: 16, gap: 26, marginTop: -44 }}>
         <View style={{ gap: 2 }}><Head h={2} size={32}>{w.lead}</Head><Tx>{w.what}</Tx></View>
         <View style={{ gap: 16 }}><Head h={1} size={28}>{title}</Head>{children}</View>
-        <Numbers /><Inside /><Small install={install} />
+        <Numbers /><Inside /><PlanFront /><Small install={install} />
       </View>
     </ScrollView>
   );

@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { OVER_OPEN } from '../config';
+import { mayOver } from '../subs';
 import { useServer } from '../creators/api';
 import { lastMark, levels, markBehind, marksOf, type Mark } from '../panel/live';
 import { host, type Game } from '../scan/eye';
@@ -72,7 +73,7 @@ function useRow() {
   }, [match, o, w]);
 
   // The row is for every account (owner, Dec 26 2026). Somebody who was in stays in while the free server wakes up. Without an account the program only says how to turn it on.
-  const { me, state } = useServer(), over = host?.over, inside = OVER_OPEN || !!me || (door === 'in' && state !== 'ok'), known = inside || state !== 'wait', put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
+  const { me, state, plan } = useServer(), over = host?.over, inside = OVER_OPEN || ((!!me || (door === 'in' && state !== 'ok')) && mayOver(plan, Date.now())), known = inside || state !== 'wait', put = useCallback((x: Partial<Overlay>) => setKeys({ ...keys, over: { ...o, ...x } }), [keys, o, setKeys]);
   // Everything the drawing needs, always the newest: the timer below isn't started again each time something changes.
   const now = useRef({ match, o, w, on, hid, moving, game, note, lost, put, inside, known, ids: found?.ids, probe }); now.current = { match, o, w, on, hid, moving, game, note, lost, put, inside, known, ids: found?.ids, probe };
   const [pin, setPinned] = useState(!ALONE), setPin = useCallback((v: boolean) => { setPinned(v); AsyncStorage.setItem(PIN, v ? '1' : '0').catch(() => {}); }, []);
