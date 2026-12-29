@@ -9,12 +9,13 @@ on:
       tips: { description: 'Instead of the proof, prove the live tips and what they cost the game', type: boolean, default: false }
       trial: { description: 'Offer it apart, for the owner to try, if both proofs pass', type: boolean, default: false }
       eyes: { description: 'Instead of the proof, measure what looking at more of the screen costs the game', type: boolean, default: false }
+      ram: { description: 'Instead of the proof, measure its memory against the one offered today', type: boolean, default: false }
 permissions:
   contents: write
 jobs:
   program:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
       - name: Only the version everybody is told about can be offered to everybody
@@ -43,7 +44,7 @@ jobs:
           mkdir proof; cd proof; copy ../windows/test/* .
           node eyes.cjs (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../windows/Eye.cs).Path
       - name: Prove it
-        if: ${{ !inputs.eyes && !inputs.tips }}
+        if: ${{ !inputs.eyes && !inputs.tips && !inputs.ram }}
         run: |
           mkdir proof; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* .
           node ${{ inputs.share && 'share.cjs' || inputs.cost && 'fps.cjs' || 'check.cjs' }} ../dist (Resolve-Path ../pack/LastHit/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
@@ -52,6 +53,13 @@ jobs:
         run: |
           if (!(Test-Path proof)) { mkdir proof }; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* . -Force
           node tips.cjs ../dist (Resolve-Path ../pack/LastHit/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path (Resolve-Path ../src/data/tipheads.json).Path
+      - name: Measure its memory
+        if: ${{ !cancelled() && (inputs.ram || inputs.publish) }}
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          if (!(Test-Path proof)) { mkdir proof }; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* . -Force
+          gh release download windows -p LastHit.zip -D old; Expand-Archive old/LastHit.zip old
+          node ram.cjs ../dist (Resolve-Path ../pack/LastHit/LastHit.exe).Path (Resolve-Path old/LastHit/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
@@ -60,7 +68,7 @@ jobs:
         if: ${{ inputs.publish || inputs.trial }}
         run: ./windows/test/scan.ps1 pack/LastHit.zip,pack/LastHit/LastHit.exe
       - name: Offer it
-        if: ${{ inputs.publish && !inputs.trial && !inputs.tips && !inputs.cost && !inputs.share && !inputs.eyes }}
+        if: ${{ inputs.publish && !inputs.trial && !inputs.tips && !inputs.cost && !inputs.share && !inputs.eyes && !inputs.ram }}
         shell: bash
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |

@@ -14,7 +14,7 @@ export const es = {
   draftOther: 'Ya tienes un borrador sin publicar', draftOtherText: (h: string, title: string, d: string) => `${h}${title ? `: "${title}"` : ''}. ${d}.`, draftOtherNote: 'Solo se guarda un borrador de guía nueva a la vez.', draftGo: 'Seguir con ese borrador', draftNew: 'Borrarlo y empezar otra',
   prepare: (d: string) => `Las cuentas nuevas publican enlaces desde el ${d}. Escríbelos ya si quieres: la guía sale sin ellos, los guardamos en este dispositivo y te avisamos en tu guía cuando puedas añadirlos.`,
   howItGoes: 'Cómo va tu guía', prepared: (n: number) => (n === 1 ? 'Tienes 1 enlace de video preparado.' : `Tienes ${n} enlaces de video preparados.`), preparedFrom: (d: string) => `Podrás añadirlos desde el ${d}.`, preparedNow: 'Ya puedes añadirlos.', preparedGo: 'Añadirlos a la guía',
-  broke: 'Algo falló en esta pantalla', brokeText: 'Tus datos y tus guías publicadas están bien. Ya avisamos del fallo.', reload: 'Recargar', goBack: 'Volver', dropDraft: 'Borrar el borrador y recargar', dropDraftNote: 'Si estabas escribiendo una guía y vuelve a fallar, el borrador puede estar dañado.',
+  broke: 'Algo falló en esta pantalla', brokeText: 'Tus datos y tus guías publicadas están bien.', brokeTold: 'Ya avisamos del fallo.', reload: 'Recargar', goBack: 'Volver', dropDraft: 'Borrar el borrador y recargar', dropDraftNote: 'Si estabas escribiendo una guía y vuelve a fallar, el borrador puede estar dañado.',
   crashes: 'Pantallas que fallaron', crashesNote: 'En los dispositivos de la gente, sin decir de quién. Se borran a los 30 días.', noCrashes: 'Ninguna en los últimos 30 días.', times: (n: string) => (n === '1' ? '1 vez' : `${n} veces`),
   loadingAll: 'Cargando los datos…', loadFail: 'No se pudieron cargar los datos. Revisa tu conexión.',
 };
@@ -34,7 +34,7 @@ export const en: SayText = {
   draftOther: 'You already have an unpublished draft', draftOtherText: (h, title, d) => `${h}${title ? `: "${title}"` : ''}. ${d}.`, draftOtherNote: 'Only one draft of a new guide is kept at a time.', draftGo: 'Continue that draft', draftNew: 'Delete it and start another',
   prepare: (d) => `New accounts can publish links from ${d}. You can write them now: the guide goes out without them, we keep them on this device, and your guide tells you when you can add them.`,
   howItGoes: 'How your guide is doing', prepared: (n) => (n === 1 ? 'You have 1 video link ready.' : `You have ${n} video links ready.`), preparedFrom: (d) => `You can add them from ${d}.`, preparedNow: 'You can add them now.', preparedGo: 'Add them to the guide',
-  broke: 'Something failed on this screen', brokeText: 'Your data and your published guides are fine. We already reported the failure.', reload: 'Reload', goBack: 'Go back', dropDraft: 'Delete the draft and reload', dropDraftNote: 'If you were writing a guide and it fails again, the draft may be damaged.',
+  broke: 'Something failed on this screen', brokeText: 'Your data and your published guides are fine.', brokeTold: 'We already reported the failure.', reload: 'Reload', goBack: 'Go back', dropDraft: 'Delete the draft and reload', dropDraftNote: 'If you were writing a guide and it fails again, the draft may be damaged.',
   crashes: 'Screens that failed', crashesNote: 'On people\'s devices, without saying whose. They are deleted after 30 days.', noCrashes: 'None in the last 30 days.', times: (n) => (n === '1' ? 'once' : `${n} times`),
   loadingAll: 'Loading the data…', loadFail: 'We could not load the data. Check your connection.',
 };

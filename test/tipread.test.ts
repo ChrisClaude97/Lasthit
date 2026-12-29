@@ -91,7 +91,7 @@ test('the texts are the same in both languages, name every kind and say what is 
   assert.match(over.es.safe, /No está conectada al juego/); assert.match(over.en.safe, /isn't connected to the game/); assert.match(over.es.valve, /no ha revisado ni aprobado/); assert.match(over.en.valve, /has not reviewed or approved/);
 });
 test("there is one program for everybody, and its number is the one that brings the purchases over the game", () => {
-  assert.match(WINDOWS, /\/download\/windows\/LastHit\.zip$/); assert.equal(WINDOWS_V, '1.3.1'); assert.match(read('windows/LastHit.csproj'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
+  assert.match(WINDOWS, /\/download\/windows\/LastHit\.zip$/); assert.equal(WINDOWS_V, '1.4.0'); assert.match(read('windows/LastHit.csproj'), new RegExp(`<Version>${WINDOWS_V.replaceAll('.', '\\.')}</Version>`));
   for (const f of ['src/tips/TipsCard.tsx', 'src/overlay/OverPage.tsx', 'src/scan/Auto.tsx', 'src/config.ts']) assert.doesNotMatch(read(f), /WINDOWS_TRY|windows-prueba/, f);
 });
 test('the same match goes on when a portrait is corrected; another match starts from nothing', () => {

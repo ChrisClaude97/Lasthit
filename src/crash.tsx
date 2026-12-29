@@ -5,13 +5,18 @@ import { API_URL, APP_NAME } from './config';
 import { FIRST_KEY, ROOT } from './creators/draft';
 import { strings } from './i18n';
 import { language } from './language';
+import { host } from './scan/eye';
 import { c, Head, Tx } from './ui';
 
 const told = new Set<string>();
+/** In LastHit for Windows nothing is told until the person turns it on there (owner, Dec 28 2026). */
+export const TOLD = 'lh.reports'; let may = !host;
+if (host) AsyncStorage.getItem(TOLD).then((v) => { may = v === '1'; }).catch(() => {});
+export const setTold = (on: boolean) => { may = on; AsyncStorage.setItem(TOLD, on ? '1' : '0').catch(() => {}); };
 /** Tells our server that a screen failed: which one, the message and the place in our code. Nothing about the person, and at most five per visit. */
 export function report(page: string, e: unknown) {
   const x = e as Error | undefined, message = String(x?.message ?? e ?? '').slice(0, 300), where = String(x?.stack ?? '').split('\n').slice(0, 6).join('\n').replace(/https?:\/\/[^\s)]*\//g, '').slice(0, 900);
-  if (!API_URL || !message || told.has(message) || told.size >= 5) return; told.add(message);
+  if (!may || !API_URL || !message || told.has(message) || told.size >= 5) return; told.add(message);
   fetch(`${API_URL.replace(/\/$/, '')}/api/crash`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page, message, where, on: Platform.OS }) }).catch(() => { /* Without a connection there is nobody to tell. */ });
 }
 /** The website shows a page with the menu while the app arrives. This takes it away. */
@@ -37,7 +42,7 @@ export class Safe extends Component<Props, { broke: boolean }> {
     const t = strings[language].say, { back, drafts } = this.props;
     return (
       <ScrollView testID="broke" style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-        <Tx bold color={c.dim}>{APP_NAME}</Tx><Head h={1} size={34}>{t.broke}</Head><Tx size={18}>{t.brokeText}</Tx>
+        <Tx bold color={c.dim}>{APP_NAME}</Tx><Head h={1} size={34}>{t.broke}</Head><Tx size={18}>{may ? `${t.brokeText} ${t.brokeTold}` : t.brokeText}</Tx>
         <View style={{ gap: 10 }}><Tap main label={t.reload} onPress={this.again} />{back ? <Tap label={t.goBack} onPress={back} /> : null}</View>
         {drafts ? <View style={{ gap: 10, marginTop: 14 }}><Tx size={15} color={c.dim}>{t.dropDraftNote}</Tx><Tap label={t.dropDraft} onPress={() => { dropDrafts().catch(() => {}).finally(this.again); }} /></View> : null}
       </ScrollView>

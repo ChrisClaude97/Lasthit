@@ -16,6 +16,7 @@ import { Cols, Full } from '../wide';
 import { FADES, MAPS, PLACE, SHOWS, SIZES, TILL, usual, type Overlay } from './cells';
 import { draw, sizeOf, type Row as Line } from './draw';
 import { rowOf, sample, useOver } from './Over';
+import { ProgramCard } from './Program';
 import { Newer } from './Ready';
 import { Works } from './Works';
 
@@ -56,6 +57,7 @@ export function OverPage() {
         </Card>
       ) : null}</Section>
       {KEYBOARD ? <KeysCard /> : null}
+      <ProgramCard />
     </Cols>
   );
 }

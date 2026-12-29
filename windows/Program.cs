@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
+using Microsoft.Win32;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
@@ -49,9 +50,11 @@ namespace LastHit
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var spanish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "en";
+            // What broke is written down as its kind and the names of our own functions, never its message, which can carry a folder with the person's name. It is only sent if they turned reports on.
+            AppDomain.CurrentDomain.UnhandledException += (_, x) => { if (x.ExceptionObject is Exception e) Failed(e); };
             // Only the build's own test passes these: a page of its own, a file to write what happened, and the size of the dots of a screen that isn't there.
-            string? page = null, log = null; double? scale = null;
-            for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; else if (args[i] == "--test-scale") scale = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); }
+            string? page = null, log = null; double? scale = null; var quiet = false;
+            for (var i = 0; i + 1 < args.Length; i += 2) { if (args[i] == "--test-page") page = args[i + 1]; else if (args[i] == "--test-log") log = args[i + 1]; else if (args[i] == "--start") quiet = args[i + 1] == "min"; else if (args[i] == "--test-scale") scale = double.Parse(args[i + 1], System.Globalization.CultureInfo.InvariantCulture); }
             try { CoreWebView2Environment.GetAvailableBrowserVersionString(); }
             catch (WebView2RuntimeNotFoundException)
             {
@@ -59,29 +62,57 @@ namespace LastHit
                 if (MessageBox.Show(text, "LastHit", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes) Process.Start(new ProcessStartInfo("https://developer.microsoft.com/microsoft-edge/webview2/consumer/") { UseShellExecute = true });
                 return 1;
             }
-            Application.Run(new Panel(page ?? Site + "/panel", spanish, log, scale));
+            Application.Run(new Panel(page ?? Site + "/panel", spanish, log, scale, quiet));
             return 0;
+        }
+        static readonly string broke = Path.Combine(Folder, "failed.txt");
+        static void Failed(Exception e)
+        {
+            var at = new StackTrace(e).GetFrames()?.Select(f => f.GetMethod()).Where(m => m?.DeclaringType?.Namespace == "LastHit").Take(4).Select(m => m!.DeclaringType!.Name + "." + m.Name) ?? new string[0];
+            try { Directory.CreateDirectory(Folder); File.WriteAllText(broke, e.GetType().Name + " " + string.Join(" < ", at)); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
+        }
+        /// <summary>What broke the last time, once.</summary>
+        public static string Broke()
+        {
+            try { if (!File.Exists(broke)) return ""; var text = File.ReadAllText(broke); File.Delete(broke); return text.Length > 300 ? text.Substring(0, 300) : text; } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { return ""; }
+        }
+
+        const string Runs = @"Software\Microsoft\Windows\CurrentVersion\Run"; static string Line => "\"" + Application.ExecutablePath + "\" --start min";
+        /// <summary>Whether it opens with Windows. Off until the person turns it on, in the same list that Windows shows in its Task Manager, where it can be turned off too.</summary>
+        public static bool Boot(bool? on)
+        {
+            try
+            {
+                using var k = Registry.CurrentUser.CreateSubKey(Runs); if (k == null) return false; var is1 = k.GetValue("LastHit") is string;
+                if (on == false && is1) k.DeleteValue("LastHit", false); else if (on == true || is1) k.SetValue("LastHit", Line); // A new version in another folder: the list points to this one.
+                return on ?? is1;
+            }
+            catch (Exception x) when (x is IOException || x is UnauthorizedAccessException || x is System.Security.SecurityException) { return false; }
         }
     }
 
     sealed class Panel : Form
     {
-        readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
+        /// <summary>The page. None while there is nothing for it to do: put away and without Dota 2 open, only this small program stays, waiting.</summary>
+        WebView2? view; bool waking; int alone; string failed = ""; readonly System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 2000 };
+        /// <summary>Seconds put away without the game before the page is closed and its memory given back.</summary>
+        const int Alone = 60;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8_000_000 };
         readonly List<string> ids = new List<string>();
         readonly string start, place;
         readonly bool spanish;
         readonly string? log; readonly double? pretend;
-        readonly Over over, tips;
+        readonly Over over, tips, bar;
         bool looking, peeking;
 
-        public Panel(string start, bool spanish, string? log, double? scale)
+        public Panel(string start, bool spanish, string? log, double? scale, bool quiet)
         {
             this.start = start; this.spanish = spanish; this.log = log; pretend = scale;
             place = Path.Combine(Program.Folder, "window.txt");
             Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-            Controls.Add(view); over = new Over("LastHit overlay", "paint", x => { Tell(x); Rest(); }, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark, over); Resize += (_, __) => Rest(); Put();
+            over = new Over("LastHit overlay", "paint", x => { Tell(x); Rest(); }, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark, over); bar = new Over("LastHit bar", "bar", _ => { }, Note, Mark, over);
+            Resize += (_, __) => { if (wait.Enabled && WindowState != FormWindowState.Minimized) _ = Wake(); Rest(); }; Put(); if (quiet) WindowState = FormWindowState.Minimized; wait.Tick += (_, __) => Turn();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -109,21 +140,33 @@ namespace LastHit
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             Free(); if (over.Painted > 0) Note($"overlay: {over.Painted} pictures, the slowest {over.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); over.Dispose();
-            if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose(); Note($"moved: {over.Moved} and {tips.Moved} times");
+            if (tips.Painted > 0) Note($"tips: {tips.Painted} pictures, the slowest {tips.Slowest.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms"); tips.Dispose(); bar.Dispose(); wait.Dispose(); Note($"moved: {over.Moved} and {tips.Moved} times");
             var b = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
             try { File.WriteAllText(place, $"{b.X} {b.Y} {b.Width} {b.Height} {(WindowState == FormWindowState.Maximized ? 1 : 0)}"); } catch (Exception x) when (x is IOException || x is UnauthorizedAccessException) { }
             base.OnFormClosing(e);
         }
 
-        protected override async void OnLoad(EventArgs e)
+        protected override void OnLoad(EventArgs e) { base.OnLoad(e); wait.Start(); Turn(); }
+        /// <summary>Every two seconds: opens the page when there is somebody to see it or a game to read, and closes it when there is neither.</summary>
+        void Turn()
         {
-            base.OnLoad(e);
+            var away = WindowState == FormWindowState.Minimized; var game = Eye.Window() != IntPtr.Zero;
+            if (view == null) { if (!away || game) _ = Wake(); else if (alone++ == 0) Note("waiting for the game"); return; }
+            alone = away && !game && !waking ? alone + 2 : 0; if (alone >= Alone) Sleep();
+        }
+        void Sleep()
+        {
+            Free(); over.Watch(false); if (view != null) { Controls.Remove(view); view.Dispose(); view = null; } looking = peeking = false; alone = 1; Note("asleep"); GC.Collect();
+        }
+        async Task Wake()
+        {
+            if (view != null || waking) return; waking = true; alone = 0; var mine = view = new WebView2 { Dock = DockStyle.Fill }; Controls.Add(mine); _ = mine.Handle; Note("awake");
             try
             {
                 // Behind the game the page has to go on counting, and its voice has to sound without a click first. The graphics card is left whole for the game.
-                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-gpu" + (log == null ? "" : " --remote-debugging-port=9333"));
-                await view.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "web"), options));
-                var web = view.CoreWebView2;
+                var options = new CoreWebView2EnvironmentOptions("--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --disable-features=IntensiveWakeUpThrottling,CalculateNativeWinOcclusion --autoplay-policy=no-user-gesture-required --disable-gpu --in-process-gpu" + (log == null ? "" : " --remote-debugging-port=9333"));
+                await mine.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, Path.Combine(Program.Folder, "web"), options));
+                var web = mine.CoreWebView2;
                 web.Settings.UserAgent += " LastHitWindows/" + Application.ProductVersion.Split('+')[0];
                 web.Settings.AreDevToolsEnabled = log != null; web.Settings.IsStatusBarEnabled = false; web.Settings.AreHostObjectsAllowed = false;
                 // Any other page opens in the person's own browser: this window is only for LastHit.
@@ -131,9 +174,11 @@ namespace LastHit
                 web.NewWindowRequested += (_, x) => { x.Handled = true; if (Mine(x.Uri)) web.Navigate(x.Uri); else Out(x.Uri); };
                 web.WebMessageReceived += (_, x) => { if (Mine(x.Source)) Said(x.WebMessageAsJson); };
                 web.PermissionRequested += (_, x) => { if (!Mine(x.Uri)) x.State = CoreWebView2PermissionState.Deny; };
-                web.Navigate(start);
+                // The page can fall without this program falling: it opens again, and what happened is told only if they turned reports on.
+                web.ProcessFailed += (_, x) => { failed = $"WebView {x.ProcessFailedKind} {x.Reason}"; Note(failed); if (x.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited) web.Reload(); else if (x.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) BeginInvoke(new Action(() => { Sleep(); Turn(); })); };
+                web.Navigate(start); waking = false; Rest();
             }
-            catch (Exception x) { Note("error " + x); if (log == null) MessageBox.Show((spanish ? "LastHit no pudo abrir su ventana.\n\n" : "LastHit couldn't open its window.\n\n") + x.Message, "LastHit"); Close(); }
+            catch (Exception x) { waking = false; Note("error " + x); if (log == null) MessageBox.Show((spanish ? "LastHit no pudo abrir su ventana.\n\n" : "LastHit couldn't open its window.\n\n") + x.Message, "LastHit"); Close(); }
         }
         /// <summary>LastHit's own address, or the page of the build's test.</summary>
         bool Mine(string address) => Uri.TryCreate(address, UriKind.Absolute, out var u) && Uri.TryCreate(start, UriKind.Absolute, out var s) && u.Scheme == s.Scheme && u.Authority == s.Authority;
@@ -141,11 +186,13 @@ namespace LastHit
         /// <summary>Behind the game, or put away, the page goes on counting but isn't drawn: there is nobody to see it. On another screen, or pinned on top, it is.</summary>
         void Rest()
         {
-            if (view.CoreWebView2 == null || IsDisposed) return; var dota = Eye.Window();
+            if (view?.CoreWebView2 == null || IsDisposed) return; var dota = Eye.Window();
             var see = WindowState != FormWindowState.Minimized && (TopMost || dota == IntPtr.Zero || Native.GetForegroundWindow() != dota || Screen.FromHandle(dota).DeviceName != Screen.FromHandle(Handle).DeviceName);
-            if (see != view.Visible) { view.Visible = see; Note(see ? "drawn" : "not drawn"); }
+            if (see == view.Visible) return; view.Visible = see; Note(see ? "drawn" : "not drawn");
+            // What the page keeps only to be drawn quickly is given back to the game while nobody sees it.
+            try { view.CoreWebView2.MemoryUsageTargetLevel = see ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low; } catch (Exception e) when (e is NotImplementedException || e is InvalidCastException || e is COMException) { }
         }
-        void Tell(object x) { if (view.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); }
+        void Tell(object x) { if (view?.CoreWebView2 != null) view.CoreWebView2.PostWebMessageAsJson(json.Serialize(x)); }
         /// <summary>When something was done and how long it took, for the build's test only.</summary>
         void Mark(string what, double ms) { if (log != null) Note($"@{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()} {what} {ms.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}"); }
         void Note(string text) { if (log != null) File.AppendAllText(log, text + "\n"); }
@@ -161,8 +208,9 @@ namespace LastHit
                 case "peek": _ = Peek(x); break;
                 // The row of timers over the game: the panel draws it, this program only puts it on the screen.
                 case "watch": over.Watch(x.TryGetValue("on", out var w) && w is true); break;
-                case "over": if (x.TryGetValue("id", out var which) && which as string != "tips") break; (which == null ? over : tips).Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
+                case "over": x.TryGetValue("id", out var which); var on1 = which == null ? over : which as string == "tips" ? tips : which as string == "bar" ? bar : null; on1?.Paint(x.TryGetValue("png", out var png) ? png as string : null, x.TryGetValue("x", out var px) && px is int ax ? ax : 0, x.TryGetValue("y", out var py) && py is int ay ? ay : 0); break;
                 case "move": over.Move(x.TryGetValue("on", out var v) && v is true); break;
+                case "boot": var opens = Program.Boot(x.TryGetValue("on", out var bo) && bo is bool want ? want : (bool?)null); var what = failed.Length > 0 ? failed : Program.Broke(); failed = ""; Tell(new { k = "boot", on = opens, broke = what }); break;
                 case "test": Note((x.TryGetValue("text", out var t) ? t as string : null) ?? ""); break;
                 case "end": if (log != null) Close(); break;
             }
