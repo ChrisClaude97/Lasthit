@@ -47,7 +47,7 @@ export function plays(m: Moment): Cand[] {
   const dead = s?.d ?? null, over = dead !== null && normal !== null ? dead - normal : 0, idx = MARKS.reduce((a, x, i) => (60 * x <= t ? i : a), -1);
 
   // 1. What to buy.
-  // The purchases of the first minutes, only when they apply: before the horn while the slots are empty, and then the first cheap one the gold in sight already pays (owner, Dec 28 2026: a tip, not a box that is always there).
+  // The purchases of the first minutes, only when they apply: the first cheap one the gold in sight already pays (owner, Dec 28 2026: a tip, not a box that is always there).
   const small = knows && gold !== null && t > 0 && t < 600 ? list.find((x) => x.cost < SAVE && x.cost >= 150 && !x.some && t >= x.x.at - 90) : undefined, lack = small ? left(small.x.k, got, goods, m.parts) : null;
   if (small && lack !== null && lack > 0 && lack <= gold!) add(`small:${small.x.k}`, 'item', 58, both((l, es) => (es ? `Ya puedes comprar ${name(small.x.k)}: ${lack < small.cost ? 'le faltan' : 'cuesta'} ${games(lack, l)} de oro, lo normal es al ${mmss(small.x.at)}` : `You can buy ${name(small.x.k)} now: ${lack < small.cost ? 'it lacks' : 'it costs'} ${games(lack, l)} gold, the usual is ${mmss(small.x.at)}`)), whyBuy(small), { item: small.x.k, due: small.x.at, now: true });
   if (big && knows && gold !== null && t > 60) {
