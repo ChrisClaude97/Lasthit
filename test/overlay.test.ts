@@ -97,12 +97,12 @@ test('a clock that is lost says so within seconds with the last time that was re
   assert.equal(k.take({ at: 25 * s, clock: 925 }, f, true), null); assert.equal(k.take({ at: 26 * s, clock: null }, null, true), null);
 });
 test('what each person chooses is kept in their account with their keys, and nothing strange gets in', () => {
-  assert.deepEqual(tidy(null), START); assert.deepEqual(tidy({ on: false, size: 125, x: -300.4, y: 200, show: ['ult', 'hack', 'bounty'], all: true, evil: 1 }), { on: false, size: 125, x: -300, y: 200, show: ['bounty', 'ult'], all: true }); assert.deepEqual(tidy({ size: 999, x: 1e9, y: 'x', show: 5 }), { ...START, x: 1920 });
-  const k: Keys = clean({ b: {}, over: { size: 150, show: [] } }); assert.deepEqual(k.over, { ...START, size: 150, show: [] }); assert.equal(clean({ b: {} }).over, undefined); assert.deepEqual(clean(JSON.parse(JSON.stringify(k))), k); assert.equal(new Set(SHOWS).size, 9);
+  assert.deepEqual(tidy(null), START); assert.deepEqual(tidy({ on: false, size: 125, x: -300.4, y: 200, show: ['ult', 'hack', 'bounty'], all: true, evil: 1 }), { on: false, size: 125, x: -300, y: 200, show: ['bounty', 'aegis', 'glyph', 'ult'], till: {}, own: true, all: true }); assert.deepEqual(tidy({ size: 999, x: 1e9, y: 'x', show: 5 }), { ...START, x: 1920 });
+  const k: Keys = clean({ b: {}, over: { size: 150, show: [] } }); assert.deepEqual(k.over, { ...START, size: 150, show: ['aegis', 'glyph'], till: {}, own: true }); assert.equal(clean({ b: {} }).over, undefined); assert.deepEqual(clean(JSON.parse(JSON.stringify(k))), k); assert.equal(new Set(SHOWS).size, 13);
 });
 test('the number pad for the row takes no key from the rest, and Dota uses none of them', () => {
   const used = Object.values(PAD), list = Object.values(PAD_OVER); assert.equal(list.length, HANDS.length); for (const x of list) { assert.ok(!used.some((y) => sameKey(x!, y!)), x!.code); assert.ok(!usedByDota(x!), x!.code); }
-  const mine = withOver({ ...EMPTY, b: { '1ult': { code: 'Numpad9' } } }); assert.deepEqual(mine.b['1ult'], { code: 'Numpad9' }); assert.equal(mine.b.pick, undefined); assert.ok(mine.b.hide); assert.ok(KINDS.length === 3 && MORE.length === 3);
+  const mine = withOver({ ...EMPTY, b: { '1ult': { code: 'Numpad9' } } }); assert.deepEqual(mine.b['1ult'], { code: 'Numpad9' }); assert.equal(mine.b.pick, undefined); assert.ok(mine.b.hide); assert.ok(KINDS.length === 3 && MORE.length === 4);
 });
 test("the notice is clear in both languages: timers the person marks, and nothing promised that Valve doesn't give", () => {
   assert.match(es.noticeText, /no detecta ultis, BKB ni recompras/); assert.match(en.noticeText, /doesn't detect ultimates, BKBs or buybacks/); assert.match(readFileSync('src/overlay/OverPage.tsx', 'utf8'), /over-notice/); assert.deepEqual(Object.keys(es), Object.keys(en)); assert.deepEqual(Object.keys(es.names), Object.keys(en.names));

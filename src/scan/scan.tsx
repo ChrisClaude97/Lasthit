@@ -116,7 +116,7 @@ function useScanner() {
   const act = useCallback((a: Act) => {
     if ((HANDS as string[]).includes(a)) { hand.current?.(a as Hand); return; } if ((TIP_HANDS as string[]).includes(a)) { tipHand.current?.(a as TipHand); return; }
     if (!match) { say(t.pn.first); return; } const done = (text: string, said: string) => { say(text); if (setup.voice) speak(text, lang, [said]); };
-    if (a === 'undo') { back(); done(t.ky.undone, plain('undone')); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a], plain(a)); return; }
+    if (a === 'undo') { back(); done(t.ky.undone, plain('undone')); return; } if (a === 'glyph') { fell(a); say(t.ov.kept(t.ov.names.glyph)); return; } if (a === 'roshan' || a === 'tormentor') { fell(a); done(t.pn[a], plain(a)); return; }
     const n = Number(a[0]), k = a.slice(1) as 'ult' | 'bkb' | 'back', x = list.find((r) => r.n === n); if (!x) { say(t.ky.nobody(n)); return; }
     tap(x.id, k); done(t.pn.of(what(t, k), heroById.get(x.id)?.name ?? ''), used(x.id, k));
   }, [match, list, t, lang, setup.voice, tap, fell, back]);
@@ -146,6 +146,7 @@ function useScanner() {
     stop: () => { eye?.stop(); off(); },
     /** Another match: whatever was known of the last one is forgotten, and it keeps looking. */
     again: () => { brain.current = mind(); told.current = null; last.current = ''; synced.current = 0; ended.current = null; setOver(false); trust.current = 0; end.current = watchEnd(); setFound(null); setLost(null); wake.current(); },
+    /** Looks again right now. */ recheck: () => wake.current(),
     /** They say which side they play in: only needed when the picture doesn't tell. */
     pick: (side: 0 | 1) => { told.current = side; const f = brain.current.found; if (f) { brain.current = { ...brain.current, found: { ...f, side } }; setFound({ ...f, side }); } },
     /** They say who a portrait is, and from then on it is known on this device. */

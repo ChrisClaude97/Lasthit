@@ -60,19 +60,20 @@ export function returned(taps: Tap[], spans: (t: Tap) => [number, number] | null
 export const TWICE = 3;
 export function tapped(taps: Tap[], x: Tap): Tap[] { const old = tapOf(taps, x.id, x.k); return old && Math.abs(x.at - old.at) < TWICE ? taps : [...taps, x]; }
 /** Something the person marked: a boss that fell, or what an enemy used. */
-export type Mark = { k: 'roshan' | 'tormentor'; at: number } | { k: 'tap'; tap: Tap; at: number };
+export type Fall = 'roshan' | 'tormentor' | 'glyph';
+export type Mark = { k: Fall; at: number } | { k: 'tap'; tap: Tap; at: number };
 /** Everything marked in this match, the newest first. Two of the same second keep the order they came in. */
-export const marksOf = (m: Match): Mark[] => [...(m.taps ?? []).map((tap): Mark => ({ k: 'tap', tap, at: tap.at })).reverse(), ...(['roshan', 'tormentor'] as const).flatMap((k) => m[k].map((at): Mark => ({ k, at })).reverse())].sort((a, b) => b.at - a.at);
+export const marksOf = (m: Match): Mark[] => [...(m.taps ?? []).map((tap): Mark => ({ k: 'tap', tap, at: tap.at })).reverse(), ...(['roshan', 'tormentor', 'glyph'] as const).flatMap((k) => (m[k] ?? []).map((at): Mark => ({ k, at })).reverse())].sort((a, b) => b.at - a.at);
 /** The last thing marked, whatever it was, to take it back. */
 export const lastMark = (m: Match): Mark | null => marksOf(m)[0] ?? null;
 /** The match without one of its marks: any of them, not only the last. */
 export function without(m: Match, x: Mark): Match {
   if (x.k === 'tap') { const i = (m.taps ?? []).findIndex((y) => y.id === x.tap.id && y.k === x.tap.k && y.at === x.tap.at); return i < 0 ? m : { ...m, taps: m.taps!.filter((_, j) => j !== i) }; }
-  const i = m[x.k].indexOf(x.at); return i < 0 ? m : { ...m, [x.k]: m[x.k].filter((_, j) => j !== i) };
+  const l = m[x.k] ?? [], i = l.indexOf(x.at); return i < 0 ? m : { ...m, [x.k]: l.filter((_, j) => j !== i) };
 }
 
 /** What the person decides, as it is now. */
-const marked = (m: Match): Marked => ({ roshan: m.roshan, tormentor: m.tormentor, taps: m.taps, lv: m.lv, tal: m.tal, off: m.off });
+const marked = (m: Match): Marked => ({ roshan: m.roshan, tormentor: m.tormentor, glyph: m.glyph, holder: m.holder, taps: m.taps, lv: m.lv, tal: m.tal, off: m.off });
 /** How many steps back it remembers. */
 const STEPS = 20;
 /** The same match after a change that can be undone. Nothing changed: nothing to undo. */
@@ -83,7 +84,7 @@ export function undone(m: Match): Match { const past = m.past ?? [], x = past[pa
 export function moved(m: Match, x: Mark, sec: number, now: number): Match {
   const at = Math.min(now, Math.max(0, x.at + sec)); if (at === x.at) return m;
   if (x.k === 'tap') return { ...m, taps: (m.taps ?? []).map((y) => (y.id === x.tap.id && y.k === x.tap.k && y.at === x.tap.at ? { ...y, at } : y)) };
-  return { ...m, [x.k]: m[x.k].map((v) => (v === x.at ? at : v)).sort((a, b) => a - b) };
+  return { ...m, [x.k]: (m[x.k] ?? []).map((v) => (v === x.at ? at : v)).sort((a, b) => a - b) };
 }
 /** The mark behind one of the squares of the row: the last one of that enemy and that skill, or the last death. */
 export function markBehind(m: Match, id: string): Mark | null {

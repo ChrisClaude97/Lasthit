@@ -15,7 +15,7 @@ export interface Eye { /** null: nothing to see right now. `clock`: only a small
 /** Why there is nothing to look at: they closed the question, the computer doesn't let the browser, or it failed. */
 export type No = 'closed' | 'system' | 'failed';
 /** The Windows program. `v`: which one. */
-export interface Host { v: string; eye: Eye; bind(keys: { id: string; vk: number; mod: number }[], done: (bad: string[]) => void): void; onKey(f: (id: string) => void): () => void; pin(on: boolean): void; /** The transparent window over the game: from version 1.1. It only shows the picture it is given. */ over?: Over; /** From version 1.2, for the live tips: up to three small pieces of the game's window, and a second line over it. */ peek?(parts: readonly Part[]): Promise<(Pic | null)[] | null>; tips?: Over['paint']; /** From version 1.3: a third picture over it, the next purchases. */ shop?: Over['paint'] }
+export interface Host { v: string; eye: Eye; bind(keys: { id: string; vk: number; mod: number }[], done: (bad: string[]) => void): void; onKey(f: (id: string) => void): () => void; pin(on: boolean): void; /** The transparent window over the game: from version 1.1. It only shows the picture it is given. */ over?: Over; /** From version 1.2, for the live tips: up to three small pieces of the game's window, and a second line over it. */ peek?(parts: readonly Part[]): Promise<(Pic | null)[] | null>; tips?: Over['paint']; /** From version 1.4: the chips under the portraits of the bar. */ bar?: Over['paint'] }
 /** A rectangle of the game measured on a screen 1080 dots tall, from its middle or from its left edge. */
 export interface Part { from: 'middle' | 'left'; x: number; y: number; w: number; h: number }
 /** What the program tells about the game's window, in dots of the screen: its size, and whether it is there. From 1.1.1, also whether it is in front and whether Windows says that something has the whole screen for itself. */
@@ -30,11 +30,12 @@ interface Bridge { postMessage(x: unknown): void; addEventListener(k: 'message',
 type Said = { k: 'hello'; v: string } | { k: 'bound'; bad: string[] } | { k: 'key'; id: string } | { k: 'shot'; n: number; seen: boolean; top?: string; low?: string; ms?: number } | { k: 'piece'; n: number; seen: boolean; parts?: (string | null)[]; ms?: number } | ({ k: 'game' } & Game) | { k: 'moved'; x: number; y: number; w: number };
 function open(): Host | null {
   const b = typeof window === 'undefined' ? undefined : (window as unknown as { chrome?: { webview?: Bridge } }).chrome?.webview, v = /LastHitWindows\/([\d.]+)/.exec(typeof navigator === 'undefined' ? '' : navigator.userAgent)?.[1]; if (!b || !v) return null;
-  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(), peeks = new Map<number, (x: Said & { k: 'piece' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1, new12 = a > 1 || c >= 2;
+  const ears = new Set<(id: string) => void>(), waits = new Map<number, (x: Said & { k: 'shot' }) => void>(), peeks = new Map<number, (x: Said & { k: 'piece' }) => void>(); let n = 0, bound: ((bad: string[]) => void) | null = null, told: { game: Parameters<Over['watch']>[0]; moved: Parameters<Over['watch']>[1] } | null = null; const [a, c] = v.split('.').map(Number), new11 = a > 1 || c >= 1, new12 = a > 1 || c >= 2, new14 = a > 1 || c >= 4;
   b.addEventListener('message', (e) => { const x = e.data as Said; if (x.k === 'key') ears.forEach((f) => f(x.id)); else if (x.k === 'bound') bound?.(x.bad); else if (x.k === 'shot') { count(x.ms, x.low ? 2 : 1); waits.get(x.n)?.(x); waits.delete(x.n); } else if (x.k === 'piece') { count(x.ms, x.parts?.length ?? 0); peeks.get(x.n)?.(x); peeks.delete(x.n); } else if (x.k === 'game') told?.game({ w: x.w, h: x.h, on: x.on, front: x.front, full: x.full }); else if (x.k === 'moved') told?.moved({ x: x.x, y: x.y, w: x.w }); });
   return {
     v, bind: (keys, done) => { bound = done; b.postMessage({ k: 'bind', keys }); }, onKey: (f) => { ears.add(f); return () => { ears.delete(f); }; }, pin: (on) => b.postMessage({ k: 'pin', on }),
     ...(new11 ? { over: { watch: (game, moved) => { told = { game, moved }; b.postMessage({ k: 'watch', on: true }); return () => { told = null; b.postMessage({ k: 'watch', on: false }); }; }, paint: (p) => b.postMessage({ k: 'over', ...(p ?? { png: null }) }), move: (on) => b.postMessage({ k: 'move', on }) } } : {}),
+    ...(new14 ? { bar: (p: { png: string; x: number; y: number } | null) => b.postMessage({ k: 'over', id: 'bar', ...(p ?? { png: null }) }) } : {}),
     ...(new12 ? {
       tips: (p) => b.postMessage({ k: 'over', id: 'tips', ...(p ?? { png: null }) }),
       peek: (parts) => new Promise((done) => {
@@ -57,6 +58,8 @@ const did: { at: number; ms: number; n: number }[] = [];
 const count = (ms: number | undefined, n: number) => { if (ms === undefined || !n) return; const at = Date.now(); did.push({ at, ms, n }); while (did.length && at - did[0].at > 60_000) did.shift(); };
 /** How many every 10 seconds, and how long one look usually takes. Nothing until there are some. */
 export const costNow = (): { per: number; ms: number } | null => { const t = Date.now(), l = did.filter((x) => t - x.at <= 60_000); if (l.length < 4) return null; const span = Math.max(10_000, t - l[0].at); return { per: (l.reduce((a, x) => a + x.n, 0) * 10_000) / span, ms: l.map((x) => x.ms).sort((a, b) => a - b)[l.length >> 1] }; };
+/** When the screen was last seen, in ms. 0: never. */
+export const lastLook = () => did[did.length - 1]?.at ?? 0;
 export const host: Host | null = open();
 const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
 /** A computer has a mouse. Phones either can't share the screen or can't show the game. */

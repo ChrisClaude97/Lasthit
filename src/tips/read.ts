@@ -102,6 +102,15 @@ export const nearly = (w: Watch): number[] => Object.keys(w.away).map(Number).fi
 export const ALIVE = 0.2;
 export function colourOf(p: Pic, x: number, y: number, w: number, h: number): number { let a = 0, b = 0; for (let j = Math.round(y); j < y + h; j++) for (let i = Math.round(x); i < x + w; i++) { const k = (j * p.w + i) * 4, l = [p.data[k], p.data[k + 1], p.data[k + 2]], m = Math.max(...l); a += m - Math.min(...l); b += m; } return b ? a / b : 0; }
 
+/** The place of the teleport scroll, to the right of the six: measured on 57 pictures of real matches of 7.42. With a scroll the game writes how many in its corner, ready or not; without one the place is grey and there is nothing written. `x` is for a hero of four skills, and moves with the six places. */
+export const SCROLL = { x: 358, y: 1032, w: 40, h: 35 } as const;
+/** Whether there is a scroll. null: it can't be told. */
+export function scrollIn(p: Pic): boolean | null {
+  let light = 0, white = 0, n = 0; for (let y = 1; y < 23; y++) for (let x = 1; x < 27; x++) { const k = (y * p.w + x) * 4; light += Math.max(p.data[k], p.data[k + 1], p.data[k + 2]); n++; }
+  for (let y = 20; y < 34; y++) for (let x = 24; x < 38; x++) { const k = (y * p.w + x) * 4; if (Math.min(p.data[k], p.data[k + 1], p.data[k + 2]) > 185) white++; }
+  const color = colourOf(p, 1, 1, 26, 22); light /= n; return white >= 4 ? true : white === 0 && color < 0.15 && light > 34 && light < 52 ? false : null;
+}
+
 /** What is known of the player's items after several looks: one look alone proves nothing, and an item that recharges looks different, so what was once there stays. */
 export interface Bag { /** Looks in a row with each item. */ run: Record<string, number>; own: string[] | null; looks: number; /** Looks in a row, with all six places told apart, without each item that was there. */ miss: Record<string, number> }
 /** Looks at all six places without an item before it counts as sold or given away. */

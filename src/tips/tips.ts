@@ -34,7 +34,7 @@ export interface Scene {
   /** null: the items can't be read. */ items: string[] | null; taps: Tap[]; levels?: Record<number, number>;
   /** Rivals who are alive and haven't been on the minimap for so many seconds, only while the minimap is really being read. */ gone?: { id: number; secs: number }[];
   /** What the guide's matches say about buying. */ data?: Variants | null; goods: Record<string, Item>; /** The small pieces, with their price. */ parts?: Parts; /** The player's own numbers and the score. Without them nothing is said about how they are doing. */ stats?: Stats | null; /** Last hits their medal gets for each one of 7k or more. */ level?: number | null;
-  /** What players of 7k or more and pros do with this hero in this position (src/coach), and what they do when they are behind or ahead (pipeline/form.ts). */ plan?: Plan | null; form?: FormData | null; match?: Live['match'] | null; stand?: { kind: Stand; why: Say } | null; /** Kinds that are off. */ off?: Kind[];
+  /** What players of 7k or more and pros do with this hero in this position (src/coach), and what they do when they are behind or ahead (pipeline/form.ts). */ plan?: Plan | null; form?: FormData | null; match?: Live['match'] | null; stand?: { kind: Stand; why: Say } | null; /** The enemy who plays mid. */ mid?: number; /** Seconds the place of the teleport scroll has been empty. */ tp?: number; /** Kinds that are off. */ off?: Kind[];
 }
 interface Wait extends Cand { until: number }
 export interface Run {
@@ -98,7 +98,7 @@ export function toBuy(s: Scene, t: number, ok: (id: string) => boolean = () => f
   const x = bought(s.data ?? null, s.foes.map((h) => h.id), s.goods).find((y) => y.w[1] >= GAMES && y.at - t <= AHEAD && t - y.at <= 120 && power(y.w) >= CLEAR && s.goods[y.k].c >= COST && !s.items?.includes(y.k) && !ok(`buy:${y.k}`)); if (!x) return null;
   const h = s.foes.find((y) => y.id === x.w[0])!, [, n, k, u] = x.w, it = nameOf(x.k, s.goods), a = share(k, n), b = Math.round(100 * u);
   const ways = (Object.keys(ITEMS) as Way[]).filter((w) => ITEMS[w].includes(x.k)), t1 = foeOf(h)?.list.filter((y) => ways.some((w) => y.by?.[w])).sort((y, z) => z.w - y.w)[0], sk = t1 && skill(h, t1.s)?.en;
-  return { id: `buy:${x.k}`, kind: 'item', tone: 'green', calm: true, foe: h.id, item: x.k, line: [`Contra ${h.name} sube ${it}: ${a} % de compras, lo normal es ${b} %`, `Against ${h.name}, ${it} goes up: ${a}% buy it, normally ${b}%`], why: [`${sk ? `Responde a ${sk}. ` : ''}${k} de ${n} partidas de tu héroe contra ${h.name}, de 7k o más y pro. Lo normal es el ${b} %. Suele salir hacia el minuto ${Math.round(x.at / 60)}.`, `${sk ? `It answers ${sk}. ` : ''}${k} of ${n} matches of your hero against ${h.name}, 7k or more and pro. The usual is ${b}%. It normally arrives around minute ${Math.round(x.at / 60)}.`] };
+  return { id: `buy:${x.k}`, kind: 'item', tone: 'green', calm: true, foe: h.id, item: x.k, due: x.at, line: [`Contra ${h.name} sube ${it}: ${a} % de compras, lo normal es ${b} %`, `Against ${h.name}, ${it} goes up: ${a}% buy it, normally ${b}%`], why: [`${sk ? `Responde a ${sk}. ` : ''}${k} de ${n} partidas de tu héroe contra ${h.name}, de 7k o más y pro. Lo normal es el ${b} %. Suele salir hacia el minuto ${Math.round(x.at / 60)}.`, `${sk ? `It answers ${sk}. ` : ''}${k} of ${n} matches of your hero against ${h.name}, 7k or more and pro. The usual is ${b}%. It normally arrives around minute ${Math.round(x.at / 60)}.`] };
 }
 /** What the player has just marked, said as the chance it is. */
 export function used(tap: Tap, s: Scene): Tip | null {
@@ -111,6 +111,14 @@ export function used(tap: Tap, s: Scene): Tip | null {
 function missing(id: number, secs: number, s: Scene): Tip | null {
   const h = s.foes.find((x) => x.id === id), f = h && foeOf(h); if (!h || !f?.gone) return null; const x: Fill = { foe: h, me: s.me, goods: s.goods }, w = fill(f.goneWhy!, x);
   return { id: `${h.key}:gone`, kind: 'map', tone: 'red', foe: h.id, line: fill(f.gone, x), why: [`No se ve en tu minimapa desde hace ${Math.round(secs)} s. ${w[0]}`, `Not on your minimap for ${Math.round(secs)} s. ${w[1]}`] };
+}
+
+/** The rune in the river that comes out next to this second, if there is one: every 2 minutes, power runes from 6:00. */
+export const runeAt = (t: number): number | null => { const at = Math.round(t / 120) * 120; return at >= 120 && at <= 1200 && at - t <= 20 && t - at <= 40 ? at : null; };
+/** The rival of the middle isn't on the map just when a rune comes out: they may have it and come to another lane (owner, Dec 28 2026). Never said as a fact. */
+function midGone(id: number, secs: number, s: Scene, t: number): Tip | null {
+  const h = s.foes.find((x) => x.id === id), at = runeAt(t); if (!h || at === null || s.pos === 2) return null;
+  return { id: `${h.key}:rune`, kind: 'map', tone: 'yellow', foe: h.id, zone: 'power', line: [`${h.name} no está en medio y puede tener la runa del ${mmss(at)}: farmea cerca de tu torre`, `${h.name} isn't mid and may have the ${mmss(at)} rune: farm near your tower`], why: [`No se ve en tu minimapa desde hace ${Math.round(secs)} s. Dónde está no se sabe.`, `Not on your minimap for ${Math.round(secs)} s. Nobody knows where they are.`] };
 }
 
 /** How long a rival has to be missing before it is said, in seconds. */
@@ -135,7 +143,7 @@ export function step(r0: Run, s: Scene, t: number): Run {
     if (s.items) { const had = r.had; if (had) { const more = s.items.filter((k) => !had.includes(k)); for (const k of more) { const x = forItem(k, s), but = k === 'black_king_bar' ? through(s) : null; /* One line for one purchase: what it answers, unless something worse goes through it and nobody has said so yet. */ const no = but && !(but.told && r.said[`${but.skill}:play`] !== undefined) && (!x || but.w > x.w) ? but : null; event(no ?? x, no && !x ? 56 : 72, 150); } if (more.length) r.had = [...had, ...more]; } else r.had = [...s.items]; }
     const count = s.taps.reduce((a, x) => Math.max(a, x.at), -1); if (count > r.taps) { for (const x of s.taps) if (x.at > r.taps && x.at > t - 20 && tapOf(s.taps, x.id, x.k) === x) event(used(x, s), 76, 45); r.taps = count; } else if (count < r.taps) r.taps = count;
     // It only gets ready when it can come out, so that it isn't lost behind another one.
-    for (const g of s.gone ?? []) if (g.secs >= MISSING && t - r.last >= QUICK && r.lost[g.id] === undefined) { const x = missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 200 + (100 - g.id) / 1e4, now: true, until: t + 10 }); r.lost[g.id] = t; } }
+    for (const g of s.gone ?? []) if (g.secs >= MISSING && t - r.last >= QUICK && r.lost[g.id] === undefined) { const x = (g.id === s.mid ? midGone(g.id, g.secs, s, t) : null) ?? missing(g.id, g.secs, s); if (x && on('map') && t - (r.said[x.id] ?? -Infinity) >= AGAIN) { r.wait.push({ ...x, p: 200 + (100 - g.id) / 1e4, now: true, until: t + 10 }); r.lost[g.id] = t; } }
     // Seen again: the next time they go missing counts anew.
     for (const id of Object.keys(r.lost).map(Number)) if (s.gone && !s.gone.some((g) => g.id === id)) delete r.lost[id];
     // Who is missing is only said while a look at the map says so: whoever is back on it is neither waiting nor on the screen.
@@ -152,7 +160,7 @@ export function step(r0: Run, s: Scene, t: number): Run {
   }
   return r;
   function talk(): Cand[] {
-    const me = s.me!, m = plays({ t, me, pos: s.pos, foes: s.foes, goods: s.goods, parts: s.parts, name: (k) => (s.goods[k] ? nameOf(k, s.goods) : s.parts?.[k]?.n.en ?? nameOf(k, s.goods)), items: s.items, stats: s.stats ?? null, form: r.form, since: t - r.since, level: s.level ?? null, swing, died, data: s.form ?? null, plan: s.plan ?? null, live: s.match ?? null, stand: s.stand }), told = new Set(s.foes.filter(foeOf).map((h) => `reach:${h.id}`));
+    const me = s.me!, m = plays({ t, me, pos: s.pos, foes: s.foes, goods: s.goods, parts: s.parts, name: (k) => (s.goods[k] ? nameOf(k, s.goods) : s.parts?.[k]?.n.en ?? nameOf(k, s.goods)), items: s.items, stats: s.stats ?? null, form: r.form, since: t - r.since, level: s.level ?? null, swing, died, data: s.form ?? null, plan: s.plan ?? null, live: s.match ?? null, stand: s.stand, tp: s.tp }), told = new Set(s.foes.filter(foeOf).map((h) => `reach:${h.id}`));
     // The most dangerous things nobody has said yet, one for each rival: the first line of the match is one of them.
     const who = new Set<number>(), worst: Cand[] = []; for (const { h, t: x, w } of dangers(s, ph)) { const tip = skillTip(h, x, s); if (who.has(h.id) || r.said[tip.id] !== undefined) continue; who.add(h.id); worst.push({ ...tip, p: (t < 60 ? 62 : 30) + w / 6 }); if (worst.length === 4) break; }
     const buy = Object.keys(r.said).filter((x) => x.startsWith('buy:')).length < BUYS ? toBuy(s, t, (id) => r.said[id] !== undefined) : null; return [...m.filter((x) => !told.has(x.id)), ...worst, ...(buy ? [{ ...buy, p: 44 }] : [])];

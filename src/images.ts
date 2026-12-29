@@ -7,7 +7,7 @@ export const light = (path: string) => `/pic/${path.replace(/\.png$/, '.webp')}`
 export const picture = {
   hero: (h: { key: string }) => `heroes/${h.key}.png`, /** Cut out, with no background. */ big: (h: { key: string }) => `heroes/crops/${h.key}.png`,
   skill: (a: { code: string }) => `abilities/${a.code}.png`, /** `innate`: Valve drew one icon for the innate skills that have none of their own. */ extra: (icon: string) => (icon === 'innate' ? 'icons/innate_icon.png' : `abilities/${icon}.png`), item: (k: string) => `items/${k}.png`,
-  attr: (a: Hero['attr']) => `icons/hero_${{ str: 'strength', agi: 'agility', int: 'intelligence', all: 'universal' }[a]}.png`, stats: 'abilities/attribute_bonus.png',
+  attr: (a: Hero['attr']) => `icons/hero_${{ str: 'strength', agi: 'agility', int: 'intelligence', all: 'universal' }[a]}.png`, stats: 'abilities/attribute_bonus.png', /** The drawing of the minimap, small: for the tips over the game. */ map: 'icons/minimap.png',
 };
 /** Everything the guide can show, in the order it is worth saving: what appears on most screens goes first. `mine` = favorites. */
 export function allPictures(d: { heroes: Hero[]; items: Record<string, Item> }, mine: number[] = []): string[] {

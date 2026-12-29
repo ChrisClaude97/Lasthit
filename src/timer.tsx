@@ -3,9 +3,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useNav } from './nav';
-import { kindsOn, lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Key, type Mark, type Tap } from './panel/live';
+import { kindsOn, lastMark, moved, returned, span, step, tapped, tooSoon, undone, without, type Fall, type Key, type Mark, type Tap } from './panel/live';
 import { heroById, items, useStore } from './store';
-import { clockOf, coming, forgotten, leadOf, THINGS, unsure, warnings, type Match, type Next, type Thing } from './timings';
+import { clockOf, coming, forgotten, leadOf, THINGS, unsure, warnings, type Match, type Next, type Off, type Thing } from './timings';
 import type { Strings } from './i18n';
 import { c, Head, Tx } from './ui';
 import { say as tell } from './toast';
@@ -69,14 +69,14 @@ function useTimer() {
       }),
       shift: (sec: number) => edit((m) => (m.held !== null ? { ...m, held: Math.max(0, m.held + sec) } : { ...m, zero: Math.min(Math.max(Date.now(), m.zero), m.zero - sec * 1000) })),
       hold: () => edit((m, now) => (m.held === null ? { ...m, held: now } : { ...m, zero: Date.now() - m.held * 1000, held: null })),
-      fell: (k: 'roshan' | 'tormentor') => mark((m, now) => ({ ...m, [k]: [...m[k], now] })), undo: (k: 'roshan' | 'tormentor') => mark((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
+      fell: (k: Fall) => mark((m, now) => ({ ...m, [k]: [...(m[k] ?? []), now] })), /** Who took the last Aegis: they saw it. The same one again: nobody said. */ holds: (id: number) => mark((m) => ({ ...m, holder: m.holder?.n === m.roshan.length && m.holder.id === id ? undefined : { n: m.roshan.length, id } })), undo: (k: 'roshan' | 'tormentor') => mark((m) => ({ ...m, [k]: m[k].slice(0, -1) })),
       tap: (id: number, k: Key) => {
         const now = match ? clockOf(match, Date.now()) : 0, twice = asked.current?.id === id && asked.current.k === k && Date.now() - asked.current.at < 8000;
         if (match && tooSoon(match, id, k, now) && !twice) { asked.current = { id, k, at: Date.now() }; /* On the clock, without a sound: a note over the buttons would hide the one to tap. */ setLast({ text: k === 'bkb' ? t.tc.panel.noBkb : t.tc.panel.early, at: Date.now() }); return; }
         if (asked.current) setLast(null); asked.current = null; mark((m, now) => { const taps = tapped(m.taps ?? [], { id, k, at: now }); return taps === m.taps ? m : { ...m, taps }; }); },
       /** The clock over the other pages, put away until the next match. It keeps counting. */ hide: () => { setMatch((m) => (m ? { ...m, hid: true } : m)); tell(t.tc.panel.hidden); }, level: (id: number, n: number) => mark((m) => ({ ...m, lv: { ...m.lv, [id]: n } })), /** They saw that this enemy has the talent for it, or not. */ talent: (id: number, on: boolean) => mark((m) => ({ ...m, tal: [...(m.tal ?? []).filter((x) => x !== id), ...(on ? [id] : [])] })),
       takeBack: () => mark((m) => { const x = lastMark(m); return x ? without(m, x) : m; }), /** Any mark, not only the last one. */ drop: (x: Mark) => mark((m) => without(m, x)),
-      /** The last thing they did, whatever it was. */ back: () => edit(undone), /** More or fewer seconds left for one mark. */ move: (x: Mark, sec: number) => mark((m, now) => moved(m, x, sec, now)), /** One kind of thing put away until the next match. */ away: (k: Thing) => mark((m) => ({ ...m, off: [...(m.off ?? []), k] })),
+      /** The last thing they did, whatever it was. */ back: () => edit(undone), /** More or fewer seconds left for one mark. */ move: (x: Mark, sec: number) => mark((m, now) => moved(m, x, sec, now)), /** One kind of thing put away until the next match. */ away: (k: Off) => mark((m) => ({ ...m, off: [...(m.off ?? []), k] })),
       /** The player has this item, or doesn't after all. */ got: (k: string, on: boolean) => edit((m) => ({ ...m, got: [...(m.got ?? []).filter((x) => x !== k), ...(on ? [k] : [])] })), /** Seen in their own slots: it only adds. */ seen: (l: string[]) => edit((m) => { const more = l.filter((k) => !m.got?.includes(k)); return more.length ? { ...m, got: [...(m.got ?? []), ...more] } : m; }),
       end: () => setMatch(null), change: (x: Partial<Setup>) => setSetup((v) => ({ ...v, ...x })),
     };

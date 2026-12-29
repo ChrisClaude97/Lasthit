@@ -4,7 +4,7 @@ import { ItemArt, Portrait, Skill } from '../art';
 import { Button, Field, INK, Twice } from '../creators/parts';
 import { heroById, items, useStore } from '../store';
 import { mmss, nameOf, spanOf, useMatch, useNow, what } from '../timer';
-import { alive, clockFault, coming, leadOf, LONGEST, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
+import { AEGIS, alive, clockFault, coming, glyphs, leadOf, LONGEST, PATCH, readClock, roshanBack, TORMENTOR, type Match, type Thing } from '../timings';
 import { newer } from '../download';
 import { keyName, type Act } from '../scan/keys';
 import { move } from '../scan/order';
@@ -76,7 +76,21 @@ function Boss({ k, tall }: { k: 'roshan' | 'tormentor'; tall: number }) {
   const name = p[k];
   return <Big testID={`boss-${k}`} tall={tall} look={look} time={left || null} icon={<View style={{ borderRadius: 7, borderWidth: 2, borderColor: TONE[k] }}><ItemArt k={DROPS[k]} w={40} name={name} /></View>} label={look === 'not' ? t.gr.things[k] : name} sub={note} a11y={`${look === 'not' ? t.gr.things[k] : name}. ${look === 'not' && left ? `${note}. ${p.left(left)}` : note || left}`} off={look === 'not'} onPress={() => (match ? fell(k) : say(p.first))} />;
 }
-export const Bosses = ({ tall }: { tall: number }) => <View style={{ flexDirection: 'row', gap: 8 }}><Boss k="roshan" tall={tall} /><Boss k="tormentor" tall={tall} /></View>;
+/** The enemy fortification: how many uses are left by the ones the player saw. */
+function Glyph({ tall }: { tall: number }) {
+  const { t } = useStore(), { match, fell } = useMatch(), p = t.pn, [left, back] = useNow(match, (now) => { const g = match?.glyph?.length ? glyphs(match.glyph, now) : null; return g && g.back !== null ? `${g.left}|${mmss(Math.ceil(g.back - now))}` : '2|'; }).split('|');
+  return <Big testID="boss-glyph" tall={tall} look={left === '0' ? 'away' : 'idle'} time={back || null} icon={<Head size={26} color="#63B8FF">{left}</Head>} label={p.glyph} sub={p.glyphs(Number(left))} a11y={`${p.glyph}. ${p.glyphs(Number(left))}`} off={left === '0'} onPress={() => (match ? fell('glyph') : say(p.first))} />;
+}
+/** Everybody whose portrait is known, to say who took the Aegis, and the ultimates of the allies: only what the player saw. */
+function Aegis() {
+  const { t, foes, mates, me } = useStore(), { match, holds } = useMatch(), n = match?.roshan.length ?? 0, on = useNow(match, (now) => !!match && n > 0 && now - match.roshan[n - 1] < AEGIS), ids = [...(me ? [me] : []), ...mates, ...foes]; if (!on || !ids.length) return null;
+  return <Card testID="aegis" style={{ gap: 8 }}><Tx bold>{t.pn.aegis}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{ids.map((id) => { const h = heroById.get(id), has = match?.holder?.n === n && match.holder.id === id; return h ? <Pressable key={id} testID="aegis-hero" accessibilityRole="button" accessibilityLabel={h.name} aria-pressed={has} onPress={() => holds(id)} style={({ pressed }) => ({ borderRadius: 10, borderWidth: 3, borderColor: has ? c.hot : 'transparent', opacity: pressed ? 0.6 : 1 })}><Portrait hero={h} w={52} square r={8} /></Pressable> : null; })}</View><Tx size={14} color={c.dim}>{t.pn.aegisNote}</Tx></Card>;
+}
+function Allies({ tall }: { tall: number }) {
+  const { t, mates } = useStore(), { match } = useMatch(), l = mates.flatMap((id) => heroById.get(id) ?? []).filter((h) => bigOf(h)); if (!match || !l.length) return null;
+  return <View testID="allies" style={{ gap: 6 }}><Tx bold>{t.pn.allies}</Tx><View style={{ flexDirection: 'row', gap: 8 }}>{l.map((h) => <View key={h.id} style={{ flex: 1, gap: 4, alignItems: 'stretch' }}><Tx fixed size={13} numberOfLines={1} style={{ textAlign: 'center' }}>{h.name}</Tx><View style={{ flexDirection: 'row' }}><Used hero={h} k="ult" n={0} tall={tall} /></View></View>)}</View><Tx size={14} color={c.dim}>{t.pn.alliesNote}</Tx></View>;
+}
+export const Bosses = ({ tall }: { tall: number }) => <View style={{ gap: 10 }}><View style={{ flexDirection: 'row', gap: 8 }}><Boss k="roshan" tall={tall} /><Boss k="tormentor" tall={tall} /><Glyph tall={tall} /></View><Aegis /><Allies tall={Math.round(tall * 0.85)} /></View>;
 /** Takes back the last thing marked with one tap, or any other from the list. */
 export function Undo() {
   const { t } = useStore(), { match, takeBack, drop } = useMatch(), [open, setOpen] = useState(false), all = match ? marksOf(match) : [], x = all[0]; if (!x) return null;

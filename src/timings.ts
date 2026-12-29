@@ -6,19 +6,28 @@
 export const PATCH = '7.42';
 
 export type Thing = 'water' | 'power' | 'bounty' | 'wisdom' | 'roshan' | 'tormentor' | 'stack';
+/** What can be put away until the next match: also what is only drawn. */
+export type Off = Thing | 'lotus' | 'sky' | 'aegis' | 'glyph';
 export const THINGS: Thing[] = ['roshan', 'tormentor', 'power', 'bounty', 'wisdom', 'water', 'stack'];
 const MIN = 60;
 /** Fixed times: first one, then every so often, and how many (0 = the whole match). Stacks: camps fill at every full minute if they are empty. */
 export const FIXED: Partial<Record<Thing, [first: number, every: number, times: number]>> = { water: [2 * MIN, 2 * MIN, 2], power: [6 * MIN, 2 * MIN, 0], bounty: [0, 4 * MIN, 0], wisdom: [7 * MIN, 7 * MIN, 0], stack: [2 * MIN, 2 * MIN, 4] };
 /** From here on nobody is told to stack a camp: it belongs to the first minutes (owner, Dec 28 2026: "solo los primeros 5-10 minutos, luego no más"). */
 export const STACKS = 10 * MIN;
+/** Not warned by voice, only drawn over the game. A lotus every 3 minutes in each pool. Day and night change every 5: the first night is at 5:00, and from 15:00 on Roshan's pit goes with them. The Aegis is gone 5 minutes after it was taken. The enemy fortification: 2 uses, 6 minutes each. */
+export const LOTUS = 3 * MIN, SKY = 5 * MIN, AEGIS = 5 * MIN, GLYPH = { uses: 2, again: 6 * MIN };
+/** How many uses of the enemy fortification are left by the ones the player marked, and when the next one is back. They come back one after another. */
+export function glyphs(used: number[], now: number): { left: number; back: number | null } {
+  let left = GLYPH.uses, back: number | null = null; const on = (t: number) => { while (back !== null && back <= t) { left++; back = left < GLYPH.uses ? back + GLYPH.again : null; } };
+  for (const t of [...used].sort((a, b) => a - b)) { if (t > now) break; on(t); if (left > 0) left--; back ??= t + GLYPH.again; } on(now); return { left, back };
+}
 export const TORMENTOR = { first: 15 * MIN, again: 10 * MIN };
 /** Seconds until Roshan may be back after his nth death: 8 minutes, one less each time, never under 5. At most 3 minutes more. */
 export const roshanBack = (deaths: number): [number, number] => { const a = Math.max(5, 9 - deaths) * MIN; return [a, a + 3 * MIN]; };
 
-export interface Match { /** The clock over the other pages was put away. */ hid?: boolean; /** Items the player has: their own taps, or their own six slots seen by the program for Windows. */ got?: string[]; /** Moment (ms) when the game clock was at 0:00. */ zero: number; /** The clock when it was paused, in seconds. */ held: number | null; roshan: number[]; tormentor: number[]; /** What enemies used, by the person's own taps (src/panel/live.ts), and the level of each one's ultimate when they said it. */ taps?: { id: number; k: 'ult' | 'bkb' | 'back'; at: number }[]; lv?: Record<number, number>; /** Enemies the person saw with the talent that brings their ultimate sooner. */ tal?: number[]; /** Put away for this match with a key. */ off?: Thing[]; /** The last second at which the person said, or showed with a mark, that the match goes on. Only for a clock that nobody checks on the screen. */ sure?: number; /** Whoever looked at the screen stopped at this second: it asks right away. */ asks?: number; /** What was marked before each of the last changes, to go back. */ past?: Marked[] }
+export interface Match { /** The clock over the other pages was put away. */ hid?: boolean; /** Items the player has: their own taps, or their own six slots seen by the program for Windows. */ got?: string[]; /** Moment (ms) when the game clock was at 0:00. */ zero: number; /** The clock when it was paused, in seconds. */ held: number | null; roshan: number[]; tormentor: number[]; /** When the enemy used their fortification. */ glyph?: number[]; /** Who took the Aegis of the nth Roshan. */ holder?: { n: number; id: number }; /** What enemies used, by the person's own taps (src/panel/live.ts), and the level of each one's ultimate when they said it. */ taps?: { id: number; k: 'ult' | 'bkb' | 'back'; at: number }[]; lv?: Record<number, number>; /** Enemies the person saw with the talent that brings their ultimate sooner. */ tal?: number[]; /** Put away for this match with a key. */ off?: Off[]; /** The last second at which the person said, or showed with a mark, that the match goes on. Only for a clock that nobody checks on the screen. */ sure?: number; /** Whoever looked at the screen stopped at this second: it asks right away. */ asks?: number; /** What was marked before each of the last changes, to go back. */ past?: Marked[] }
 /** Everything in a match that a person decides, not the clock. */
-export type Marked = Pick<Match, 'roshan' | 'tormentor' | 'taps' | 'lv' | 'tal' | 'off'>;
+export type Marked = Pick<Match, 'roshan' | 'tormentor' | 'glyph' | 'holder' | 'taps' | 'lv' | 'tal' | 'off'>;
 export const clockOf = (m: Match, now: number) => m.held ?? (now - m.zero) / 1000;
 type Doubt = Pick<Match, 'sure' | 'asks'>;
 /** A clock started by hand can't see the end of the match. About 4 of every 100 matches of the guide get to this minute, so from here on it goes quiet and asks. A yes, or a mark, is good for a while; without an answer it ends by itself. */

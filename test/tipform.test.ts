@@ -95,6 +95,6 @@ test('buying: what is missing counts the pieces they already have, and the buyba
   // Behind and far from the item, Monkey King hears what 7k and pros in that state do, with how many of them.
   const mk = hero('monkey_king'), foes = ['axe', 'lion', 'sniper', 'viper', 'lich'].map((x) => hero(x).id), l = [1, 2].map((pos) => match(mk, pos, foes, WAYS.badly(pos), 2100).filter((x) => x.kind === 'item')); for (const x of l.flat().filter((y) => /^(swap|stay):/.test(y.id))) assert.match(x.why[0], /[\d.]+ de [\d.]+ jugadores de Monkey King de 7k o más y pro que iban mal/); assert.ok(l.flat().some((x) => /^(swap|stay):/.test(x.id)));
 });
-test('the seven kinds are on from the start, the missing notice is not, and each has its name, note and word in both languages', () => {
-  assert.deepEqual(KINDS.filter((k) => !TIPS.off.includes(k)), ['item', 'skill', 'move', 'farm', 'goal', 'recover', 'close']); for (const w of [tipText.es, tipText.en]) for (const k of KINDS) for (const x of [w.kinds[k], w.notes[k], w.words[k]]) assert.ok(x); assert.match(tipText.es.what, /De 3 a 5 tips cada 10 minutos/); assert.match(tipText.en.what, /3 to 5 tips every 10 minutes/);
+test('the seven kinds and the reminders are on from the start, the missing notice is not, and each has its name, note and word in both languages', () => {
+  assert.deepEqual(KINDS.filter((k) => !TIPS.off.includes(k)), ['item', 'skill', 'move', 'farm', 'goal', 'remind', 'recover', 'close']); for (const w of [tipText.es, tipText.en]) for (const k of KINDS) for (const x of [w.kinds[k], w.notes[k], w.words[k]]) assert.ok(x); assert.match(tipText.es.what, /De 3 a 5 tips cada 10 minutos/); assert.match(tipText.en.what, /3 to 5 tips every 10 minutes/);
 });

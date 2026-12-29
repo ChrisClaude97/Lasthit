@@ -33,7 +33,7 @@ export function level(v: Float32Array, keep?: boolean[]) {
   let m = 0, n = 0; for (let i = 0; i < v.length; i++) if (!keep || keep[i]) { m += v[i]; n++; } m /= n; let q = 0; for (let i = 0; i < v.length; i++) { v[i] = !keep || keep[i] ? v[i] - m : 0; q += v[i] * v[i]; }
   q = Math.sqrt(q); for (let i = 0; i < v.length; i++) v[i] = q > 1e-3 ? v[i] / q : 0; return v;
 }
-const dot = (a: Float32Array, b: Float32Array, at: number) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[at + i]; return s; };
+export const dot = (a: Float32Array, b: Float32Array, at: number) => { let s = 0; for (let i = 0; i < a.length; i++) s += a[i] * b[at + i]; return s; };
 /** The rows of a set of marks, levelled once. */
 export function rows(raw: Uint8Array, size: number) { const out = new Float32Array(raw.length); for (let i = 0; i < raw.length; i += size) out.set(level(Float32Array.from(raw.subarray(i, i + size))), i); return out; }
 

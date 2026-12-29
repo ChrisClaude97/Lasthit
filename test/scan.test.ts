@@ -128,7 +128,7 @@ test('keys: names, numbers of Windows and presses', () => {
   assert.equal(vk('KeyA'), 0x41); assert.equal(vk('Digit7'), 0x37); assert.equal(vk('Numpad1'), 0x61); assert.equal(vk('F9'), 0x78); assert.equal(vk('Escape'), 0); assert.equal(vk('F25'), 0);
   assert.equal(keyName({ code: 'Numpad1', ctrl: true }, 'es'), 'Ctrl + Num 1'); assert.equal(keyName({ code: 'KeyG', shift: true }, 'es'), 'Mayús + G'); assert.equal(keyName({ code: 'Space' }, 'en'), 'Space');
   const e = { ctrlKey: false, altKey: false, shiftKey: false, metaKey: false }; assert.equal(pressed({ ...e, code: 'ControlLeft', ctrlKey: true }), null); assert.deepEqual(pressed({ ...e, code: 'Numpad3', altKey: true }), { code: 'Numpad3', alt: true });
-  assert.equal(actOf({ b: PAD }, { code: 'Numpad3', alt: true }), '3back'); assert.equal(actOf({ b: PAD }, { code: 'Numpad3', shift: true }), null); assert.equal(new Set(Object.values(PAD).map((b) => JSON.stringify(b))).size, 18);
+  assert.equal(actOf({ b: PAD }, { code: 'Numpad3', alt: true }), '3back'); assert.equal(actOf({ b: PAD }, { code: 'Numpad3', shift: true }), null); assert.equal(new Set(Object.values(PAD).map((b) => JSON.stringify(b))).size, 19);
   assert.ok(usedByDota({ code: 'KeyQ' })); assert.ok(!usedByDota({ code: 'Numpad1' })); assert.ok(Object.values(PAD).every((b) => !usedByDota(b)));
 });
 

@@ -7,19 +7,19 @@ export interface Bind { /** The browser's name of the key: "Numpad1", "KeyG", "F
 /** For the row over the game: go to the next square, take it away, five seconds less or more, the level of that ultimate, and hide or show everything. */
 export type Hand = 'pick' | 'drop' | 'less' | 'more' | 'level' | 'hide';
 /** For the live tips: close the one that is out, and hide or show them all. */
-export type TipHand = 'shut' | 'quiet';
+export type TipHand = 'shut' | 'quiet' | 'side';
 /** `1ult` to `5back`: rival 1 to 5. Then Roshan, the Tormentor and take back the last one. */
-export type Act = `${1 | 2 | 3 | 4 | 5}${Key}` | 'roshan' | 'tormentor' | 'undo' | Hand | TipHand;
+export type Act = `${1 | 2 | 3 | 4 | 5}${Key}` | 'roshan' | 'tormentor' | 'glyph' | 'undo' | Hand | TipHand;
 export interface Keys { b: Partial<Record<Act, Bind>>; /** Rivals in the order of the top bar instead of by role. */ bar?: true; /** The row over the game: only once they changed something of it. */ over?: Overlay; /** The live tips, the same way. */ tips?: TipSet }
-export const RIVALS = [1, 2, 3, 4, 5] as const, KINDS: Key[] = ['ult', 'bkb', 'back'], MORE = ['roshan', 'tormentor', 'undo'] as const, HANDS: Hand[] = ['pick', 'drop', 'less', 'more', 'level', 'hide'], TIP_HANDS: TipHand[] = ['shut', 'quiet'];
+export const RIVALS = [1, 2, 3, 4, 5] as const, KINDS: Key[] = ['ult', 'bkb', 'back'], MORE = ['roshan', 'tormentor', 'glyph', 'undo'] as const, HANDS: Hand[] = ['pick', 'drop', 'less', 'more', 'level', 'hide'], TIP_HANDS: TipHand[] = ['shut', 'quiet', 'side'];
 export const ACTS: Act[] = [...RIVALS.flatMap((r) => KINDS.map((k) => `${r}${k}` as Act)), ...MORE, ...HANDS, ...TIP_HANDS];
 export const EMPTY: Keys = { b: {} };
 /** A set to start from: the number pad, with Ctrl for Black King Bar and Alt for the buyback. */
-export const PAD: Keys['b'] = { ...Object.fromEntries(RIVALS.flatMap((r) => [[`${r}ult`, { code: `Numpad${r}` }], [`${r}bkb`, { code: `Numpad${r}`, ctrl: true }], [`${r}back`, { code: `Numpad${r}`, alt: true }]])), roshan: { code: 'Numpad7' }, tormentor: { code: 'Numpad8' }, undo: { code: 'Numpad0' } };
+export const PAD: Keys['b'] = { ...Object.fromEntries(RIVALS.flatMap((r) => [[`${r}ult`, { code: `Numpad${r}` }], [`${r}bkb`, { code: `Numpad${r}`, ctrl: true }], [`${r}back`, { code: `Numpad${r}`, alt: true }]])), roshan: { code: 'Numpad7' }, tormentor: { code: 'Numpad8' }, glyph: { code: 'Numpad6' }, undo: { code: 'Numpad0' } };
 /** The rest of the number pad, for the row over the game. */
 export const PAD_OVER: Partial<Record<Hand, Bind>> = { pick: { code: 'Numpad9' }, drop: { code: 'NumpadDecimal' }, less: { code: 'NumpadSubtract' }, more: { code: 'NumpadAdd' }, level: { code: 'NumpadDivide' }, hide: { code: 'NumpadMultiply' } };
 /** Two keys that neither Dota 2 nor the number pad of the panel use. */
-export const PAD_TIPS: Partial<Record<TipHand, Bind>> = { shut: { code: 'Insert' }, quiet: { code: 'Delete' } };
+export const PAD_TIPS: Partial<Record<TipHand, Bind>> = { shut: { code: 'Insert' }, quiet: { code: 'Delete' }, side: { code: 'Home' } };
 /** Puts those keys, without taking any from what it already does. */
 export const withOver = (k: Keys, set: Keys['b'] = PAD_OVER): Keys => ({ ...k, b: { ...k.b, ...Object.fromEntries(Object.entries(set).filter(([, x]) => !Object.values(k.b).some((y) => sameKey(x, y)))) } });
 
