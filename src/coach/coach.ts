@@ -8,6 +8,8 @@ import { MIN } from '../config';
 import { bigOf, span, stateOf, tapOf } from '../panel/live';
 import { firstBig, gamesAt, opens, viewOf, type Side } from '../pick';
 import { gamePlan, type GamePlan, type Seat } from '../plan';
+import type { Tier } from '../neutral';
+import type { Say } from '../types';
 import { itemPlan } from '../stats';
 import { coming, STACKS, type Match, type Thing } from '../timings';
 import type { Hero, Item, Lang, Purpose, Snapshot } from '../types';
@@ -26,18 +28,20 @@ export interface Cue {
 /** Everything that only changes with the heroes, worked out once. */
 export interface Plan {
   hero: Hero; side: Side; pos: number; /** Games of this hero in this position. */ n: number; aims: Aim[]; hits: { n: number; at: number[] } | null; g: Goods | null; /** Big items of the late game, the most usual first. */ late: Piece[]; goal: GamePlan | null;
-  lanes: { foe: number; gold: number; won: number; n: number }[]; /** The first big item of each enemy core, with its usual second. */ theirs: { foe: number; item: string; at: number; n: number }[]; jungle: { foe: number; v: number; n: number } | null;
+  lanes: { foe: number; gold: number; won: number; n: number }[]; /** The first big item of each enemy core, with its usual second. */ theirs: { foe: number; item: string; at: number; n: number }[]; /** Enemy cores who buy Black King Bar in at least 3 of 10 games of their role: its usual second, in how many games and out of how many. */ guard: { foe: number; at: number; n: number; of: number }[]; /** What a whole team goes for, in professional matches: when it usually falls and how often whoever took it won. */ pit: { k: 'tower' | 'roshan' | 'tormentor' | 'roshan2'; n: number; from: number; to: number; won: number }[]; /** What this role crafts the most in each tier of neutral items after the first. */ craft: { at: number; tier: number; cost: number; k: string; name: Say; n: number; of: number }[]; jungle: { foe: number; v: number; n: number } | null;
   heroes: Map<number, Hero>; items: Record<string, Item>;
 }
-export interface Ask { snap: Snapshot; hero: Hero; pos: number; us: Seat[]; them: Seat[]; /** Who the player said they have in front. */ rival?: number[]; heroes: Map<number, Hero>; items: Record<string, Item>; purposes: Record<Purpose, string[]> }
-export function planOf({ snap, hero, pos, us, them, rival, heroes, items, purposes }: Ask): Plan {
+export interface Ask { snap: Snapshot; hero: Hero; pos: number; us: Seat[]; them: Seat[]; /** Who the player said they have in front. */ rival?: number[]; heroes: Map<number, Hero>; items: Record<string, Item>; purposes: Record<Purpose, string[]>; /** The tiers of neutral items of the patch. */ tiers?: Tier[] }
+/** From this share of the games of its role a Black King Bar is to be expected. */
+export const GUARD = 0.3;
+export function planOf({ snap, hero, pos, us, them, rival, heroes, items, purposes, tiers = [] }: Ask): Plan {
   const side = opens(snap, hero.id), d = viewOf(snap, hero.id, side, pos), n = gamesAt(snap, hero.id, side, pos), enough = !!pos && n >= MIN.proGames, farm = enough ? d?.farm?.[pos] : undefined, lane = enough ? d?.lane?.[pos] : undefined;
   const front = rival?.filter((id) => them.some((x) => x.id === id)) ?? [], face = front.length ? front : them.filter((x) => across(pos, x.pos)).map((x) => x.id);
-  const cores = them.filter((x) => x.pos >= 1 && x.pos <= 3).map((x) => { const v = viewOf(snap, x.id, opens(snap, x.id), x.pos), f = v?.farm?.[x.pos]; return { foe: x.id, big: firstBig(v, x.pos, items), camps: f && f.n >= MIN.farm ? f.src.neutral ?? 0 : 0, n: f?.n ?? 0 }; }), jungle = [...cores].sort((a, b) => b.camps - a.camps)[0];
+  const cores = them.filter((x) => x.pos >= 1 && x.pos <= 3).map((x) => { const v = viewOf(snap, x.id, opens(snap, x.id), x.pos), f = v?.farm?.[x.pos]; const bkb = v?.items && v.items.n >= MIN.proGames ? v.items.list.find((e) => e[0] === 'black_king_bar') : undefined; return { foe: x.id, guard: bkb && bkb[1] >= MIN.item && bkb[1] / v!.items!.n >= GUARD ? { foe: x.id, at: bkb[3], n: bkb[1], of: v!.items!.n } : null, big: firstBig(v, x.pos, items), camps: f && f.n >= MIN.farm ? f.src.neutral ?? 0 : 0, n: f?.n ?? 0 }; }), jungle = [...cores].sort((a, b) => b.camps - a.camps)[0];
   return {
     hero, side, pos, n, heroes, items, aims: enough ? aims(snap, hero, side, pos, them.map((x) => ({ id: x.id, pos: x.pos })), heroes, items) : [], g: goods(snap, hero.id, side, pos, them.flatMap((x) => heroes.get(x.id) ?? []), items, purposes), late: (itemPlan(d, items)?.tail ?? []).map((e): Piece => ({ k: e.k, at: e.at, n: e.n, share: e.share, now: e.share, proofs: [] })).sort((a, b) => b.share - a.share), goal: us.length === 5 && them.length === 5 ? gamePlan(snap, us, them, items) : null,
     hits: farm && farm.n >= MIN.farm ? { n: farm.n, at: farm.lh.map((x) => x ?? 0) } : null, lanes: lane && lane.n >= MIN.lane ? face.flatMap((id) => { const r = lane.vs[id]; return r && r[0] >= MIN.laneVs ? [{ foe: id, gold: r[2], won: r[1] / r[0], n: r[0] }] : []; }) : [],
-    theirs: cores.flatMap((x) => (x.big && !DULL.has(x.big.k) ? [{ foe: x.foe, item: x.big.k, at: x.big.at, n: x.big.n }] : [])).sort((a, b) => a.at - b.at), jungle: jungle && jungle.camps >= CAMPS ? { foe: jungle.foe, v: jungle.camps, n: jungle.n } : null,
+    theirs: cores.flatMap((x) => (x.big && !DULL.has(x.big.k) ? [{ foe: x.foe, item: x.big.k, at: x.big.at, n: x.big.n }] : [])).sort((a, b) => a.at - b.at), pit: (['tower', 'roshan', 'tormentor', 'roshan2'] as const).flatMap((k) => { const f = snap.game?.first[k]; return f && f[0] >= MIN.variants ? [{ k, n: f[0], from: f[1], to: f[3], won: f[4] / f[0] }] : []; }), craft: tiers.flatMap((x, i) => { const y = snap.heroes[hero.id]?.rk?.by?.[pos]?.neu?.t[i], top = y && y.n >= MIN.neutral ? y.l?.find(([k]) => x.items.some((g) => g.k === k)) : undefined; return i && top ? [{ at: x.at, tier: i + 1, cost: x.cost, k: top[0], name: x.items.find((g) => g.k === top[0])!.n, n: top[1], of: y!.n }] : []; }), guard: cores.flatMap((x) => x.guard ?? []).sort((a, b) => a.at - b.at), jungle: jungle && jungle.camps >= CAMPS ? { foe: jungle.foe, v: jungle.camps, n: jungle.n } : null,
   };
 }
 export interface Live { match: Pick<Match, 'roshan' | 'tormentor' | 'taps' | 'lv' | 'tal'>; /** What the player has. */ got: string[]; /** Somebody said it: their taps or their own slots. */ knows: boolean }

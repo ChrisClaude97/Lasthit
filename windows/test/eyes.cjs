@@ -1,11 +1,12 @@
 /**
- * What it would cost the game to look at more of the screen than today: the clock alone (as now), with the items of the person, and with the minimap too.
+ * What copying pieces of the screen costs the game: the way it was done until 1.4.0 and the way it is done now.
  * On an ordinary screen and, if this Windows lets us, on a 4K one. Usage: node eyes.cjs <picture of the bar> <Eye.cs>
  */
 const { spawn, execFileSync } = require('node:child_process'), { readFileSync, writeFileSync } = require('node:fs'), { join } = require('node:path');
 const [bar, source] = process.argv.slice(2), wait = (ms) => new Promise((k) => setTimeout(k, ms)), say = (x) => console.log('LOOK', x), ps = (code) => execFileSync('powershell', ['-NoProfile', '-Command', code], { encoding: 'utf8' }).trim();
 const front = () => ps("Add-Type -ReferencedAssemblies System.Drawing,System.Windows.Forms -Path hand.cs; [H]::Front('Dota 2')"), mean = (l) => l.reduce((a, x) => a + x, 0) / l.length;
-const PLANS = [['alone', '', 0], ['the clock, as today', 'clock', 1000], ['clock and items', 'clock,items', 1000], ['clock, items and minimap every second', 'clock,items,map', 1000], ['clock, items and minimap every 2 seconds', 'clock,items,map', 2000], ['clock, items and minimap 4 times a second', 'clock,items,map', 250]];
+/** The same three pieces, as they were copied until 1.4.0 (made smaller on the way, one after another) and as they are now (as they are first, and apart): every 2 seconds, more often than the program does. */
+const PLANS = [['alone', '', 0], ['three pieces, the old way', 'clock,items,map', 2000], ['three pieces, the new way', '+clock,+items,+map', 2000]];
 (async () => {
   let bad = false;
   for (const [w, h] of [[1920, 1080], [3840, 2160]]) {

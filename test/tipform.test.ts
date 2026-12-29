@@ -46,7 +46,7 @@ test('what the matches say of each state: enough of them, all of this patch, and
   let n = 0; for (const [k, x] of Object.entries(form.next)) { assert.ok(heroes.has(Number(k.split(':')[0]))); for (const l of [x.badly, x.well]) for (const y of (l ?? []).flat()) { n++; assert.ok(items[y.k], y.k); assert.ok(y.n >= LEAST && y.took <= y.n && y.took > 0, `${k} ${y.k}`); if (y.more) assert.ok(y.took / y.n > y.rest!, `${k} ${y.k}`); } } assert.ok(n > 1000);
 });
 
-const plan = (me: Hero, pos: number, foes: number[]): Plan => planOf({ snap, hero: me, pos, us: seats(snap, [me.id], { [me.id]: pos }), them: seats(snap, foes), heroes, items, purposes: stat.purposes }), words = (w: readonly (string | { es: string; en: string })[], l: 'es' | 'en') => w.map((x) => (typeof x === 'string' ? x : x[l])).join('');
+const plan = (me: Hero, pos: number, foes: number[]): Plan => planOf({ snap, hero: me, pos, us: seats(snap, [me.id], { [me.id]: pos }), them: seats(snap, foes), heroes, items, purposes: stat.purposes, tiers: notes.neutral?.tiers }), words = (w: readonly (string | { es: string; en: string })[], l: 'es' | 'en') => w.map((x) => (typeof x === 'string' ? x : x[l])).join('');
 /** Five enemies for each hero, always the same ones, and never the hero itself. */
 const five = (h: Hero, i: number) => { const l = stat.heroes.filter((x) => x.id !== h.id); return [0, 1, 2, 3, 4].map((k) => l[(i * 7 + k * 23) % l.length].id).filter((x, j, a) => a.indexOf(x) === j); };
 type Out = Tip & { at: number; form: string | null };

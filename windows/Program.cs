@@ -245,11 +245,13 @@ namespace LastHit
             looking = true; var took = Stopwatch.StartNew();
             try
             {
-                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? new[] { Eye.Strip(r, clock ? 40 : 500, 0, 90), low ? Eye.Strip(r, 240, 900, 120) : null } : null; });
+                var got = await Task.Run(() => { var g = Eye.Game(); if (!(g is Rectangle r)) return null; var top = Eye.Strip(r, clock ? 40 : 500, 0, 90); if (!low) return new[] { top, null }; took.Stop(); Thread.Sleep(Apart); took.Start(); return new[] { top, Eye.Strip(r, 240, 900, 120) }; });
                 Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1], ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
             }
             finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); Mark("copies", low ? 2 : 1); }
         }
+        /// <summary>Between two pieces (ms): each one falls in a different picture of the game, so that none waits for all of them.</summary>
+        const int Apart = 60;
         /// <summary>Copies up to three small pieces of the game for the live tips: the person's own items, and the minimap when they ask for it. Apart from the look above, so neither waits for the other.</summary>
         async Task Peek(Dictionary<string, object> x)
         {
@@ -258,7 +260,7 @@ namespace LastHit
             peeking = true; var took = Stopwatch.StartNew();
             try
             {
-                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? all.OfType<Dictionary<string, object>>().Take(3).Select(p => Eye.Piece(r, p.TryGetValue("from", out var f) && f as string == "middle", At(p, "x"), At(p, "y"), At(p, "w"), At(p, "h"))).ToArray() : null; });
+                var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? all.OfType<Dictionary<string, object>>().Take(3).Select((p, k) => { if (k > 0) { took.Stop(); Thread.Sleep(Apart); took.Start(); } return Eye.Piece(r, p.TryGetValue("from", out var f) && f as string == "middle", At(p, "x"), At(p, "y"), At(p, "w"), At(p, "h")); }).ToArray() : null; });
                 Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got, ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
             }
             finally { peeking = false; Mark("peek", took.Elapsed.TotalMilliseconds); Mark("copies", Math.Min(3, all.Length)); }

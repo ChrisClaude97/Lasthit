@@ -79,7 +79,7 @@ export function next(m: Mind): number {
 /** The clock on the screen can't be read any more. `sec`: what it said when it was last read, at `at`. `off`: the portraits aren't there either. */
 export interface Lost { sec: number; at: number; off: boolean }
 /** Seconds between two looks at the clock alone, and how long (ms) it may go unread before it counts as lost: a flash or a menu over it lasts less. */
-export const QUICK = 5, PATIENT = 8_000;
+export const QUICK = 8, PATIENT = 8_000;
 /** Follows whether the clock that is counted here is still the one on the screen. */
 export function watchClock() {
   let good: { sec: number; at: number } | null = null, off = false, game = 0;

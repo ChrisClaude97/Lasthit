@@ -24,8 +24,8 @@ import { mayTip, TIPS, type TipSet } from './set';
 import { tipText } from './text';
 import { closed, foeOf, fresh, nameOf, phaseAt, sameGame, STAY, step, type Run, type Scene, type Tip } from './tips';
 
-/** Each copy of a piece of the screen makes the game's graphics card stop for a moment, so they are few (owner, Dec 28 2026: "fps drop con el overlay"): one look every 5 seconds, in turns: their items, their numbers and, only when it is on, the minimap. What changed is looked at again right away, alone, because it takes two looks to believe it. */
-const LOOK = 5000, /** With the notice about who is missing, which waits for three looks at the map. */ LOOK_MAP = 3000, AGAIN = 1500, /** On a computer where a look takes longer than this (ms), half as many. */ SLOW = 25, THINK = 1000, SAMPLE = 10_000;
+/** Each copy of a piece of the screen makes the game's graphics card stop for a moment, so they are few (owner, Dec 28 2026: "fps drop con el overlay"): one look every 8 seconds, in turns: their items, their numbers and, only when it is on, the minimap. What changed is looked at again right away, alone, because it takes two looks to believe it. */
+const LOOK = 8000, /** With the notice about who is missing, which waits for three looks at the map. */ LOOK_MAP = 4000, AGAIN = 1500, /** On a computer where a look takes longer than this (ms), half as many. */ SLOW = 25, THINK = 1000, SAMPLE = 10_000;
 /** The portraits of the bar: whoever is in grey is dead and isn't missing. */
 const FACES = { from: 'middle', x: -430, y: 6, w: 860, h: 24 } as const satisfies Part;
 /** What is being read, for the page where it is set up. */

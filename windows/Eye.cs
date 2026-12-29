@@ -33,19 +33,27 @@ namespace LastHit
             int X(int v) => (int)Math.Round(game.X + (middle ? game.Width / 2.0 : 0) + v * s); int Y(int v) => (int)Math.Round(game.Y + v * s);
             var r = Rectangle.FromLTRB(X(left), Y(from), X(left + w), Y(from + tall)); return game.Contains(r) ? Copy(w, tall, r) : null;
         }
-        static string? Copy(int w, int tall, Rectangle r)
+        /// <summary>
+        /// First the piece as it is, dot by dot, and only then smaller. While Windows takes a piece of the screen the game waits for it: made smaller on the way,
+        /// on a 4K screen, it waited for all of that sum too (owner, Dec 28 2026: "siguen con pérdida de fps").
+        /// </summary>
+        internal static string? Copy(int w, int tall, Rectangle r)
         {
-            IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), bits = IntPtr.Zero, picture = IntPtr.Zero;
+            IntPtr screen = Native.GetDC(IntPtr.Zero), a = Native.CreateCompatibleDC(screen), b = Native.CreateCompatibleDC(screen), whole = IntPtr.Zero, small = IntPtr.Zero, bits = IntPtr.Zero;
             try
             {
-                var info = new Native.BitmapInfo { Size = 40, Width = w, Height = -tall, Planes = 1, BitCount = 32 };
-                picture = Native.CreateDIBSection(screen, ref info, 0, out bits, IntPtr.Zero, 0); if (picture == IntPtr.Zero) return null;
-                var old = Native.SelectObject(mem, picture); Native.SetStretchBltMode(mem, Native.Halftone); Native.SetBrushOrgEx(mem, 0, 0, IntPtr.Zero);
-                var ok = Native.StretchBlt(mem, 0, 0, w, tall, screen, r.X, r.Y, r.Width, r.Height, Native.SourceCopy); Native.GdiFlush();
-                var data = new byte[w * tall * 4]; Marshal.Copy(bits, data, 0, data.Length); Native.SelectObject(mem, old);
-                return ok ? Convert.ToBase64String(data) : null;
+                IntPtr Sheet(int x, int y, out IntPtr at) { var info = new Native.BitmapInfo { Size = 40, Width = x, Height = -y, Planes = 1, BitCount = 32 }; return Native.CreateDIBSection(screen, ref info, 0, out at, IntPtr.Zero, 0); }
+                whole = Sheet(r.Width, r.Height, out bits); if (whole == IntPtr.Zero) return null; var was = Native.SelectObject(a, whole);
+                var ok = Native.BitBlt(a, 0, 0, r.Width, r.Height, screen, r.X, r.Y, Native.SourceCopy); Native.GdiFlush();
+                if (ok && (r.Width != w || r.Height != tall))
+                {
+                    small = Sheet(w, tall, out bits); if (small == IntPtr.Zero) { Native.SelectObject(a, was); return null; }
+                    var old = Native.SelectObject(b, small); Native.SetStretchBltMode(b, Native.Halftone); Native.SetBrushOrgEx(b, 0, 0, IntPtr.Zero);
+                    ok = Native.StretchBlt(b, 0, 0, w, tall, a, 0, 0, r.Width, r.Height, Native.SourceCopy); Native.GdiFlush(); Native.SelectObject(b, old);
+                }
+                Native.SelectObject(a, was); if (!ok) return null; var data = new byte[w * tall * 4]; Marshal.Copy(bits, data, 0, data.Length); return Convert.ToBase64String(data);
             }
-            finally { if (picture != IntPtr.Zero) Native.DeleteObject(picture); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen); }
+            finally { foreach (var x in new[] { whole, small }) if (x != IntPtr.Zero) Native.DeleteObject(x); Native.DeleteDC(a); Native.DeleteDC(b); Native.ReleaseDC(IntPtr.Zero, screen); }
         }
     }
 
@@ -97,6 +105,7 @@ namespace LastHit
         [DllImport("gdi32.dll")] public static extern int SetStretchBltMode(IntPtr dc, int mode);
         [DllImport("gdi32.dll")] public static extern bool SetBrushOrgEx(IntPtr dc, int x, int y, IntPtr old);
         [DllImport("gdi32.dll")] public static extern bool StretchBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int sx, int sy, int sw, int sh, uint how);
+        [DllImport("gdi32.dll")] public static extern bool BitBlt(IntPtr to, int x, int y, int w, int h, IntPtr from, int sx, int sy, uint how);
         [DllImport("gdi32.dll")] public static extern bool GdiFlush();
     }
 }
