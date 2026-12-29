@@ -28,9 +28,10 @@ jobs:
       - name: Build the program
         run: |
           dotnet build windows/LastHit.csproj -c Release -o out
-          # What people get: the program and Microsoft's three signed files next to it, in one folder. The proof runs on exactly this.
+          # What people get: the program and Microsoft's three signed files, with no folder inside the ZIP. Windows already makes one when it extracts: with ours inside there were two, one in the other (owner, Dec 28 2026: "hay que poner extract all 2 veces"). The proof runs on exactly this.
           mkdir pack/LastHit | Out-Null; foreach ($f in 'LastHit.exe','LastHit.exe.config','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll') { copy "out/$f" pack/LastHit }
-          Compress-Archive pack/LastHit pack/LastHit.zip; Remove-Item -Recurse pack/LastHit; Expand-Archive pack/LastHit.zip pack
+          Compress-Archive pack/LastHit/* pack/LastHit.zip; Remove-Item -Recurse pack/LastHit; Expand-Archive pack/LastHit.zip pack/LastHit
+          $in = [IO.Compression.ZipFile]::OpenRead((Resolve-Path pack/LastHit.zip).Path); $names = $in.Entries.FullName; $in.Dispose(); "LOOK the ZIP: $($names -join ', ')"; if ($names.Count -ne 5 -or ($names -match '[\\/]') -or !(Test-Path pack/LastHit/LastHit.exe)) { throw 'extracted once, LastHit.exe has to be right there' }
       - name: Build the site it opens
         if: ${{ !inputs.eyes }}
         run: |
@@ -58,8 +59,8 @@ jobs:
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           if (!(Test-Path proof)) { mkdir proof }; cd proof; npm init -y > $null; npm i --ignore-scripts --no-audit --no-fund --save-exact playwright-core@1.56.1 > $null; copy ../windows/test/* . -Force
-          gh release download windows -p LastHit.zip -D old; Expand-Archive old/LastHit.zip old
-          node ram.cjs ../dist (Resolve-Path ../pack/LastHit/LastHit.exe).Path (Resolve-Path old/LastHit/LastHit.exe).Path (Resolve-Path ../test/screens/dire-dead.png).Path
+          gh release download windows -p LastHit.zip -D old; Expand-Archive old/LastHit.zip old/in; $old = (Get-ChildItem old/in -Recurse -Filter LastHit.exe)[0].FullName
+          node ram.cjs ../dist (Resolve-Path ../pack/LastHit/LastHit.exe).Path $old (Resolve-Path ../test/screens/dire-dead.png).Path
       - name: Pictures of the proof
         if: ${{ !cancelled() }}
         shell: bash
