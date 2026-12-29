@@ -34,7 +34,7 @@ export function often(b: Block, sign: 1 | -1, before?: Block): Often[] {
 /** The hero with the fewest wins of the block, among the ones played twice or more. */
 export const weakest = (b: Block) => b.h.filter((x) => x[1] >= 2 && x[2] < x[1]).sort((x, y) => x[2] / x[1] - y[2] / y[1] || y[1] - x[1])[0] ?? null;
 
-interface Shelf { games: Mine[]; marks: Mark[]; done: number[]; blocks: Block[]; slips: Slips; medal: number }
+interface Shelf { games: Mine[]; marks: Mark[]; done: number[]; blocks: Block[]; slips: Slips; medal: number; pos?: Record<string, number>; fix?: Record<string, number> }
 /** Blocks kept: each one is a few hundred letters. */
 const BLOCKS = 30, DONE = 200;
 /** Counts the games just read, closes each block of ten and lets go of every game but the last one. `held`: a game from before second `t` is still being read by OpenDota, so the block waits for it. */
@@ -45,7 +45,15 @@ export function settle<K extends Shelf>(k: K, mark: (g: Mine) => Mark, since: nu
   let marks = [...k.marks.filter((x) => x.t >= since), ...fresh.map(mark)].sort((a, b) => a.t - b.t); const slips = { ...k.slips }, blocks = [...k.blocks];
   for (const x of marks) if (x.s && !done.has(x.m)) { const key = `${x.h}:${x.p}`, y = slips[key] ?? [0, 0]; slips[key] = [y[0] + (x.s < 0 ? 1 : 0), y[1] + 1]; }
   while (marks.length >= TEN && !held(marks[TEN - 1].t)) { blocks.push(blockOf(marks.slice(0, TEN), k.medal, patch)); marks = marks.slice(TEN); }
-  return { ...k, games: top ? [top] : [], marks, slips, blocks: blocks.slice(-BLOCKS), done: [...k.done, ...fresh.map((g) => g.m)].slice(-DONE) };
+  const pos = { ...k.pos }; for (const x of fresh) if (x.pos) pos[x.m] = x.pos;
+  return { ...k, pos: Object.fromEntries(Object.entries(pos).sort((a, b) => Number(b[0]) - Number(a[0])).slice(0, 3 * TEN)), games: top ? [top] : [], marks, slips, blocks: blocks.slice(-BLOCKS), done: [...k.done, ...fresh.map((g) => g.m)].slice(-DONE) };
+}
+
+/** They say in which position they played a game. It is counted again with it: the last one from what is here, and another one of the block that is not full by reading it once more. A block already closed doesn't change. */
+export function corrected<K extends Shelf>(k: K, m: number, pos: number): K {
+  const old = k.marks.find((x) => x.m === m), slips = { ...k.slips }, fix = Object.fromEntries(Object.entries({ ...k.fix, [m]: pos }).slice(-3 * TEN)), games = k.games.map((g) => (g.m === m ? { ...g, pos } : g)); if (!old) return { ...k, fix, games };
+  if (old.s) { const key = `${old.h}:${old.p}`, y = slips[key]; if (y) { slips[key] = [Math.max(0, y[0] - (old.s < 0 ? 1 : 0)), y[1] - 1]; if (slips[key][1] <= 0) delete slips[key]; } }
+  return { ...k, fix, games, slips, marks: k.marks.filter((x) => x.m !== m), done: k.done.filter((x) => x !== m) };
 }
 
 /** What the account keeps, so a new phone doesn't start from zero: the counts of each block of ten and LastHit's own mistakes in them. Never a match, nor which ones they were. */

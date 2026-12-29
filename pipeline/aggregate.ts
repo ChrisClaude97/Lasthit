@@ -1,10 +1,11 @@
 import { sights, walks } from './sights';
-import type { Farm, GameData, HeroData, Lane, Norm, Norms, Notes, RoleBlocks, Spot, StaticData, Tally } from '../src/types';
+import type { Farm, GameData, HeroData, Lane, Norm, Norms, Notes, RoleBlocks, Spot, StaticData, Sum, Tally } from '../src/types';
 import { BIG, MIN } from '../src/config';
 import { phaseOf, position, fell, rolesOf } from '../src/stats';
 import { checked } from '../src/timings';
 import { fitsLevels, lettersOf, levelsFor, pointsOf, STATS } from '../src/creators';
 import type { Pro, ProMatch, ProPlayer, RankedMatch } from './fetch';
+import { readEnd } from './ending';
 import { neutralsIn, type Tiers } from './neutral';
 import { opening, outs, priceOf } from './opening';
 import { steps } from './steps';
@@ -104,11 +105,14 @@ export function norms(all: Row[], picks?: Record<string, number>): Record<string
     const of = (read: (p: Row) => number) => spread(g.map((p) => [read(p), weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'], died = g.filter((p) => p.dead), dies = g.filter((p) => p.dead || p.dt != null);
     const mean = (l: Row[], read: (p: Row) => number) => Math.round((100 * l.reduce((a, p) => a + read(p) * weigh(p), 0)) / l.reduce((a, p) => a + weigh(p), 0)) / 100;
     const bkb = g.flatMap((p) => { if (p.how === undefined) return []; const l = fell(p.how, p.dead!), had = l.reduce((a, x) => a + x.had, 0); return had ? [[had, l.reduce((a, x) => a + x.no, 0), weigh(p)]] : []; }), had = bkb.reduce((a, x) => a + x[0], 0), told = g.filter((p) => p.how !== undefined && p.dead);
+    // How a whole game ends. The damage to heroes is what each source of damage did, added up: it is the same number the game shows.
+    const ends = g.flatMap((p) => { if (!p.end || p.td == null) return []; const e = readEnd(p.end); return [{ w: weigh(p), d: e.d, ka: e.k + e.a, cs: e.cs, hd: Object.values(p.dmg ?? {}).reduce((a, x) => a + x, 0), td: p.td }]; }), sum = (k: Sum): [number, number] => { const w = ends.reduce((a, x) => a + x.w, 0), u = ends.reduce((a, x) => a + x[k] * x.w, 0) / w, r = (x: number) => Math.round(x * 10) / 10; return [r(u), r(Math.sqrt(ends.reduce((a, x) => a + (x[k] - u) ** 2 * x.w, 0) / w))]; };
     const from = (a: number, b: number) => { const l = g.filter((p) => p.lh![a] != null && p.lh![b] != null); return l.length >= MIN.norm ? spread(l.map((p) => [p.lh![b] - p.lh![a], weigh(p)]), [0.25, 0.5, 0.75]).map(Math.round) as Norm['gpm'] : null; }, farm = [from(10, 20), from(20, 30)] as Norm['farm'];
     return { n: g.length, lh10: of((p) => p.lh![10]), gpm: of((p) => p.gpm!), wards: [mean(g, (p) => p.obs ?? 0), mean(g, (p) => p.sen ?? 0)],
       ...(dies.length >= MIN.norm ? { falls: mean(dies, (p) => p.dead?.length ?? p.dt!) } : {}),
       ...(died.length >= MIN.norm ? { dead: [died.length, ...[0, 1, 2].map((ph) => mean(died, (p) => p.dead!.filter((s) => phaseOf(s) === ph).length))] as Norm['dead'] } : {}),
       ...(farm!.some(Boolean) ? { farm } : {}), ...(told.length >= MIN.norm ? { out: mean(told, (p) => fell(p.how!, p.dead!).reduce((a, x) => a + x.out, 0)) } : {}),
+      ...(ends.length >= MIN.norm ? { all: { n: ends.length, d: sum('d'), ka: sum('ka'), cs: sum('cs'), hd: sum('hd'), td: sum('td') } } : {}),
       ...(had >= MIN.bkb ? { bkb: [had, Math.round((1000 * bkb.reduce((a, x) => a + x[1] * x[2], 0)) / bkb.reduce((a, x) => a + x[0] * x[2], 0)) / 10] as Norm['bkb'] } : {}) };
   };
   return Object.fromEntries([1, 2, 3, 4, 5].flatMap((pos) => { const x = one(ok.filter((p) => p.pos === pos)); return x ? [[pos, x]] : []; }));

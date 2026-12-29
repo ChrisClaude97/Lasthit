@@ -3,15 +3,17 @@ import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 import { Toggle } from '../AlertsUI';
 import { CONNECTED, site, useServer, type Me } from '../creators/api';
 import { Button, Fail, Page, Status, Twice, useOpen, useSend } from '../creators/parts';
-import { forget, look, lookNow, useGames, useWhose } from '../me/use';
+import { fixPos, forget, look, lookNow, useGames, useWhose } from '../me/use';
 import { General } from '../me/General';
 import { LastGame } from '../me/LastGame';
+import { LastTen } from '../me/LastTen';
 import { whyNot } from '../me/games';
 import WhyNot from '../me/WhyNot';
 import { useNav } from '../nav';
 import { doorText } from '../doorText';
 import { useStore } from '../store';
 import { say } from '../toast';
+import { useWide } from '../wide';
 import { c, Card, Head, NoData, s, Section, Tx } from '../ui';
 
 /** How it went at Steam's page: our server sends the browser back with one word. Read once. */
@@ -84,7 +86,7 @@ function Guest({ open, onEnter }: { open: boolean; onEnter: () => void }) {
   );
 }
 export default function Summary() {
-  const { t, snap } = useStore(), w = t.ten.acc, { me, steam, state, refresh } = useServer(), { go } = useNav(), g = useGames(), [told, setTold] = useState(() => landed);
+  const { t, snap } = useStore(), w = t.ten.acc, { me, steam, state, refresh } = useServer(), { go } = useNav(), g = useGames(), wide = useWide(), [told, setTold] = useState(() => landed);
   useEffect(() => { landed = undefined; if (told === 'ok') { say(w.ok); setTold(undefined); } }, [told, w]);
   useEffect(() => { if (g.id) lookNow(g.id, snap.patch.since); }, [g.id, snap.patch.since]);
   if (!CONNECTED || state !== 'ok') return <Page wide="own" title={t.ten.title}><Status error={state === 'fail' ? 'net' : null} retry={refresh} /></Page>;
@@ -104,7 +106,12 @@ export default function Summary() {
               {g.busy ? null : <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.again} onPress={() => look(g.id!, snap.patch.since, true)} /></View>}
             </Card>
           ) : null}
-          {g.last ? <LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} /> : null}
+          {g.ten?.rows.length ? (
+            <View style={{ flexDirection: wide && g.last ? 'row' : 'column', gap: 28, alignItems: 'stretch' }}>
+              {g.last ? <View style={{ flex: wide ? 3 : undefined }}><LastGame j={g.last} medal={g.kept!.medal} late={!!st?.late} slips={g.kept!.slips} end={g.ten.rows.find((x) => x.m === g.last!.g.m)?.e} onPos={(p) => fixPos(g.last!.g.m, p, snap.patch.since)} /></View> : null}
+              <View style={{ flex: wide && g.last ? 2 : undefined }}><LastTen x={g.ten} medal={g.kept!.medal} onPos={(m, p) => fixPos(m, p, snap.patch.since)} /></View>
+            </View>
+          ) : null}
           {g.last || g.block ? <General b={g.block} before={g.before} have={st?.have ?? 0} there={g.there} mine={g.kept?.blocks.length ?? 0} /> : null}
           <Yours me={me} id={g.id} brief={other || (me.dotas?.length ?? 1) > 1} />
         </>

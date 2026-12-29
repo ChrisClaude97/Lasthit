@@ -7,14 +7,18 @@ import type { Facts } from '../ten';
 import type { Block, Mark, Slips } from './general';
 
 export const OPENDOTA = 'https://api.opendota.com/api';
-interface Listed { match_id: number; start_time: number; duration: number; game_mode: number; lobby_type?: number; version: number | null; /** The hero they played and whether they won. Lists kept by an earlier LastHit don't have them. */ h?: number; w?: boolean }
-type Told = Listed & { hero_id?: number; player_slot?: number; radiant_win?: boolean | null };
+interface Listed { match_id: number; start_time: number; duration: number; game_mode: number; lobby_type?: number; version: number | null; /** The hero they played and whether they won. Lists kept by an earlier LastHit don't have them. */ h?: number; w?: boolean; /** Kills, deaths, assists, last hits, damage to heroes and to towers: what the end of the game shows. */ e?: [k: number, d: number, a: number, cs: number, hd: number, td: number] }
+type Told = Listed & { kills?: number | null; deaths?: number | null; assists?: number | null; last_hits?: number | null; hero_damage?: number | null; tower_damage?: number | null; hero_id?: number; player_slot?: number; radiant_win?: boolean | null };
 /** What stays on the device. `games`: the last one, whole, and the ones read since it was last counted. `done`: games already counted. `marks`: the ones of the block that is not full yet, a line of numbers each. `blocks`: the general summaries. `from`: the first second that counts. `asked`: when each match was last asked for. */
-export interface Kept { v: 2; id: number; medal: number; at: number; list: Listed[]; games: Mine[]; done: number[]; marks: Mark[]; blocks: Block[]; slips: Slips; from: number; bad: number[]; asked: Record<string, number>; /** Matches they already gave for the numbers. */ given?: number[] }
+export interface Kept { v: 2; id: number; medal: number; at: number; list: Listed[]; games: Mine[]; done: number[]; marks: Mark[]; blocks: Block[]; slips: Slips; from: number; bad: number[]; asked: Record<string, number>; /** Matches they already gave for the numbers. */ given?: number[]; /** The position of each game of the last ten, by match. */ pos?: Record<string, number>; /** The ones they corrected by hand: they win over the ones read. */ fix?: Record<string, number> }
 export const empty = (id: number): Kept => ({ v: 2, id, medal: 0, at: 0, list: [], games: [], done: [], marks: [], blocks: [], slips: {}, from: 0, bad: [], asked: {} });
 /** What an earlier LastHit kept: ten games whole, without the fights or the last hits of each stretch. They are read again. */
 export const kept = (x: Partial<Kept> | null, id: number): Kept => (x?.id !== id ? empty(id) : x.v === 2 ? { ...empty(id), ...x } : { ...empty(id), medal: x.medal ?? 0, list: x.list ?? [], given: x.given });
 /** What the page says while there is something missing. `last`: the game of the summary. `late`: they have played another one since. `wait`: still being read. `lost`: the replay is gone, so nobody can read them. `have`: games counted for the next general summary. */
+/** Their last ten ranked games of this patch, the newest first, read whole or not. */
+export const latest = (k: Kept, since: number) => k.list.filter((x) => fair(x) && x.start_time >= since && x.h !== undefined && x.w !== undefined).sort((a, b) => b.start_time - a.start_time).slice(0, TEN);
+/** The position they played in a game: the one they corrected, or the one read. 0: not known. */
+export const posOf = (k: Kept, m: number) => k.fix?.[m] ?? k.games.find((g) => g.m === m)?.pos ?? k.marks.find((x) => x.m === m)?.p ?? k.pos?.[m] ?? 0;
 export interface State { last: Mine | null; late: boolean; have: number; wait: number; lost: number; /** Their games are not public, or there are none. */ none: boolean; /** They have ranked games, but none of this patch. */ few: boolean; /** OpenDota has answered at least once. */ seen: boolean }
 
 const HOUR = 3600, /** Valve keeps replays about two weeks. */ REPLAY = 13 * 24 * HOUR, AGAIN = 6 * HOUR, /** Ranked games in the list: it takes one request, with forty or with a hundred. */ LOOK = 100, /** A block waits this long for a game that OpenDota is reading. */ HOLD = 48 * HOUR;
@@ -54,9 +58,9 @@ export const pause = (k: Kept, now: number, since: number) => (k.at && stateOf(k
 /** One visit. It gives back what to keep, also when something failed half way: nothing read is read twice. `save` runs after each step. */
 export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since: number, save: (k: Kept) => void): Promise<Kept> {
   let next = { ...k }; const put = (x: Partial<Kept>) => { next = { ...next, ...x }; save(next); };
-  const me = await ask<{ rank_tier?: number | null }>(`/players/${k.id}`), fields = ['start_time', 'duration', 'game_mode', 'lobby_type', 'version', 'hero_id', 'player_slot', 'radiant_win'].map((f) => `project=${f}`).join('&');
+  const me = await ask<{ rank_tier?: number | null }>(`/players/${k.id}`), fields = ['start_time', 'duration', 'game_mode', 'lobby_type', 'version', 'hero_id', 'player_slot', 'radiant_win', 'kills', 'deaths', 'assists', 'last_hits', 'hero_damage', 'tower_damage'].map((f) => `project=${f}`).join('&');
   const told = await ask<Told[]>(`/players/${k.id}/matches?lobby_type=7&limit=${LOOK}&${fields}`);
-  const list = (Array.isArray(told) ? told : []).map(({ match_id, start_time, duration, game_mode, version, hero_id, player_slot, radiant_win }): Listed => ({ match_id, start_time, duration, game_mode, version: version ?? null, ...(hero_id && player_slot !== undefined && typeof radiant_win === 'boolean' ? { h: hero_id, w: player_slot < 128 === radiant_win } : {}) }));
+  const list = (Array.isArray(told) ? told : []).map(({ match_id, start_time, duration, game_mode, version, hero_id, player_slot, radiant_win, kills: k, deaths: d, assists: a, last_hits: cs, hero_damage: hd, tower_damage: td }): Listed => ({ match_id, start_time, duration, game_mode, version: version ?? null, ...(hero_id && player_slot !== undefined && typeof radiant_win === 'boolean' ? { h: hero_id, w: player_slot < 128 === radiant_win } : {}), ...(k != null && d != null && a != null && cs != null && hd != null && td != null ? { e: [k, d, a, cs, hd, td] } : {}) }));
   // The first general summary is made of the last ten games that can be read. From there on, every game counts. After a new patch, every game of it.
   const first = list.filter((x) => fair(x) && x.start_time >= since && (x.version != null || now - x.start_time <= REPLAY)).sort((a, b) => b.start_time - a.start_time)[TEN - 1];
   put({ medal: Math.floor((me.rank_tier ?? 0) / 10), at: now, list, from: next.from >= since ? next.from : next.from ? since : first?.start_time ?? since });
@@ -70,7 +74,12 @@ export async function visit(k: Kept, ask: Ask, facts: Facts, now: number, since:
   for (const x of [...p.ready.slice(0, 1), ...p.ready.slice(1).reverse()].slice(0, READS)) {
     const g = await ask<RawMatch>(`/matches/${x.match_id}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; });
     // Read without its record of deaths or purchases: two days later nobody waits for it any more.
-    if (g === 'other' || (g === 'unread' && now - x.start_time > HOLD)) put({ bad: [...next.bad, x.match_id].slice(-LOOK) }); else if (g !== 'unread') put({ games: [...next.games, g] });
+    if (g === 'other' || (g === 'unread' && now - x.start_time > HOLD)) put({ bad: [...next.bad, x.match_id].slice(-LOOK) }); else if (g !== 'unread') put({ games: [...next.games, next.fix?.[g.m] ? { ...g, pos: next.fix[g.m] } : g] });
+  }
+  // On another device the games already counted in the account are not read again, only the position of the ones on the list of ten.
+  for (const x of latest(next, since)) {
+    if (x.version == null || posOf(next, x.match_id) || next.pos?.[x.match_id] === 0 || next.bad.includes(x.match_id)) continue;
+    const g = await ask<RawMatch>(`/matches/${x.match_id}`).then((m) => readMine(m, k.id, facts), (e) => { if (e instanceof Gone) return 'other' as const; throw e; }); put({ pos: { ...next.pos, [x.match_id]: typeof g === 'string' ? 0 : g.pos } });
   }
   return next;
 }

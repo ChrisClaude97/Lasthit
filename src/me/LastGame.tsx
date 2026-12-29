@@ -1,10 +1,9 @@
 /** Right after a match: what went well and what went badly in that one game, with the number behind each point. Only the last one is kept. */
-import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
 import { ItemName, Portrait, Skill, Talent } from '../art';
 import { heroById, items, useStore } from '../store';
-import { c, Card, clock, day, dec, Head, num, pct, s, Section, Tx } from '../ui';
-import { Cols, useWide } from '../wide';
+import { c, Card, Chip, clock, day, dec, Head, num, pct, s, Section, Tx } from '../ui';
 import type { Slips } from './general';
 import { badly, well, type Judged, type Point } from './match';
 import { meText } from './text';
@@ -29,15 +28,21 @@ function useLine(j: Judged, medal: string) {
     }
   };
 }
-function List({ title, l, line, color, none, id }: { title: string; l: Point[]; line: (p: Point) => string; color: string; none: string; id: 'good' | 'bad' }) {
-  const { lang } = useStore(), w = meText[lang][id], wide = useWide();
+/** The five positions, to say which one it was. Closed until somebody asks for it. */
+export function Position({ pos, on, small }: { pos: number; on: (pos: number) => void; small?: boolean }) {
+  const { t, lang } = useStore(), w = meText[lang].now, [open, set] = useState(false);
   return (
-    <View testID={`did-${id}`} style={{ flex: wide ? 1 : undefined, gap: 10, borderLeftWidth: 4, borderLeftColor: color, paddingLeft: 12 }}>
-      <Tx bold size={18} color={color}>{title}</Tx>
-      {l.length ? l.map((p) => <View key={p.k} testID={`${id}-${p.k}`} style={{ gap: 2 }}><Tx bold>{w[p.k]}</Tx><Tx size={15} color={c.dim}>{line(p)}</Tx></View>) : <Tx color={c.dim}>{none}</Tx>}
+    <View style={{ gap: 8 }}>
+      <Pressable testID="fix-pos" accessibilityRole="button" aria-expanded={open} accessibilityLabel={`${pos ? t.posName[pos] : w.noPos}. ${w.fixPos}`} onPress={() => set(!open)} style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: small ? 32 : 40, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}><Tx size={small ? 13 : 15}><Tx size={small ? 13 : 15} color={c.dim}>{`${pos ? t.posName[pos] : w.noPos}  `}</Tx><Tx size={small ? 13 : 15} bold color={c.hot}>{w.fixPos}</Tx></Tx></Pressable>
+      {open ? <View testID="fix-pos-list" accessibilityLabel={w.which} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{[1, 2, 3, 4, 5].map((x) => <Chip key={x} label={t.posName[x]} on={x === pos} onPress={() => { set(false); if (x !== pos) on(x); }} />)}</View> : null}
     </View>
   );
 }
+/** One thing to fix: what happened with its number, what is normal in their medal, and what to do about it. */
+const Fix = ({ p, line, todo, big }: { p: Point; line: (p: Point) => string; todo: string; big?: boolean }) => {
+  const { lang } = useStore(), all = meText[lang];
+  return <View testID={`bad-${p.k}`} style={{ gap: big ? 6 : 3 }}><Tx bold size={big ? 22 : 17}>{all.bad[p.k]}</Tx><Tx size={big ? 16 : 15} color={c.dim}>{line(p)}</Tx><Tx size={big ? 16 : 15}><Tx size={big ? 16 : 15} bold color={c.hot}>{`${all.now.todo}: `}</Tx>{todo}</Tx></View>;
+};
 /** Their expensive items next to the guide, and whose mistake it was: theirs, or of what LastHit suggests. */
 function Buys({ j, medal, slips }: { j: Judged; medal: string; slips: Slips }) {
   const { t, lang } = useStore(), all = meText[lang], w = all.one, b = j.build, g = j.g, hero = heroById.get(g.h)!, name = (k: string) => items[k][lang], slip = slips[`${g.h}:${g.pos}`] ?? [1, 1], off = b?.rows.filter((r) => r.is !== 'yes').length ?? 0, sure = j.points.some((p) => p.k === 'gpm' && p.v !== null);
@@ -67,27 +72,33 @@ function Phases({ j }: { j: Judged }) {
   const rows = (label: string, names: string[], key: string) => <View style={{ gap: 6 }}><Tx bold color={c.dim}>{label}</Tx>{names.map((x, i) => { const p = at(`${key}${i}`), out = key === 'dead' ? j.dead[i].out : null; return <Line key={x} label={x}>{!p || p.mine === undefined ? <Tx size={14} color={c.dim} style={{ flex: 1 }}>{p?.no === 'record' ? w.noNorm : w.short}</Tx> : <><Tx style={{ flex: 1 }}><Tx bold color={tone(p)}>{`${w.me} ${num(p.mine, lang)}`}</Tx>{out ? <Tx size={14} color={c.dim}>{`  ${w.out(out)}`}</Tx> : null}</Tx><Tx size={14} color={c.dim}>{`${w.normal}: ${p.usual === undefined ? w.noNorm : few(p.usual)}`}</Tx></>}</Line>; })}</View>;
   return <Section title={w.phases}><Card testID="phases" style={{ gap: 14 }}>{at('lh0') ? rows(w.lhs, w.lhP, 'lh') : <Tx size={14} color={c.dim}>{w.support}</Tx>}{rows(w.deaths, w.deadP, 'dead')}</Card></Section>;
 }
-export function LastGame({ j, medal, late, slips }: { j: Judged; /** 1 to 8. */ medal: number; late: boolean; slips: Slips }) {
-  const { t, lang } = useStore(), w = meText[lang].one, wide = useWide(), g = j.g, hero = heroById.get(g.h)!, name = t.ten.medals[medal] ?? '', line = useLine(j, name), f = j.fights;
+export function LastGame({ j, medal, late, slips, end, onPos }: { j: Judged; /** 1 to 8. */ medal: number; late: boolean; slips: Slips; /** Kills, deaths and assists. */ end?: number[]; onPos: (pos: number) => void }) {
+  const { t, lang } = useStore(), all = meText[lang], w = all.one, now = all.now, g = j.g, hero = heroById.get(g.h)!, name = t.ten.medals[medal] ?? '', line = useLine(j, name), f = j.fights, bad = badly(j), good = well(j), same = j.points.filter((p) => p.v === 0 && p.usual !== undefined && p.mine !== undefined && p.k !== 'order'), [open, set] = useState(false);
+  // What to buy is said with the item and the enemy it was for, when there is one.
+  const todo = (p: Point) => (p.k === 'build' && j.build?.miss.length ? w.miss(j.build.miss.map((x) => (x.foe && heroById.has(x.foe) ? w.vs(items[x.id][lang], heroById.get(x.foe)!.name) : items[x.id][lang])).join(', ')) : all.fix[p.k]);
   return (
-    <View testID="last-game" style={{ gap: 28 }}>
+    <View testID="last-game" style={{ gap: 20 }}>
       <Section title={w.title} note={w.only}>
-        <Card style={{ gap: 16 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Portrait hero={hero} w={92} /><View style={{ flex: 1 }}><Head size={26}>{hero.name}</Head><Tx size={14} color={c.dim}>{`${g.pos ? `${t.posName[g.pos]}, ` : ''}${day(g.t, lang)}, ${w.long(clock(g.d))}`}</Tx></View><Head size={26} color={g.won ? c.good : c.bad}>{g.won ? w.won : w.lost}</Head></View>
+        <Card style={{ gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Portrait hero={hero} w={92} /><View style={{ flex: 1 }}><Head size={26}>{hero.name}</Head><Tx size={14} color={c.dim}>{[name, w.long(clock(g.d)), day(g.t, lang)].filter(Boolean).join(', ')}</Tx></View><Head size={26} color={g.won ? c.good : c.bad}>{g.won ? w.won : w.lost}</Head></View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 20 }}>{end ? <View testID="last-kda" accessibilityLabel={`${now.kda}: ${end.slice(0, 3).join(', ')}`} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><Head size={26}>{end.slice(0, 3).join(' / ')}</Head><Tx size={13} color={c.dim}>{now.kda}</Tx></View> : null}<Position pos={g.pos} on={onPos} /></View>
           {late ? <Tx testID="last-late" size={14} bold color={c.warn}>{w.newer}</Tx> : null}
-          <View style={{ flexDirection: wide ? 'row' : 'column', gap: 20 }}><List id="good" title={w.well} l={well(j)} line={line} color={c.good} none={w.noWell} /><List id="bad" title={w.badly} l={badly(j)} line={line} color={c.bad} none={w.noBadly} /></View>
-          <Tx testID="last-base" size={13} color={j.norm ? c.dim : c.warn}>{j.norm ? w.against(name, num(j.norm.n, lang)) : medal ? w.noMedal : w.unranked}</Tx>
         </Card>
       </Section>
-      <Cols gap={28}>
-        <Buys j={j} medal={name} slips={slips} />
-        <Phases j={j} />
+      <Section title={now.first}><Card testID="did-bad" style={{ borderLeftWidth: 5, borderLeftColor: bad[0] ? c.bad : c.good }}>{bad[0] ? <Fix p={bad[0]} line={line} todo={todo(bad[0])} big /> : <Tx>{now.noFirst}</Tx>}</Card></Section>
+      {bad.length > 1 ? <Section title={now.then}><Card testID="did-then" style={{ gap: 14 }}>{bad.slice(1, 4).map((p) => <Fix key={p.k} p={p} line={line} todo={todo(p)} />)}</Card></Section> : null}
+      {good.length ? <Section title={now.well}><Card testID="did-good" style={{ gap: 12, borderLeftWidth: 5, borderLeftColor: c.good }}>{good.slice(0, 5).map((p) => <View key={p.k} testID={`good-${p.k}`} style={{ gap: 2 }}><Tx bold>{all.good[p.k]}</Tx><Tx size={15} color={c.dim}>{line(p)}</Tx></View>)}</Card></Section> : null}
+      {same.length ? <Section title={now.same}><Card testID="did-same" style={{ gap: 10 }}>{same.map((p) => <View key={p.k} testID={`same-${p.k}`} style={{ gap: 2 }}><Tx bold size={15}>{all.same[p.k]}</Tx><Tx size={14} color={c.dim}>{line(p)}</Tx></View>)}</Card></Section> : null}
+      <Tx testID="last-base" size={13} color={j.norm ? c.dim : c.warn}>{j.norm ? w.against(name, num(j.norm.n, lang)) : medal ? w.noMedal : w.unranked}</Tx>
+      {j.build ? <Tx testID="build-word" size={15}><Tx size={15} bold>{`${now.bought}: `}</Tx>{w.v[j.build.v]}.</Tx> : null}
+      <Pressable testID="last-more" accessibilityRole="button" aria-expanded={open} onPress={() => set(!open)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 54, borderRadius: 14, borderWidth: 1, borderColor: open ? c.hot : c.line, backgroundColor: c.card, paddingHorizontal: 16, opacity: pressed ? 0.7 : 1 })}><Tx bold>{now.more}</Tx><Tx aria-hidden bold size={20} color={c.hot}>{open ? '−' : '+'}</Tx></Pressable>
+      {open ? <><Buys j={j} medal={name} slips={slips} /><Phases j={j} />
         <Section title={w.fights} note={w.fightNote}><Card testID="fights" style={{ gap: 8 }}><Tx>{!f ? w.lostFights : f.n ? w.fought(f.n, f.there, f.won, f.dead) : w.noFights}</Tx>{j.timings.slice(0, 4).map((x) => <Tx key={x.f[0]} size={15} color={x.good ? c.good : c.bad}>{(x.good ? w.fresh : w.early)(clock(x.f[0]), x.f[2], x.f[3], items[x.id][lang], w.gap(Math.floor(x.gap / 60)))}</Tx>)}</Card></Section>
         {j.order || j.picks.length ? <Section title={w.guide}><Card testID="last-guide" style={{ gap: 10 }}>
           {j.order ? <><View style={{ flexDirection: 'row', gap: 12 }}>{hero.ab.slice(0, 3).map((a, i) => <View key={a.key} style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Skill a={a} size={32} /><Tx bold>{j.order!.at[i]}</Tx></View>)}</View><Tx size={14} color={c.dim}>{line({ k: 'order', v: 0, z: 0 })}</Tx></> : null}
           {j.picks.map((p) => { const x = hero.tal.flat().find((y) => y.id === p.id)!; return <View key={p.level} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Talent hero={hero} t={x} size={26} /><View style={{ flex: 1 }}><Tx size={14}>{x[lang]}</Tx><Tx size={13} color={c.dim}>{w.tal(p.level, pct(p.k / p.n, lang, 0))}</Tx></View></View>; })}
         </Card></Section> : null}
-      </Cols>
+      </> : null}
     </View>
   );
 }

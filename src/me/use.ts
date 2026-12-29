@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useServer } from '../creators/api';
 import { heroes, items, purposes, useStore } from '../store';
 import { ownOf, type Own } from '../draft/five';
-import { endOf, join, markOf, savedFrom, savedOf, settle } from './general';
+import { corrected, endOf, join, markOf, savedFrom, savedOf, settle } from './general';
+import { lately } from './latest';
 import { empty, Busy, held, kept as shelf, openDota, pause, stateOf, visit, whose, type Kept } from './games';
 import { judge, type Judged } from './match';
 
@@ -41,11 +42,14 @@ async function push(id: number) {
 /** Looks for new games. `soon`: they asked, so it doesn't wait for its hour. */
 export async function look(id: number, since: number, soon = false) {
   const mine = ++run; await open(id).catch(() => {}); await pull(id); await push(id); const k = now.kept?.id === id ? now.kept : empty(id); if (reading.has(id) || mine !== run) return;
-  if (!soon && (Date.now() - (last.get(id) ?? 0) < 60_000 || Date.now() / 1000 - k.at < pause(k, Date.now() / 1000, since))) return;
+  // A list kept by an earlier LastHit doesn't say how each game ended: it is asked again right away.
+  const old = k.at > 0 && k.list.length > 0 && !k.list.some((x) => x.e); if (!soon && !old && (Date.now() - (last.get(id) ?? 0) < 60_000 || Date.now() / 1000 - k.at < pause(k, Date.now() / 1000, since))) return;
   last.set(id, Date.now()); reading.add(id); set({ busy: true, fail: null }); const end = (x: Partial<Now>) => { reading.delete(id); if (now.kept?.id === id || !now.kept) set({ busy: false, ...x }); };
   try { await visit(k, openDota(fetch), { heroes, items, purposes }, Math.floor(Date.now() / 1000), since, (x) => { if (now.kept?.id === id) save(x); }); end({}); }
   catch (e) { end({ fail: e instanceof Busy ? 'busy' : 'net' }); }
 }
+/** They correct the position of a game: what depends on it is counted again, reading the game once more if it is not here whole. */
+export function fixPos(m: number, pos: number, since: number) { const k = now.kept; if (!k) return; const next = corrected(k, m, pos); save(next); if (next.done.length < k.done.length && !next.games.some((g) => g.m === m)) look(k.id, since, true); }
 /** Whoever opens their summary has probably just played: it looks now, unless it did three minutes ago. */
 export const lookNow = (id: number, since: number) => { if (Date.now() / 1000 - (now.kept?.id === id ? now.kept.at : 0) > 180) look(id, since, true); };
 /** One account disconnected: nothing of it stays here either. The other ones are not touched. */
@@ -75,7 +79,7 @@ export function useGames() {
   const end = kept ? endOf(kept.blocks) : 0; useEffect(() => { if (id && end) { as(call, name); push(id); } }, [id, end, x.busy, call, name]);
   return useMemo(() => {
     const state = kept ? stateOf(kept, Math.floor(Date.now() / 1000), since) : null, last: Judged | null = state?.last && full ? judge(state.last, snap, { heroes, items, purposes }, kept!.medal) : null, blocks = kept?.blocks ?? [];
-    return { id, kept, state, busy: x.busy, fail: x.fail, last, there: x.there === 'no' || x.there?.id === id ? x.there : null, block: blocks[blocks.length - 1] ?? null, before: blocks[blocks.length - 2] };
+    return { id, kept, ten: kept ? lately(kept, snap, since) : null, state, busy: x.busy, fail: x.fail, last, there: x.there === 'no' || x.there?.id === id ? x.there : null, block: blocks[blocks.length - 1] ?? null, before: blocks[blocks.length - 2] };
   }, [id, kept, x.busy, x.fail, x.there, full, snap, since]);
 }
 /** LastHit's own mistakes with this hero in this position on this device, and out of how many games with its suggestion. */

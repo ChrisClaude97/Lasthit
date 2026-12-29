@@ -6,7 +6,8 @@ import { readJson } from '../pipeline/files';
 import { norms, type Row } from '../pipeline/aggregate';
 import { goods } from '../src/build';
 import { ASKS, Busy, empty, held, kept, openDota, pause, stateOf, visit, whose, whyNot, type Ask, type Kept } from '../src/me/games';
-import { blockOf, endOf, join, markOf, often, savedFrom, savedOf, settle, weakest, type Mark } from '../src/me/general';
+import { blockOf, corrected, endOf, join, markOf, often, savedFrom, savedOf, settle, weakest, type Mark } from '../src/me/general';
+import { lately } from '../src/me/latest';
 import { badly, judge, well, type Code, type Judged } from '../src/me/match';
 import { meText } from '../src/me/text';
 import { viewOf } from '../src/pick';
@@ -159,4 +160,28 @@ test('its words: the same in both languages, short, without a score, and no text
   const keys = (o: any): string[] => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v).map((x) => `${k}.${x}`) : [k])); assert.deepEqual(keys(meText.es), keys(meText.en));
   const all = [...readFileSync('src/me/text.ts', 'utf8').matchAll(/'((?:[^'\\]|\\.)*)'|"([^"]*)"|`([^`]*)`/g)].map((x) => (x[1] ?? x[2] ?? x[3]).replace(/\$\{[^}]*\}/g, '')).join('\n'); assert.doesNotMatch(all, /[—–!]|MMR|\bcarry\b|\bwards?\b|\bbuild\b|1 a 100|puntuación|\bscore\b/i); for (const l of [meText.es, meText.en]) for (const x of Object.values(l.fix)) assert.ok(x.length <= 90, x);
   assert.match(meText.es.one.fightNote, /Ni tu posición ni lo que buscabas se ven/); assert.match(meText.es.one.noMedal, /SIN DATO/); assert.match(meText.en.one.noMedal, /NO DATA/);
+});
+
+const all = (n: number, d: [number, number], cs: [number, number] = [200, 60]) => ({ n, d, ka: [18, 6], cs, hd: [20000, 6000], td: [2000, 1500] }) as unknown as NonNullable<Norm['all']>;
+const listed = (m: number, e: [number, number, number, number, number, number], x: object = {}) => ({ match_id: m, start_time: NOW - m * H, duration: 2400, game_mode: 22, version: 22, h: am, w: m % 2 === 0, e, ...x });
+test('the last ten go next to their medal in the same positions, and a mean of a few games is not told off', () => {
+  const k: Kept = { ...empty(ME), medal: 7, at: NOW, list: Array.from({ length: 12 }, (_, i) => listed(i + 1, [5, 10, 13, 200, 20000, 2000])), pos: Object.fromEntries(Array.from({ length: 12 }, (_, i) => [i + 1, i < 7 ? 1 : 5])) }, s = snap({ 7: norm({ all: all(400, [6, 3]) }) }), x = lately(k, s, SINCE), get = (c: string) => x.means.find((m) => m.k === c)!;
+  assert.deepEqual([x.rows.length, x.won, x.most, x.base], [10, 5, [1, 7], 800]); assert.deepEqual([get('d').v, get('d').mine, get('d').usual, get('ka').v, x.first!.k], [-1, 10, 6, 0, 'd'], 'more deaths than usual is worse'); assert.equal(get('cs').n, 7, 'the games as support do not count for last hits');
+  const few = lately({ ...k, list: k.list.slice(0, 2) }, s, SINCE); assert.deepEqual(few.means.map((m) => m.v), [null, null, null, null, null]); assert.equal(few.first, null);
+  const none = lately(k, snap({ 6: norm({ all: all(400, [6, 3]) }), 7: norm() }), SINCE); assert.ok(none.means.every((m) => m.v === null && m.usual === undefined && m.mine !== undefined), 'without numbers of their medal, NO DATA and never those of another'); assert.equal(none.base, 0);
+  const good = lately({ ...k, list: k.list.map((y) => ({ ...y, e: [5, 6, 13, 320, 20000, 2000] as any })) }, s, SINCE); assert.deepEqual([good.first!.k, good.first!.v], ['cs', 1], 'nothing to fix: what goes best'); assert.equal(lately({ ...k, list: [] }, s, SINCE).rows.length, 0);
+});
+test('a position corrected by hand is counted again, the last game from what is here and the mistake of LastHit with it', () => {
+  const s = (g: Mine): Mark => ({ ...mark(g.m, {}), t: g.t, h: g.h, p: g.pos, s: -1 }), k = settle({ ...empty(ME), games: [game(1), game(2)] } as Kept, s, SINCE, 'x', () => false), x = corrected(k, 1, 3);
+  assert.deepEqual([x.games[0].pos, x.fix, x.slips[`${am}:1`], x.done.includes(1), x.marks.map((m) => m.m)], [3, { 1: 3 }, [1, 1], false, [2]]); const y = settle(x, s, SINCE, 'x', () => false); assert.deepEqual([y.slips[`${am}:3`], y.marks.length, y.games[0].pos], [[1, 1], 2, 3]);
+  const z = corrected(k, 2, 4); assert.deepEqual([z.fix, z.done.includes(2), z.marks.length], [{ 2: 4 }, false, 1], 'an older one is read once more'); assert.deepEqual(corrected(k, 77, 2).fix, { 77: 2 });
+});
+test('on another device the positions of the ten are read, once each, and a corrected one wins over the one read', async () => {
+  const w = ten(), ask: Ask = async (path, method) => { const r = await w.ask(path, method) as any; return path.includes('/matches?') ? r.map((y: any) => ({ ...y, hero_id: am, player_slot: 0, radiant_win: true, kills: 1, deaths: 2, assists: 3, last_hits: 4, hero_damage: 5, tower_damage: 6 })) : r; };
+  let k = await go({ ...empty(ME), done: Array.from({ length: 10 }, (_, i) => i + 1), fix: { 3: 5 } }, { ask }); const x = lately(k, snap({ 7: norm() }), SINCE); assert.deepEqual(x.rows.map((r) => r.pos), [1, 1, 5, 1, 1, 1, 1, 1, 1, 1]); assert.deepEqual(x.rows[0].e, [1, 2, 3, 4, 5, 6]);
+  w.asked.length = 0; k = await go(k, { ask }, NOW + 7200); assert.equal(w.asked.filter((q) => /\/matches\/\d/.test(q)).length, 0, 'each one is read once');
+});
+test('what a whole game of a medal has: the mean and how much it moves, only with 50 games that say how they ended', () => {
+  const row = (d: number, end = true) => ({ h: am, pos: 1, gpm: 500, lh: Object.assign([], { 10: 50 }), g: [], td: 1000, dmg: { a: 500, null: 1500 }, won: true, obs: 0, sen: 0, dead: [], medal: 7, how: '|0', ...(end ? { end: `4|${d}|6|200|15000|-1||0|` } : {}) }) as unknown as Row;
+  const l = Array.from({ length: 60 }, (_, i) => row(i % 2 ? 4 : 8)), n = norms(l)[1]!; assert.deepEqual(n.all, { n: 60, d: [6, 2], ka: [10, 0], cs: [200, 0], hd: [2000, 0], td: [1000, 0] }); assert.equal(norms(l.map((_, i) => row(4, i < 49)))[1]!.all, undefined);
 });
