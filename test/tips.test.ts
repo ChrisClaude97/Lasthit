@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { FOES, ITEMS, LEFT_OUT, LINES, MINE, OWN, type Say, type Threat, type Way } from '../src/tips/base';
 import { SWITCHES, switchOf } from '../src/tips/set';
-import { closed, COST, fresh, GAMES, MISSING, MOST, QUICK, step, STRETCH, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
+import { CHEAP, closed, COST, fresh, GAMES, MISSING, MOST, QUICK, step, STRETCH, toBuy, type Run, type Scene, type Tip } from '../src/tips/tips';
 import { variantsOf } from '../src/pick';
-import type { Ability, Hero, Snapshot, StaticData } from '../src/types';
+import type { Ability, Hero, Snapshot, StaticData, Variants } from '../src/types';
 
 const stat: StaticData = readJson('src/data/static.json'), notes = readJson('src/data/notes.json');
 const hero = (k: string) => stat.heroes.find((h) => h.key === k)!, skill = (h: Hero, c: string) => h.ab.find((a) => a.code === c);
@@ -117,8 +117,13 @@ test('a kind that is off says nothing, a closed tip goes away, and a pause bring
 });
 test('a purchase is only said with 30 games or more of this hero against that rival, and with its count', () => {
   const snap: Snapshot = readJson('src/data/snapshot.json'); let n = 0;
-  for (const h of stat.heroes) for (const pos of [1, 2, 3]) { const data = variantsOf(snap, h.id, 'ranked', pos); if (!data) continue; for (const f of FOES) { if (f.k === h.key) continue; const s = scene(h.key, pos, [f.k], { data }); for (const t of [600, 1200, 1800]) { const x = toBuy(s, t); if (!x) continue; n++; const m = /(\d+) de (\d+) partidas/.exec(x.why[0])!; assert.ok(Number(m[2]) >= GAMES, x.why[0]); assert.ok(goods[x.item!], x.item); assert.ok(goods[x.item!].c >= COST); assert.doesNotMatch(x.line[0], /%/, 'owner Dec 30 2026: the line is the play, the share lives in the why'); assert.match(x.why[0], new RegExp(`${Math.round((100 * Number(m[1])) / Number(m[2]))} %`)); } } }
+  for (const h of stat.heroes) for (const pos of [1, 2, 3]) { const data = variantsOf(snap, h.id, 'ranked', pos); if (!data) continue; for (const f of FOES) { if (f.k === h.key) continue; const s = scene(h.key, pos, [f.k], { data }); for (const t of [600, 1200, 1800]) { const x = toBuy(s, t); if (!x) continue; n++; const m = /(\d+) de (\d+) partidas/.exec(x.why[0])!; assert.ok(Number(m[2]) >= GAMES, x.why[0]); assert.ok(goods[x.item!], x.item); assert.ok(goods[x.item!].c >= COST || CHEAP.includes(x.item!), `${x.item} costs ${goods[x.item!].c}: only the cheap answers to a rival may cost less than ${COST}`); assert.doesNotMatch(x.line[0], /%/, 'owner Dec 30 2026: the line is the play, the share lives in the why'); assert.match(x.why[0], new RegExp(`${Math.round((100 * Number(m[1])) / Number(m[2]))} %`)); } } }
   assert.ok(n > 50, String(n)); assert.equal(toBuy(scene('juggernaut', 1, HARD), 1200), null, 'without data, nothing');
+  // A cheap answer to a rival (a Gem against Nyx Assassin) is said too, but only from 30 games on: Dec 30 2026 the data first
+  // surfaced one, this test asked every purchase to cost 2,000 or more, and the refresh kept the old data for a day.
+  const gem = (games: number): Variants => ({ n: 200, met: [5, 5], first: { n: 0, l: [] }, order: { n: 0, l: [] }, items: { n: 200, l: [{ id: 'gem', at: 1200, k: 60, w: 30, vs: [[hero('nyx_assassin').id, games, Math.round(games / 2), 0.25]] }] }, tal: [] });
+  assert.equal(toBuy(scene('juggernaut', 1, ['nyx_assassin'], { data: gem(GAMES - 1) }), 1200), null, '29 games: nothing');
+  const said = toBuy(scene('juggernaut', 1, ['nyx_assassin'], { data: gem(GAMES) }), 1200); assert.equal(said?.item, 'gem'); assert.match(said!.why[0], /15 de 30 partidas/); assert.ok(goods.gem.c < COST && CHEAP.includes('gem'));
 });
 test('no tip says what the screen doesn\'t show', () => {
   // Nobody can see a rival's gold, items on the way, the cooldown of what wasn't marked, or where somebody who isn't on the map is.
