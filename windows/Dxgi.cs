@@ -107,7 +107,6 @@ namespace LastHit
                 }
                 finally { Marshal.ReleaseComObject(resource); dup.ReleaseFrame(); }
             }
-            return frame != null;
         }
 
         /// <summary>One cut of the frame, box-averaged down to the size the page reads, BGRA base64. Nothing outside the cut is read.</summary>
