@@ -76,7 +76,6 @@ namespace LastHit
         static bool Grab()
         {
             if (dup == null || device == null || context == null) return false;
-            for (var tries = 0; tries < 3; tries++)
             {
                 var hr = dup.AcquireNextFrame(50, out _, out var resource);
                 if (hr == WaitTimeout) return frame != null;
