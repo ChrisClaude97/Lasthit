@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { readJson } from '../pipeline/files';
 import { OVER_OPEN, WINDOWS_V } from '../src/config';
 import { cells, following, FREE, heard, MOST, NEAR, settle, SHOWS, START, tidy, TOP, type Cell, type Overlay, type World } from '../src/overlay/cells';
-import { HELLO, need, older, once, SIGN, waiting } from '../src/overlay/ready';
+import { freshShown, HELLO, need, older, once, SIGN, waiting } from '../src/overlay/ready';
 import { en, es, words } from '../src/overlay/text';
 import { bigOf, levels, markBehind, moved, sooner, span, step, tapped, undone, without } from '../src/panel/live';
 import { mind, watchClock, type Found } from '../src/scan/match';
@@ -142,6 +142,8 @@ test('the words that are not a countdown are said once, for their time, and only
 });
 test('an older program is offered the new one, and the number offered is the one that is built', () => {
   assert.ok(older('1.1.0', '1.1.1') && older('1.0.9', '1.1.0') && older('1', '1.0.1')); assert.ok(!older('1.1.1', '1.1.1') && !older('1.2.0', '1.1.9') && !older('2', '1.9.9'));
+  // Offered only with no match being followed, and not before that is known.
+  assert.ok(freshShown('1.4.1', '1.4.2', 'match') && freshShown('1.4.1', '1.4.2', 'game')); assert.ok(!freshShown('1.4.1', '1.4.2', null) && !freshShown('1.4.1', '1.4.2', undefined) && !freshShown('1.4.2', '1.4.2', 'match'));
   // The one being built is the one everybody is told about.
   const built = /<Version>([^<]+)<\/Version>/.exec(readFileSync('windows/LastHit.csproj', 'utf8'))![1]; assert.equal(built, WINDOWS_V);
   // Only that one can be offered, and only after both proofs: the timers and the tips.

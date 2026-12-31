@@ -40,5 +40,8 @@ test('a failed screen is one row with its count, without anything about the pers
   const s = await start(), boss = await s.join('Jefa', { boss: true }), ana = await s.join('Ana_Test'), bad = { page: 'write', message: 'Cannot read x of ana@prueba.example', where: 'at Write (index.js?token=abc:1:2)', on: 'web' };
   assert.equal((await s.call('POST', '/api/crash', ana.token, bad)).status, 200); assert.equal((await s.call('POST', '/api/crash', null, bad)).status, 200); assert.equal((await s.call('POST', '/api/crash', null, { page: 'x' })).status, 422); assert.equal((await s.call('GET', '/api/owner/crashes', ana.token)).status, 403);
   const { list } = (await s.call('GET', '/api/owner/crashes', boss.token)).body; assert.deepEqual(list.map((x: any) => [x.page, x.n, x.message, x.on]), [['write', 2, 'Cannot read x of [email]', 'web']]); assert.ok(!JSON.stringify(await s.db.q('select * from crashes')).match(/ana|token=abc/i));
+  // No name, no key, no picture and no Steam number is kept, whatever the device sent.
+  await s.call('POST', '/api/crash', null, { page: 'program', message: 'Failed C:\\Users\\Cristina\\LastHit key abcdefghij1234567890ABCD steam 76561198000000000 data:image/png;base64,iVBORw0KGgo=', where: 'at /home/cristina/app/index.js', on: 'web' });
+  assert.ok(!JSON.stringify(await s.db.q('select * from crashes')).match(/Cristina|cristina|abcdefghij|76561198|iVBOR|base64/));
   s.later(31 * DAYS); await s.app.tidyUp(); assert.equal((await s.db.q('select * from crashes')).length, 0);
 });

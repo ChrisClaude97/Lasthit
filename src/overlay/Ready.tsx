@@ -6,7 +6,7 @@ import { host } from '../scan/eye';
 import { useStore } from '../store';
 import { c, Card, Tx } from '../ui';
 import { useOver } from './Over';
-import { older, waiting } from './ready';
+import { freshShown, waiting } from './ready';
 
 /** In the program's own window: whether the row is over the game and, if it isn't, the one thing to do about it. */
 export function Ready({ wrong }: { /** Only when there is something to do. */ wrong?: boolean }) {
@@ -19,8 +19,8 @@ export function Ready({ wrong }: { /** Only when there is something to do. */ wr
     </Card>
   );
 }
-/** An older program than the one offered today. */
+/** An older program than the one offered today. Said only with no match being followed: in a game, nothing about versions. */
 export function Newer() {
-  const { t } = useStore(), w = t.ov.ready; if (!host || !older(host.v, WINDOWS_V)) return null;
+  const { t } = useStore(), w = t.ov.ready, { what } = useOver(); if (!host || !freshShown(host.v, WINDOWS_V, what)) return null;
   return <Card testID="over-newer" style={{ gap: 8 }}><Tx bold>{w.fresh(WINDOWS_V)}</Tx><Tx size={14} color={c.dim}>{w.freshNote}</Tx><Button tone="plain" label={t.ky.winGet} onPress={() => Linking.openURL(WINDOWS)} /></Card>;
 }

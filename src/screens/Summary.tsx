@@ -20,22 +20,26 @@ import { c, Card, Head, NoData, s, Section, Tx } from '../ui';
 let landed = Platform.OS === 'web' && typeof location !== 'undefined' ? /^\/summary$/.test(location.pathname) && (/[?&]steam=(ok|no|late|fail|many)\b/.exec(location.search)?.[1] as 'ok' | 'no' | 'late' | 'fail' | 'many' | undefined) : undefined;
 
 const useSteam = () => { const { call } = useServer(), send = useSend(), open = useOpen(); return { ...send, start: async () => { if (Platform.OS !== 'web') return open(`${site()}/summary`); const x = await send.run(() => call<{ url: string }>('POST', '/api/steam/start', {})); if (x) location.assign(x.url); } }; };
-/** One of their Dota accounts, by its Steam name. Touching it makes it the one in use. */
-function One({ id, on, use }: { id: number; on: boolean; use: () => void }) {
+/** One of their Dota accounts, by its Steam name. Touching it makes it the one in use. One that is not in use can be disconnected here, without touching the others; the one in use is disconnected below. */
+function One({ id, on, use, off }: { id: number; on: boolean; use: () => void; off?: () => void }) {
   const { t } = useStore(), w = t.ten.acc, is = useWhose(id), name = is?.name ?? `${id}`, medal = is ? t.ten.medals[is.medal] : '';
   return (
-    <Pressable testID={`dota-${id}`} accessibilityRole="radio" aria-checked={on} accessibilityLabel={[name, medal].filter(Boolean).join(', ')} onPress={on ? undefined : use} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? c.hot : c.line, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ flex: 1 }}><Tx testID={on ? 'steam-name' : undefined} bold>{name}</Tx>{medal ? <Tx size={14} color={c.dim}>{medal}</Tx> : null}</View>{on ? <Tx size={14} bold color={c.hot}>{w.inUse}</Tx> : null}
-    </Pressable>
+    <View style={{ gap: 6 }}>
+      <Pressable testID={`dota-${id}`} accessibilityRole="radio" aria-checked={on} accessibilityLabel={[name, medal].filter(Boolean).join(', ')} onPress={on ? undefined : use} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 12, borderWidth: 2, borderColor: on ? c.hot : c.line, opacity: pressed ? 0.6 : 1 })}>
+        <View style={{ flex: 1 }}><Tx testID={on ? 'steam-name' : undefined} bold>{name}</Tx>{medal ? <Tx size={14} color={c.dim}>{medal}</Tx> : null}</View>{on ? <Tx size={14} bold color={c.hot}>{w.inUse}</Tx> : null}
+      </Pressable>
+      {off ? <View style={{ alignItems: 'flex-start' }}><Twice label={w.offOne} onPress={off} /></View> : null}
+    </View>
   );
 }
 /** Their Dota accounts and the way to add another one. Each has its own games and summaries. Steam gives the one that is open in that browser, and it may not be the one they play on. */
 export function Whose({ id }: { id: number }) {
   const { t } = useStore(), w = t.ten.acc, { me, call, setMe } = useServer(), { start, busy, fail } = useSteam(), to = useSend(), list = me?.dotas?.length ? me.dotas : [id];
   const use = async (x: number) => { const y = await to.run(() => call<Me>('POST', '/api/steam/use', { id: x })); if (y) setMe(y); };
+  const off = async (x: number) => { const y = await to.run(() => call<Me>('DELETE', `/api/steam?id=${x}`)); if (y) { forget(x); setMe(y); say(w.gone); } };
   return (
     <View style={{ gap: 10 }}>
-      <View testID="dota-accounts" accessibilityRole="radiogroup" accessibilityLabel={w.accounts} style={{ gap: 8 }}>{list.map((x) => <One key={x} id={x} on={x === id} use={() => { if (!to.busy) use(x); }} />)}</View>
+      <View testID="dota-accounts" accessibilityRole="radiogroup" accessibilityLabel={w.accounts} style={{ gap: 8 }}>{list.map((x) => <One key={x} id={x} on={x === id} use={() => { if (!to.busy) use(x); }} off={list.length > 1 && x !== id ? () => { if (!to.busy) off(x); } : undefined} />)}</View>
       {list.length > 1 ? <Tx size={14} color={c.dim}>{w.apart}</Tx> : null}<Tx testID="dota-id" size={14} color={c.dim}>{w.id(id)}</Tx><Tx size={14} color={c.dim}>{w.other}</Tx>
       <Fail text={(to.fail ?? fail)?.text} />{list.length < 5 ? <View style={{ alignItems: 'flex-start' }}><Button tone="plain" label={w.change} busy={busy} onPress={start} /></View> : <Tx size={14}>{w.many}</Tx>}
     </View>

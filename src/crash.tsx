@@ -9,13 +9,16 @@ import { host } from './scan/eye';
 import { c, Head, Tx } from './ui';
 
 const told = new Set<string>();
-/** In LastHit for Windows nothing is told until the person turns it on there (owner, Dec 28 2026). */
-export const TOLD = 'lh.reports'; let may = !host;
-if (host) AsyncStorage.getItem(TOLD).then((v) => { may = v === '1'; }).catch(() => {});
+/** In LastHit for Windows nothing is told until the person turns it on there (owner, Dec 28 2026). Until that answer is read, nothing is sent and nothing is lost: the report waits for it. */
+export const TOLD = 'lh.reports'; let may: boolean | null = host ? null : true;
+const ready = host ? AsyncStorage.getItem(TOLD).then((v) => { if (may === null) may = v === '1'; }).catch(() => { if (may === null) may = false; }) : Promise.resolve();
 export const setTold = (on: boolean) => { may = on; AsyncStorage.setItem(TOLD, on ? '1' : '0').catch(() => {}); };
+/** No name, no key and no picture leaves here: addresses, folders with the person's name, long words that look like keys and pictures are taken out. The server takes them out again. */
+const scrub = (x: string) => x.replace(/data:[^\s"']+/g, '[picture]').replace(/[^\s@<>"']+@[^\s@<>"']+/g, '[email]').replace(/([A-Za-z]:\\Users\\)[^\\\s"']+/g, '$1[name]').replace(/(\/(?:Users|home)\/)[^/\s"']+/g, '$1[name]').replace(/\b7656\d{13}\b/g, '[steam]').replace(/\b(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b/g, '[key]');
 /** Tells our server that a screen failed: which one, the message and the place in our code. Nothing about the person, and at most five per visit. */
 export function report(page: string, e: unknown) {
-  const x = e as Error | undefined, message = String(x?.message ?? e ?? '').slice(0, 300), where = String(x?.stack ?? '').split('\n').slice(0, 6).join('\n').replace(/https?:\/\/[^\s)]*\//g, '').slice(0, 900);
+  if (may === null) { ready.then(() => report(page, e)); return; }
+  const x = e as Error | undefined, message = scrub(String(x?.message ?? e ?? '')).slice(0, 300), where = scrub(String(x?.stack ?? '').split('\n').slice(0, 6).join('\n').replace(/https?:\/\/[^\s)]*\//g, '')).slice(0, 900);
   if (!may || !API_URL || !message || told.has(message) || told.size >= 5) return; told.add(message);
   fetch(`${API_URL.replace(/\/$/, '')}/api/crash`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ page, message, where, on: Platform.OS }) }).catch(() => { /* Without a connection there is nobody to tell. */ });
 }

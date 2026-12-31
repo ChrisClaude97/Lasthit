@@ -394,8 +394,8 @@ export function createApp(o: Options) {
     const b = r.body ?? {}, one = (v: unknown, max: number) => str(v, max).slice(0, max).replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ''), message = one(b.message, 300), page = one(b.page, 20).replace(/[^\w ]/g, ''), where = one(b.where, 900), on = ['web', 'ios', 'android'].includes(b.on) ? b.on : 'web';
     if (!message || !page) no(422, 'reason');
     if (!(await use(db.q, `crash:${r.who}`, LIMITS.crashes)) || !(await use(db.q, 'crash:all', 300))) no(429, 'limit');
-    // An address or an email inside a message is not ours to keep.
-    const clean = (x: string) => x.replace(/[^\s@<>"']+@[^\s@<>"']+/g, '[email]').replace(/([?#])\S*/g, '$1');
+    // A name, a key, a picture or an address inside a message is not ours to keep, whatever the device sent.
+    const clean = (x: string) => x.replace(/data:[^\s"']+/g, '[picture]').replace(/[^\s@<>"']+@[^\s@<>"']+/g, '[email]').replace(/([A-Za-z]:\\Users\\)[^\\\s"']+/g, '$1[name]').replace(/(\/(?:Users|home)\/)[^/\s"']+/g, '$1[name]').replace(/\b7656\d{13}\b/g, '[steam]').replace(/\b(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{24,}\b/g, '[key]').replace(/([?#])\S*/g, '$1');
     await db.q('insert into crashes (key, page, message, spot, platform, first_at, at) values ($1,$2,$3,$4,$5,$6,$6) on conflict (key) do update set n = crashes.n + 1, at = excluded.at, spot = excluded.spot', [hash(`${page}|${clean(message)}`).slice(0, 32), page, clean(message), clean(where), on, at()]);
     console.warn(`crash on ${page} (${on}): ${clean(message).slice(0, 160)}`);
     return {};

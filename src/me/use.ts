@@ -71,7 +71,7 @@ export function useGames() {
   useEffect(() => { if (!id || !full || !wait || tries >= 12) return; const t = setTimeout(() => { tries++; look(id, since); }, Math.max(5000, (wait + 152) * 1000 - Date.now())); return () => clearTimeout(t); }, [id, full, since, wait]);
   // With their permission, only the numbers of the matches go, once each.
   const give = gift && kept ? kept.done.filter((m) => !(kept.given ?? []).includes(m)).slice(-10).join() : '';
-  useEffect(() => { if (!give) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-200) }); }).catch(() => {}); }, [give, call]);
+  useEffect(() => { if (!give || !id) return; const list = give.split(',').map(Number); call('POST', '/api/steam/games', { matches: list }).then(() => { if (now.kept?.id === id) save({ ...now.kept, given: [...(now.kept.given ?? []), ...list].slice(-200) }); }).catch(() => {}); }, [give, call, id]);
   // Each game that comes in is counted once, with the numbers of today, and only the last one stays whole.
   useEffect(() => {
     if (!kept || !full || x.busy) return; const facts = { heroes, items, purposes }, at = Math.floor(Date.now() / 1000), y = settle(kept, (g) => markOf(judge(g, snap, facts, kept.medal)), since, snap.patch.latest, held(kept, at, since)); if (y !== kept) save(y);

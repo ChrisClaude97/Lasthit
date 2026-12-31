@@ -16,3 +16,5 @@ export function once() {
 }
 /** Whether the program is older than the one offered today. */
 export function older(v: string, than: string): boolean { const a = v.split('.').map(Number), b = than.split('.').map(Number); for (let i = 0; i < 3; i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0); return false; }
+/** The new version is offered only with no match being followed (`what` null) and once that is known: never in the middle of a game. */
+export const freshShown = (v: string, than: string, what: Need | null | undefined): boolean => older(v, than) && what !== null && what !== undefined;
