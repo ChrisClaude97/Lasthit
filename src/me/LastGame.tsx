@@ -4,6 +4,8 @@ import { Pressable, View } from 'react-native';
 import { ItemName, Portrait, Skill, Talent } from '../art';
 import { heroById, items, useStore } from '../store';
 import { c, Card, Chip, clock, day, dec, Head, num, pct, s, Section, Tx } from '../ui';
+import { BIG } from '../config';
+import { deathReview, deathText } from './deaths';
 import type { Slips } from './general';
 import { badly, well, type Judged, type Point } from './match';
 import { meText } from './text';
@@ -65,6 +67,25 @@ function Buys({ j, medal, slips }: { j: Judged; medal: string; slips: Slips }) {
     </Section>
   );
 }
+/** The deaths that cost the most, why each one looks avoidable, and what to do next time. No score, no build blame. */
+function Deaths({ j }: { j: Judged }) {
+  const { lang } = useStore(), w = deathText[lang], r = deathReview(j.g, (k) => (items[k]?.c ?? 0) >= BIG && items[k]?.k !== 'c');
+  return (
+    <Section title={w.title} note={w.note}>
+      <Card testID="deaths" style={{ gap: 14, borderLeftWidth: 5, borderLeftColor: r.avoidable.length ? c.bad : c.good }}>
+        {!r.all.length ? <Tx>{w.none}</Tx> : <>
+          <Tx bold>{w.count(r.avoidable.length, r.all.length)}</Tx>
+          {!r.known ? <Tx size={14} color={c.warn}>{w.noData}</Tx> : null}
+          {r.costliest.map((d) => <View key={d.at} testID="death" style={{ gap: 3 }}>
+            <Tx bold>{`${w.at(clock(d.at))} — ${d.why.map((x) => w.why[x]).join('. ')}.`}</Tx>
+            {d.item ? <Tx size={15} color={c.dim}>{w.item(items[d.item][lang], meText[lang].one.gap(Math.floor((d.gap ?? 0) / 60)))}</Tx> : null}
+            <Tx size={15}><Tx size={15} bold color={c.hot}>{`${w.todo}: `}</Tx>{w.fix[d.why.find((x) => x !== 'late') ?? 'late']}</Tx>
+          </View>)}
+        </>}
+      </Card>
+    </Section>
+  );
+}
 const Line = ({ label, children }: { label: string; children: ReactNode }) => <View style={[s.between, { gap: 12, alignItems: 'baseline' }]}><Tx style={{ width: 92 }}>{label}</Tx>{children}</View>;
 /** Last hits and deaths of each stretch, next to their medal. */
 function Phases({ j }: { j: Judged }) {
@@ -86,6 +107,7 @@ export function LastGame({ j, medal, late, slips, end, onPos }: { j: Judged; /**
         </Card>
       </Section>
       <Section title={now.first}><Card testID="did-bad" style={{ borderLeftWidth: 5, borderLeftColor: bad[0] ? c.bad : c.good }}>{bad[0] ? <Fix p={bad[0]} line={line} todo={todo(bad[0])} big /> : <Tx>{now.noFirst}</Tx>}</Card></Section>
+      <Deaths j={j} />
       {bad.length > 1 ? <Section title={now.then}><Card testID="did-then" style={{ gap: 14 }}>{bad.slice(1, 4).map((p) => <Fix key={p.k} p={p} line={line} todo={todo(p)} />)}</Card></Section> : null}
       {good.length ? <Section title={now.well}><Card testID="did-good" style={{ gap: 12, borderLeftWidth: 5, borderLeftColor: c.good }}>{good.slice(0, 5).map((p) => <View key={p.k} testID={`good-${p.k}`} style={{ gap: 2 }}><Tx bold>{all.good[p.k]}</Tx><Tx size={15} color={c.dim}>{line(p)}</Tx></View>)}</Card></Section> : null}
       {same.length ? <Section title={now.same}><Card testID="did-same" style={{ gap: 10 }}>{same.map((p) => <View key={p.k} testID={`same-${p.k}`} style={{ gap: 2 }}><Tx bold size={15}>{all.same[p.k]}</Tx><Tx size={14} color={c.dim}>{line(p)}</Tx></View>)}</Card></Section> : null}
