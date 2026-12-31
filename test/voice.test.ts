@@ -46,3 +46,11 @@ test('a voice of another language never reads our lines', () => {
   assert.equal(speaker(only, 'es'), null); assert.equal(speaker([v('es-ES')], 'en'), null); assert.equal(speaker([], 'es'), null);
   assert.equal(speaker([...only, v('es-ES'), v('es_MX')], 'es')?.lang, 'es_MX'); assert.equal(speaker([...only, v('es-ES')], 'es')?.lang, 'es-ES'); assert.equal(speaker([v('en-GB'), v('en-US', false), v('en-US')], 'en')?.localService, true);
 });
+test('the context is never suspended between warnings, and a plain audio element is the fallback', () => {
+  // Owner Dec 30 2026: countdown voice silent in the Windows program. A suspended context in the hidden page can refuse
+  // to resume without a click; the fallback chain then ends in silence. Guard both fixes.
+  const src = readFileSync(`${voice}../../src/voice.ts`, 'utf8');
+  assert.doesNotMatch(src, /\.suspend\(\)/);
+  assert.match(src, /new Audio\(url\)/);
+  assert.match(src, /pointerdown/);
+});

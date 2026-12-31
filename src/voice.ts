@@ -30,15 +30,40 @@ export function bring(lang: Lang, list: string[]) { if (OWN) list.forEach((x) =>
 
 let box: AudioContext | null = null, turn = 0, sounds: AudioScheduledSourceNode[] = [];
 const late = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<null>((k) => { setTimeout(() => k(null), ms); })]);
-/** The sound card is only in use while something sounds. */
-const awake = async () => { box ??= new AudioContext({ latencyHint: 'playback' }); if (box.state !== 'running') await late(box.resume(), 600); return box.state === 'running' ? box : null; };
-function rest(mine: number) { setTimeout(() => { if (mine === turn) box?.suspend().catch(() => {}); }, 400); }
-function stop() { sounds.forEach((x) => { try { x.onended = null; x.stop(); } catch { /* It had ended. */ } }); sounds = []; }
+/**
+ * The context is never suspended between warnings: in the Windows program the page sits hidden behind the game, and a suspended
+ * context there can refuse to resume without a click, so every countdown after the first stayed silent (owner, Dec 30 2026).
+ * A running context that sounds nothing costs next to nothing. If it won't run, it is thrown away and made again once.
+ */
+const awake = async () => {
+  box ??= new AudioContext({ latencyHint: 'playback' });
+  if (box.state !== 'running') await late(box.resume().catch(() => {}), 600);
+  if (box.state !== 'running') { const old = box; box = new AudioContext({ latencyHint: 'playback' }); old.close().catch(() => {}); await late(box.resume().catch(() => {}), 600); }
+  return box.state === 'running' ? box : null;
+};
+function rest(_mine: number) { /* The context stays running: see awake(). */ }
+if (OWN && typeof document !== 'undefined') {
+  // The first tap or key anywhere unlocks sound for the whole session, before any countdown needs it.
+  const unlock = () => { void awake(); };
+  document.addEventListener('pointerdown', unlock, { once: true }); document.addEventListener('keydown', unlock, { once: true });
+}
+let elNow: HTMLAudioElement | null = null;
+function stop() { try { elNow?.pause(); } catch { /* It had ended. */ } elNow = null; sounds.forEach((x) => { try { x.onended = null; x.stop(); } catch { /* It had ended. */ } }); sounds = []; }
 
 /** One recording after another. `late`: one of them didn't arrive in time; `shut`: the browser doesn't let anything sound. In both nothing has sounded. The sound is asked for at once, inside the tap, and not after the recordings. */
+/** The recordings through a plain audio element, for when the context won't run at all. One after another, same pieces. */
+async function element(found: ArrayBuffer[], mine: number): Promise<'own' | 'shut'> {
+  for (const b of found) {
+    if (mine !== turn) return 'own';
+    const url = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })), el = elNow = new Audio(url);
+    const done = await late(new Promise<boolean>((k) => { el.onended = () => k(true); el.onerror = () => k(false); el.play().then(() => {}, () => k(false)); }), 9000);
+    URL.revokeObjectURL(url); if (!done) return 'shut';
+  }
+  return 'own';
+}
 async function play(lang: Lang, pieces: string[], mine: number): Promise<'own' | 'late' | 'shut'> {
   const [found, a] = await Promise.all([late(Promise.all(pieces.map(async (x) => { const [pack, k] = x.split('/'); return (await get(lang, pack))?.get(k) ?? null; })), WAIT), awake()]);
-  if (mine !== turn) return 'own'; if (!a) return 'shut'; if (!found || found.some((x) => !x)) return 'late';
+  if (mine !== turn) return 'own'; if (!found || found.some((x) => !x)) return 'late'; if (!a) return element(found as ArrayBuffer[], mine);
   const list = await late(Promise.all(found.map((x) => a.decodeAudioData(x!.slice(0)))), 1000); if (mine !== turn) return 'own'; if (!list) return 'late';
   let at = a.currentTime + 0.03; sounds = list.map((b) => { const s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(at); at += b.duration + GAP; return s; });
   sounds[sounds.length - 1].onended = () => rest(mine); return 'own';
