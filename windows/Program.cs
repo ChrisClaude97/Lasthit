@@ -30,7 +30,7 @@ namespace LastHit
         {
             using var one = new Mutex(true, "LastHit.Panel", out var first);
             // Already open: that window comes to the front, instead of nothing happening.
-            if (!first) { var w = Native.FindWindow(null, "LastHit"); if (w != IntPtr.Zero) { if (Native.IsIconic(w)) Native.ShowWindow(w, Native.Restore); Native.SetForegroundWindow(w); } return 0; }
+            if (!first) { var w = Native.FindWindow(null, "LastHit"); if (w != IntPtr.Zero) { Native.ShowWindow(w, Native.Restore); Native.SetForegroundWindow(w); } return 0; }
             // Microsoft's three files go next to this one, in plain sight. Opened from inside the ZIP they aren't there: Windows only takes out the file that was tapped.
             var here = AppDomain.CurrentDomain.BaseDirectory;
             if (!new[] { "Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll", "WebView2Loader.dll" }.All(x => File.Exists(Path.Combine(here, x))))
@@ -109,10 +109,10 @@ namespace LastHit
         {
             this.start = start; this.spanish = spanish; this.log = log; pretend = scale;
             place = Path.Combine(Program.Folder, "window.txt");
-            Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = true;
+            Text = "LastHit"; BackColor = Color.FromArgb(8, 32, 36); TopMost = false; ShowInTaskbar = true;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             over = new Over("LastHit overlay", "paint", x => { Tell(x); Rest(); }, Note, Mark); tips = new Over("LastHit tips", "tip", _ => { }, Note, Mark, over); bar = new Over("LastHit bar", "bar", _ => { }, Note, Mark, over);
-            Resize += (_, __) => { if (wait.Enabled && WindowState != FormWindowState.Minimized) _ = Wake(); Rest(); }; Put(); if (quiet) WindowState = FormWindowState.Minimized; wait.Tick += (_, __) => Turn();
+            Resize += (_, __) => { if (wait.Enabled && WindowState != FormWindowState.Minimized) _ = Wake(); Rest(); }; Activated += (_, __) => { if (WindowState != FormWindowState.Minimized) { _ = Wake(); Rest(); } }; Put(); if (quiet) WindowState = FormWindowState.Minimized; wait.Tick += (_, __) => Turn();
         }
 
         /// <summary>Where the person left it. The first time, on the second screen if there is one.</summary>
@@ -224,6 +224,7 @@ namespace LastHit
                 foreach (var one in keys.OfType<Dictionary<string, object>>().Take(40))
                 {
                     if (!(one.TryGetValue("id", out var id) && id is string name && one.TryGetValue("vk", out var v) && v is int vk && one.TryGetValue("mod", out var m) && m is int mod) || vk < 8 || vk > 254) continue;
+                    if (vk == 0x09 || vk == 0x5B || vk == 0x5C || ((mod & 1) != 0 && (vk == 0x73 || vk == 0x1B)) || ((mod & 2) != 0 && vk == 0x1B)) { bad.Add(name); continue; }
                     if (Native.RegisterHotKey(Handle, ids.Count, (uint)(mod & 7) | Native.NoRepeat, (uint)vk)) ids.Add(name); else bad.Add(name);
                 }
             Note($"bound {ids.Count} refused {bad.Count}"); Tell(new { k = "bound", bad });
@@ -231,6 +232,7 @@ namespace LastHit
         void Free() { for (var i = 0; i < ids.Count; i++) Native.UnregisterHotKey(Handle, i); ids.Clear(); }
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0112 && (m.WParam.ToInt64() & 0xFFF0) == 0xF120) { base.WndProc(ref m); _ = Wake(); Rest(); return; } // SC_RESTORE: minimized app always reopens drawn
             if (m.Msg == Native.HotKey) { var i = m.WParam.ToInt32(); if (i >= 0 && i < ids.Count) Tell(new { k = "key", id = ids[i] }); return; }
             // Taken to a screen with other dots: Windows says which size looks the same there.
             if (m.Msg == Native.DpiChanged) { Least((m.WParam.ToInt64() & 0xffff) / 96.0); var r = (Native.Rect)Marshal.PtrToStructure(m.LParam, typeof(Native.Rect)); Bounds = Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom); return; }

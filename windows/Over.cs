@@ -34,7 +34,7 @@ namespace LastHit
         public void Dispose() { clock.Dispose(); if (Handle != IntPtr.Zero) DestroyHandle(); }
 
         /// <summary>From here on it follows the game's window: where it is, and whether it is in front.</summary>
-        public void Watch(bool on) { watching = on; told = ""; clock.Enabled = on && first; foreach (var x in rest) x.Watch(on); if (!on) { has = false; Show(false); } else if (first) Follow(); }
+        public void Watch(bool on) { watching = on; told = ""; clock.Enabled = on && first; foreach (var x in rest) x.Watch(on); if (!on) { has = false; if (moving) Move(false); Show(false); } else if (first) Follow(); }
         void Follow()
         {
             // Without the game, and only while the person is choosing its place, the main screen stands in for it.
@@ -84,7 +84,7 @@ namespace LastHit
         /// <summary>While the person chooses its place the window takes the mouse. The rest of the time it lets everything through.</summary>
         public void Move(bool on)
         {
-            moving = on; grip = null; put = null; var x = Native.GetWindowLong(Handle, Native.ExStyle); Native.SetWindowLong(Handle, Native.ExStyle, on ? x & ~Native.Through : x | Native.Through); note($"moving {on}"); if (watching) Follow();
+            moving = on; grip = null; put = null; if (!on) Native.ReleaseCapture(); var x = Native.GetWindowLong(Handle, Native.ExStyle); Native.SetWindowLong(Handle, Native.ExStyle, on ? x & ~Native.Through : x | Native.Through); note($"moving {on}"); if (watching) Follow();
         }
         protected override void WndProc(ref Message m)
         {
@@ -96,6 +96,7 @@ namespace LastHit
                 case 0x0200:
                     if (grip is Point p && game is Rectangle g) { var c = Cursor.Position; at.Offset(c.X - p.X, c.Y - p.Y); grip = c; Native.SetWindowPos(Handle, Native.OnTop, g.X + at.X, g.Y + at.Y, 0, 0, Native.NoSize | Native.NoActivateMove); }
                     return;
+                case 0x0215: grip = null; return; // Capture lost (Alt+Tab, another window): never keep the mouse.
                 case 0x0202: if (grip != null) { grip = null; Native.ReleaseCapture(); tell(new { k = "moved", x = at.X, y = at.Y, w = size.Width }); } return;
             }
             base.WndProc(ref m);
