@@ -86,14 +86,15 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
               <Pressable testID="how" accessibilityRole="button" onPress={() => section(5)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.data}</Tx></Pressable>
               <Pressable accessibilityRole="button" onPress={() => go({ k: 'patch' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.whatChanged(status.live.latest)}</Tx></Pressable>
               {wide ? null : <Pressable accessibilityRole="button" onPress={() => go({ k: 'settings' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.me.settings}</Tx></Pressable>}
+              {wide ? null : <Pressable testID="learn-link" accessibilityRole="button" onPress={() => go({ k: 'learn' })} style={{ minHeight: 44, justifyContent: 'center' }}><Tx size={15} bold color={c.hot}>{t.gr.learn}</Tx></Pressable>}
             </View>
           </Full>
           {/* New guides of who they follow. Without any, one line says so. */}
           {guides.length ? <NewGuides list={guides} /> : null}
           {CONNECTED && some && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
-            <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} /><Chip label={t.gr.learn} onPress={() => go({ k: 'learn' })} />
-            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}<Chip label={t.cl.words.title} onPress={() => go({ k: 'learn', card: 'words' })} />{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
+            <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} />
+            <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
           </Row>}
           <Kept /><AskCard /><SummaryCard /><InstallCard />
           <Shelf title={t.recent} ids={recent.filter((x) => !fav.includes(x))} why={t.cl.recentWhy} open={open} />

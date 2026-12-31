@@ -53,7 +53,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
   /** With the list filtered or searched, comparing starts with what is on it, in its position. Only with the whole list does it start with one of their heroes. */
   const compare = () => {
     const l = active || q.trim() ? list.slice(0, 7).map((h) => h.id) : [], own = fav.find((x) => heroById.has(x)), at = pos ? { pos } : {};
-    go(l.length ? { k: 'compare', a: l[0], from: 'list', ...at, list: l } : { k: 'compare', a: own ?? list[0]?.id ?? heroes[0].id, from: own ? 'mine' : 'first', ...at });
+    go(l.length ? { k: 'draft', a: l[0], b: l[1], ...at, list: l } : { k: 'draft', a: own ?? list[0]?.id ?? heroes[0].id, ...at });
   };
   return (
     <FlatList key={cols} data={lines} keyExtractor={(x) => (x.k === 'row' ? x.of.map((h) => h.id).join() : x.k)} keyboardShouldPersistTaps="handled" initialNumToRender={12} contentContainerStyle={{ padding: cols > 1 ? 28 : 16, paddingBottom: 32 }}

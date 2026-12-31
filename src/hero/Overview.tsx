@@ -141,7 +141,7 @@ export default function Overview({ hero, to }: TabProps) {
         ) : <NoData title={t.noData} why={few(MIN.position)} />}
         {side === 'pro' && d?.ban ? <Tx color={c.dim}>{`${t.patch} ${snap.patch.latest}: ${t.pickPro.toLowerCase()} ${pct(d.ban[1] / pro, lang)}, ${t.banRate.toLowerCase()} ${pct(d.ban[0] / pro, lang)} ${t.ofPro} (${num(pro, lang)}).`}</Tx> : null}
       </Section>
-      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'compare', a: hero.id, ...(role && role !== mainRole(snap, hero.id, side) ? { pos: role } : {}) })} /></View>
+      <View style={{ flexDirection: 'row' }}><Chip label={t.me.compareWith(hero.name)} onPress={() => go({ k: 'draft', a: hero.id, ...(role && role !== mainRole(snap, hero.id, side) ? { pos: role } : {}) })} /></View>
       <ChangesCard hero={hero} />
       <View ref={at.base}><BaseStats hero={hero} /></View>
       <Banner hero={hero}><View style={{ paddingHorizontal: 16, paddingBottom: 14 }}><Head size={34} numberOfLines={2}>{hero.name}</Head></View></Banner>

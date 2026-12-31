@@ -66,9 +66,9 @@ test('6. the heroes of a position: the total, whose games they are and whose are
   assert.match(read('src/screens/Heroes.tsx'), /<RoleStamp pos=\{pos\} list left=\{left\} \/>/);
 });
 test('7. Compare starts with the list it was opened from, keeps its position in the address and says where every suggestion comes from', () => {
-  const heroes = facts.heroes, id = (k: string) => heroes.find((h) => h.key === k)!.id; assert.equal(linkOf({ k: 'compare', a: id('invoker'), b: id('pudge'), pos: 4, from: 'list', list: [1, 2] }, heroes), '/compare/invoker/pudge?pos=4'); assert.equal(linkOf({ k: 'compare', a: id('invoker') }, heroes), '/compare/invoker');
-  assert.deepEqual(pageOf('/compare/invoker/pudge?pos=4', heroes), { k: 'compare', a: id('invoker'), b: id('pudge') });
-  const l = read('src/screens/Heroes.tsx'), c = read('src/screens/Compare.tsx'); assert.match(l, /active \|\| q\.trim\(\) \? list\.slice\(0, 7\)/); assert.match(l, /a: l\[0\], from: 'list'/);
+  const heroes = facts.heroes, id = (k: string) => heroes.find((h) => h.key === k)!.id; assert.equal(linkOf({ k: 'draft', a: id('invoker'), b: id('pudge'), pos: 4, list: [1, 2] }, heroes), '/draft?compare=invoker,pudge&pos=4'); assert.equal(linkOf({ k: 'draft', a: id('invoker') }, heroes), '/draft?compare=invoker');
+  assert.deepEqual(pageOf('/compare/invoker/pudge?pos=4', heroes), { k: 'draft', a: id('invoker'), b: id('pudge') });
+  const l = read('src/screens/Heroes.tsx'), c = read('src/screens/Compare.tsx'); assert.match(l, /active \|\| q\.trim\(\) \? list\.slice\(0, 7\)/); assert.match(l, /k: 'draft', a: l\[0\]/); assert.doesNotMatch(c, /export default/);
   for (const k of ['ofList', 'ofMine', 'ofRecent'] as const) { assert.ok(c.includes(`t.au.${k}`)); assert.equal(new Set(LANGS.map((x) => strings[x].au[k])).size, 2); } assert.match(c, /blocks\(h, snap, items, side, plays\(h\) \? pos : undefined\)/);
 });
 test('8. without new guides the best place of the front page is not for saying so', () => {

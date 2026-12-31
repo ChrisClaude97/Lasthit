@@ -40,8 +40,10 @@ function LaneOf({ hero, pos, foes }: { hero: Hero; pos: number; foes: number[] }
 interface Cut { lost: string[]; twice: string[]; over: string[]; pos: string }
 const clean = (x: string) => x.replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 24);
 /** What the page opens with. A link opens its draft. Without one, a draft of another day is put aside and the page starts empty: it says so and brings it back with a tap, so nothing is lost and nothing comes back by surprise. */
-export default function Draft({ open }: { open: (id: number) => void }) {
+export type ComparePreset = { a?: number; b?: number; pos?: number; list?: number[] };
+export default function Draft({ open, compare }: { open: (id: number) => void; compare?: ComparePreset }) {
   const { foes, mates, me, pos, rival, seat, was, setDraft } = useStore(), { match } = useMatch(), [ready, setReady] = useState(false), [came] = useState(() => viewAt('/draft')), [cut, setCut] = useState<Cut | null>(null), aside = useRef(false), saved: Picks = { foes, mates, pos, me, rival, seat };
+  const [preset] = useState<ComparePreset | undefined>(() => { if (compare?.a) return compare; const q = fromQuery(came), [a, b] = q('compare').split(',').map((x) => heroAt(x, heroes)?.id), p = Number(q('pos')); return a ? { a, ...(b && b !== a ? { b } : {}), ...(p >= 1 && p <= 5 ? { pos: p } : {}) } : undefined; });
   useEffect(() => {
     const q = fromQuery(came), used = new Set<number>(), bad: Cut = { lost: [], twice: [], over: [], pos: '' }, p = Number(q('pos'));
     const ids = (k: string, most: number) => { const got: number[] = []; for (const x of q(k).split(',').filter((y) => y.trim())) { const h = heroAt(x, heroes); if (!h) bad.lost.push(clean(x) || '?'); else if (used.has(h.id)) bad.twice.push(h.name); else if (got.length >= most) bad.over.push(h.name); else { used.add(h.id); got.push(h.id); } } return got; };
@@ -55,7 +57,7 @@ export default function Draft({ open }: { open: (id: number) => void }) {
   }, []);
   // The clock of a match going on is read a moment later. Its draft is the one being played: it comes back by itself.
   useEffect(() => { if (match && aside.current && was && !inDraft(saved)) { aside.current = false; setDraft({ ...was, was: undefined }); } }, [match, was]);
-  return ready ? <Board open={open} cut={cut} seen={() => setCut(null)} /> : null;
+  return ready ? <Board open={open} cut={cut} seen={() => setCut(null)} compare={preset} /> : null;
 }
 function CutNote({ cut, seen }: { cut: Cut; seen: () => void }) {
   const { t } = useStore(), w = t.cs.draft, say = (l: string[], f: (x: string, one: boolean) => string) => { const u = [...new Set(l)], k = u.slice(0, 5), all = u.length > 5 ? [...k, t.ck.draft.more(u.length - 5)] : k; return u.length ? [f(all.map((x) => `«${x}»`).join(', '), u.length === 1)] : []; };
@@ -67,7 +69,7 @@ function CutNote({ cut, seen }: { cut: Cut; seen: () => void }) {
     </View>
   );
 }
-function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | null; seen: () => void }) {
+function Board({ open, cut, seen, compare }: { open: (id: number) => void; cut: Cut | null; seen: () => void; compare?: ComparePreset }) {
   const { full: whole, paired, needAll, was, snap, t, lang, both: names, foes, mates, me, rival, seat, pos, fav, roles, setDraft } = useStore(), w = drafts[lang], both = useSeats(), [only, setOnly] = useState(false), [more, setMore] = useState(0), [side, setSide] = useState<Side>(foes.length < 5 ? 'foes' : mates.length < 4 ? 'mates' : 'me');
   // The heroes to pick only need the games of every pair. The plan, further down, waits for the rest.
   const here = useShown(); useEffect(() => { if (here && !whole) needAll(); }, [here, whole, needAll]);
@@ -79,7 +81,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
   // The list of heroes is open to start with. After each pick it closes, so the suggestions are right there.
   const /* Closed as soon as there is somebody, also when the draft came with a link or from another day: the heroes to pick go first. */ [asked, setAdding] = useState(false), adding = asked || !taken.length, pickFor = (x: Side) => { setSide(x); setAdding(true); };
   // The address says who is in the draft, so the link opens the same one.
-  const key = (id?: number) => { const h = id ? heroById.get(id) : undefined; return h && slugOf(h); }, view = asQuery({ foes: foes.map(key).join(','), mates: mates.map(key).join(','), me: key(me), pos: pos || '' }), link = useLink();
+  const key = (id?: number) => { const h = id ? heroById.get(id) : undefined; return h && slugOf(h); }, view = asQuery({ foes: foes.map(key).join(','), mates: mates.map(key).join(','), me: key(me), compare: compare?.a ? [key(compare.a), key(compare.b)].filter(Boolean).join(',') : '', pos: compare?.pos || pos || '' }), link = useLink();
   useView('/draft', view); useTitle(w.title);
   // The next empty side comes by itself, so nobody has to change it in the middle of a draft.
   const add = useCallback((id: number) => {
@@ -197,7 +199,7 @@ function Board({ open, cut, seen }: { open: (id: number) => void; cut: Cut | nul
       </Full>
       {taken.length && paired ? <Full><FivePicks tap={open} /></Full> : null}
       {taken.length ? <TeamHas /> : null}{taken.length ? <Danger /> : null}
-      {paired ? <Full><OneOnOne mine={me ? [me] : (rows.length ? rows : usual).slice(0, 3).map((r) => r.id)} foes={foes} pos={me ? 0 : pos} /></Full> : null}
+      {paired || compare?.a ? <Full><OneOnOne mine={me ? [me] : (rows.length ? rows : usual).slice(0, 3).map((r) => r.id)} foes={foes} pos={me ? 0 : pos} preset={compare} /></Full> : null}
       {!picks || !paired ? null : <Full style={{ gap: 14 }}>
         {fav.length ? <View style={{ flexDirection: 'row' }}><Chip label={`★ ${t.me.mineOnly}`} on={only} onPress={() => setOnly(!only)} /></View> : null}
         {rows.length ? null : <NoData title={pool ? t.me.mineNone : t.draftNone} />}

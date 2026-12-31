@@ -1,13 +1,16 @@
-/** Texts of the page where everything LastHit does over the game is set up: six cards, and each switch in one of them only. */
+/** Texts of the live panel: three cards, Partida, Overlay y tips and Avisos, and each switch in one of them only. */
 import type { Switch } from '../tips/set';
 
-export type CardKey = 'picks' | 'build' | 'foes' | 'neutral' | 'alerts' | 'you';
-export const CARD_KEYS: CardKey[] = ['picks', 'build', 'foes', 'neutral', 'alerts', 'you'];
+export type CardKey = 'game' | 'tips' | 'alerts';
+export const CARD_KEYS: CardKey[] = ['game', 'tips', 'alerts'];
+/** The parts inside Overlay y tips, in their order. */
+export type PartKey = 'picks' | 'build' | 'foes' | 'neutral' | 'you';
 const es = {
   links: { tiers: ['Tier list', 'Por posición'], notes: ['Tus notas', 'Qué mejorar'], guides: ['Mis guías', 'Las que escribiste'], app: ['¿Funciona la app?', ''] } as Record<'tiers' | 'notes' | 'guides' | 'app', [string, string]>,
   app: { no: 'Falta el programa', old: 'Hay versión nueva', bad: 'Falta algo', ok: 'Todo listo' },
-  cards: { picks: ['Fase de picks', 'Qué elegir y qué banear'], build: ['Compra y poderes', 'Salida, poder, talento y siguiente objeto'], foes: ['Objetos contra rivales', 'Lo que responde a sus poderes'], neutral: ['Objetos neutrales', 'Cuál elegir en cada nivel'], alerts: ['Avisos en partida', 'Runas, Roshan, ultis y consejos'], you: ['Tu perfil', 'Cuenta, posición y programa'] } as Record<CardKey, [string, string]>,
-  all: 'Encendido', none: 'Apagado', some: (n: number, of: number) => `${n} de ${of} encendidos`, noPos: 'Sin posición', back: 'Volver a las tarjetas',
+  cards: { game: ['Partida', 'Selección, línea, compras y farmeo'], tips: ['Overlay y tips', 'Picks, compras, rivales, neutrales y teclas'], alerts: ['Avisos', 'Runas, Roshan, ultis y voz'] } as Record<CardKey, [string, string]>,
+  parts: { picks: ['Fase de picks', 'Qué elegir y qué banear'], build: ['Compra y poderes', 'Salida, poder, talento y siguiente objeto'], foes: ['Objetos contra rivales', 'Lo que responde a sus poderes'], neutral: ['Objetos neutrales', 'Cuál elegir en cada nivel'], you: ['Tu perfil', 'Cuenta, posición y programa'] } as Record<PartKey, [string, string]>,
+  all: 'Encendido', none: 'Apagado', some: (n: number, of: number) => `${n} de ${of} encendidos`, noPos: 'Sin posición', back: 'Volver',
   match: 'Tu partida', matchNote: 'Reloj, rivales, línea y compras', matchOn: 'En curso',
   sw: {
     pick: ['Sugerir héroe', 'Hasta 5 con su porqué, los tuyos marcados.'], ban: ['Sugerir bans', 'Los que más le ganan a tus héroes. Sale antes del primer pick.'],
@@ -25,8 +28,9 @@ const es = {
 const en: typeof es = {
   links: { tiers: ['Tier list', 'By position'], notes: ['Your notes', 'What to improve'], guides: ['My guides', 'The ones you wrote'], app: ['Does the app work?', ''] },
   app: { no: 'The program is missing', old: 'New version out', bad: 'Something is missing', ok: 'All set' },
-  cards: { picks: ['Picking phase', 'Who to pick and who to ban'], build: ['Items and skills', 'Start, skill, talent and next item'], foes: ['Items against enemies', 'What answers their skills'], neutral: ['Neutral items', 'Which one to choose at each tier'], alerts: ['Match alerts', 'Runes, Roshan, ultimates and advice'], you: ['Your profile', 'Account, position and program'] },
-  all: 'On', none: 'Off', some: (n, of) => `${n} of ${of} on`, noPos: 'No position', back: 'Back to the cards',
+  cards: { game: ['Match', 'Draft, lane, items and farm'], tips: ['Overlay and tips', 'Picks, items, enemies, neutrals and keys'], alerts: ['Alerts', 'Runes, Roshan, ultimates and voice'] },
+  parts: { picks: ['Picking phase', 'Who to pick and who to ban'], build: ['Items and skills', 'Start, skill, talent and next item'], foes: ['Items against enemies', 'What answers their skills'], neutral: ['Neutral items', 'Which one to choose at each tier'], you: ['Your profile', 'Account, position and program'] },
+  all: 'On', none: 'Off', some: (n, of) => `${n} of ${of} on`, noPos: 'No position', back: 'Back',
   match: 'Your match', matchNote: 'Clock, enemies, lane and items', matchOn: 'Running',
   sw: {
     pick: ['Suggest a hero', 'Up to 5 with the reason, yours marked.'], ban: ['Suggest bans', 'The ones that beat your heroes the most. It shows before the first pick.'],

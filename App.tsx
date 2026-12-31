@@ -31,7 +31,6 @@ import Heroes from './src/screens/Heroes';
 import Home from './src/screens/Home';
 import MapScreen from './src/screens/MapScreen';
 import PatchPage from './src/screens/Patch';
-import Compare from './src/screens/Compare';
 import Feedback from './src/screens/Feedback';
 import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
@@ -64,7 +63,7 @@ import { Toasts } from './src/toast';
 import { AnswerFirst, c, day, Tx } from './src/ui';
 
 const Screen = ({ p }: { p: Page }) => {
-  const { go, back } = useNav(), { me } = useServer();
+  const { go, back } = useNav(), { me } = useServer(), openHero = (id: number, pos?: number) => go({ k: 'hero', id, ...(pos ? { pos } : {}) });
   switch (p.k) {
     case 'hero': return <HeroScreen id={p.id} pos={p.pos} back={back} open={(id) => go({ k: 'hero', id })} />;
     case 'guides': { const h = heroById.get(p.hero)!; return <CreatorPage title={h.name}><HeroGuides hero={h} /></CreatorPage>; }
@@ -84,7 +83,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'patch': return <PatchPage hero={p.hero} />;
     case 'settings': return <Settings />;
     case 'summary': return <Summary />;
-    case 'compare': return <Compare {...p} />;
+    case 'draft': return <Draft open={openHero} compare={p} />;
     case 'learn': return <Learn card={p.card} />;
     case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel tab={p.tab} />;
@@ -100,8 +99,8 @@ const Screen = ({ p }: { p: Page }) => {
 };
 /** These read matchups, items or the patch before. On the website that part arrives a moment after opening. */
 /** Pages of numbers: a long text never goes before them. */
-const NUMBERS: Page['k'][] = ['hero', 'compare', 'patch', 'items', 'map', 'summary', 'tiers'];
-const DEEP: Page['k'][] = ['hero', 'guides', 'compare', 'patch', 'learn', 'items', 'map', 'summary'];
+const NUMBERS: Page['k'][] = ['hero', 'draft', 'patch', 'items', 'map', 'summary', 'tiers'];
+const DEEP: Page['k'][] = ['hero', 'guides', 'draft', 'patch', 'learn', 'items', 'map', 'summary'];
 /** The part of the screen the phone's keyboard leaves free. It is apart from the pages so that the keyboard coming up or going away never draws them again: a button drawn again in the middle of a tap loses it. */
 function Above({ children }: { children: ReactNode }) {
   const room = useRoom();
@@ -127,7 +126,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'compare', 'patch', 'panel', 'learn', 'items', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'draft', 'patch', 'panel', 'learn', 'items', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.

@@ -14,7 +14,7 @@ import { First, Now } from '../coach/Now';
 import { Auto } from '../scan/Auto';
 import { OverPage } from '../overlay/OverPage';
 import { useOver } from '../overlay/Over';
-import { Newer, Ready } from '../overlay/Ready';
+import { Ready } from '../overlay/Ready';
 import { useScan } from '../scan/scan';
 import { useStore } from '../store';
 import { say } from '../toast';
@@ -24,15 +24,15 @@ import { coming } from '../timings';
 import { c, Chip, Head, Tx, Unseen } from '../ui';
 import { Whole } from '../Whole';
 import { useWide } from '../wide';
-import { CardPage, Said } from '../zone/Cards';
+import { AlertsPage, Said, TipsPage } from '../zone/Cards';
 import { ZoneHome } from '../zone/Home';
-import { zoneText, type CardKey } from '../zone/text';
+import { zoneText } from '../zone/text';
 
 const PARTS = ['draft', 'lane', 'buy', 'farm'] as const;
 type PartKey = (typeof PARTS)[number];
-/** The first page with the six cards, one of them, whether the app works, or the match. */
-type View1 = 'home' | 'game' | 'over' | CardKey;
-const isPart = (x?: PanelTab): x is PartKey => PARTS.includes(x as PartKey), viewFor = (x?: PanelTab): View1 | null => (!x ? null : isPart(x) ? 'game' : x === 'keys' ? 'alerts' : x);
+/** The first page with the three cards, one of them, or whether the app works. Old addresses for the six cards land in the card that holds them now. */
+type View1 = 'home' | 'game' | 'over' | 'tips' | 'alerts';
+const isPart = (x?: PanelTab): x is PartKey => PARTS.includes(x as PartKey), viewFor = (x?: PanelTab): View1 | null => (!x ? null : isPart(x) || x === 'game' ? 'game' : x === 'alerts' ? 'alerts' : x === 'over' ? 'over' : 'tips');
 /** From this minute on, what to buy matters more than the lane. */
 const LANE_ENDS = 600;
 /** The way out of the match, or of looking for one: on every tab, in the same corner. */
@@ -102,7 +102,7 @@ function Top({ title, back }: { title: string; back: () => void }) {
   const { lang } = useStore();
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderBottomWidth: 1, borderBottomColor: c.line, paddingHorizontal: 8, minHeight: 54 }}><Pressable testID="zone-back" accessibilityRole="button" accessibilityLabel={zoneText[lang].back} onPress={back} style={{ width: 44, height: 50, alignItems: 'center', justifyContent: 'center' }}><Tx size={30} color={c.hot} style={{ lineHeight: 34 }}>‹</Tx></Pressable><Head h={2} size={24} style={{ flex: 1 }}>{title}</Head></View>;
 }
-/** The overlay: six cards where everything is set up, once each, and the match, for a second screen or a phone next to the game. Everything on it was tapped by the person, seen on their screen, or comes from the guide's own numbers. */
+/** The live panel: three cards, Partida, Overlay y tips and Avisos, for a second screen or a phone next to the game. Everything on it was tapped by the person, seen on their screen, or comes from the guide's own numbers. */
 export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   const { what } = useOver(), { foes, me, t, lang } = useStore(), z = zoneText[lang], { match } = useMatch(), { state } = useScan(), wide = useWide(), [came] = useState(() => ask ?? panelTab(viewAt('/panel').slice(1)));
   const [picked, setPicked] = useState<View1 | null>(viewFor(came)), [own, setOwn] = useState<PartKey | 'none' | null>(isPart(came) ? came : null), late = useNow(match, (now) => !!match && now >= LANE_ENDS), running = !!match;
@@ -112,16 +112,16 @@ export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   const part = own ?? (!me || !foes.length ? 'draft' : late ? 'buy' : 'lane'), box = useRef<any>(null), [jump, setJump] = useState(came && isPart(came) && !wide ? 1 : 0), open = (k: PartKey) => { setPicked('game'); setOwn(k); setJump((n) => n + 1); };
   useEffect(() => { if (jump) box.current?.scrollIntoView?.({ block: 'start', behavior: jump > 1 ? 'smooth' : 'auto' }); }, [jump]);
   const tall = wide ? 96 : 74, toDraft = () => open('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Match = <><SeatReminder /><OldTimes />{what === 'account' ? null : <Ready wrong />}<Newer /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Now toDraft={toDraft} toBuys={() => open('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const Match = <><SeatReminder /><OldTimes />{what === 'account' ? null : <Ready wrong />}<Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Now toDraft={toDraft} toBuys={() => open('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
   const Parts = <>{PARTS.map((k) => <View key={k} ref={part === k ? box : undefined}><Part k={k} on={part === k} set={() => setOwn(part === k ? 'none' : k)}>{k === 'draft' ? <PanelDraft toLane={() => open('lane')} /> : k === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={k} toDraft={toDraft} />}</Part></View>)}<Said /></>;
   useTitle(t.pn.title); useView('/panel', view === 'game' ? (own && own !== 'none' ? `/${PANEL[own]}` : picked ? `/${PANEL.game}` : '') : view === 'home' ? '' : `/${PANEL[view]}`);
   return (
     <View testID="panel" style={{ flex: 1 }}>
       {wide ? null : <Way />}<Clock wide={wide} />
-      {view === 'home' ? null : <Top title={view === 'game' ? z.match : view === 'over' ? z.links.app[0] : z.cards[view][0]} back={() => setPicked('home')} />}
+      {view === 'home' ? null : <Top title={view === 'over' ? z.links.app[0] : z.cards[view][0]} back={() => setPicked('home')} />}
       {/* Without an account the row can't show: said on every page of the program, not only on the one about it. */}
       {what === 'account' ? <View style={{ paddingHorizontal: 12, paddingTop: 12 }}><Ready /></View> : null}
-      {view !== 'game' ? <ScrollView key={view} testID={`view-${view}`} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{view === 'home' ? <ZoneHome open={(k) => { setPicked(k); if (k === 'game') setOwn(null); }} /> : view === 'over' ? <OverPage /> : <CardPage k={view} open={open} keys={came === 'keys'} />}</ScrollView>
+      {view !== 'game' ? <ScrollView key={view} testID={`view-${view}`} style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={pad}>{view === 'home' ? <ZoneHome open={(k) => { setPicked(k); if (k === 'game') setOwn(null); }} /> : view === 'over' ? <OverPage /> : view === 'alerts' ? <AlertsPage /> : <TipsPage open={open} keys={came === 'keys'} />}</ScrollView>
         : wide ? (
           <View testID="whole-game" style={{ flex: 1, flexDirection: 'row' }}>
             <ScrollView style={{ flex: 1.1, borderRightWidth: 1, borderRightColor: c.line }} contentContainerStyle={pad}>{Match}</ScrollView>

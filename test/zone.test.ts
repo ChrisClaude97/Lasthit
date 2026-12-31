@@ -1,4 +1,4 @@
-/** The page of the overlay the way the owner asked for it (Dec 29 2026): six cards, each switch once, the voice with the same list, and each card in its own place. */
+/** The live panel the way the owner asked for it (Dec 31 2026): three cards, Partida, Overlay y tips and Avisos, each switch once. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -11,12 +11,12 @@ import { BIGS, CARDS, GROUPS, groupOf, moveTip, SWITCHES, tidyTips, TIPS, turnTi
 import { CARD_KEYS, zoneText } from '../src/zone/text';
 
 const read = (f: string) => readFileSync(`${import.meta.dirname}/../${f}`, 'utf8');
-test('six cards and four ways out on top, with short texts, the same in both languages', () => {
-  assert.equal(CARD_KEYS.length, 6); assert.deepEqual(Object.keys(zoneText.es.cards), CARD_KEYS); assert.deepEqual(Object.keys(zoneText.es.links), ['tiers', 'notes', 'guides', 'app']);
+test('three cards and four ways out on top, with short texts, the same in both languages', () => {
+  assert.deepEqual(CARD_KEYS, ['game', 'tips', 'alerts']); assert.deepEqual(zoneText.es.cards.game[0], 'Partida'); assert.deepEqual(zoneText.es.cards.tips[0], 'Overlay y tips'); assert.deepEqual(zoneText.es.cards.alerts[0], 'Avisos'); assert.deepEqual(Object.keys(zoneText.es.cards), CARD_KEYS); assert.deepEqual(Object.keys(zoneText.es.links), ['tiers', 'notes', 'guides', 'app']);
   const shape = (x: unknown): unknown => (x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shape(v)])) : typeof x); assert.deepEqual(shape(zoneText.es), shape(zoneText.en));
   for (const l of ['es', 'en'] as const) { const all = JSON.stringify(zoneText[l], (_, v) => (typeof v === 'function' ? String(v) : v)); assert.doesNotMatch(all, /[—–!]/); assert.doesNotMatch(all, /party|coach|1-100|\bMMR\b/i); for (const x of Object.values(zoneText[l].cards)) assert.ok(x[0].length <= 26 && x[1].length <= 48, x.join()); for (const x of Object.values(zoneText[l].sw)) assert.ok(x[1].length <= 90, x.join()); }
 });
-test('every switch is in one card only, and the page draws each of them once', () => {
+test('every switch is in one of the three cards only, and the page draws each of them once', () => {
   assert.equal(new Set(SWITCHES).size, SWITCHES.length); for (const g of GROUPS) for (const k of CARDS[g]) assert.equal(groupOf(k), g);
   const p = read('src/zone/Cards.tsx'); for (const s of ['CARDS.picks', 'CARDS[of]', 'CARDS.live']) assert.equal(p.split(`list={${s}}`).length, 2, s); assert.equal(p.match(/SHOWS\.map\(/g)?.length, 1); assert.equal(p.match(/put\(\{ on \}\)/g)?.length, 1); assert.equal(p.match(/change\(\{ voice \}\)/g)?.length, 1);
   for (const f of ['src/zone/Home.tsx', 'src/overlay/OverPage.tsx', 'src/tips/TipsCard.tsx', 'src/screens/Panel.tsx']) assert.doesNotMatch(read(f), /Toggle|turnTip/, f);
