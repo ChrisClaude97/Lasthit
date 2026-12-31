@@ -51,6 +51,9 @@ namespace LastHit
         /// <summary>`all` as it is on the screen, once, and then each piece of it at the size the page reads: that second part doesn't touch the screen.</summary>
         internal static string?[] Copy(Rectangle all, (Rectangle r, int w, int tall)[] cuts)
         {
+            // DXGI Desktop Duplication first: it does not hold the compositor, so the game does not stutter.
+            // BitBlt below is only the fallback when duplication is unavailable (rotated monitor, old driver).
+            var fast = Dxgi.Copy(all, cuts); if (fast != null && fast.Any(x => x != null)) return fast;
             var got = new string?[cuts.Length]; IntPtr screen = Native.GetDC(IntPtr.Zero), a = Native.CreateCompatibleDC(screen), whole = IntPtr.Zero;
             IntPtr Sheet(int x, int y, out IntPtr at) { var info = new Native.BitmapInfo { Size = 40, Width = x, Height = -y, Planes = 1, BitCount = 32 }; return Native.CreateDIBSection(screen, ref info, 0, out at, IntPtr.Zero, 0); }
             try

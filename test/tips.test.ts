@@ -117,7 +117,7 @@ test('a kind that is off says nothing, a closed tip goes away, and a pause bring
 });
 test('a purchase is only said with 30 games or more of this hero against that rival, and with its count', () => {
   const snap: Snapshot = readJson('src/data/snapshot.json'); let n = 0;
-  for (const h of stat.heroes) for (const pos of [1, 2, 3]) { const data = variantsOf(snap, h.id, 'ranked', pos); if (!data) continue; for (const f of FOES) { if (f.k === h.key) continue; const s = scene(h.key, pos, [f.k], { data }); for (const t of [600, 1200, 1800]) { const x = toBuy(s, t); if (!x) continue; n++; const m = /(\d+) de (\d+) partidas/.exec(x.why[0])!; assert.ok(Number(m[2]) >= GAMES, x.why[0]); assert.ok(goods[x.item!], x.item); assert.ok(goods[x.item!].c >= COST); assert.match(x.line[0], new RegExp(`${Math.round((100 * Number(m[1])) / Number(m[2]))} %`)); } } }
+  for (const h of stat.heroes) for (const pos of [1, 2, 3]) { const data = variantsOf(snap, h.id, 'ranked', pos); if (!data) continue; for (const f of FOES) { if (f.k === h.key) continue; const s = scene(h.key, pos, [f.k], { data }); for (const t of [600, 1200, 1800]) { const x = toBuy(s, t); if (!x) continue; n++; const m = /(\d+) de (\d+) partidas/.exec(x.why[0])!; assert.ok(Number(m[2]) >= GAMES, x.why[0]); assert.ok(goods[x.item!], x.item); assert.ok(goods[x.item!].c >= COST); assert.doesNotMatch(x.line[0], /%/, 'owner Dec 30 2026: the line is the play, the share lives in the why'); assert.match(x.why[0], new RegExp(`${Math.round((100 * Number(m[1])) / Number(m[2]))} %`)); } } }
   assert.ok(n > 50, String(n)); assert.equal(toBuy(scene('juggernaut', 1, HARD), 1200), null, 'without data, nothing');
 });
 test('no tip says what the screen doesn\'t show', () => {

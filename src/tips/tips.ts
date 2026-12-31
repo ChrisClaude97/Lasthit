@@ -10,6 +10,7 @@ import { FOES, ITEMS, LINES, MINE, OWN, type Foe, type Own, type Phase, type Say
 import { EARLY, formOf, NONE, type Form, type FormData, type Stats } from './form';
 import { keeps } from './needs';
 import { plays, type Cand, type Parts, type Tip } from './plays';
+import { quality } from './quality';
 import type { Backup } from './backup';
 import { switchOf, type Kind, type Switch } from './set';
 import type { Live, Plan } from '../coach/coach';
@@ -101,7 +102,7 @@ export function toBuy(s: Scene, t: number, ok: (id: string) => boolean = () => f
   const x = bought(s.data ?? null, s.foes.map((h) => h.id), s.goods).find((y) => y.w[1] >= GAMES && y.at - t <= AHEAD && t - y.at <= 120 && power(y.w) >= CLEAR && (s.goods[y.k].c >= COST || CHEAP.includes(y.k)) && !has(s.items ?? [], y.k, s.goods) && !ok(`buy:${y.k}`)); if (!x) return null;
   const h = s.foes.find((y) => y.id === x.w[0])!, [, n, k, u] = x.w, it = nameOf(x.k, s.goods), a = share(k, n), b = Math.round(100 * u);
   const ways = (Object.keys(ITEMS) as Way[]).filter((w) => ITEMS[w].includes(x.k)), t1 = foeOf(h)?.list.filter((y) => ways.some((w) => y.by?.[w])).sort((y, z) => z.w - y.w)[0], sk = t1 && skill(h, t1.s)?.en;
-  return { id: `buy:${x.k}`, kind: 'item', of: 'versus', tone: 'green', calm: true, foe: h.id, item: x.k, due: x.at, line: [`Contra ${h.name} sube ${it}: ${a} % de compras, lo normal es ${b} %`, `Against ${h.name}, ${it} goes up: ${a}% buy it, normally ${b}%`], why: [`${sk ? `Responde a ${sk}. ` : ''}${k} de ${n} partidas de tu héroe contra ${h.name}, de 7k o más y pro. Lo normal es el ${b} %. Suele salir hacia el minuto ${Math.round(x.at / 60)}.`, `${sk ? `It answers ${sk}. ` : ''}${k} of ${n} matches of your hero against ${h.name}, 7k or more and pro. The usual is ${b}%. It normally arrives around minute ${Math.round(x.at / 60)}.`] };
+  return { id: `buy:${x.k}`, kind: 'item', of: 'versus', tone: 'green', calm: true, foe: h.id, item: x.k, due: x.at, line: [`Contra ${h.name} compra ${it}${sk ? `: responde a ${sk}` : ''}, antes de la próxima pelea`, `Against ${h.name}, buy ${it}${sk ? `: it answers ${sk}` : ''}, before the next fight`], why: [`${sk ? `Responde a ${sk}. ` : ''}Lo compra el ${a} %. ${k} de ${n} partidas de tu héroe contra ${h.name}, de 7k o más y pro. Lo normal es el ${b} %. Suele salir hacia el minuto ${Math.round(x.at / 60)}.`, `${sk ? `It answers ${sk}. ` : ''}${a}% buy it. ${k} of ${n} matches of your hero against ${h.name}, 7k or more and pro. The usual is ${b}%. It normally arrives around minute ${Math.round(x.at / 60)}.`] };
 }
 /** What the player has just marked, said as the chance it is. */
 export function used(tap: Tap, s: Scene): Tip | null {
@@ -166,7 +167,7 @@ export function step(r0: Run, s: Scene, t: number): Run {
     const me = s.me!, m = plays({ t, me, pos: s.pos, foes: s.foes, rival: s.rival, goods: s.goods, parts: s.parts, name: (k) => (s.goods[k] ? nameOf(k, s.goods) : s.parts?.[k]?.n.en ?? nameOf(k, s.goods)), items: s.items, stats: s.stats ?? null, form: r.form, since: t - r.since, level: s.level ?? null, swing, died, data: s.form ?? null, plan: s.plan ?? null, live: s.match ?? null, stand: s.stand, tp: s.tp, guide: s.guide }), MIN_W = 5;
     // The most dangerous things nobody has said yet, one for each rival: the first line of the match is one of them.
     const who = new Set<number>(), worst: Cand[] = []; for (const { h, t: x, w } of dangers(s, ph)) { if (x.w < MIN_W) continue; const tip = skillTip(h, x, s); if (who.has(h.id) || r.said[tip.id] !== undefined) continue; who.add(h.id); worst.push({ ...tip, p: (t < 60 ? 62 : 30) + w / 6 }); if (worst.length === 4) break; }
-    const buy = Object.keys(r.said).filter((x) => x.startsWith('buy:')).length < BUYS ? toBuy(s, t, (id) => r.said[id] !== undefined) : null; return [...m, ...keeps({ t, me, pos: s.pos, foes: s.foes.filter((h) => !foeOf(h)), items: s.items, goods: s.goods, name: (k) => nameOf(k, s.goods) }), ...worst, ...(buy ? [{ ...buy, p: 44 }] : [])];
+    const buy = Object.keys(r.said).filter((x) => x.startsWith('buy:')).length < BUYS ? toBuy(s, t, (id) => r.said[id] !== undefined) : null; return quality([...m, ...keeps({ t, me, pos: s.pos, foes: s.foes.filter((h) => !foeOf(h)), items: s.items, goods: s.goods, name: (k) => nameOf(k, s.goods) }), ...worst, ...(buy ? [{ ...buy, p: 44 }] : [])]);
   }
 }
 /** Whether what is on the screen is still the match of before: a clock that starts again or other rivals are another one. One portrait that was read late or corrected isn't. */
