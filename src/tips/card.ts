@@ -24,3 +24,8 @@ export function spotOf(w: number, h: number, tall: number, g: Group, set: Pick<T
   const u = h / 1080, W = w / u, x = set.look?.[g], b = boxOf(g, x, set.right, W), k = BIGS[x?.big ?? 'm'], t = tall * k, /* The list of heroes grows downwards. */ low = g !== 'picks' && b.y + b.h / 2 > (KEEP.top + KEEP.low) / 2, at = fit(b.x, low ? b.y + b.h - t : b.y, b.w, t, W);
   return { x: Math.round((W / 2 + at.x - b.w / 2) * u), y: Math.round(at.y * u), k: u * k };
 }
+
+/** A CUIDADO card never sits in the middle of the screen (owner, Dec 31 2026): if its place would centre it, it goes to the minimap's side instead. `x`/`w`/`W` in the same dots as spotOf gives. */
+export function offCenter(x: number, w: number, W: number, right?: boolean): number {
+  const mid = x + w / 2; return Math.abs(mid - W / 2) < w / 2 ? (right ? W - w - TIP.side : TIP.side) : Math.round(Math.min(W - w - TIP.side, Math.max(TIP.side, x)));
+}

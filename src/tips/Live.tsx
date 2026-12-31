@@ -15,9 +15,10 @@ import { heroById, items, useStore } from '../store';
 import { useMatch } from '../timer';
 import { clockOf } from '../timings';
 import { say } from '../toast';
-import { spotOf } from './card';
+import { offCenter, spotOf, TIP } from './card';
 import { usePicks } from './Picks';
-import { drawTip, sizeOfTip, type Line } from './draw';
+import { drawCards, sizeOfCards, type Line } from './draw';
+import { nextItem } from './plays';
 import { doubt, GOLD, SCORE, settle, STATS, statsIn, unsure } from './figures';
 import type { Form, FormData, Stats } from './form';
 import { SCROLL, scrollIn, nearly, ALIVE, bag, Colour, colourOf, goodsOf, headsIn, headsOf, hurry, itemsIn, LOW, MAP, pack, placeOf, seenOn, unsaid, watch, type Bag, type Goods, type HeadMarks, type Heads, type TipMarks } from './read';
@@ -44,7 +45,7 @@ const rest = () => new Promise((r) => setTimeout(r, 0));
 export function useTipsEngine() {
   const { lang, foes, me, pos, rival, snap, notes } = useStore(), { me: who, plan: sub } = useServer(), { match, seen: hold } = useMatch(), { keys, found, lost, tipHand } = useScan(), over = useOver(), w = tipText[lang], open = mayTip(who, sub), set: TipSet = keys.tips ?? TIPS, ready = open && !!host?.tips && !!host.peek, on = ready && someTip(set), map = on && !set.off.includes('map');
   const [list, setList] = useState<Said[]>([]), [read, setRead] = useState<Reading>({ items: null, map: null, stats: null, form: null }), [hid, setHid] = useState(false), [example, setExample] = useState<{ g: Group; at: number } | null>(null);
-  const own = useRef<Bag>(bag()), /** Since which second of the match the place of the scroll is empty. */ bare = useRef<number | null>(null), gone = useRef<Scene['gone']>(undefined), figs = useRef(unsure()), run = useRef<{ r: Run; t: number; foes: number[]; me?: number } | null>(null);
+  const own = useRef<Bag>(bag()), /** The floating next item, and the one put away with the close key until it changes. */ nextRef = useRef<Tip | null>(null), shutNext = useRef(''), /** Since which second of the match the place of the scroll is empty. */ bare = useRef<number | null>(null), gone = useRef<Scene['gone']>(undefined), figs = useRef(unsure()), run = useRef<{ r: Run; t: number; foes: number[]; me?: number } | null>(null);
   const hero = me ? heroById.get(me) ?? null : null, data = useMemo(() => (on && me ? variantsOf(snap, me, 'ranked', pos || undefined) : null), [on, snap, me, pos]), going = on && !!match && match.held === null && !lost, plan = usePlan(), medal = useMedal(), at = plan?.pos ?? pos;
   /** What somebody of their medal gets for each last hit of 7k or more at minute 10. Only to know whether they are behind: what is said is always the number of 7k or more. */
   const level = useMemo(() => { const n = snap.norms?.ranked?.[at], a = medal ? n?.[medal]?.lh10?.[1] : 0, b = n?.[8]?.lh10?.[1]; return a && b ? Math.min(1, a / b) : null; }, [snap, at, medal]);
@@ -97,7 +98,7 @@ export function useTipsEngine() {
       const x = now.current; if (!x.going || !x.match || !x.hero || !x.foes.length) return; const s = clockOf(x.match, Date.now()), was = run.current;
       if (!was || !sameGame(was, { t: s, foes: x.foes, me: x.hero.id })) { run.current = { r: fresh(), t: s, foes: x.foes, me: x.hero.id }; own.current = bag(); bare.current = null; figs.current = unsure(); setList([]); }
       const r = run.current!, scene: Scene = { me: x.hero, pos: x.plan?.pos ?? x.pos, foes: x.foes.map((f) => heroById.get(f)).filter((f) => !!f), rival: x.rival, items: own.current.own, taps: x.match.taps ?? [], levels: x.match.lv, gone: gone.current, data: x.data, goods: items, parts: x.parts, off: x.set.off, stats: figs.current.ok, level: x.level, plan: x.plan, form: x.form, match: x.match, stand: x.stand, mid: x.mid, guide: x.guide, ...(bare.current !== null && s >= bare.current ? { tp: s - bare.current } : {}) };
-      const next = step(r.r, scene, s); if (next.now && next.now.at !== r.r.now?.at) { const y = next.now; setList((l) => [...l, y]); } run.current = { r: next, t: s, foes: x.foes, me: x.hero.id };
+      const next = step(r.r, scene, s); if (next.now && next.now.at !== r.r.now?.at) { const y = next.now; setList((l) => [...l, y]); } run.current = { r: next, t: s, foes: x.foes, me: x.hero.id }; nextRef.current = x.set.off.includes('next') && x.set.off.includes('mine') ? null : nextItem({ t: s, me: x.hero, pos: scene.pos, foes: scene.foes, rival: x.rival, goods: items, parts: x.parts, name: (k) => nameOf(k, items), items: own.current.own, stats: figs.current.ok, form: next.form, since: s - next.since, level: x.level, swing: { us: 0, them: 0 }, died: false, data: x.form, plan: x.plan, live: x.match, stand: x.stand, guide: x.guide });
     }, THINK);
     return () => clearInterval(id);
   }, [on]);
@@ -105,7 +106,7 @@ export function useTipsEngine() {
   const picks = usePicks(example?.g === 'picks' ? example.at : 0), choose = picks.act, act = useCallback((a: TipHand) => {
     // While heroes are being chosen the same keys are for that card.
     if (choose(a) || a === 'side') return; const { w: s } = now.current; if (a === 'quiet') { setHid((v) => { say(v ? s.shown : s.hidden); return !v; }); return; }
-    if (!run.current?.r.now) { say(s.nothing); return; } run.current = { ...run.current, r: closed(run.current.r) }; say(s.shut);
+    if (!run.current?.r.now) { const nx = nextRef.current; if (nx && shutNext.current !== nx.id) { shutNext.current = nx.id; say(s.shut); } else say(s.nothing); return; } run.current = { ...run.current, r: closed(run.current.r) }; say(s.shut);
   }, [choose]);
   useEffect(() => { if (!open) return; tipHand.current = act; return () => { tipHand.current = null; }; }, [open, act, tipHand]);
 
@@ -114,10 +115,14 @@ export function useTipsEngine() {
     const paint = host?.tips; if (!ready || !paint) return; let was = '', came = 0, sheet: HTMLCanvasElement | undefined, old = { at: NaN, since: 0 };
     const turn = () => {
       const { over: o, shut } = spot.current, { w: s, hid: h, going: go, match: m, lost: l } = now.current, g = o.game, one = on ? run.current?.r.now : null, trial = example && example.g !== 'picks' && Date.now() - example.at < SAMPLE ? example.g : null, test = !!trial, none = () => { if (was) { was = ''; paint(null); } }; if (one && one.at !== old.at) old = { at: one.at, since: Date.now() }; const tip = one && Date.now() - old.since < STAY * 1000 ? one : null;
-      if (!g?.h || !(test || (tip && !h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
-      const i = lang === 'es' ? 0 : 1, line: Line = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : { tone: tip!.tone, ...(tip!.calm ? { calm: true as const } : {}), word: wordOf(s, tip!), text: tip!.line[i], ...(tip!.item ? { item: tip!.item } : {}), ...(tip!.foe ? { hero: heroById.get(tip!.foe) } : {}), ...(tip!.kind === 'item' && tip!.item && tip!.due ? { buy: { name: nameOf(tip!.item, items), due: s.due(Math.max(1, Math.round(tip!.due / 60))) } } : {}), ...(tip!.zone ? { zone: tip!.zone } : {}), tag: s.phases[phaseAt(tip!.at)], hint: shut };
-      const { set: y } = now.current, card = trial ?? groupOf(switchOf(tip!)), look = y.look?.[card]; line.fade = (look?.fade ?? 100) / 100; const key = JSON.stringify([line.text, line.tone, line.hint, card, look, y.right, g.w, g.h, came]); if (key === was) return; was = key;
-      const z = spotOf(g.w, g.h, sizeOfTip(line).h, card, y); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheetPng(sheet), x: z.x, y: z.y });
+      const nx = on && go && nextRef.current && shutNext.current !== nextRef.current.id && !(tip?.kind === 'item' && tip.item === nextRef.current.item) ? nextRef.current : null;
+      if (!g?.h || !(test || ((tip || nx) && !h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
+      const i = lang === 'es' ? 0 : 1, line: Line | null = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : tip ? { tone: tip.tone, ...(tip.calm ? { calm: true as const } : {}), word: wordOf(s, tip), text: tip.line[i], ...(tip.item ? { item: tip.item } : {}), ...(tip.foe ? { hero: heroById.get(tip.foe) } : {}), ...(tip.kind === 'item' && tip.item && tip.due ? { buy: { name: nameOf(tip.item, items), due: s.due(Math.max(1, Math.round(tip.due / 60))) } } : {}), ...(tip.zone ? { zone: tip.zone } : {}), tag: s.phases[phaseAt(tip.at)], hint: shut } : null;
+      const { set: y } = now.current, card = trial ?? (tip ? groupOf(switchOf(tip)) : 'build'), look = y.look?.[card]; if (line) line.fade = (look?.fade ?? 100) / 100;
+      const buyLine: Line | null = !test && nx?.item ? { tone: nx.tone, calm: true, word: s.words.item, text: nx.line[i], item: nx.item, ...(nx.foe ? { hero: heroById.get(nx.foe) } : {}), buy: { name: nameOf(nx.item, items), due: nx.due ? s.due(Math.max(1, Math.round(nx.due / 60))) : '' }, tag: s.phases[phaseAt(Math.max(0, m ? clockOf(m, Date.now()) : 0))], hint: shut, fade: ((y.look?.build?.fade ?? look?.fade) ?? 100) / 100 } : null;
+      const lines = [line, buyLine].filter((x): x is Line => !!x); if (!lines.length) { none(); return; }
+      const key = JSON.stringify([lines.map((x) => [x.text, x.tone, x.item, x.buy, x.zone]), shut, card, look, y.right, g.w, g.h, came]); if (key === was) return; was = key;
+      const tall = sizeOfCards(lines).h, z = spotOf(g.w, g.h, tall, card, y); sheet = drawCards(lines, z.k, () => { came++; }, sheet); paint({ png: sheetPng(sheet), x: tip?.kind === 'map' ? offCenter(z.x, Math.ceil(TIP.w * z.k), g.w, y.right) : z.x, y: z.y });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); paint(null); };
   }, [ready, on, example, lang]);

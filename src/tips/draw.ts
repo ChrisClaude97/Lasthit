@@ -32,9 +32,20 @@ export function drawTip(r: Line, k: number, came: () => void, into?: HTMLCanvasE
   }
   if (r.zone) {
     const z = TIP.zone, X = w - TIP.pad - z, Y = TIP.top - 1, i = pic(picture.map, came); g.save(); box(g, X, Y, z, z, 6); g.fillStyle = '#12305E'; g.fill(); g.clip(); if (i) { fill(g, i, X, Y, z); g.fillStyle = 'rgba(5,12,34,0.35)'; g.fillRect(X, Y, z, z); }
-    for (const [m, [a, b]] of MARKS) if (m === r.zone) { const px = X + (Math.min(94, Math.max(6, a)) * z) / 100, py = Y + (Math.min(94, Math.max(6, b)) * z) / 100; g.beginPath(); g.arc(px, py, 8, 0, 7); g.fillStyle = `${hue}55`; g.fill(); g.lineWidth = 2.4; g.strokeStyle = hue; g.stroke(); } g.restore();
+    const dots: [number, number][] = r.zone === 'river' ? [[40.5, 43.3], [56.8, 57.2]] : MARKS.filter(([m]) => m === r.zone).map(([, d]) => d);
+    for (const [a, b] of dots) { const px = X + (Math.min(94, Math.max(6, a)) * z) / 100, py = Y + (Math.min(94, Math.max(6, b)) * z) / 100; g.beginPath(); g.arc(px, py, 8, 0, 7); g.fillStyle = `${hue}55`; g.fill(); g.lineWidth = 2.4; g.strokeStyle = hue; g.stroke(); } g.restore();
     g.save(); box(g, X, Y, z, z, 6); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,0.35)'; g.stroke(); g.restore();
   }
   g.font = FONT; g.fillStyle = '#FFFFFF'; lines(r).forEach((t, i) => g.fillText(t, TIP.edge + TIP.pad, headOf(r) + (i + 0.5) * TIP.row, r.zone ? ROOM - TIP.zone - TIP.pad : ROOM));
+  return e;
+}
+
+/** Cards stacked in the one picture the program is given: the tip (CUIDADO first) above, the floating next item below it, nearer the minimap. */
+export const sizeOfCards = (rs: Line[]) => ({ w: TIP.w, h: rs.reduce((a, r) => a + sizeOfTip(r).h, 0) + TIP.gap * Math.max(0, rs.length - 1) });
+export function drawCards(rs: Line[], k: number, came: () => void, into?: HTMLCanvasElement): HTMLCanvasElement {
+  const e = into ?? document.createElement('canvas'), { w, h } = sizeOfCards(rs), W = Math.ceil(w * k), H = Math.ceil(h * k);
+  if (e.width !== W) e.width = W; if (e.height !== H) e.height = H;
+  const g = e.getContext('2d', { willReadFrequently: true })!; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+  let y = 0; for (const r of rs) { const one = drawTip(r, k, came); g.drawImage(one, 0, Math.round(y * k)); y += sizeOfTip(r).h + TIP.gap; }
   return e;
 }

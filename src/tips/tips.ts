@@ -112,9 +112,10 @@ export function used(tap: Tap, s: Scene): Tip | null {
   const big = bigOf(h), t = foeOf(h)?.list.find((x) => x.s === big?.code); if (!big || !t || t.w < 7) return null;
   return { id: `${big.code}:used`, kind: 'skill', tone: 'green', foe: h.id, skill: big.code, line: [`${h.name} gastó ${big.en}: pelea antes de ${till}`, `${h.name} used ${big.en}: fight before ${till}`], why: [`Tú lo marcaste. Lo más pronto que vuelve es ${sp[0]} s después${sp[0] === sp[1] ? '' : `, si ya está al máximo; si no, hasta ${sp[1]} s`}.`, `You marked it. The soonest it can be back is ${sp[0]} s later${sp[0] === sp[1] ? '' : `, if it is at its last level; if not, up to ${sp[1]} s`}.`] };
 }
+/** CUIDADO (owner, Dec 31 2026): rival hero, the short action of `gone`, and the river crossings marked on the little map — where a missing rival comes from, never a claim of where they are. Only from `gone`, which needs repeated safe readings of the minimap, and that reading is off until turned on (set.ts). */
 function missing(id: number, secs: number, s: Scene): Tip | null {
   const h = s.foes.find((x) => x.id === id), f = h && foeOf(h); if (!h || !f?.gone) return null; const x: Fill = { foe: h, me: s.me, goods: s.goods }, w = fill(f.goneWhy!, x);
-  return { id: `${h.key}:gone`, kind: 'map', tone: 'red', foe: h.id, line: fill(f.gone, x), why: [`No se ve en tu minimapa desde hace ${Math.round(secs)} s. ${w[0]}`, `Not on your minimap for ${Math.round(secs)} s. ${w[1]}`] };
+  return { id: `${h.key}:gone`, kind: 'map', tone: 'yellow', zone: 'river', foe: h.id, line: fill(f.gone, x), why: [`No se ve en tu minimapa desde hace ${Math.round(secs)} s. ${w[0]}`, `Not on your minimap for ${Math.round(secs)} s. ${w[1]}`] };
 }
 
 /** The rune in the river that comes out next to this second, if there is one: every 2 minutes, power runes from 6:00. */

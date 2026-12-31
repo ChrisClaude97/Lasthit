@@ -16,7 +16,7 @@ import type { Backup } from './backup';
 import type { Kind, Switch } from './set';
 
 /** Where on the map it is about. */
-export type Zone = 'roshan' | 'power' | 'bounty' | 'wisdom' | 'tormentor';
+export type Zone = 'roshan' | 'power' | 'bounty' | 'wisdom' | 'tormentor' | 'river';
 export interface Tip { /** Marked on the little map of its card. */ zone?: Zone; /** For a purchase: the minute it is usually had, in seconds. */ due?: number; id: string; kind: Kind; /** The switch it answers to, when it isn't the one of its kind. */ of?: Switch; tone: Tone; /** Neither a danger nor a chance: what to do, in its own color. */ calm?: true; /** The rival it is about, 0 for none. */ foe: number; skill?: string; item?: string; own?: string; line: Say; why: Say }
 export interface Cand extends Tip { /** How much it matters now. */ p: number; /** Seconds before the same line may come back, with its numbers of that moment. Without it, once a match. */ again?: number; /** Something has just happened: it doesn't wait for its turn. */ now?: true }
 export interface Moment {
@@ -184,6 +184,20 @@ export function plays(m: Moment): Cand[] {
   // How often it ended well for whoever was like this.
   if ((bad || good) && data && idx >= 2) { const [n, k] = data.won[f!][idx] ?? [0, 0], T = `${MARKS[idx]}:00`; if (n >= 300) add(`odds:${f}`, bad ? 'recover' : 'close', 41, both((l, es) => (es ? (bad ? `Alarga la partida: no regales muertes y farmea junto a tu torre` : `Torres y Roshan ahora, sin peleas de más`) : bad ? `Make it long: don't give kills away, farm by your tower` : `Towers and Roshan now, no extra fights`)), both((l, es) => (es ? `${games(k, l)} de ${games(n, l)} jugadores de 7k o más y pro que iban ${bad ? 'mal' : 'bien'} al ${T} por muertes, últimos golpes y marcador.` : `${games(k, l)} of ${games(n, l)} players of 7k or more and pro who were ${bad ? 'behind' : 'ahead'} at ${T} by deaths, last hits and score.`)), { again: 1200 }); }
   return out;
+}
+/** The floating next-item suggestion (owner, Dec 31 2026): always there while the match runs, not paced like a tip. Icon, name and its normal minute are drawn from `item`/`due`; the line is the short why for this hero, these rivals and how the player is doing, and `why` keeps the games behind it. No data and no written guide: nothing, never an invented item or minute. */
+export function nextItem(m: Moment): Tip | null {
+  const { t, me, goods, form: f, plan } = m, got = m.items ?? [], knows = m.items !== null, who = (id: number) => plan?.heroes.get(id)?.name ?? m.foes.find((h) => h.id === id)?.name ?? '';
+  const state: Say = f === 'badly' ? ['Vas mal: farmea hasta tenerlo, no pelees antes', "You're behind: farm until you have it, don't fight before"] : f === 'well' ? ['Vas bien: pelea con eso puesto y sigue cerrando', "You're ahead: fight with it on and keep closing"] : [`Para tu ${me.name} en este rol, contra estos rivales`, `For your ${me.name} in this role, against these enemies`];
+  if (plan?.g && t >= 0) {
+    const list = nextBuys(plan.g, goods, got, t, knows, 3, plan.late), vs = list.find((x) => x.vs && x.x.proofs.some((y) => typeof y.foe === 'number' && lift(y) > 0 && y.took / y.n >= 0.2 && y.took / y.n - y.was >= 0.05)), b = vs ?? list[0]; if (!b) return null;
+    const p = b.x.proofs.find((y) => typeof y.foe === 'number' && lift(y) > 0), u = b.x.use?.why[0];
+    return { id: `next-item:${b.x.k}`, kind: 'item', of: 'next', tone: 'green', calm: true, foe: p ? (p.foe as number) : u ? u.h.id : 0, item: b.x.k, ...(b.x.at > 0 ? { due: b.x.at } : {}), line: state, why: both((l, es) => `${reason(b, l, who)} ${es ? `De ${num(plan.g!.n, l)} partidas de ${me.name} de 7k o más y pro.` : `From ${num(plan.g!.n, l)} games of ${me.name}, 7k or more and pro.`}`) };
+  }
+  const kit = !plan?.g ? m.guide : null; if (!kit || t < 60) return null;
+  const next = [...kit.items.early, ...(t >= 420 ? kit.items.core : []), ...(t >= 1500 ? kit.items.late : [])].find((k) => !has(got, k, goods)); if (!next) return null;
+  const whose: Say = kit.mine ? ['Tu guía', 'Your guide'] : [`Guía de ${kit.by}`, `${kit.by}'s guide`];
+  return { id: `next-item:${next}`, kind: 'item', of: 'mine', tone: 'green', calm: true, foe: 0, item: next, line: state, why: [`${whose[0]}: hay muy pocas partidas de ${me.name} en este rol para darte un minuto normal.`, `${whose[1]}: too few games of ${me.name} in this role to give a usual minute.`] };
 }
 /** First big items that make them farm faster, not fight better: nothing to look out for once they have it. */
 const FARM = new Set(['bfury', 'maelstrom', 'radiance']);
