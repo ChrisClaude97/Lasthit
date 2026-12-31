@@ -5,7 +5,7 @@ import { variantsOf } from '../pick';
 import { standOf } from '../stand';
 import { useMedal } from '../me/use';
 import { usePlan } from '../coach/use';
-import { costNow, host, marksFile, type Part } from '../scan/eye';
+import { costNow, host, marksFile, sheetPng, type Part } from '../scan/eye';
 import type { Pic } from '../scan/see';
 import { keyName, type TipHand } from '../scan/keys';
 import { kitNow, useScan } from '../scan/scan';
@@ -117,7 +117,7 @@ export function useTipsEngine() {
       if (!g?.h || !(test || (tip && !h && !o.hid && m && !l && (go || m.held !== null)))) { none(); return; }
       const i = lang === 'es' ? 0 : 1, line: Line = test ? { tone: 'yellow', word: s.example, text: s.sample, hint: shut } : { tone: tip!.tone, ...(tip!.calm ? { calm: true as const } : {}), word: wordOf(s, tip!), text: tip!.line[i], ...(tip!.item ? { item: tip!.item } : {}), ...(tip!.foe ? { hero: heroById.get(tip!.foe) } : {}), ...(tip!.kind === 'item' && tip!.item && tip!.due ? { buy: { name: nameOf(tip!.item, items), due: s.due(Math.max(1, Math.round(tip!.due / 60))) } } : {}), ...(tip!.zone ? { zone: tip!.zone } : {}), tag: s.phases[phaseAt(tip!.at)], hint: shut };
       const { set: y } = now.current, card = trial ?? groupOf(switchOf(tip!)), look = y.look?.[card]; line.fade = (look?.fade ?? 100) / 100; const key = JSON.stringify([line.text, line.tone, line.hint, card, look, y.right, g.w, g.h, came]); if (key === was) return; was = key;
-      const z = spotOf(g.w, g.h, sizeOfTip(line).h, card, y); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
+      const z = spotOf(g.w, g.h, sizeOfTip(line).h, card, y); sheet = drawTip(line, z.k, () => { came++; }, sheet); paint({ png: sheetPng(sheet), x: z.x, y: z.y });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); paint(null); };
   }, [ready, on, example, lang]);

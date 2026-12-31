@@ -64,7 +64,10 @@ namespace LastHit
         {
             if (png == null) { has = false; Show(false); return; }
             var watch = Stopwatch.StartNew(); if (grip == null) at = new Point(x, y);
-            using (var from = new MemoryStream(Convert.FromBase64String(png))) using (var picture = new Bitmap(from)) Put(picture);
+            // Raw premultiplied BGRA ("raw:WxH:base64") goes straight into the DIB: PNG encode in the page and
+            // decode here, every second on the UI thread, was a CPU burst the game felt as a jerk.
+            if (png.StartsWith("raw:")) { var cut = png.IndexOf(':', 4); var dims = png.Substring(4, cut - 4).Split('x'); PutRaw(Convert.FromBase64String(png.Substring(cut + 1)), int.Parse(dims[0]), int.Parse(dims[1])); }
+            else using (var from = new MemoryStream(Convert.FromBase64String(png))) using (var picture = new Bitmap(from)) Put(picture);
             has = true; Place(); Painted++; Slowest = Math.Max(Slowest, watch.Elapsed.TotalMilliseconds); mark(what, watch.Elapsed.TotalMilliseconds);
         }
         void Put(Bitmap picture)
@@ -81,6 +84,20 @@ namespace LastHit
             finally { if (sheet != IntPtr.Zero) Native.DeleteObject(sheet); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen); }
         }
 
+        void PutRaw(byte[] bgra, int w, int h)
+        {
+            if (bgra.Length < w * h * 4) return; size = new Size(w, h);
+            IntPtr screen = Native.GetDC(IntPtr.Zero), mem = Native.CreateCompatibleDC(screen), bits, sheet = IntPtr.Zero;
+            try
+            {
+                var info = new Native.BitmapInfo { Size = 40, Width = w, Height = -h, Planes = 1, BitCount = 32 };
+                sheet = Native.CreateDIBSection(screen, ref info, 0, out bits, IntPtr.Zero, 0); if (sheet == IntPtr.Zero) return;
+                Marshal.Copy(bgra, 0, bits, w * h * 4);
+                var old = Native.SelectObject(mem, sheet); var s = new Native.Extent { W = w, H = h }; var zero = new Native.Point(); var how = new Native.Blend { Alpha = 255, Format = 1 };
+                Native.UpdateLayeredWindow(Handle, screen, IntPtr.Zero, ref s, mem, ref zero, 0, ref how, 2); Native.SelectObject(mem, old);
+            }
+            finally { if (sheet != IntPtr.Zero) Native.DeleteObject(sheet); Native.DeleteDC(mem); Native.ReleaseDC(IntPtr.Zero, screen); }
+        }
         /// <summary>While the person chooses its place the window takes the mouse. The rest of the time it lets everything through.</summary>
         public void Move(bool on)
         {

@@ -4,7 +4,7 @@ import { OVER_OPEN } from '../config';
 import { mayOver } from '../subs';
 import { useServer } from '../creators/api';
 import { lastMark, levels, markBehind, marksOf, type Mark } from '../panel/live';
-import { host, type Game } from '../scan/eye';
+import { host, sheetPng, type Game } from '../scan/eye';
 import type { Hand } from '../scan/keys';
 import { useScan } from '../scan/scan';
 import { heroById, items, useStore } from '../store';
@@ -87,14 +87,14 @@ function useRow() {
   useEffect(() => {
     if (!over) return; let was = '', fresh = 0, still: number | null = null, sheet: HTMLCanvasElement | undefined, under: HTMLCanvasElement | undefined, had = ''; const say1 = once();
     /** The chips under the portraits, only with the program that has a window for them. */
-    const bar = (l: ReturnType<typeof chips>, k: number, W: number, fade: number) => { const key = l.length ? JSON.stringify([l.map((x) => [x.i, x.list.map((y) => [y.id, y.left, y.tone])]), k, W, fade, fresh]) : ''; if (key === had || !host?.bar) return; had = key; if (!l.length) { host.bar(null); return; } const x = drawChips(l, (y) => (y.left === null ? '' : mmss(y.left)), (id) => heroById.get(id), k, fade, () => { fresh++; }, under); under = x.sheet; host.bar({ png: under.toDataURL('image/png').slice(22), x: Math.round(W / 2 + x.at * k), y: Math.round(CHIP.y * k) }); };
+    const bar = (l: ReturnType<typeof chips>, k: number, W: number, fade: number) => { const key = l.length ? JSON.stringify([l.map((x) => [x.i, x.list.map((y) => [y.id, y.left, y.tone])]), k, W, fade, fresh]) : ''; if (key === had || !host?.bar) return; had = key; if (!l.length) { host.bar(null); return; } const x = drawChips(l, (y) => (y.left === null ? '' : mmss(y.left)), (id) => heroById.get(id), k, fade, () => { fresh++; }, under); under = x.sheet; host.bar({ png: sheetPng(under), x: Math.round(W / 2 + x.at * k), y: Math.round(CHIP.y * k) }); };
     const turn = () => {
       const { match: m, o: v, w: s, on: sel, hid: h, moving: mv, game: g, note: n, lost: l, inside: mine, known: sure } = now.current, none = () => { bar([], 1, 0, 1); if (was) { was = ''; over.paint(null); } };
       // Put away or closed, the game has no size: there is nowhere to draw.
       if (!g?.h || !v.on || (h && !mv)) { none(); return; } const real = m && Date.now() - m.zero >= -120_000;
       // Words that aren't a countdown, each for a few seconds and once: that the row is ready, or that it is off because nobody is in.
       const greet = g.on && Date.now() - now.current.probe < PROBE ? s.works.probe : !sure || !g.on || mv ? '' : !mine ? (say1(real ? 'sign match' : 'sign', SIGN, 200, g.front) ? s.ready.sign : '') : !real && say1('hello', HELLO, 200, g.front) ? s.ready.hello : '';
-      if (greet) { const row: Row = { list: [], more: '', note: greet, on: null }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u), key = JSON.stringify([greet, g.w, g.h, v.size, p]); if (key !== was) { was = key; sheet = draw(row, u * f, () => {}, sheet); over.paint({ png: sheet.toDataURL('image/png').slice(22), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) }); } return; }
+      if (greet) { const row: Row = { list: [], more: '', note: greet, on: null }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u), key = JSON.stringify([greet, g.w, g.h, v.size, p]); if (key !== was) { was = key; sheet = draw(row, u * f, () => {}, sheet); over.paint({ png: sheetPng(sheet), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) }); } return; }
       if (!mine) { none(); return; }
       // The clock is lost: the numbers stop where they were the last time it was read, and the row says why. Nothing is counted from memory.
       const at = !m ? 0 : l ? (still ??= l.sec) : clockOf(m, Date.now()); if (!l) still = null;
@@ -102,7 +102,7 @@ function useRow() {
       const flash = n && Date.now() - n.at < SAID ? n.text : '', line = l && real ? s.lost : flash || (m?.held !== null && real ? s.held : example ? s.sample : ''); bar(low, g.h / 1080, g.w, (v.fade ?? 100) / 100); if (!list.length && !line && !mv) { if (was) { was = ''; over.paint(null); } return; }
       const row: Row = { ...rowOf(s, list, more), note: line, alarm: !!l && real === true, on: sel, fade: (v.fade ?? 100) / 100, dim: real === true && (!!l || m.held !== null), ...(mv ? { grab: s.drag } : {}) }, u = g.h / 1080, f = v.size / 100, z = sizeOf(row), p = settle(place.current?.x ?? v.x, place.current?.y ?? v.y, z.w * f, z.h * f, g.w / u);
       const key = JSON.stringify([row.list.map((x) => [x.cell.id, x.cell.tone, x.time, x.label]), row.more, row.note, row.on, row.dim, row.fade, mv, g.w, g.h, v.size, p, fresh, again.current]); if (key === was) return; was = key;
-      sheet = draw(row, u * f, () => { fresh++; }, sheet); over.paint({ png: sheet.toDataURL('image/png').slice(22), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) });
+      sheet = draw(row, u * f, () => { fresh++; }, sheet); over.paint({ png: sheetPng(sheet), x: Math.round(g.w / 2 + p.x * u - sheet.width / 2), y: Math.round(p.y * u) });
     };
     const id = setInterval(turn, 200); return () => { clearInterval(id); over.paint(null); host?.bar?.(null); };
   }, [over]);

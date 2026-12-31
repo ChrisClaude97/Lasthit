@@ -3,7 +3,7 @@ import { useServer } from '../creators/api';
 import { bansNow, medalOf, pickNow, type Now } from '../draft/now';
 import { useMedal, useOwn } from '../me/use';
 import { useOver } from '../overlay/Over';
-import { host } from '../scan/eye';
+import { host, sheetPng } from '../scan/eye';
 import { keyName, type TipHand } from '../scan/keys';
 import { HALVES, held, hold, picksIn } from '../scan/picks';
 import { kitNow, useScan } from '../scan/scan';
@@ -53,7 +53,7 @@ export function usePicks(demo = 0): { act: (a: TipHand) => boolean } {
     const id = setInterval(() => {
       const { x: l, words: s, hid: h, set: y, over: o } = now.current, g = o.game; if (!l || h || o.hid || !g?.h) { if (was) { was = ''; paint(null); } return; }
       const look = y.look?.picks, z = spotOf(g.w, g.h, tallOf(l), 'picks', y), key = JSON.stringify([l, s.title, s.side, s.note, g.w, g.h, look, came]); if (key === was) return; was = key;
-      sheet = drawPick(l, s, (i) => heroById.get(i), z.k, (look?.fade ?? 100) / 100, () => { came++; }, sheet); paint({ png: sheet.toDataURL('image/png').slice(22), x: z.x, y: z.y });
+      sheet = drawPick(l, s, (i) => heroById.get(i), z.k, (look?.fade ?? 100) / 100, () => { came++; }, sheet); paint({ png: sheetPng(sheet), x: z.x, y: z.y });
     }, 250); return () => { clearInterval(id); paint(null); };
   }, [on, trial]);
   return { act: useCallback((a: TipHand) => { if (!now.current.x) return false; if (a === 'side') setSide((s) => (s ? 0 : 1)); else setHid((v) => !v); return true; }, []) };

@@ -57,7 +57,9 @@ namespace LastHit
             if (dup != null && monitor.Contains(centre)) return true;
             if (DateTime.UtcNow < retryAt) return false;
             Reset();
-            if (D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, null, 0, 7, out device, out _, out context) != 0 || device == null || context == null) { reason = "no d3d11 device"; retryAt = DateTime.UtcNow.AddSeconds(30); return false; }
+            // The device must be created on the adapter that owns the output: DuplicateOutput rejects a device
+            // from another adapter (integrated + discrete GPU), and the first builds created it on the default
+            // adapter before enumerating, silently falling back to BitBlt and its 33 ms compositor hold.
             if (CreateDXGIFactory1(typeof(IDXGIFactory1).GUID, out var factoryObj) != 0 || !(factoryObj is IDXGIFactory1 factory)) { reason = "no dxgi factory"; retryAt = DateTime.UtcNow.AddSeconds(30); return false; }
             try
             {
@@ -75,6 +77,9 @@ namespace LastHit
                                 // The first build rejected 0, silently falling back to BitBlt on drivers that report it.
                                 if (!bounds.Contains(centre) || desc.Rotation > 1) continue;
                                 if (!(output is IDXGIOutput1 output1)) continue;
+                                var on = Marshal.GetIUnknownForObject(adapter);
+                                try { if (D3D11CreateDevice(on, 0, IntPtr.Zero, 0x20, null, 0, 7, out device, out _, out context) != 0 || device == null || context == null) { reason = "no d3d11 device"; continue; } }
+                                finally { Marshal.Release(on); }
                                 var hr = output1.DuplicateOutput(device, out dup);
                                 if (hr != 0 || dup == null) { reason = $"DuplicateOutput 0x{hr:X8}"; continue; }
                                 monitor = bounds; frame = null; frameRect = Rectangle.Empty;
@@ -95,8 +100,10 @@ namespace LastHit
         static bool Grab(Rectangle want)
         {
             if (dup == null || device == null || context == null) return false;
-            var hr = dup.AcquireNextFrame(33, out _, out var resource);
-            if (hr == WaitTimeout) { reason = "frame timeout"; return frame != null && frameRect.Contains(want) && (DateTime.UtcNow - frameAt).TotalMilliseconds < 500; }
+            var hr = dup.AcquireNextFrame(16, out _, out var resource);
+            // No new frame presented means the screen is unchanged: the last copy is still exact, however old.
+            // Falling back to BitBlt here was a 33 ms hold for a picture we already had.
+            if (hr == WaitTimeout) { reason = "frame timeout"; return frame != null && frameRect.Contains(want); }
             if (hr == AccessLost) { reason = "access lost (mode change/fullscreen)"; Reset(); retryAt = DateTime.UtcNow.AddSeconds(2); return false; }
             if (hr != 0 || resource == null) { reason = $"AcquireNextFrame 0x{hr:X8}"; return false; }
             try
