@@ -10,6 +10,8 @@ namespace LastHit
     /// <summary>What anybody sees on the screen, and nothing else: a copy of a strip of it, already at the size the page reads.</summary>
     static class Eye
     {
+        /// <summary>Which capture path ran last and what it cost, for the owner panel: dxgi, or bitblt fallback with the reason.</summary>
+        public static string How = "not tried yet";
         public static IntPtr Window() { var w = Native.FindWindow("SDL_app", "Dota 2"); return w == IntPtr.Zero ? Native.FindWindow(null, "Dota 2") : w; }
         /// <summary>Where the game's window is. Windows is asked for a window with that name; the game itself is never asked anything.</summary>
         public static Rectangle? Game()
@@ -53,7 +55,8 @@ namespace LastHit
         {
             // DXGI Desktop Duplication first: it does not hold the compositor, so the game does not stutter.
             // BitBlt below is only the fallback when duplication is unavailable (rotated monitor, old driver).
-            var fast = Dxgi.Copy(all, cuts); if (fast != null && fast.Any(x => x != null)) return fast;
+            var fast = Dxgi.Copy(all, cuts); if (fast != null && fast.Any(x => x != null)) { How = Dxgi.How; return fast; }
+            How = "bitblt fallback (" + Dxgi.How + ")";
             var got = new string?[cuts.Length]; IntPtr screen = Native.GetDC(IntPtr.Zero), a = Native.CreateCompatibleDC(screen), whole = IntPtr.Zero;
             IntPtr Sheet(int x, int y, out IntPtr at) { var info = new Native.BitmapInfo { Size = 40, Width = x, Height = -y, Planes = 1, BitCount = 32 }; return Native.CreateDIBSection(screen, ref info, 0, out at, IntPtr.Zero, 0); }
             try

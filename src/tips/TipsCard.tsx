@@ -23,7 +23,7 @@ export function TipsCard({ x }: { x: Live }) {
             <Tx testID="tips-stats" size={15}><Tx bold>{`${w.stats}: `}</Tx>{mine || w.noStats}</Tx>
             <Tx testID="tips-form" size={15}><Tx bold>{`${w.form}: `}</Tx>{read.form ? `${w.forms[read.form]}. ${w.formNote}` : w.formNo}</Tx>
             <Tx size={15}><Tx bold>{`${w.map}: `}</Tx>{!x.map ? w.mapOff : read.map === null ? w.mapNo : w.mapYes(read.map)}</Tx>
-            {cost ? <Tx testID="tips-cost" size={15}><Tx bold>{`${w.cost}: `}</Tx>{w.costs(dec(cost.per, lang), dec(cost.ms, lang))}</Tx> : null}
+            {cost ? <Tx testID="tips-cost" size={15}><Tx bold>{`${w.cost}: `}</Tx>{w.costs(dec(cost.per, lang), dec(cost.ms, lang))}{cost.how ? ` · ${cost.how}` : ''}</Tx> : null}
             {foes.length ? <Tx size={15}>{names.length ? w.known(names.join(', ')) : w.few}</Tx> : null}
           </> : <Tx size={15}>{w.wait}</Tx>}
         </Card>

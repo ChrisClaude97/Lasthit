@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.Runtime.InteropServices;
 
@@ -7,43 +9,56 @@ namespace LastHit
     /// <summary>
     /// Screen copy through DXGI Desktop Duplication instead of GDI BitBlt. BitBlt from the screen DC holds the
     /// compositor for about 33 ms per copy (measured Dec 29 2026), which the player feels as an instant FPS drop
-    /// that recovers, again and again. Desktop Duplication hands over the frame the compositor already made and
-    /// never stalls the game. Only the rectangle Eye asks for (inside the game window) is ever read out; the
-    /// duplicated monitor frame itself stays in GPU/staging memory and nothing outside the asked rectangle is
-    /// returned. Any failure returns null and Eye falls back to the old BitBlt path.
+    /// that recovers, again and again. Desktop Duplication hands over the frame the compositor already made.
+    /// Dec 30 2026, still small jerks with the first DXGI build: that version copied the WHOLE monitor into a new
+    /// staging texture and a new 8-33 MB array on every call and held the duplicated frame through the Map sync.
+    /// This version copies only the asked rectangle (CopySubresourceRegion), reuses staging textures and the CPU
+    /// buffer, reuses a frame younger than 60 ms for burst calls (top strip + bottom strip, grouped pieces), and
+    /// releases the frame as soon as the small region is copied. Only the rectangle Eye asks for (inside the game
+    /// window) is ever read out. Any failure returns null and Eye falls back to BitBlt; setup failures back off
+    /// 30 s instead of retrying device creation on every call. `How` says which path ran, for the owner panel.
     /// </summary>
     static class Dxgi
     {
         const int WaitTimeout = unchecked((int)0x887A0027), AccessLost = unchecked((int)0x887A0026);
         static readonly object Gate = new object();
         static ID3D11Device? device; static ID3D11DeviceContext? context; static IDXGIOutputDuplication? dup;
-        static Rectangle monitor; static byte[]? frame; static int stride; static DateTime frameAt;
+        static Rectangle monitor, frameRect; static byte[]? frame; static int stride, frameBytes; static bool rgba; static DateTime frameAt;
+        static readonly Dictionary<long, ID3D11Texture2D> Staging = new Dictionary<long, ID3D11Texture2D>();
+        static DateTime retryAt; static string reason = "not tried yet";
+        public static int Calls, Fallbacks; public static double LastMs;
+        public static string How => $"dxgi {LastMs:0.0}ms calls={Calls} fallbacks={Fallbacks} {reason}";
 
         /// <summary>`all` copied once from the duplicated frame, then each cut scaled to the size the page reads. Null: duplication unavailable, use BitBlt.</summary>
         public static string?[]? Copy(Rectangle all, (Rectangle r, int w, int tall)[] cuts)
         {
             lock (Gate)
             {
+                var took = Stopwatch.StartNew();
                 try
                 {
-                    if (!Ensure(all) || frame == null) return null;
-                    // A frame older than half a second is not what is on screen now: say so and let BitBlt answer.
-                    if ((DateTime.UtcNow - frameAt).TotalMilliseconds > 500 && !Grab()) return null;
+                    if (!Ensure(all)) { Fallbacks++; return null; }
+                    var want = Rectangle.Intersect(all, monitor); if (want.IsEmpty) { reason = "outside monitor"; Fallbacks++; return null; }
+                    var fresh = frame != null && frameRect.Contains(want) && (DateTime.UtcNow - frameAt).TotalMilliseconds < 60;
+                    if (!fresh && !Grab(want)) { Fallbacks++; return null; }
                     var got = new string?[cuts.Length];
                     for (var i = 0; i < cuts.Length; i++) got[i] = Cut(cuts[i].r, cuts[i].w, cuts[i].tall);
-                    return got;
+                    if (Array.TrueForAll(got, x => x == null)) { reason = "cuts outside frame"; Fallbacks++; return null; }
+                    Calls++; reason = "ok"; return got;
                 }
-                catch { Reset(); return null; }
+                catch (Exception e) { reason = e.GetType().Name; Reset(); retryAt = DateTime.UtcNow.AddSeconds(5); Fallbacks++; return null; }
+                finally { LastMs = took.Elapsed.TotalMilliseconds; }
             }
         }
 
         static bool Ensure(Rectangle all)
         {
             var centre = new Point(all.Left + all.Width / 2, all.Top + all.Height / 2);
-            if (dup != null && monitor.Contains(centre)) return Grab();
+            if (dup != null && monitor.Contains(centre)) return true;
+            if (DateTime.UtcNow < retryAt) return false;
             Reset();
-            if (D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, null, 0, 7, out device, out _, out context) != 0 || device == null || context == null) return false;
-            if (CreateDXGIFactory1(typeof(IDXGIFactory1).GUID, out var factoryObj) != 0 || !(factoryObj is IDXGIFactory1 factory)) return false;
+            if (D3D11CreateDevice(IntPtr.Zero, 1, IntPtr.Zero, 0x20, null, 0, 7, out device, out _, out context) != 0 || device == null || context == null) { reason = "no d3d11 device"; retryAt = DateTime.UtcNow.AddSeconds(30); return false; }
+            if (CreateDXGIFactory1(typeof(IDXGIFactory1).GUID, out var factoryObj) != 0 || !(factoryObj is IDXGIFactory1 factory)) { reason = "no dxgi factory"; retryAt = DateTime.UtcNow.AddSeconds(30); return false; }
             try
             {
                 for (var a = 0; factory.EnumAdapters(a, out var adapter) == 0; a++)
@@ -56,74 +71,81 @@ namespace LastHit
                             {
                                 if (output.GetDesc(out var desc) != 0) continue;
                                 var bounds = Rectangle.FromLTRB(desc.DesktopCoordinates.Left, desc.DesktopCoordinates.Top, desc.DesktopCoordinates.Right, desc.DesktopCoordinates.Bottom);
-                                if (!bounds.Contains(centre) || desc.Rotation != 1) continue; // rotated monitors: BitBlt path
+                                // Rotation 0 = unspecified, 1 = identity: both are the ordinary unrotated monitor.
+                                // The first build rejected 0, silently falling back to BitBlt on drivers that report it.
+                                if (!bounds.Contains(centre) || desc.Rotation > 1) continue;
                                 if (!(output is IDXGIOutput1 output1)) continue;
-                                if (output1.DuplicateOutput(device, out dup) != 0 || dup == null) continue;
-                                monitor = bounds; frame = null;
-                                return Grab();
+                                var hr = output1.DuplicateOutput(device, out dup);
+                                if (hr != 0 || dup == null) { reason = $"DuplicateOutput 0x{hr:X8}"; continue; }
+                                monitor = bounds; frame = null; frameRect = Rectangle.Empty;
+                                return true;
                             }
                             finally { Marshal.ReleaseComObject(output); }
                         }
                     }
                     finally { Marshal.ReleaseComObject(adapter); }
                 }
-                return false;
+                if (reason == "ok" || reason == "not tried yet") reason = "no duplicable output";
+                retryAt = DateTime.UtcNow.AddSeconds(30); return false;
             }
             finally { Marshal.ReleaseComObject(factory); }
         }
 
-        /// <summary>Take the newest duplicated frame into CPU memory. A timeout keeps the last frame: the screen simply did not change.</summary>
-        static bool Grab()
+        /// <summary>Copy only `want` out of the newest duplicated frame. The frame is held just for that small copy.</summary>
+        static bool Grab(Rectangle want)
         {
             if (dup == null || device == null || context == null) return false;
+            var hr = dup.AcquireNextFrame(33, out _, out var resource);
+            if (hr == WaitTimeout) { reason = "frame timeout"; return frame != null && frameRect.Contains(want) && (DateTime.UtcNow - frameAt).TotalMilliseconds < 500; }
+            if (hr == AccessLost) { reason = "access lost (mode change/fullscreen)"; Reset(); retryAt = DateTime.UtcNow.AddSeconds(2); return false; }
+            if (hr != 0 || resource == null) { reason = $"AcquireNextFrame 0x{hr:X8}"; return false; }
+            try
             {
-                var hr = dup.AcquireNextFrame(50, out _, out var resource);
-                if (hr == WaitTimeout) return frame != null;
-                if (hr == AccessLost) { Reset(); return false; }
-                if (hr != 0 || resource == null) return frame != null;
+                if (!(resource is ID3D11Texture2D texture)) { reason = "frame not a texture"; return false; }
+                texture.GetDesc(out var desc);
+                if (desc.Format != 87 && desc.Format != 28) { reason = $"format {desc.Format} (HDR/10-bit?)"; retryAt = DateTime.UtcNow.AddSeconds(30); return false; }
+                var staging = Stage(want.Width, want.Height, desc.Format); if (staging == null) { reason = "no staging texture"; return false; }
+                var box = new Box { Left = want.Left - monitor.Left, Top = want.Top - monitor.Top, Front = 0, Right = want.Right - monitor.Left, Bottom = want.Bottom - monitor.Top, Back = 1 };
+                context.CopySubresourceRegion(staging, 0, 0, 0, 0, texture, 0, ref box);
+                if (context.Map(staging, 0, 1, 0, out var mapped) != 0) { reason = "map failed"; return false; }
                 try
                 {
-                    if (!(resource is ID3D11Texture2D texture)) return frame != null;
-                    texture.GetDesc(out var desc);
-                    if (desc.Format != 87 && desc.Format != 28) return frame != null; // BGRA or RGBA only
-                    var stagingDesc = new Texture2DDesc { Width = desc.Width, Height = desc.Height, MipLevels = 1, ArraySize = 1, Format = desc.Format, SampleCount = 1, SampleQuality = 0, Usage = 3, BindFlags = 0, CPUAccessFlags = 0x20000, MiscFlags = 0 };
-                    if (device.CreateTexture2D(ref stagingDesc, IntPtr.Zero, out var staging) != 0 || staging == null) return frame != null;
-                    try
-                    {
-                        context.CopyResource(staging, texture);
-                        if (context.Map(staging, 0, 1, 0, out var mapped) != 0) return frame != null;
-                        try
-                        {
-                            stride = (int)mapped.RowPitch;
-                            var bytes = new byte[stride * desc.Height];
-                            Marshal.Copy(mapped.Data, bytes, 0, bytes.Length);
-                            if (desc.Format == 28) for (var i = 0; i + 3 < bytes.Length; i += 4) { var r = bytes[i]; bytes[i] = bytes[i + 2]; bytes[i + 2] = r; } // RGBA -> BGRA, what the page reads
-                            frame = bytes; frameAt = DateTime.UtcNow;
-                            return true;
-                        }
-                        finally { context.Unmap(staging, 0); }
-                    }
-                    finally { Marshal.ReleaseComObject(staging); }
+                    stride = (int)mapped.RowPitch; frameBytes = stride * want.Height;
+                    if (frame == null || frame.Length < frameBytes) frame = new byte[frameBytes];
+                    Marshal.Copy(mapped.Data, frame, 0, frameBytes);
+                    rgba = desc.Format == 28; frameRect = want; frameAt = DateTime.UtcNow;
+                    return true;
                 }
-                finally { Marshal.ReleaseComObject(resource); dup.ReleaseFrame(); }
+                finally { context.Unmap(staging, 0); }
             }
+            finally { Marshal.ReleaseComObject(resource); dup?.ReleaseFrame(); }
         }
 
-        /// <summary>One cut of the frame, box-averaged down to the size the page reads, BGRA base64. Nothing outside the cut is read.</summary>
+        /// <summary>Staging textures are kept per size: creating one per call was part of the jerk.</summary>
+        static ID3D11Texture2D? Stage(int w, int h, int format)
+        {
+            var key = ((long)w << 42) | ((long)h << 21) | (uint)format;
+            if (Staging.TryGetValue(key, out var kept)) return kept;
+            var desc = new Texture2DDesc { Width = w, Height = h, MipLevels = 1, ArraySize = 1, Format = format, SampleCount = 1, SampleQuality = 0, Usage = 3, BindFlags = 0, CPUAccessFlags = 0x20000, MiscFlags = 0 };
+            if (device!.CreateTexture2D(ref desc, IntPtr.Zero, out var made) != 0 || made == null) return null;
+            if (Staging.Count >= 6) { foreach (var old in Staging.Values) Marshal.ReleaseComObject(old); Staging.Clear(); }
+            Staging[key] = made; return made;
+        }
+
+        /// <summary>One cut of the copied rectangle, box-averaged (sampled, at most 4x4 per dot) to the size the page reads, BGRA base64.</summary>
         static string? Cut(Rectangle r, int w, int tall)
         {
-            if (frame == null || w <= 0 || tall <= 0) return null;
-            var x0 = r.Left - monitor.Left; var y0 = r.Top - monitor.Top;
-            if (x0 < 0 || y0 < 0 || x0 + r.Width > monitor.Width || y0 + r.Height > monitor.Height) return null;
+            if (frame == null || w <= 0 || tall <= 0 || !frameRect.Contains(r)) return null;
+            var x0 = r.Left - frameRect.Left; var y0 = r.Top - frameRect.Top;
             var data = new byte[w * tall * 4];
             for (var y = 0; y < tall; y++)
             {
-                var sy0 = y0 + y * r.Height / tall; var sy1 = Math.Max(sy0 + 1, y0 + (y + 1) * r.Height / tall);
+                var sy0 = y0 + y * r.Height / tall; var sy1 = Math.Max(sy0 + 1, y0 + (y + 1) * r.Height / tall); var stepY = Math.Max(1, (sy1 - sy0) / 4);
                 for (var x = 0; x < w; x++)
                 {
-                    var sx0 = x0 + x * r.Width / w; var sx1 = Math.Max(sx0 + 1, x0 + (x + 1) * r.Width / w);
+                    var sx0 = x0 + x * r.Width / w; var sx1 = Math.Max(sx0 + 1, x0 + (x + 1) * r.Width / w); var stepX = Math.Max(1, (sx1 - sx0) / 4);
                     long b = 0, g = 0, red = 0; var n = 0;
-                    for (var sy = sy0; sy < sy1; sy++) for (var sx = sx0; sx < sx1; sx++) { var at = sy * stride + sx * 4; if (at + 3 >= frame.Length) continue; b += frame[at]; g += frame[at + 1]; red += frame[at + 2]; n++; }
+                    for (var sy = sy0; sy < sy1; sy += stepY) for (var sx = sx0; sx < sx1; sx += stepX) { var at = sy * stride + sx * 4; if (at + 3 >= frameBytes) continue; b += frame[at + (rgba ? 2 : 0)]; g += frame[at + 1]; red += frame[at + (rgba ? 0 : 2)]; n++; }
                     if (n == 0) continue;
                     var o = (y * w + x) * 4; data[o] = (byte)(b / n); data[o + 1] = (byte)(g / n); data[o + 2] = (byte)(red / n); data[o + 3] = 255;
                 }
@@ -133,10 +155,11 @@ namespace LastHit
 
         static void Reset()
         {
+            foreach (var old in Staging.Values) Marshal.ReleaseComObject(old); Staging.Clear();
             if (dup != null) Marshal.ReleaseComObject(dup);
             if (context != null) Marshal.ReleaseComObject(context);
             if (device != null) Marshal.ReleaseComObject(device);
-            dup = null; context = null; device = null; frame = null; monitor = Rectangle.Empty;
+            dup = null; context = null; device = null; frameRect = Rectangle.Empty; monitor = Rectangle.Empty;
         }
 
         [DllImport("d3d11.dll")] static extern int D3D11CreateDevice(IntPtr adapter, int driverType, IntPtr software, uint flags, int[]? featureLevels, uint featureLevelsCount, uint sdkVersion, out ID3D11Device? device, out int featureLevel, out ID3D11DeviceContext? context);
@@ -145,6 +168,7 @@ namespace LastHit
         [StructLayout(LayoutKind.Sequential)] struct Rect { public int Left, Top, Right, Bottom; }
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] struct OutputDesc { [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName; public Rect DesktopCoordinates; public int AttachedToDesktop; public int Rotation; public IntPtr Monitor; }
         [StructLayout(LayoutKind.Sequential)] struct Texture2DDesc { public int Width, Height, MipLevels, ArraySize, Format, SampleCount, SampleQuality, Usage, BindFlags, CPUAccessFlags, MiscFlags; }
+        [StructLayout(LayoutKind.Sequential)] struct Box { public int Left, Top, Front, Right, Bottom, Back; }
         [StructLayout(LayoutKind.Sequential)] struct Mapped { public IntPtr Data; public uint RowPitch, DepthPitch; }
         [StructLayout(LayoutKind.Sequential)] struct FrameInfo { public long LastPresentTime, LastMouseUpdateTime; public uint AccumulatedFrames, RectsCoalesced, ProtectedContentMaskedOut; public int PointerPositionX, PointerPositionY; public int PointerVisible; public uint TotalMetadataBufferSize, PointerShapeBufferSize; }
 
@@ -217,7 +241,7 @@ namespace LastHit
             void GSSetShaderResources(); void GSSetSamplers(); void OMSetRenderTargets(); void OMSetRenderTargetsAndUnorderedAccessViews();
             void OMSetBlendState(); void OMSetDepthStencilState(); void SOSetTargets(); void DrawAuto();
             void DrawIndexedInstancedIndirect(); void DrawInstancedIndirect(); void RSSetState(); void RSSetViewports(); void RSSetScissorRects();
-            void CopySubresourceRegion();
+            void CopySubresourceRegion([MarshalAs(UnmanagedType.IUnknown)] object dst, uint dstSub, uint dstX, uint dstY, uint dstZ, [MarshalAs(UnmanagedType.IUnknown)] object src, uint srcSub, ref Box box);
             void CopyResource([MarshalAs(UnmanagedType.IUnknown)] object dst, [MarshalAs(UnmanagedType.IUnknown)] object src);
         }
     }

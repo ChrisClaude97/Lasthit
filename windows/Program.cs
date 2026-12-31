@@ -248,7 +248,7 @@ namespace LastHit
             try
             {
                 var got = await Task.Run(() => { var g = Eye.Game(); if (!(g is Rectangle r)) return null; var top = Eye.Strip(r, clock ? 40 : 500, 0, 90); return new[] { top, low ? Eye.Strip(r, 240, 900, 120) : null }; });
-                Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1], ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
+                Tell(got?[0] == null ? new { k = "shot", n, seen = false } : (object)new { k = "shot", n, seen = true, top = got[0], low = got[1], ms = Math.Round(took.Elapsed.TotalMilliseconds, 1), how = Eye.How });
             }
             finally { looking = false; Mark(clock ? "clock" : "look", took.Elapsed.TotalMilliseconds); Mark("copies", low ? 2 : 1); }
         }
@@ -261,7 +261,7 @@ namespace LastHit
             try
             {
                 var got = await Task.Run(() => { var g = Eye.Game(); return g is Rectangle r ? all.OfType<Dictionary<string, object>>().Take(3).Select(p => (p.TryGetValue("from", out var f) && f as string == "middle", At(p, "x"), At(p, "y"), At(p, "w"), At(p, "h"))).ToArray() is var asked ? Eye.Pieces(r, asked, out copies) : null : null; });
-                Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got, ms = Math.Round(took.Elapsed.TotalMilliseconds, 1) });
+                Tell(got == null ? new { k = "piece", n, seen = false } : (object)new { k = "piece", n, seen = true, parts = got, ms = Math.Round(took.Elapsed.TotalMilliseconds, 1), how = Eye.How });
             }
             finally { peeking = false; Mark("peek", took.Elapsed.TotalMilliseconds); Mark("copies", copies); }
         }
