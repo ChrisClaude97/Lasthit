@@ -97,11 +97,15 @@ function useScanner() {
   }, [eye, heard]);
 
   // What was found goes to the panel: rivals, allies, your hero and the clock.
+  const laneDone = useRef(0);
   useEffect(() => {
     if (!found) return; const x = teams(found); if (!x) return; const text = JSON.stringify([found.match, x]); if (text === last.current) return;
-    const other = !last.current || JSON.parse(last.current)[0] !== found.match; last.current = text; const lane = x.me ? laneOf(snap, x.me, x.mates, x.foes, other ? {} : seat) : null; setDraft({ foes: x.foes, mates: x.mates, me: x.me, ...(other ? { rival: [], seat: {} } : {}), ...(lane ? { pos: lane.pos, rival: lane.rival } : {}) });
-    // Only what was found decides when: a change of theirs in the panel stays until the picture says something new.
-  }, [found, setDraft, snap, seat]);
+    const other = !last.current || JSON.parse(last.current)[0] !== found.match; last.current = text;
+    // The guessed position goes in once per match, when their hero is first known. After that their own tap is the truth: re-guessing on every new look put Magnus mid back to offlane (owner, Dec 31 2026).
+    const lane = x.me && laneDone.current !== found.match ? laneOf(snap, x.me, x.mates, x.foes, other ? {} : seat) : null;
+    if (lane) { laneDone.current = found.match; const h = heroById.get(x.me!); if (h && lane.pos) say(t.tc.panel.seatAsk(h.name, t.posName[lane.pos])); }
+    setDraft({ foes: x.foes, mates: x.mates, me: x.me, ...(other ? { rival: [], seat: {} } : {}), ...(lane ? { pos: lane.pos, rival: lane.rival } : {}) });
+  }, [found, setDraft, snap, seat, t]);
   const clock = found?.clock, game = found?.match ?? 0;
   useEffect(() => { if (!clock) return; sync(clock, synced.current !== game); synced.current = game; }, [clock, game, sync]);
 

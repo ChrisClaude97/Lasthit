@@ -7,7 +7,7 @@ import LangSwitch from '../LangSwitch';
 import { useMore, Who } from '../Menu';
 import { useNav } from '../nav';
 import { Bosses, Enemies, Fresh, How, NOBODY, OldTimes, Soon, Start, Undo } from '../panel/Game';
-import { PanelHero } from '../panel/Lane';
+import { PanelHero, SeatReminder } from '../panel/Lane';
 import { PanelDraft } from '../panel/Pick';
 import { Buys } from '../coach/Buys';
 import { First, Now } from '../coach/Now';
@@ -112,7 +112,7 @@ export default function Panel({ tab: ask }: { tab?: PanelTab }) {
   const part = own ?? (!me || !foes.length ? 'draft' : late ? 'buy' : 'lane'), box = useRef<any>(null), [jump, setJump] = useState(came && isPart(came) && !wide ? 1 : 0), open = (k: PartKey) => { setPicked('game'); setOwn(k); setJump((n) => n + 1); };
   useEffect(() => { if (jump) box.current?.scrollIntoView?.({ block: 'start', behavior: jump > 1 ? 'smooth' : 'auto' }); }, [jump]);
   const tall = wide ? 96 : 74, toDraft = () => open('draft'), pad = { padding: 16, gap: 18, paddingBottom: 36 };
-  const Match = <><OldTimes />{what === 'account' ? null : <Ready wrong />}<Newer /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Now toDraft={toDraft} toBuys={() => open('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
+  const Match = <><SeatReminder /><OldTimes />{what === 'account' ? null : <Ready wrong />}<Newer /><Auto />{match || state !== 'off' ? null : <Start />}<View style={{ gap: 8 }}><Enemies tall={tall} toDraft={toDraft} /><Undo /></View><Now toDraft={toDraft} toBuys={() => open('buy')} /><Bosses tall={wide ? 96 : 84} /><Soon n={wide ? 5 : 3} /><How /><Fresh /></>;
   const Parts = <>{PARTS.map((k) => <View key={k} ref={part === k ? box : undefined}><Part k={k} on={part === k} set={() => setOwn(part === k ? 'none' : k)}>{k === 'draft' ? <PanelDraft toLane={() => open('lane')} /> : k === 'buy' ? <Buys toDraft={toDraft} /> : <PanelHero show={k} toDraft={toDraft} />}</Part></View>)}<Said /></>;
   useTitle(t.pn.title); useView('/panel', view === 'game' ? (own && own !== 'none' ? `/${PANEL[own]}` : picked ? `/${PANEL.game}` : '') : view === 'home' ? '' : `/${PANEL[view]}`);
   return (

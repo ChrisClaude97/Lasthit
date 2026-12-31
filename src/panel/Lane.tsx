@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { ItemArt, Portrait, PosChip, Skill } from '../art';
 import { MIN } from '../config';
@@ -29,6 +29,25 @@ export const Me = ({ hero, note }: { hero: Hero; note: string }) => <View style=
 export function Places({ hero, role }: { hero: Hero; role: number }) {
   const { t, pos, snap, setDraft } = useStore(), w = t.tc.panel, list = rolesIn(snap, hero.id, opens(snap, hero.id)); if (!role) return null;
   return <View testID="seat" style={{ gap: 6 }}><Tx size={14} bold={pos !== role}>{pos === role ? w.seatMine(t.posName[pos]) : pos ? w.seatNot(t.posName[role], t.posName[pos], hero.name) : w.seat(t.posName[role], hero.name)}</Tx>{list.length > 1 ? <><Tx size={13} color={c.dim}>{w.tapSeat}</Tx><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((r) => <PosChip key={r.pos} p={r.pos} on={r.pos === role} onPress={() => setDraft({ pos: r.pos })} />)}</View></> : null}</View>;
+}
+
+/** At the start of a match the position is only a guess from the team: Magnus mid was read as offlane and the items came from there (owner, Dec 31 2026). The screen does not say the lane, so the panel asks once, loud, until they tap their real position or say it is right. It goes away by minute 5 either way. */
+export function SeatReminder() {
+  const { t, me, foes, pos, snap, setDraft } = useStore(), { match } = useMatch(), hero = me ? heroById.get(me) : undefined;
+  const sig = `${me}|${[...foes].sort().join()}`;
+  const [done, setDone] = useState('');
+  const early = useNow(match, (now) => !match || now < 300);
+  if (!hero || !foes.length || done === sig || !early) return null;
+  const side = opens(snap, hero.id), list = rolesIn(snap, hero.id, side), role = list.some((r) => r.pos === pos) ? pos : mainRole(snap, hero.id, side);
+  if (!role || list.length < 2) return null;
+  const w = t.tc.panel;
+  return (
+    <Card testID="seat-reminder" style={{ gap: 10, borderWidth: 2, borderColor: c.warn }}>
+      <Tx bold size={16} color={c.warn}>{w.seatAsk(hero.name, t.posName[role])}</Tx>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{list.map((r) => <PosChip key={r.pos} p={r.pos} on={r.pos === role} onPress={() => { setDraft({ pos: r.pos }); setDone(sig); }} />)}</View>
+      <Button tone="plain" label={w.seatOk} onPress={() => setDone(sig)} />
+    </Card>
+  );
 }
 
 function Better({ title, list, role }: { title: string; list: ReturnType<typeof moreVs>; role: number }) {
