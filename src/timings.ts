@@ -59,9 +59,10 @@ export function alive(m: Pick<Match, 'roshan' | 'tormentor'>, k: 'roshan' | 'tor
 export const STACK_LEAD = 30;
 export const leadOf = (k: Thing, lead: number) => (k === 'stack' ? STACK_LEAD : lead);
 /** Things whose warning moment (`lead` seconds before) falls after `from` and up to `to`. A jump of the clock warns about nothing old. */
+/** The thousandth of a second left out at the start of a look belongs to the one before: without it there, a warning that fell in it was never said. */
 export function warnings(m: Pick<Match, 'roshan' | 'tormentor'>, from: number, to: number, lead: number, on: Thing[]): Next[] {
   if (to <= from || to - from > 20) return [];
-  return [...new Set(on.map((k) => leadOf(k, lead)))].sort((a, b) => b - a).flatMap((n) => coming(m, from + n + 0.001, on.filter((k) => leadOf(k, lead) === n)).filter((x) => x.at - n <= to));
+  return [...new Set(on.map((k) => leadOf(k, lead)))].sort((a, b) => b - a).flatMap((n) => coming(m, from + n + 0.001, on.filter((k) => leadOf(k, lead) === n)).filter((x) => x.at - n < to + 0.001));
 }
 /** "12:34", "12.34", "1234" or "12" as seconds. null if it isn't a time. */
 /** No match has lasted this many minutes. */
