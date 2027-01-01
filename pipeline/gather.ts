@@ -30,7 +30,13 @@ async function asked(): Promise<number[]> {
 async function main() {
   mkdirSync(DIR, { recursive: true }); if (!(await bringKey())) return console.log('Nothing is read without the key');
   const { patch }: Snapshot = readJson('src/data/snapshot.json'), facts: StaticData = readJson('src/data/static.json'), start = Date.now(), now = Math.floor(start / 1000), today = new Date(start).toISOString().slice(0, 10), month = today.slice(0, 7);
-  const kept: Reach | null = JSON.parse(get('reach.json')?.toString() ?? 'null'), same = kept?.patch === patch.id, reach: Reach = kept && same ? kept : { patch: patch.id, since: patch.since, n: 0, out: 0, day: '', asked: 0, month: kept?.month, spent: kept?.spent };
+  const kept: Reach | null = JSON.parse(get('reach.json')?.toString() ?? 'null'), same = kept?.patch === patch.id, reach: Reach = kept && same ? kept : { patch: patch.id, since: patch.since, n: 0, out: 0, day: '', asked: 0, month: kept?.month, spent: kept?.spent, ranAt: kept?.ranAt };
+  // Once a day is enough (owner's order, 2027-01-01): the job is still asked every three hours, but OpenDota is only read on the first
+  // ask of the day. 23 hours, not 24, so a run that starts a little later each day does not skip a day. Only --force or a --normal run
+  // started by hand goes past this: the daily job also starts this one by dispatch, so the event name alone would let every ask through.
+  const byHand = process.argv.includes('--force') || process.argv.includes('--normal');
+  if (!byHand && reach.ranAt && now - reach.ranAt < 23 * 3600) return console.log(`Read once a day: last run ${new Date(reach.ranAt * 1000).toISOString()}, nothing asked of OpenDota now`);
+  if (!process.argv.includes('--normal')) { reach.ranAt = now; put('reach.json', JSON.stringify(reach)); }
   // Until December 23 the pile had matches of every medal. They only say what is normal at each one.
   if (!reach.bad) { reach.bad = []; for (const f of readdirSync(DIR)) if (f.startsWith(`${patch.id}-`) && f.endsWith('.gz')) renameSync(`${DIR}/${f}`, `${DIR}/norm-${f}`); }
   if (reach.day !== today) { reach.day = today; reach.asked = 0; reach.looked = 0; reach.sought = 0; } if (reach.month !== month) { reach.month = month; reach.spent = 0; }

@@ -48,6 +48,8 @@ const crafts = (x: Ctx): Example | null => {
 /** The first of their heroes, else of the most played, that at least one hero is proven to beat: who does, the clearest first, and how much it wins against everybody. */
 const beaten = (x: Ctx) => { const r = find(x, (h) => { const bad = edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift < 0), usual = rate(total(x.snap.heroes[h.id]?.br), MIN.bracket); return bad.length && usual !== null ? { bad, usual } : null; }); return r && { hero: r.hero, ...r.v }; };
 const names = (x: Ctx, l: { id: number }[]) => { const some = l.slice(0, 3).flatMap((e) => x.heroes.find((h) => h.id === e.id)?.name ?? []), left = l.length - some.length; return left ? say(x, `${some.join(', ')} y ${left} más`, `${some.join(', ')} and ${left} more`) : some.length < 2 ? some.join('') : `${some.slice(0, -1).join(', ')} ${say(x, 'y', 'and')} ${some[some.length - 1]}`; };
+/** True when the number as shown is exactly 1, so the word after it is singular: 1.04 shows as 1, and 4.1 is not one. */
+const one = (v: number) => Number(v.toFixed(1)) === 1;
 const ranked = (x: Ctx) => say(x, `Parche ${x.snap.patch.latest}, partidas de 7k+.`, `Patch ${x.snap.patch.latest}, 7k+ games.`);
 
 /** Deaths a game of a melee hero, when it wins and when it loses. */
@@ -147,7 +149,7 @@ export const CARDS: Card[] = [
     id: 'yours', topic: 'pick',
     es: ['Mejor el que dominas', 'Un buen cruce suma pocos puntos, y solo si sabes usar al héroe. Entre uno que conoces bien y otro perfecto en los números que nunca has jugado, quédate con el que conoces.'],
     en: ['Better the one you know', 'A good matchup adds a few points, and only if you can play the hero. Between one you know well and a perfect one on paper that you have never played, take the one you know.'],
-    example: (x) => { const l = x.heroes.flatMap((h) => edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift > 0).map((e) => e.lift)).sort((a, b) => a - b); return l.length < 10 ? null : { text: say(x, `De los ${l.length} cruces claramente favorables que medimos, la mitad suma ${dec(100 * l[l.length >> 1], 'es')} puntos o menos. ${ranked(x)}`, `Of the ${l.length} clearly good matchups we measured, half add ${dec(100 * l[l.length >> 1], 'en')} points or fewer. ${ranked(x)}`) }; },
+    example: (x) => { const l = x.heroes.flatMap((h) => edges(x.snap, h.id, 'vs').filter((e) => e.solid && e.lift > 0).map((e) => e.lift)).sort((a, b) => a - b); return l.length < 10 ? null : { text: say(x, `De los ${l.length} cruces claramente favorables que medimos, la mitad suma ${dec(100 * l[l.length >> 1], 'es')} ${one(100 * l[l.length >> 1]) ? 'punto' : 'puntos'} o menos. ${ranked(x)}`, `Of the ${l.length} clearly good matchups we measured, half ${one(100 * l[l.length >> 1]) ? 'adds' : 'add'} ${dec(100 * l[l.length >> 1], 'en')} ${one(100 * l[l.length >> 1]) ? 'point' : 'points'} or fewer. ${ranked(x)}`) }; },
   },
   {
     id: 'ready', topic: 'pick',
@@ -159,13 +161,13 @@ export const CARDS: Card[] = [
     id: 'lasthit', topic: 'lane',
     es: ['Último golpe', 'El oro de cada unidad de la oleada se lo lleva quien da el golpe que la mata. Espera a que le quede poca vida y pega una sola vez.'],
     en: ['Last hit', "A creep's gold goes to whoever lands the killing blow. Wait until it is almost dead and hit it once."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} ${r.v[1].lh[1] === 1 ? 'último golpe' : 'últimos golpes'} al minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} ${r.v[1].lh[1] === 1 ? 'last hit' : 'last hits'} at minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele llevar ${dec(r.v[1].lh[1], 'es')} ${one(r.v[1].lh[1]) ? 'último golpe' : 'últimos golpes'} al minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually has ${dec(r.v[1].lh[1], 'en')} ${one(r.v[1].lh[1]) ? 'last hit' : 'last hits'} at minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'deny', topic: 'lane',
     es: ['Denegar', 'Cuando a una unidad de tu propia oleada le queda poca vida, puedes matarla tú. El rival recibe menos experiencia y pierde ese último golpe.'],
     en: ['Deny', "When one of your own creeps is low, you can kill it yourself. The enemy gets less experience and loses that last hit."],
-    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} ${r.v[1].dn[1] === 1 ? 'unidad' : 'unidades'} de su oleada hasta el minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} ${r.v[1].dn[1] === 1 ? 'creep' : 'creeps'} by minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
+    example: (x) => { const r = laneOf(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele denegar ${dec(r.v[1].dn[1], 'es')} ${one(r.v[1].dn[1]) ? 'unidad' : 'unidades'} de su oleada hasta el minuto 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually denies ${dec(r.v[1].dn[1], 'en')} ${one(r.v[1].dn[1]) ? 'creep' : 'creeps'} by minute 10. ${fromLane(x, r.v[1].n, r.v[2], r.side)}`) }; },
   },
   {
     id: 'positions', topic: 'lane',
@@ -198,13 +200,13 @@ export const CARDS: Card[] = [
     id: 'ranged', topic: 'place',
     es: ['Si atacas a distancia', 'Quédate al límite de tu alcance, detrás de quien aguanta. Ataca al rival más cercano que puedas sin riesgo, no al más débil del fondo. Si alguien viene a por ti, retrocede primero y ataca después.'],
     en: ['If you attack from range', 'Stay at the edge of your range, behind whoever can take hits. Attack the closest enemy you can hit safely, not the weakest one at the back. If somebody comes for you, step back first and attack after.'],
-    example: (x) => { const far = x.heroes.filter((h) => !h.melee), r = find(x, (h) => !h.melee && { range: h.range, at: far.filter((o) => o.range < h.range).length }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} ataca desde ${num(r.v.range, 'es')} al nivel 1. De los otros ${far.length - 1} héroes a distancia, ${r.v.at} atacan desde más cerca. Parche ${x.snap.patch.latest}.`, `${r.hero.name} attacks from ${num(r.v.range, 'en')} at level 1. Of the other ${far.length - 1} ranged heroes, ${r.v.at} attack from closer. Patch ${x.snap.patch.latest}.`) }; },
+    example: (x) => { const far = x.heroes.filter((h) => !h.melee), r = find(x, (h) => !h.melee && { range: h.range, at: far.filter((o) => o.range < h.range).length }); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} ataca desde ${num(r.v.range, 'es')} al nivel 1. De los otros ${far.length - 1} héroes a distancia, ${r.v.at} ${r.v.at === 1 ? 'ataca' : 'atacan'} desde más cerca. Parche ${x.snap.patch.latest}.`, `${r.hero.name} attacks from ${num(r.v.range, 'en')} at level 1. Of the other ${far.length - 1} ranged heroes, ${r.v.at} ${r.v.at === 1 ? 'attacks' : 'attack'} from closer. Patch ${x.snap.patch.latest}.`) }; },
   },
   {
     id: 'melee', topic: 'place',
     es: ['Si atacas cuerpo a cuerpo', 'Tienes que llegar hasta el rival, así que importa el momento. Si aguantas mucho, ve delante. Si no, espera a que gasten sus controles y entra por un lado. Antes de entrar, decide cómo vas a salir.'],
     en: ['If you attack in melee', 'You have to reach the enemy, so the moment matters. If you are tough, go in front. If not, wait until they spend their disables and go in from the side. Before you go in, decide how you will get out.'],
-    example: (x) => { const r = fallen(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) muere ${dec(r.v.f.won, 'es')} veces por partida cuando gana y ${dec(r.v.f.lost, 'es')} cuando pierde. ${from(x, r.v.f.n, r.side)}`, `${r.hero.name} (${x.pos[r.v.pos]}) dies ${dec(r.v.f.won, 'en')} times a game when it wins and ${dec(r.v.f.lost, 'en')} when it loses. ${from(x, r.v.f.n, r.side)}`) }; },
+    example: (x) => { const r = fallen(x); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v.pos]}) muere ${dec(r.v.f.won, 'es')} ${one(r.v.f.won) ? 'vez' : 'veces'} por partida cuando gana y ${dec(r.v.f.lost, 'es')} cuando pierde. ${from(x, r.v.f.n, r.side)}`, `${r.hero.name} (${x.pos[r.v.pos]}) dies ${dec(r.v.f.won, 'en')} ${one(r.v.f.won) ? 'time' : 'times'} a game when it wins and ${dec(r.v.f.lost, 'en')} when it loses. ${from(x, r.v.f.n, r.side)}`) }; },
   },
   {
     id: 'fragile', topic: 'place',
@@ -216,7 +218,7 @@ export const CARDS: Card[] = [
     id: 'stack', topic: 'map', open: 'camps', timed: true,
     es: ['Apilar campamentos', 'Un campamento de neutrales se llena cada minuto si está vacío. Si los sacas de su sitio justo antes, aparece otro grupo y luego hay el doble para farmear.'],
     en: ['Stacking camps', 'A neutral camp fills every minute if it is empty. Pull the creeps out just before that and a second group appears, so there is twice as much to farm later.'],
-    example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele apilar ${dec(r.v[1].stacks, 'es')} ${r.v[1].stacks === 1 ? 'campamento' : 'campamentos'} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually stacks ${dec(r.v[1].stacks, 'en')} ${r.v[1].stacks === 1 ? 'camp' : 'camps'} per game. ${from(x, r.v[1].n, r.side)}`) }; },
+    example: (x) => { const r = farmOf(x, (f) => f.stacks >= 1); return r && { hero: r.hero.id, text: say(x, `${r.hero.name} (${x.pos[r.v[0]]}) suele apilar ${dec(r.v[1].stacks, 'es')} ${one(r.v[1].stacks) ? 'campamento' : 'campamentos'} por partida. ${from(x, r.v[1].n, r.side)}`, `${r.hero.name} (${x.pos[r.v[0]]}) usually stacks ${dec(r.v[1].stacks, 'en')} ${one(r.v[1].stacks) ? 'camp' : 'camps'} per game. ${from(x, r.v[1].n, r.side)}`) }; },
   },
   {
     id: 'neutral', topic: 'map', open: 'neutral',
@@ -245,7 +247,7 @@ export const CARDS: Card[] = [
     id: 'wards', topic: 'map', open: 'map',
     es: ['Observador y centinela', 'El guardián observador te deja ver una zona. El centinela descubre lo invisible, también los observadores del rival.'],
     en: ['Observer and sentry', "An observer ward lets you see an area. A sentry ward reveals what is invisible, including the enemy's observers."],
-    example: (x) => { const r = find(x, (_h, b) => b.sight && b.sight.obs >= 3 && { ...b.sight, pos: b.role }); return r && { hero: r.hero.id, text: say(x, `Con ${r.hero.name} (${x.pos[r.v.pos]}) se ponen ${dec(r.v.obs, 'es')} observadores y ${dec(r.v.sen, 'es')} centinelas por partida. ${from(x, r.v.n, r.side)}`, `With ${r.hero.name} (${x.pos[r.v.pos]}), players place ${dec(r.v.obs, 'en')} observers and ${dec(r.v.sen, 'en')} sentries per game. ${from(x, r.v.n, r.side)}`) }; },
+    example: (x) => { const r = find(x, (_h, b) => b.sight && b.sight.obs >= 3 && { ...b.sight, pos: b.role }); return r && { hero: r.hero.id, text: say(x, `Con ${r.hero.name} (${x.pos[r.v.pos]}) se ponen ${dec(r.v.obs, 'es')} observadores y ${dec(r.v.sen, 'es')} ${one(r.v.sen) ? 'centinela' : 'centinelas'} por partida. ${from(x, r.v.n, r.side)}`, `With ${r.hero.name} (${x.pos[r.v.pos]}), players place ${dec(r.v.obs, 'en')} observers and ${dec(r.v.sen, 'en')} ${one(r.v.sen) ? 'sentry' : 'sentries'} per game. ${from(x, r.v.n, r.side)}`) }; },
   },
   {
     id: 'fog', topic: 'map',
