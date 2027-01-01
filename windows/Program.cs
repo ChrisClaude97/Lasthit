@@ -150,7 +150,7 @@ namespace LastHit
         /// <summary>Every two seconds: opens the page when there is somebody to see it or a game to read, and closes it when there is neither.</summary>
         void Turn()
         {
-            var away = WindowState == FormWindowState.Minimized; var game = Eye.Window() != IntPtr.Zero;
+            var away = WindowState == FormWindowState.Minimized; var game = Eye.Window() != IntPtr.Zero; if (!game) _ = Task.Run(Dxgi.Rest);
             if (view == null) { if (!away || game) _ = Wake(); else if (alone++ == 0) Note("waiting for the game"); return; }
             alone = away && !game && !waking ? alone + 2 : 0; if (alone >= Alone) Sleep();
         }
