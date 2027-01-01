@@ -194,7 +194,7 @@ export function createApp(o: Options) {
     // Only from the creators this person follows. Without an account they follow nobody.
     const mine = p.following === '1'; if (mine) add('exists (select 1 from follows f where f.follower = ? and f.creator = g.user_id)', u?.id ?? 0);
     if (p.now === '1') add("regexp_replace(g.patch, '[a-z]$', '') = ?", o.patch());
-    const page = Math.min(50, Number(p.page) || 0);
+    const page = Math.max(0, Math.min(50, Math.floor(Number(p.page)) || 0));
     const rows = await db.q(`${sql} order by ${p.sort === 'new' ? 'g.created_at desc' : 'g.likes desc, g.created_at desc'}, g.id desc limit 21 offset ${20 * page}`, args);
     const [f] = mine ? await db.q('select count(*)::int n from follows f join users u on u.id = f.creator where f.follower = $1 and u.banned_at is null', [u?.id ?? 0]) : [];
     return { list: rows.slice(0, 20).map(card), more: rows.length > 20, ...(f ? { follows: f.n } : {}) };
