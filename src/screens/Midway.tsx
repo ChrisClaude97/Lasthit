@@ -14,8 +14,8 @@ const TIER_COLOR: Record<MidTier, string> = { 'S+': c.good, S: c.good, A: c.hot,
 
 const TEXT = {
   es: {
-    title: 'Midway of Madness', sub: 'Guía del evento, mientras dure. Cooperativo de 4 contra el juego: oleadas, jefes y Cogliacci al final.',
-    warn: 'Datos de la comunidad, no de partidas pro/7k+: este modo PvE no tiene esos datos. Revisado el 1 de enero de 2027. Valve cambia el modo sin notas: si algo no coincide con tu partida, manda tu partida. SIN DATO donde las fuentes no coinciden.',
+    title: 'Midway of Madness', sub: 'Guía del evento, mientras dure. Cooperativo de 4 contra el juego: oleadas, jefes y Cogliacci al final.', base: 'BASE: PUPPET KING (NIVEL 5) E INSANITY (6+). Las primeras 4 dificultades (Clown, Joker, Jester, Harlequin) no cuentan: el tier y el orden de héroes salen de Puppet King, donde importa.',
+    warn: 'Datos de la comunidad, no de partidas pro/7k+: este modo PvE no tiene esos datos. Tier y orden: 22.521 partidas de Puppet King hasta el 28 dic 2026, cruzadas con 185.997 de Puppet King + Insanity. Revisado el 1 de enero de 2027. Valve cambia el modo sin notas: si algo no coincide con tu partida, manda tu partida. SIN DATO donde las fuentes no coinciden.',
     how: 'Cómo se juega', howSteps: [
       'Cada uno elige 1 de 31 héroes (9 gratis, el resto 100 Cogs). Todos empiezan de cero.',
       'Acto 1 y 2: tres combates, un jefe autómata y un espectáculo por oro. Acto 3: dos combates y la defensa Masacre en la Calle. Gran Final: Cogliacci y justo después su segunda forma, el Bis.',
@@ -24,14 +24,14 @@ const TEXT = {
       'Entre fases, tras el escenario: tienda (3 objetos, uno con 20% de descuento), augments, antigüedades y souvenirs con Crumpy tras los dos primeros jefes. Tienes 30 segundos para elegir souvenir.',
       'Vencer a Cogliacci abre la siguiente dificultad: Clown, Joker, Jester, Harlequin, Puppet King e Insanity. Cada nivel: enemigos con +6% de daño y +9% de vida, y una regla nueva.',
     ],
-    team: 'El equipo que gana', teamSteps: [
-      'Uno o dos héroes de daño a un solo objetivo para el jefe final (Lina, Muerta, Sniper, Marci, Legion).',
-      'Uno que limpie oleadas (Gyrocopter, Hoodwink, Snapfire, Kunkka).',
-      'Uno que aguante o apoye (Axe, Largo, Legion, Dawnbreaker). En dificultades altas, dos que aguanten: tres de daño sufren al principio.',
-      'Equipo gratis que funciona: Legion Commander, Gyrocopter, Timbersaw y Bex & Bogg. Primeros 100 Cogs: el rol que le falte a tu equipo (Sniper daño seguro, Troll daño sostenido, Dawnbreaker rescate).',
-      'Composiciones con datos: Kunkka + Sniper + Gyrocopter + Legion cerca de 55% en 70.919 runs; dúos Marci+Oracle y Legion+Marci sobre 54%.',
+    team: 'El equipo que gana en Puppet King', teamSteps: [
+      'Legion Commander es el centro: gratis y +10,7 sobre el promedio de Puppet King, el mejor compañero para casi todo el roster. Largo es el mejor socio de los melee y apoyos de la mitad baja.',
+      'Arriba con ella: Oracle, Marci, Kez, Arc Warden y Keeper of the Light. Primeros 100 Cogs: Oracle o Marci, no un tirador.',
+      'Dúos con datos en Puppet King: Oracle+Marci 60,2%, Keeper of the Light+Marci 59,0%, Legion+Marci 56,1%, Marci+Largo 56,3%.',
+      'Los gratis están partidos: Legion y Timbersaw aguantan; Kunkka, Lina, Gyrocopter, Crystal Maiden y Bex & Bogg están entre los que menos ganan en Puppet King. Déjalos para tu equipo más fuerte.',
+      'En Insanity siguen arriba Kez, Legion, Oracle, Snapfire y Marci. Lo que gana en Clown no dice nada aquí.',
     ],
-    heroes: 'Los 31 héroes', heroesNote: 'Tier de victorias públicas de la comunidad (1 ene 2027). Toca un héroe para ver habilidades, souvenirs y build. La build es el inventario final que más se repite en partidas ganadas: la tienda manda, no fuerces piezas que no salen.',
+    heroes: 'Los 31 héroes', heroesNote: 'Tier y orden de Puppet King (nivel 5): el número es cuánto gana cada héroe sobre el promedio de esa dificultad. Toca un héroe para ver habilidades, souvenirs y build. La build es el inventario final que más se repite en partidas ganadas: la tienda manda, no fuerces piezas que no salen.',
     search: 'Buscar héroe del evento', free: 'Gratis', cogs: '100 Cogs', skills: 'Sube primero', souvenirs: 'Souvenirs a buscar', build: 'Build final', tip: 'Cómo jugarlo',
     upgrades: 'Mejoras permanentes (Strange Exchange)', upgradesNote: '8 ramas de 8 nodos, 146 puntos en total, máximo 80 puestos. Se reasignan gratis antes de cada partida: cambia la ruta según tu héroe. Cada punto cuesta 20 Cogs y 2 más que el anterior.',
     shop: 'Tienda, oro y augments', shopSteps: [
@@ -51,11 +51,11 @@ const TEXT = {
       'Desde Harlequin los jefes ganan un modificador Eldritch al 50% de vida: guarda algo para la segunda mitad.',
       'Aghanim secreto (solo Insanity): si Rubick aparece tras la primera fase (1 de cada 4), compra su Tome of Aghanim por 500 y guárdalo sin usar. Vuelve 12 fases después, antes de Cogliacci: entrégaselo y todos a los botones para abrir el portal.',
     ],
-    sources: 'Fuentes: victorias públicas de la comunidad y guías de archivos del juego revisadas el 1 ene 2027 (midwaymadness.org, dotaantiques.com, Dotaflix 30 dic 2026, guía de Steam 19 dic 2026). Valve no ha anunciado fecha de fin del evento: esta guía se quita cuando el evento cierre.',
+    sources: 'Fuentes: orden Puppet King de 22.521 partidas hasta el 28 dic 2026 (midwayofmadnesss.wiki), 185.997 partidas Puppet King + Insanity (midwaytracker.app, 26 dic 2026), victorias públicas y guías de archivos del juego revisadas el 1 ene 2027 (midwaymadness.org, dotaantiques.com, Dotaflix 30 dic 2026, guía de Steam 19 dic 2026). Valve no ha anunciado fecha de fin del evento: esta guía se quita cuando el evento cierre.',
   },
   en: {
-    title: 'Midway of Madness', sub: 'Event guide, while it lasts. Four-player co-op against the game: waves, bosses and Cogliacci at the end.',
-    warn: 'Community data, not pro/7k+ matches: this PvE mode has no such data. Checked January 1, 2027. Valve changes the mode without notes: if something does not match your run, your run wins. NO DATA where sources disagree.',
+    title: 'Midway of Madness', sub: 'Event guide, while it lasts. Four-player co-op against the game: waves, bosses and Cogliacci at the end.', base: 'BASE: PUPPET KING (LEVEL 5) AND INSANITY (6+). The first four difficulties (Clown, Joker, Jester, Harlequin) do not count: tier and hero order come from Puppet King, where it matters.',
+    warn: 'Community data, not pro/7k+ matches: this PvE mode has no such data. Tier and order: 22,521 Puppet King runs to Dec 28, 2026, cross-checked with 185,997 Puppet King + Insanity runs. Checked January 1, 2027. Valve changes the mode without notes: if something does not match your run, your run wins. NO DATA where sources disagree.',
     how: 'How it plays', howSteps: [
       'Each player picks 1 of 31 heroes (9 free, the rest 100 Cogs). Everyone starts from zero.',
       'Acts 1 and 2: three fights, an Automaton boss and a sideshow for gold. Act 3: two fights and the Street Massacre defense. Grand Finale: Cogliacci and right after, his second form, the Encore.',
@@ -64,14 +64,14 @@ const TEXT = {
       'Between stages, backstage: shop (3 items, one 20% off), augments, antiques and souvenirs from Crumpy after the first two bosses. You get 30 seconds to pick a souvenir.',
       'Beating Cogliacci opens the next difficulty: Clown, Joker, Jester, Harlequin, Puppet King and Insanity. Each level: enemies with +6% damage and +9% health, plus a new rule.',
     ],
-    team: 'The team that wins', teamSteps: [
-      'One or two single-target damage heroes for the final boss (Lina, Muerta, Sniper, Marci, Legion).',
-      'One wave clearer (Gyrocopter, Hoodwink, Snapfire, Kunkka).',
-      'One durable or support hero (Axe, Largo, Legion, Dawnbreaker). On high difficulties, two durable: three damage heroes struggle early.',
-      'Free squad that works: Legion Commander, Gyrocopter, Timbersaw and Bex & Bogg. First 100 Cogs: the role your team lacks (Sniper safe damage, Troll sustained damage, Dawnbreaker rescue).',
-      'Comps with data: Kunkka + Sniper + Gyrocopter + Legion near 55% in 70,919 runs; Marci+Oracle and Legion+Marci duos over 54%.',
+    team: 'The team that wins on Puppet King', teamSteps: [
+      'Legion Commander is the center: free and +10.7 over the Puppet King average, the best teammate for almost the whole roster. Largo is the best partner for the melee and support heroes of the bottom half.',
+      'Up there with her: Oracle, Marci, Kez, Arc Warden and Keeper of the Light. First 100 Cogs: Oracle or Marci, not a shooter.',
+      'Duos with Puppet King data: Oracle+Marci 60.2%, Keeper of the Light+Marci 59.0%, Legion+Marci 56.1%, Marci+Largo 56.3%.',
+      'The free heroes are split: Legion and Timbersaw hold up; Kunkka, Lina, Gyrocopter, Crystal Maiden and Bex & Bogg are among the lowest winners on Puppet King. Save them for your strongest team.',
+      'In Insanity, Kez, Legion, Oracle, Snapfire and Marci stay on top. What wins on Clown says nothing here.',
     ],
-    heroes: 'All 31 heroes', heroesNote: 'Tier from public community wins (Jan 1, 2027). Tap a hero for skills, souvenirs and build. The build is the final inventory most repeated in winning runs: the shop decides, do not force pieces that do not show up.',
+    heroes: 'All 31 heroes', heroesNote: 'Tier and order from Puppet King (level 5): the number is how much each hero wins over that difficulty average. Tap a hero for skills, souvenirs and build. The build is the final inventory most repeated in winning runs: the shop decides, do not force pieces that do not show up.',
     search: 'Search an event hero', free: 'Free', cogs: '100 Cogs', skills: 'Max first', souvenirs: 'Souvenirs to look for', build: 'Final build', tip: 'How to play it',
     upgrades: 'Permanent upgrades (Strange Exchange)', upgradesNote: '8 paths of 8 nodes, 146 points total, 80 placed at most. Freely reassigned before every run: change the route per hero. Each point costs 20 Cogs and 2 more than the last.',
     shop: 'Shop, gold and augments', shopSteps: [
@@ -91,7 +91,7 @@ const TEXT = {
       'From Harlequin, bosses gain an Eldritch modifier at 50% health: keep something for the second half.',
       'Secret Aghanim (Insanity only): if Rubick shows after stage 1 (1 run in 4), buy his Tome of Aghanim for 500 and keep it unused. He returns 12 stages later, before Cogliacci: hand it over and everyone on the buttons to open the portal.',
     ],
-    sources: 'Sources: public community wins and game-file guides checked Jan 1, 2027 (midwaymadness.org, dotaantiques.com, Dotaflix Dec 30, 2026, Steam guide Dec 19, 2026). Valve has not announced an end date: this guide comes down when the event closes.',
+    sources: 'Sources: Puppet King order from 22,521 runs to Dec 28, 2026 (midwayofmadnesss.wiki), 185,997 Puppet King + Insanity runs (midwaytracker.app, Dec 26, 2026), public wins and game-file guides checked Jan 1, 2027 (midwaymadness.org, dotaantiques.com, Dotaflix Dec 30, 2026, Steam guide Dec 19, 2026). Valve has not announced an end date: this guide comes down when the event closes.',
   },
 } as const;
 
@@ -108,6 +108,7 @@ function HeroCard({ x, open, onPress }: { x: MidHero; open: boolean; onPress: ()
         <View style={{ flex: 1, gap: 1 }}>
           <Tx bold size={17}>{x.name}</Tx>
           <Tx size={14} color={c.dim}>{`${x.role[lang]} · ${x.free ? t.free : t.cogs}`}</Tx>
+          <Tx size={14} bold color={x.pk >= 0 ? c.good : c.bad}>{`${x.pk >= 0 ? '+' : ''}${x.pk.toLocaleString(lang === 'es' ? 'es' : 'en')} ${lang === 'es' ? 'en Puppet King' : 'on Puppet King'}`}</Tx>
         </View>
         <View style={{ borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3, borderWidth: 1.5, borderColor: TIER_COLOR[x.tier] }}><Tx bold color={TIER_COLOR[x.tier]}>{x.tier}</Tx></View>
         <Tx size={20} color={c.dim}>{open ? '⌃' : '⌄'}</Tx>
@@ -127,7 +128,7 @@ export default function Midway() {
   const list = useMemo(() => MIDWAY_HEROES.filter((x) => (!tier || x.tier === tier) && (!q.trim() || fold(x.name).includes(fold(q.trim())))), [q, tier]);
   return (
     <Page wide="read" title={t.title}>
-      <View style={{ gap: 6 }}><Tx size={17}>{t.sub}</Tx><Tx size={14} bold color={c.warn}>{t.warn}</Tx></View>
+      <View style={{ gap: 10 }}><Tx size={17}>{t.sub}</Tx><Card style={{ borderColor: c.warn, borderWidth: 2, backgroundColor: c.tint, padding: 14 }}><Tx size={16} bold color={c.warn}>{t.base}</Tx></Card><Tx size={14} bold color={c.warn}>{t.warn}</Tx></View>
       <Section title={t.how}><Steps list={t.howSteps} /></Section>
       <Section title={t.team}><Steps list={t.teamSteps} /></Section>
       <Section title={t.heroes} note={t.heroesNote}>
