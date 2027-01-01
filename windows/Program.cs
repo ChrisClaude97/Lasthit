@@ -94,7 +94,7 @@ namespace LastHit
     sealed class Panel : Form
     {
         /// <summary>The page. None while there is nothing for it to do: put away and without Dota 2 open, only this small program stays, waiting.</summary>
-        WebView2? view; bool waking; int alone; string failed = ""; readonly System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 2000 };
+        WebView2? view; bool waking; int alone, still; string failed = ""; readonly System.Windows.Forms.Timer wait = new System.Windows.Forms.Timer { Interval = 2000 };
         /// <summary>Seconds put away without the game before the page is closed and its memory given back.</summary>
         const int Alone = 60;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8_000_000 };
@@ -151,12 +151,14 @@ namespace LastHit
         void Turn()
         {
             var away = WindowState == FormWindowState.Minimized; var game = Eye.Window() != IntPtr.Zero; if (!game) _ = Task.Run(Dxgi.Rest);
+            // Put away or behind the game for a while: once each time, 30 seconds after the page opens and 10 after it closes.
+            still = waking || view?.Visible == true ? 0 : still + 1; if (still == (view == null ? 5 : 15)) Native.GiveBack();
             if (view == null) { if (!away || game) _ = Wake(); else if (alone++ == 0) Note("waiting for the game"); return; }
             alone = away && !game && !waking ? alone + 2 : 0; if (alone >= Alone) Sleep();
         }
         void Sleep()
         {
-            Free(); over.Watch(false); if (view != null) { Controls.Remove(view); view.Dispose(); view = null; } looking = peeking = false; alone = 1; Note("asleep"); GC.Collect();
+            Free(); over.Watch(false); if (view != null) { Controls.Remove(view); view.Dispose(); view = null; } looking = peeking = false; alone = 1; still = 0; Note("asleep"); GC.Collect();
         }
         async Task Wake()
         {

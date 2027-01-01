@@ -96,6 +96,10 @@ namespace LastHit
         }
         /// <summary>Windows says that some program has the whole screen for itself: there no other window can be seen.</summary>
         public static bool Full() => SHQueryUserNotificationState(out var s) == 0 && s == 3;
+        /// <summary>What this program only needed to start goes back to the computer, as the page does when nobody sees it. What it does need comes back by itself.</summary>
+        public static void GiveBack() => SetProcessWorkingSetSize(GetCurrentProcess(), (IntPtr)(-1), (IntPtr)(-1));
+        [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+        [DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr process, IntPtr least, IntPtr most);
         [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr w, out int id);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr w, IntPtr after, int x, int y, int cx, int cy, uint how);
         [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr w, int how);
