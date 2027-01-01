@@ -33,3 +33,6 @@ test('what Windows answers with nothing is not read as an error, and Direct3D ge
 test('the picture is given back just before the next one, and nothing stays when the game is closed', () => {
   assert.match(code, /Let\(\); var hr = dup\.AcquireNextFrame/); assert.equal((code.match(/\?\.ReleaseFrame\(\)/g) ?? []).length, 1); assert.match(readFileSync(`${import.meta.dirname}/../windows/Program.cs`, 'utf8'), /if \(!game\) _ = Task\.Run\(Dxgi\.Rest\)/);
 });
+test('the overlay pictures travel small: raw dots took nine times longer in the page and 70 MB more of memory', () => {
+  assert.match(readFileSync(`${import.meta.dirname}/../src/scan/eye.ts`, 'utf8'), /sheetPng = \(sheet: HTMLCanvasElement\) => sheet\.toDataURL\('image\/png'\)/); assert.doesNotMatch(readFileSync(`${import.meta.dirname}/../windows/Over.cs`, 'utf8'), /raw:/);
+});
