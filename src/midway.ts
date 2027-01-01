@@ -6,6 +6,12 @@
  * No OpenDota pro/7k+ data exists for this PvE mode: this is community data, labelled as such in the app. SIN DATO where sources disagree. */
 import type { Say } from './types';
 
+/** The one switch for the whole guide. Valve has announced no end date (checked 2027-01-01): leave null while
+ * the event runs. When Valve closes it, set the closing day here ('2027-02-01') and the card, menu entry,
+ * search part and route all go dark by themselves; then delete this file, its screen and its route at leisure. */
+export const MIDWAY_UNTIL: string | null = null;
+export const midwayOn = (now = Date.now()) => !MIDWAY_UNTIL || now < Date.parse(MIDWAY_UNTIL);
+
 export type MidTier = 'S+' | 'S' | 'A' | 'B' | 'C';
 export type MidKind = 'fighter' | 'shooter' | 'caster' | 'brawler' | 'support';
 export interface MidHero {

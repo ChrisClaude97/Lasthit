@@ -1,4 +1,5 @@
 /** The parts of LastHit that the search of the front page finds by name, besides heroes and items: what each one is called and the other words people type for it. No React here, so tests can open them all. */
+import { midwayOn } from './midway';
 import { far } from './near';
 import type { Page } from './routes';
 import type { Lang, Say } from './types';
@@ -6,7 +7,7 @@ import { fold } from './ui-text';
 
 export interface Part { id: string; n: Say; what: Say; /** Other words for it, in both languages. */ words: string; /** A page, or a section of the menu by its place. */ to: Page | number }
 const part = (id: string, to: Page | number, es: string, en: string, whatEs: string, whatEn: string, words = ''): Part => ({ id, to, n: { es, en }, what: { es: whatEs, en: whatEn }, words });
-export const PARTS: Part[] = [
+const ALL_PARTS: Part[] = [
   part('heroes', 1, 'Héroes', 'Heroes', 'Los 128 héroes por posición, victorias o elección.', 'The 128 heroes by position, wins or picks.', 'meta lista tier list posiciones roles carry mid offlane support soporte central'),
   part('creators', 2, 'Creadores', 'Creators', 'Guías escritas por personas y quién las escribe.', 'Guides written by people, and who writes them.', 'guias guides autores streamers'),
   part('draft', 3, 'Selección', 'Draft', 'A quién elegir contra el equipo rival y con el tuyo.', 'Who to pick against the enemy team and with yours.', 'draft pick picks counter counters bans equipo'),
@@ -34,6 +35,8 @@ export const PARTS: Part[] = [
   part('settings', { k: 'settings' }, 'Ajustes', 'Settings', 'Idioma, notificaciones y favoritos.', 'Language, notifications and favorites.', 'idioma language notificaciones notifications avisos favoritos'),
   part('feedback', { k: 'feedback', kind: 'idea' }, 'Sugerencias', 'Suggestions', 'Dinos qué falta o qué está mal.', 'Tell us what is missing or wrong.', 'error idea ayuda help contacto contact soporte tecnico'),
 ];
+/** The Midway part only while the event runs (src/midway.ts MIDWAY_UNTIL). */
+export const PARTS: Part[] = ALL_PARTS.filter((p) => p.id !== 'midway' || midwayOn());
 /** The sections of what somebody typed: by the start of any word of the name or of its other words, both languages. With three letters or more and nothing found, one mistake is forgiven. */
 export function findParts(q: string, lang: Lang, most = 4): { list: Part[]; close: boolean } {
   const t = fold(q); if (t.length < 2) return { list: [], close: false };

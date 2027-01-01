@@ -36,6 +36,7 @@ import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
 import Goods from './src/screens/Goods';
 import Learn, { MapPage } from './src/screens/Learn';
+import { midwayOn } from './src/midway';
 import Midway from './src/screens/Midway';
 import Legal from './src/screens/Legal';
 import Lost from './src/screens/Lost';
@@ -86,7 +87,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'summary': return <Summary />;
     case 'draft': return <Draft open={openHero} compare={p} />;
     case 'learn': return <Learn card={p.card} />;
-    case 'midway': return <Midway />;
+    case 'midway': return midwayOn() ? <Midway /> : <Home open={openHero} seeAll={() => go({ k: 'tiers' })} />;
     case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel tab={p.tab} />;
     case 'news': return <News />;

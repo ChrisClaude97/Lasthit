@@ -4,6 +4,7 @@
 import { Pressable, View } from 'react-native';
 import { Portrait } from './art';
 import { useNav } from './nav';
+import { midwayOn } from './midway';
 import { heroes, useStore } from './store';
 import { c, Head, Tx } from './ui';
 
@@ -17,6 +18,7 @@ const FACES = ['Legion Commander', 'Oracle', 'Marci', 'Kez'];
 export default function MidwayCard() {
   const { lang } = useStore(), { go } = useNav(), t = TEXT[lang];
   const faces = FACES.flatMap((n) => heroes.find((h) => h.name === n) ?? []);
+  if (!midwayOn()) return null;
   return (
     <Pressable testID="midway-card" accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.go}`} onPress={() => go({ k: 'midway' })}
       style={({ pressed }) => ({ borderRadius: 20, borderWidth: 2, borderColor: c.warn, backgroundColor: c.tint, padding: 16, gap: 10, opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>

@@ -5,6 +5,7 @@ import { Avatar, Icon, INK, PATHS } from './creators/parts';
 import { InstallButton } from './screens/Install';
 import LangSwitch from './LangSwitch';
 import { goodText } from './goodText';
+import { midwayOn } from './midway';
 import { useNav, type Page } from './nav';
 import { heroes, useStore } from './store';
 import { c, Head, Tx } from './ui';
@@ -19,7 +20,8 @@ const ICONS = {
 /** What is not a section: the same list in the menu of a computer and in the one of the live panel, so nothing is missing in one of them. */
 export function useMore(): [keyof typeof ICONS, string, Page][] {
   const { t, lang } = useStore();
-  return [['midway', 'Midway of Madness', { k: 'midway' }], ['panel', t.pn.title, { k: 'panel' }], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
+  const all: [keyof typeof ICONS, string, Page][] = [['midway', 'Midway of Madness', { k: 'midway' }], ['panel', t.pn.title, { k: 'panel' }], ['items', goodText[lang].title, { k: 'items' }], ['learn', t.gr.learn, { k: 'learn' }], ['news', t.gr.news, { k: 'news' }], ['settings', t.me.settings, { k: 'settings' }]];
+  return midwayOn() ? all : all.filter(([k]) => k !== 'midway');
 }
 /** Their profile, or the way in. While the server wakes up it goes by how they were the last time on this device. */
 export function Who({ small }: { small?: boolean }) {

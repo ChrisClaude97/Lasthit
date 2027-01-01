@@ -50,3 +50,17 @@ test('Midway guide: based on Puppet King (level 5) and up, first four difficulti
   assert.match(read('src/screens/Midway.tsx'), /PUPPET KING \(NIVEL 5\)/);
   assert.match(read('src/midway.ts'), /first four difficulties do not count/);
 });
+
+test('Midway expiry flag: one switch gates card, menu, search and route', async () => {
+  const { MIDWAY_UNTIL, midwayOn } = await import('../src/midway');
+  assert.equal(MIDWAY_UNTIL, null, 'Valve announced no end date yet');
+  assert.equal(midwayOn(), true);
+  for (const f of ['src/MidwayCard.tsx', 'src/Menu.tsx', 'src/sections.ts', 'App.tsx']) assert.match(read(f), /midwayOn\(\)/, f);
+});
+
+test('Deep scan: guides page cannot go negative, daily reader only marks a finished run', () => {
+  assert.match(read('server/app.ts'), /Math\.max\(0, Math\.min\(50, Math\.floor\(Number\(p\.page\)\) \|\| 0\)\)/);
+  const g = read('pipeline/gather.ts');
+  assert.ok(g.indexOf('reach.ranAt = now') > g.indexOf('reach.looked = NORMAL'), 'ranAt written only at the end');
+  assert.doesNotMatch(g, /ranAt: kept\?\.ranAt/, 'a new patch resets the daily gate');
+});
