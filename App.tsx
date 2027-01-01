@@ -36,6 +36,7 @@ import Install from './src/screens/Install';
 import Invite, { Invited } from './src/screens/Invite';
 import Goods from './src/screens/Goods';
 import Learn, { MapPage } from './src/screens/Learn';
+import Midway from './src/screens/Midway';
 import Legal from './src/screens/Legal';
 import Lost from './src/screens/Lost';
 import News from './src/screens/News';
@@ -85,6 +86,7 @@ const Screen = ({ p }: { p: Page }) => {
     case 'summary': return <Summary />;
     case 'draft': return <Draft open={openHero} compare={p} />;
     case 'learn': return <Learn card={p.card} />;
+    case 'midway': return <Midway />;
     case 'items': return <Goods of={p.of} />;
     case 'panel': return <Panel tab={p.tab} />;
     case 'news': return <News />;
@@ -126,7 +128,7 @@ function Shell() {
   }, [stack, tab, nav]);
   // A shared link opens its guide or its creator.
   useEffect(() => {
-    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'draft', 'patch', 'panel', 'learn', 'items', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
+    const follow = (url: string | null | undefined) => { const p = pageOf(url, heroes); if (p && (CONNECTED || ['hero', 'draft', 'patch', 'panel', 'learn', 'midway', 'items', 'news', 'legal', 'settings'].includes(p.k))) nav.go(p); else if (!p && url) { const i = tabOf(new URL(url, 'https://lasthit.invalid').pathname); if (i) { setStack([]); setTab(i); } } };
     if (!READS) Linking.getInitialURL().then(follow).catch(() => {});
     const sub = Linking.addEventListener('url', (e) => follow(e.url));
     // A notification opens exactly what it talks about.

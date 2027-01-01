@@ -19,6 +19,7 @@ import { useCount } from '../wide';
 import { pickText } from '../pickText';
 import { scopeText } from '../scopeText';
 import { useServer } from '../creators/api';
+import MidwayCard from '../MidwayCard';
 
 const Group = ({ label, children }: { label: string; children: ReactNode }) => (
   <View style={{ gap: 6 }}><Tx size={14} bold color={c.dim}>{label}</Tx><Row>{children}</Row></View>
@@ -72,6 +73,7 @@ export default function Heroes({ open }: { open: (id: number, pos?: number) => v
             </Pressable>
           </View>
           <SearchBox id="list-search" value={q} onChange={setQ} placeholder={t.search} />
+          {q ? null : <MidwayCard />}
           <PosPick value={pos} any={t.all} onPick={setPos} />
           {/* Nobody tapped a position here: the list came filtered, so it says why and how to see them all. */}
           {picked === null && usual ? <View testID="saved-pos" style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10 }}><Tx size={14}>{(me ? scopeText[lang].savedMe : scopeText[lang].saved)(t.posName[usual])}</Tx><Pressable testID="saved-all" accessibilityRole="button" onPress={() => setPos(0)} style={{ minHeight: 44, justifyContent: 'center' }}><Tx bold color={c.hot}>{scopeText[lang].all}</Tx></Pressable></View> : null}

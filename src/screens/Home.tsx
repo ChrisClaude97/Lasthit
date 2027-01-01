@@ -18,6 +18,7 @@ import { Cols, Full, useWide } from '../wide';
 import { Portrait } from '../art';
 import { AskCard } from '../AlertsUI';
 import SummaryCard from '../me/HomeCard';
+import MidwayCard from '../MidwayCard';
 import { Footer } from './Legal';
 import Kept from './Kept';
 import { PickButton, Top, Week } from './First';
@@ -72,6 +73,7 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
         {wide ? null : <View style={[s.between, { gap: 8 }]}><Head size={32} style={{ flex: 1 }}>{APP_NAME}</Head><LangSwitch /><Who small /></View>}
         <SearchBox id="home-search" value={q} onChange={setQ} placeholder={t.searchAll} />
         {oldApp ? <Tx size={14} bold>{t.oldApp}</Tx> : null}
+        {q ? null : <MidwayCard />}
         {/* The owner's order: their heroes with what changed on them, then who wins the most in their position with the hero of the week, and the way to Selection. */}
         {q ? null : <><View testID="first" style={wide ? { flexDirection: 'row', gap: 36, alignItems: 'flex-start' } : { gap: 22 }}>
           <View style={wide ? { flex: 1, gap: 18 } : { gap: 14 }}><Week open={open} /></View>
