@@ -40,10 +40,10 @@ test('10. the panel has no tabs: its first page has the three cards (owner, Dec 
   // A paused clock never says that it goes on.
   assert.match(read('src/scan/Auto.tsx'), /match\.held !== null \? k\.offHeld/); for (const w of [/el reloj está en pausa/, /the clock is paused/]) assert.match(read('src/scan/text.ts'), w);
 });
-test('11. camps are warned 15 seconds before at most, and the rest when the person chose', () => {
-  assert.equal(STACK_LEAD, 15); assert.deepEqual([10, 15, 30, 60].map((n) => leadOf('stack', n)), [10, 15, 15, 15]); assert.equal(leadOf('power', 60), 60);
+test('11. camps are warned 30 seconds before, time to walk there, and the rest when the person chose', () => {
+  assert.equal(STACK_LEAD, 30); assert.deepEqual([10, 15, 30, 60].map((n) => leadOf('stack', n)), [30, 30, 30, 30]); assert.equal(leadOf('power', 60), 60);
   const m = { roshan: [], tormentor: [] }, said: [number, string, number][] = []; for (let t = 0; t < 600; t++) for (const [n, l] of byLead(warnings(m, t, t + 1, 60, THINGS), 60)) { for (const x of l) said.push([t + 1, x.k, n]); assert.ok(warned(l, n).every((x) => x.startsWith(`${n}/`))); }
-  const camps = said.filter((x) => x[1] === 'stack'); assert.ok(camps.length === 4 && camps.every((x) => x[0] % 60 === 45 && x[2] === 15), JSON.stringify(camps)); assert.ok(said.some((x) => x[1] === 'power' && x[0] === 300 && x[2] === 60));
+  const camps = said.filter((x) => x[1] === 'stack'); assert.ok(camps.length === 4 && camps.every((x) => x[0] % 60 === 30 && x[2] === 30), JSON.stringify(camps)); assert.ok(said.some((x) => x[1] === 'power' && x[0] === 300 && x[2] === 60));
 });
 test('11. trying the voice answers in 4 seconds or less, and says so when it did not sound', () => {
   const v = read('src/voice.ts'), n = Number(/ANSWER = (\d+)/.exec(v)![1]); assert.ok(n <= 4000); assert.match(read('src/zone/Cards.tsx'), /setHeard\('none'\); \}, ANSWER\)/);
