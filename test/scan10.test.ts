@@ -153,10 +153,13 @@ test('35 and 36. the map says what is outside of its best points, how many laste
 test('37. on the map the neutral items are explained once, and the river says what it is', () => { assert.doesNotMatch(read('src/map/Farm.tsx'), /<NeutralWay/); assert.match(read('src/map/Farm.tsx'), /toGoals/); assert.match(read('src/map/text.ts'), /franja de agua/); });
 test('38. the talent tree is read from 10 to 25, and drawn as in the game', () => { const f = read('src/TalentTree.tsx'); assert.match(f, /a\.level - b\.level/); assert.match(f, /column-reverse/); assert.match(f, /level-\$\{/); });
 test('39. the example of a suggestion asks for something that is not there yet', () => { for (const l of LANGS) assert.doesNotMatch(JSON.stringify(strings[l].gr, (_k, v) => (typeof v === 'function' ? undefined : v)), /(Ejemplo|Example)[^"]*(neutral)/i); });
+/** One with a plural. The 1 of 5,1 or 5.1 is not one: a hero that dies 5,1 times a game threw away the data of Jan 1 2027. */
+const ONE = /(?<![\d.,])1 (unidades|partidas|veces|units|games|times)\b/;
 test('40. every tip is one, and its button says and opens what it is about', () => {
+  for (const x of ['muere 1 veces por partida', 'in 1 games', '1 partidas']) assert.match(x, ONE); for (const x of ['muere 5,1 veces por partida', 'dies 5.1 times a game', '1.001 partidas', '21 games']) assert.doesNotMatch(x, ONE);
   for (const l of LANGS) { assert.equal(new Set(CARDS.map((x) => x[l][0])).size, CARDS.length); assert.equal(new Set(CARDS.map((x) => x[l][1])).size, CARDS.length); }
   const tiers = tiersOf(notes), ctx = (lang: 'es' | 'en') => ({ snap, heroes: facts.heroes, items: facts.items, fav: [], lang, pos: strings[lang].posName as unknown as string[], tiers }); const said = new Set<string>();
-  for (const l of LANGS) for (const x of CARDS) { const e = x.example?.(ctx(l) as never); if (!e) continue; assert.doesNotMatch(e.text, HOLE, x.id); assert.doesNotMatch(e.text, /\b1 (unidades|partidas|veces|units|games|times)\b/, x.id); assert.ok(!said.has(l + e.text), x.id); said.add(l + e.text); }
+  for (const l of LANGS) for (const x of CARDS) { const e = x.example?.(ctx(l) as never); if (!e) continue; assert.doesNotMatch(e.text, HOLE, x.id); assert.doesNotMatch(e.text, ONE, x.id); assert.ok(!said.has(l + e.text), x.id); said.add(l + e.text); }
   for (const x of CARDS) if (x.open) assert.match(read('src/screens/Learn.tsx'), new RegExp(`\\b${x.open}:`), x.id); assert.ok(!CARDS.some((x) => (x.open as string) === 'panel'));
 });
 test('41. the glossary has a search, and its links say where they go', () => {
