@@ -93,6 +93,7 @@ export default function Home({ open, seeAll }: { open: (id: number, pos?: number
           {guides.length ? <NewGuides list={guides} /> : null}
           {CONNECTED && some && !guides.length ? <NoNewGuides /> : null}
           {wide ? null : <Row>
+            <Chip label="Midway of Madness" onPress={() => go({ k: 'midway' })} />
             <Chip label={goodText[lang].title} onPress={() => go({ k: 'items' })} />
             <Chip label={t.gr.news} onPress={() => go({ k: 'news' })} />{CONNECTED ? <Chip label={t.gr.invite} onPress={() => go({ k: 'invite' })} /> : null}{some ? null : <Chip label={t.cr.soon} onPress={() => section(2)} />}
           </Row>}
