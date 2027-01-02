@@ -51,8 +51,9 @@ export function left(set: string, all: Out[]): Left {
 /** What has to be true of a start before it goes out. It lives next to what makes it: written apart, one changed without the other and a whole day of data was thrown away for nothing (Dec 28). */
 export const soundStart = (o: Opening, games: number, price: Price): boolean => {
   const often = (n: number) => n >= MIN.build && n / o.n >= USUAL;
+  const setOk = (same: number, gold: number, l: Opening['l']) => same >= MIN.build && same <= o.n && gold > 0 && gold <= START_GOLD && l.length > 0 && l.every((x) => x[1] > 0 && x[2] >= same && x[2] <= o.n) && l.reduce((a, x) => a + (price(x[0]) ?? 0) * x[1], 0) <= gold;
   return o.same > 0 && o.same <= o.n && o.n <= games && (o.top ? (o.over ? o.over[0] : o.same) >= MIN.build : !often(o.same)) && o.gold > 0 && o.gold <= START_GOLD && o.l.length > 0
-    && o.l.every((x) => x[1] > 0 && x[2] >= o.same && x[2] <= o.n) && o.l.reduce((a, x) => a + (price(x[0]) ?? 0) * x[1], 0) <= o.gold;
+    && o.l.every((x) => x[1] > 0 && x[2] >= o.same && x[2] <= o.n) && o.l.reduce((a, x) => a + (price(x[0]) ?? 0) * x[1], 0) <= o.gold && (!o.alt || setOk(o.alt.same, o.alt.gold, o.alt.l));
 };
 
 /** Another purchase nearly as common can go first when the most repeated one wins clearly less than the rest: at least this much of its games. */
@@ -73,5 +74,8 @@ export function opening(list: Out[], price: Price): Opening | undefined {
     const like = (s: string) => read(s).reduce((a, [k, q]) => { for (let i = 1; i <= q; i++) a += price(k)! * has.get(`${k}*${i}`)!; return a; }, 0), fair = sets.filter((x) => !bad(x)), twice = fair.filter((x) => x[1] > 1);
     [set, same] = (twice.length ? twice : fair.length ? fair : sets).map((x) => [x, like(x[0])] as const).sort((a, b) => b[1] - a[1] || b[0][1] - a[0][1] || a[0][0].localeCompare(b[0][0]))[0][0];
   }
-  return { n: all.length, same, ...(top ? { top: 1 as const } : {}), gold: cost(set, price)!, l: read(set).map(([k, q]) => [k, q, all.filter((x) => read(x.set).some((y) => y[0] === k)).length]), won, is: left(set, all), ...(over ? { over } : {}) };
+  const rows = (s: string) => read(s).map(([k, q]) => [k, q, all.filter((x) => read(x.set).some((y) => y[0] === k)).length] as [string, number, number]);
+  // Optional: the next whole purchase repeated by enough games in this same position, fitting the same starting gold. None repeated enough: no alt (SIN DATO on screen).
+  const altSet = sets.find(([s, n]) => s !== set && n >= MIN.build && !bad([s, n]));
+  return { n: all.length, same, ...(top ? { top: 1 as const } : {}), gold: cost(set, price)!, l: rows(set), ...(altSet ? { alt: { same: altSet[1], gold: cost(altSet[0], price)!, l: rows(altSet[0]) } } : {}), won, is: left(set, all), ...(over ? { over } : {}) };
 }

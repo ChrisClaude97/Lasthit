@@ -20,7 +20,7 @@ export interface Piece {
   proofs: Proof[]; /** The skill of theirs it answers, by Valve's words. */ use?: { purpose: Purpose; why: { h: Hero; a: Ability }[] };
   /** `in`: it is in the build because of them. `out`: it leaves the build because of them. */ move?: 'in' | 'out';
 }
-export interface Goods { n: number; start: Piece[]; /** What the start costs. */ gold: number; early: Piece[]; kit: Piece[]; core: Piece[]; /** The boots that this week took the place of others. */ turn?: string; /** Bought only in part of the games, and right against these enemies. */ vs: Piece[]; /** What leaves the build against them. */ out: Piece[] }
+export interface Goods { n: number; start: Piece[]; /** What the start costs. */ gold: number; /** Optional whole starting purchase of this position, when enough games repeat it. */ altStart?: { l: Piece[]; gold: number; same: number; n: number }; early: Piece[]; kit: Piece[]; core: Piece[]; /** The boots that this week took the place of others. */ turn?: string; /** Bought only in part of the games, and right against these enemies. */ vs: Piece[]; /** What leaves the build against them. */ out: Piece[] }
 
 const odds = (p: number) => Math.log(p / (1 - p)), back = (x: number) => 1 / (1 + Math.exp(-x)), inside = (p: number) => Math.min(0.98, Math.max(0.01, p));
 /** The most a single enemy, and all of them together, can move an item. */
@@ -60,7 +60,7 @@ export function goods(snap: Snapshot, hero: number, side: Side, pos: number, foe
   const worth = (x: Piece) => (x.proofs.length ? 2 + (x.now - x.share) * 4 : 0) + (x.use ? 1 + Math.min(1, x.use.why.length / 4) : 0) + x.now, vs: Piece[] = [];
   for (const x of extra.filter((y) => !part(y, extra) && !part(y, stays)).sort((a, b) => worth(b) - worth(a))) if (vs.length < 5 && (x.proofs.length || vs.filter((y) => y.use?.purpose === x.use?.purpose).length < 2)) vs.push({ ...x, move: 'in' });
   const time = (a: Piece, b: Piece) => a.at - b.at, cheap = (e: (typeof plan.start)[number]) => ({ ...piece(e.k, 0, Math.round(e.share * plan.n), e.share), ...(e.q > 1 ? { q: e.q } : {}) });
-  return { n: plan.n, start: base.start.map(cheap), gold: plan.opens.gold, kit, early: stays.filter((x) => x.at <= 720).sort(time), core: stays.filter((x) => x.at > 720).sort(time), vs: vs.sort(time), out: left, ...(plan.turn ? { turn: plan.turn.up } : {}) };
+  return { n: plan.n, start: base.start.map(cheap), gold: plan.opens.gold, ...(plan.opens.alt ? { altStart: { l: plan.opens.alt.l.map((e) => ({ ...piece(e.k, 0, e.n, e.share), ...(e.q > 1 ? { q: e.q } : {}) })), gold: plan.opens.alt.gold, same: plan.opens.alt.same, n: plan.opens.n } } : {}), kit, early: stays.filter((x) => x.at <= 720).sort(time), core: stays.filter((x) => x.at > 720).sort(time), vs: vs.sort(time), out: left, ...(plan.turn ? { turn: plan.turn.up } : {}) };
 }
 
 /** A change somebody would notice: two points of a hundred. */
